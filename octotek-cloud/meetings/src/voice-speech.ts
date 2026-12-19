@@ -511,6 +511,7 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
         return
       }
       if (message.stop_reason === 'refusal') {
+        console.warn('[meetings] reply refused', JSON.stringify(message.stop_details ?? null))
         if (reply.gate !== 'undecided') {
           say("Sorry, I can't help with that one.")
         }

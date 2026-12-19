@@ -281,7 +281,8 @@ async function judge(client, turn, framesForJudge) {
     const result = { name: scenario.name, turns: [] }
     report.scenarios.push(result)
     let index = 0
-    for (const turnSpec of scenario.turns) {
+    const only = process.env.TURNS ? Number(process.env.TURNS) : Infinity
+    for (const turnSpec of scenario.turns.slice(0, only)) {
       index++
       const spec = typeof turnSpec === 'string' ? { ask: turnSpec } : turnSpec
       const dir = path.join(out, `${scenario.name}-${index}`)
@@ -332,7 +333,7 @@ async function judge(client, turn, framesForJudge) {
       const spoken = []
       for (const f of frames) if (f.caption && (!spoken.length || spoken[spoken.length - 1].text !== f.caption)) spoken.push({ t: f.t, text: f.caption })
       const logs = worker.lines.slice(workerFrom).map((l) => l.line)
-      const steps = logs.filter((l) => /\[meetings\] (browse|stage browse|voice aside)/.test(l)).map((l) => l.replace(/^.*?\[meetings\]/, '[meetings]').slice(0, 300))
+      const steps = logs.filter((l) => /\[meetings\] (browse|stage browse|voice aside|reply refused)/.test(l)).map((l) => l.replace(/^.*?\[meetings\]/, '[meetings]').slice(0, 300))
       const silent = logs.filter((l) => /voice aside kept silent/.test(l))
       // Longest quiet stretch while the turn was running (no caption on screen).
       let longestQuiet = 0
