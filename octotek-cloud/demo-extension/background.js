@@ -681,7 +681,14 @@ async function step(message) {
       return { ok: true, text: '' }
     case 'reveal': {
       const shown = await show(message.el)
-      return shown.ok ? { ok: true } : shown
+      if (!shown.ok) return shown
+      // The real mouse rests where the drawn pointer goes, like a person's: tooltips, hover-only
+      // buttons and player controls then really appear, so what the colleague says can be seen.
+      const target = await evaluate('target', { id: message.el }).catch(() => null)
+      if (target?.ok && target.inView) {
+        await mouse('mouseMoved', target.x, target.y, { button: 'none' }).catch(() => undefined)
+      }
+      return { ok: true }
     }
     case 'click':
     case 'hover': {
