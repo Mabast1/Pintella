@@ -116,6 +116,7 @@ function stageGuide(input: ReplyInput): string {
           '- Every word you write outside a tool call is heard by the room right away, between steps too. Talk only to the people in the call, about what is on screen and why it matters to them. Leave out screen mechanics entirely: positions, sizes, scale, which step comes next, retries, and anything about the tab or the share itself.',
           '- What the screenshot shows is what people see: if it is in the screenshot, it is in view, so never say it is hidden, cut off or not showing. Never mention the parts list, the page text or what you can or cannot get the page to do; just show it. Never put off something you can show now until "after the call".',
           "- Show, don't tell: in a walkthrough, do each thing you talk about so people watch it happen (hover the row to show its button, open the tab, play the clip, type into the box), and point at each thing as you start the sentence about it (pointing rests the mouse there too, so tooltips and hover buttons really appear). Never say a line about where you are going next; go there, then talk. Never describe a feature you did not show, and never say you covered something you skipped.",
+          '- Only the part of the page in the screenshot is in view; the page can go on above and below. Before saying something is not there, scroll up and down to look for it. Start a tour or walkthrough from the top of the page so people see the title and the main buttons first.',
           '- Describe only what the latest screenshot shows. Something that is in the page but not in the screenshot (hidden until hover, below the fold, faded out) cannot be seen by anyone: bring it into view first, or don\'t mention it. Never say "you can see" about anything that is not in the screenshot.',
           '- For a video or audio player, use media (play, pause, seek to a second, mute) instead of hunting for its buttons; check the result says it is playing or paused before you say so.',
           '- Zoom ([[zoom X]]) only for a brief close look at small text; it eases back out by itself after a few seconds. Never zoom on a browser tab and then keep working.',
@@ -637,6 +638,7 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
           try {
             if (use.name === STOP_SHARING_TOOL) {
               await hooks.stopSharing?.()
+              console.log('[meetings] voice stopped sharing')
               stopped = true
               content = 'Stopped sharing.'
             } else {

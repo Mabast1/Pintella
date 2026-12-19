@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cuesOnly, isAside, tabParts, withAutoPoint } from '../src/stage-cues'
+import { cuesOnly, isAside, splitCues, tabParts, withAutoPoint } from '../src/stage-cues'
 import { isDoneShowing } from '../src/voice-speech'
 import { parseBrowserAction } from '../src/browser-link'
 
@@ -95,5 +95,15 @@ describe('closing lines end the share', () => {
     expect(isDoneShowing("Great, that's all, thanks.")).toBe(true)
     expect(isDoneShowing("That's perfect, now open the Notes tab.")).toBe(false)
     expect(isDoneShowing('What does that button do?')).toBe(false)
+  })
+})
+
+describe('round 6 lines', () => {
+  it('says a pointed instruction and keeps words apart around cues', () => {
+    expect(isAside('Click Active down here.')).toBe(false)
+    expect(isAside('I need to click the checkbox for the first todo.')).toBe(true)
+    expect(splitCues('Look at this one and[[point e3]]this one.').text).toBe(
+      'Look at this one and this one.'
+    )
   })
 })

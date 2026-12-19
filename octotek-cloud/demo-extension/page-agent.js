@@ -869,7 +869,13 @@ export function pageAgent(command) {
           inView: at.shown,
           cover: at.cover || null,
           disabled,
-          name: nameOf(el),
+          // A hidden label (aria-label or title, a tooltip outside the page) is never handed back
+          // as the name: nobody in the call can read it, so the colleague must not quote it.
+          name:
+            unwritten(el) && !/ icon$/i.test(nameOf(el))
+              ? 'that part (it has no words on screen)'
+              : nameOf(el),
+          label: nameOf(el),
           role,
           focusable: el.tabIndex >= 0,
           typable:

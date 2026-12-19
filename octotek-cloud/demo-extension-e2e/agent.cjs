@@ -145,6 +145,7 @@ async function judge(client, turn, framesForJudge) {
       turn.goal ? `What a good presenter would get done: ${turn.goal}` : '',
       `Everything it said, in order (with seconds since the question):\n${turn.spoken.map((s) => `+${(s.t / 1000).toFixed(1)}s ${s.text}`).join('\n') || '(nothing)'}`,
       `Its browser steps:\n${turn.steps.join('\n') || '(none)'}`,
+      'This is a rehearsal preview: when it stops sharing, a step line says "voice stopped sharing" but the preview frames stay up. Judge stopping by that line, not the frames.',
       'Grade strictly, as a demanding customer watching the call:',
       '- task_done: did people end up seeing what was asked, clearly?',
       '- unseen_claims: anything it said people could see that is not visible in the frames at that moment.',
@@ -345,7 +346,7 @@ async function judge(client, turn, framesForJudge) {
       const spoken = []
       for (const f of frames) if (f.caption && (!spoken.length || spoken[spoken.length - 1].text !== f.caption)) spoken.push({ t: f.t, text: f.caption })
       const logs = worker.lines.slice(workerFrom).map((l) => l.line)
-      const steps = logs.filter((l) => /\[meetings\] (browse|stage browse|voice aside|reply refused)/.test(l)).map((l) => l.replace(/^.*?\[meetings\]/, '[meetings]').slice(0, 300))
+      const steps = logs.filter((l) => /\[meetings\] (browse|stage browse|voice aside|reply refused|voice stopped sharing)/.test(l)).map((l) => l.replace(/^.*?\[meetings\]/, '[meetings]').slice(0, 300))
       const silent = logs.filter((l) => /voice aside kept silent/.test(l))
       // Longest quiet stretch while the turn was running (no caption on screen).
       let longestQuiet = 0

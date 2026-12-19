@@ -240,8 +240,10 @@ function aimTab(b,onIt){
  if(onIt||b.w>520||b.h>140)return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
  var y=b.y+b.h/2;
  if(b.w>240)return{x:b.x+Math.min(150,b.w*.4),y:y,flip:false};
- if(b.x+b.w+60<CARD.x+CARD.w)return{x:b.x+b.w-3,y:y,flip:false};
- return{x:b.x+3,y:y,flip:true};
+ // Just past its last letter, low on the line: touching it without hiding a word of it.
+ y=b.y+b.h*.62;
+ if(b.x+b.w+60<CARD.x+CARD.w)return{x:b.x+b.w+3,y:y,flip:false};
+ return{x:b.x-3,y:y,flip:true};
 }
 function setFlip(on){ptr.classList.toggle('flip',!!on);ghosts.forEach(function(g){g.classList.toggle('flip',!!on)})}
 function moveTo(target,then,onIt){

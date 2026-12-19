@@ -694,7 +694,7 @@ async function step(message) {
     case 'hover': {
       const first = await evaluate('target', { id: message.el })
       if (!first?.ok) return first ?? { ok: false, text: 'Not found.' }
-      if (message.action === 'click' && RISKY.test(first.name)) {
+      if (message.action === 'click' && RISKY.test(first.label || first.name)) {
         return { ok: false, text: `"${first.name}" changes something real; it was not pressed.` }
       }
       if (first.disabled)
@@ -747,7 +747,7 @@ async function step(message) {
       const fy = Math.min(1, Math.max(0, Number(message.fy)))
       const under = await evaluate('at', { fx, fy })
       if (!under?.ok) return under ?? { ok: false, text: 'Nothing is there.' }
-      if (RISKY.test(under.name)) {
+      if (RISKY.test(under.label || under.name)) {
         return { ok: false, text: `"${under.name}" changes something real; it was not pressed.` }
       }
       return pressAt(under.x, under.y, under.name || 'that spot')

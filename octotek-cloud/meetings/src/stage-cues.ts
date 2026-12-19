@@ -90,6 +90,10 @@ export function splitCues(sentence: string): { text: string; cues: TimedCue[] } 
   for (let match = CUE.exec(sentence); match; match = CUE.exec(sentence)) {
     text += sentence.slice(last, match.index)
     last = match.index + match[0].length
+    // "and[[point e3]]this" still reads as two words.
+    if (/\w$/.test(text) && /^\w/.test(sentence.slice(last))) {
+      text += ' '
+    }
     const cue = parseCue(match[1]!)
     if (cue) {
       found.push({ cue, offset: text.length })
@@ -141,7 +145,7 @@ const ASIDES = [
   /;/,
   // An order with no reason for the room ("Click the video.") is a note to itself; "Click All to
   // see everything again" tells people how, and is said.
-  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|if you)\b)/i,
+  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|if you|here|there|up top|below|above)\b)/i,
   /^(?:try|retry|trying|attempting)\b/i,
   /^(?:(?:i'?ll|let me|i will|i'?m going to|i need to|need to|now)\s+)(?:try|retry|click|press|scroll|hover|re-?try)\b/i,
   /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i
