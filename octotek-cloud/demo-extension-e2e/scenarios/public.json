@@ -22,6 +22,13 @@
       "goal": "Clicks Active filter; only unfinished tasks show.",
       "check": "location.hash === '#/active'"
     },
-    { "ask": "Great, that's all, thanks.", "goal": "Stops sharing with a few words." }
+    {
+      "ask": "Can you walk us through the rest of what this app can do?",
+      "goal": "Goes through the remaining features on its own (editing a task, Completed filter, clearing completed, the counter) step by step, without asking leave between steps and without long silences; points instead of pressing anything that deletes unless it is clearly demo data."
+    },
+    {
+      "ask": "Great, that's all, thanks.",
+      "goal": "Stops sharing with a few words."
+    }
   ]
 }

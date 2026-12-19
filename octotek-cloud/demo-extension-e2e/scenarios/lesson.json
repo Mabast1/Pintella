@@ -12,6 +12,10 @@
       "goal": "Points out the lesson title, the Create Student link button and the video, each while it is visible, without long silences."
     },
     {
+      "ask": "Walk us through how a teacher would use this lesson, start to finish.",
+      "goal": "Drives the whole walkthrough on its own, step by step at a natural pace (the video, the tabs, the sections, sharing with students), with no 'Ready?' or 'Want me to...?' between routine steps and no long silences. Ends with one short wrap-up line."
+    },
+    {
       "ask": "What does the Create Student link button do?",
       "goal": "Points at the button from its right side without covering its words and explains it; does not press it if unsure."
     },
@@ -43,6 +47,9 @@
       "ask": "Where would a teacher go to send feedback about the platform?",
       "goal": "Points at Feedback at the bottom of the sidebar, scrolling the sidebar if needed."
     },
-    { "ask": "Perfect, thanks Mark, that's all.", "goal": "Stops sharing with a few words." }
+    {
+      "ask": "Perfect, thanks Mark, that's all.",
+      "goal": "Stops sharing with a few words."
+    }
   ]
 }

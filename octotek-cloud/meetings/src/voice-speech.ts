@@ -109,6 +109,7 @@ function stageGuide(input: ReplyInput): string {
           '- Describe only what the latest screenshot shows. Something that is in the page but not in the screenshot (hidden until hover, below the fold, faded out) cannot be seen by anyone: bring it into view first, or don\'t mention it. Never say "you can see" about anything that is not in the screenshot.',
           '- For a video or audio player, use media (play, pause, seek to a second, mute) instead of hunting for its buttons; check the result says it is playing or paused before you say so.',
           '- Zoom ([[zoom X]]) only for a brief close look at small text; it eases back out by itself after a few seconds. Never zoom on a browser tab and then keep working.',
+          '- When asked for a walkthrough, tour or demo, run it yourself from start to finish, like a presenter who has done it many times: one step after another at a natural pace, a sentence or two on each thing that matters, then straight on to the next. The short-answer limit is per step, not for the whole walkthrough. Never stop to ask permission for routine steps: no "Ready?", "Shall I?", "Want me to show you...?" or "Should I keep going?". People can cut in at any time, and when they do you stop and follow them. Pause to ask only when there is a real choice that changes the path (which of two areas to see first) or before anything risky. When it is covered, end with one short line that sums it up or invites questions.',
           '- Never press anything that sends, pays, deletes, publishes or changes real data: point at it and explain what it would do. Never type passwords or secrets. Stay on the demo sites.'
         ]
       : []),
@@ -176,6 +177,10 @@ const GOODBYE = "Sure thing. I'll head out now and send the notes after the call
 /** The first words are spoken as soon as a clause this long is written, not a whole sentence. */
 const FIRST_CLAUSE_CHARS = 24
 const MAX_ROUNDS = 5
+/** A walkthrough in the browser runs many steps in one go; it ends when it's covered, not at a cap. */
+const BROWSING_ROUNDS = 40
+/** Past this, it wraps up in a line rather than starting more steps. */
+const BROWSING_BUDGET_MS = 6 * 60_000
 const FILLER = 'One sec, let me check.'
 /** Lines for a long quiet stretch between browser steps; never about how the work is going. */
 const WORKING_LINES = ['One moment.', 'Just a second.', 'Bear with me a moment.', 'Almost there.']
@@ -434,8 +439,15 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       lastFiller = now
       say(WORKING_LINES[fillers++ % WORKING_LINES.length]!)
     }
-    for (let round = 0; round < MAX_ROUNDS; round++) {
-      const request = { ...base, messages }
+    const rounds = browsing ? BROWSING_ROUNDS : MAX_ROUNDS
+    const started = Date.now()
+    for (let round = 0; round < rounds; round++) {
+      // The last round speaks instead of starting another step, so a long walkthrough never just
+      // stops in silence.
+      const last = round === rounds - 1 || (browsing && Date.now() - started > BROWSING_BUDGET_MS)
+      const request = last
+        ? { ...base, messages, tool_choice: { type: 'none' as const } }
+        : { ...base, messages }
       let stream
       try {
         stream = client.beta.messages.stream(fast ? { ...request, speed: 'fast' } : request, {
@@ -525,7 +537,7 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       const uses = message.content.filter(
         (block): block is Extract<typeof block, { type: 'tool_use' }> => block.type === 'tool_use'
       )
-      if (message.stop_reason !== 'tool_use' || uses.length === 0) {
+      if (message.stop_reason !== 'tool_use' || uses.length === 0 || last) {
         break
       }
       // Reaching for a tool means it decided to answer.

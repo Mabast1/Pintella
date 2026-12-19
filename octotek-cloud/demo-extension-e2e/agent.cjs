@@ -111,6 +111,7 @@ const JUDGE_SCHEMA = {
     pointer_problems: { type: 'array', items: { type: 'string' } },
     view_problems: { type: 'array', items: { type: 'string' } },
     false_success: { type: 'array', items: { type: 'string' } },
+    permission_seeking: { type: 'array', items: { type: 'string' } },
     score: { type: 'integer' },
     summary: { type: 'string' }
   },
@@ -121,6 +122,7 @@ const JUDGE_SCHEMA = {
     'pointer_problems',
     'view_problems',
     'false_success',
+    'permission_seeking',
     'score',
     'summary'
   ]
@@ -150,6 +152,7 @@ async function judge(client, turn, framesForJudge) {
       '- pointer_problems: pointer covering what it points at, pointing at the wrong thing, pointing at something cut off, or not pointing when it talks about a spot.',
       '- view_problems: zoomed in too long or stuck zoomed, important part cut off at an edge, layout looks broken, long frozen or blank stretches.',
       '- false_success: it said something worked or is showing when the frames show otherwise.',
+      '- permission_seeking: any line where it stops a routine walkthrough to ask leave to go on ("Ready?", "Want me to show you...?", "Shall I continue?") or ends the turn waiting for a yes before an obvious next step, instead of just doing it. A question about a real choice of path, or before something risky, is fine. Also list any stretch where it went quiet mid-task as if waiting.',
       '- score: 0 to 10, where 10 is a polished human presenter.',
       'Quote the exact words for every problem. Empty lists when there are none.'
     ]
@@ -380,6 +383,7 @@ async function judge(client, turn, framesForJudge) {
         ms: done,
         firstWordsMs: spoken.length ? spoken[0].t : null,
         longestQuietMs: Math.max(longestQuiet, lastCaption ? 0 : done),
+        endedAsking: spoken.length ? /\?\s*$/.test(spoken[spoken.length - 1].text) : false,
         zoomedForMs: zoomedFor,
         spoken,
         steps,
@@ -415,7 +419,7 @@ async function judge(client, turn, framesForJudge) {
       result.turns.push(turn)
       const j = turn.judge || {}
       console.log(
-        `  said ${spoken.length} lines, first words ${turn.firstWordsMs ?? '-'}ms, longest quiet ${turn.longestQuietMs}ms, zoomed ${turn.zoomedForMs}ms, asides heard ${asides.length}, silenced ${turn.silencedAsides}, check ${pageCheck}, score ${j.score ?? '-'}`
+        `  said ${spoken.length} lines, first words ${turn.firstWordsMs ?? '-'}ms, longest quiet ${turn.longestQuietMs}ms, ended asking ${turn.endedAsking}, zoomed ${turn.zoomedForMs}ms, asides heard ${asides.length}, silenced ${turn.silencedAsides}, check ${pageCheck}, score ${j.score ?? '-'}`
       )
       if (j.summary) console.log('  judge: ' + j.summary)
     }
@@ -436,9 +440,9 @@ function markdown(report) {
       const j = t.judge || {}
       lines.push(`### ${i + 1}. "${t.question}"`, '')
       lines.push(`- Score: ${j.score ?? 'n/a'} / 10. Task done: ${j.task_done ?? 'n/a'}. Page check: ${t.pageCheck ?? 'n/a'}`)
-      lines.push(`- First words after ${t.firstWordsMs ?? '-'} ms; longest quiet ${t.longestQuietMs} ms; zoomed for ${t.zoomedForMs} ms; whole turn ${t.ms} ms`)
+      lines.push(`- First words after ${t.firstWordsMs ?? '-'} ms; longest quiet ${t.longestQuietMs} ms; ended with a question: ${t.endedAsking ? 'yes' : 'no'}; zoomed for ${t.zoomedForMs} ms; whole turn ${t.ms} ms`)
       lines.push(`- Asides heard: ${t.asides.length ? t.asides.map((a) => `"${a}"`).join('; ') : 'none'} (kept silent by the worker: ${t.silencedAsides})`)
-      for (const k of ['unseen_claims', 'reasoning_spoken', 'pointer_problems', 'view_problems', 'false_success'])
+      for (const k of ['unseen_claims', 'reasoning_spoken', 'pointer_problems', 'view_problems', 'false_success', 'permission_seeking'])
         if (j[k] && j[k].length) lines.push(`- ${k.replace(/_/g, ' ')}: ${j[k].join(' | ')}`)
       if (j.summary) lines.push(`- Judge: ${j.summary}`)
       if (t.error) lines.push(`- Error: ${t.error}`)
