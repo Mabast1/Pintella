@@ -755,7 +755,16 @@ export function pageAgent(command) {
 
     W.__pintellaDemo = {
       size() {
-        return { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 }
+        // Where the view sits in the page: a screenshot clip is in page coordinates, so a clip at
+        // 0,0 on a scrolled page pictures the page's top pushed down under an empty band.
+        const vv = window.visualViewport
+        return {
+          w: innerWidth,
+          h: innerHeight,
+          x: vv ? vv.pageLeft : scrollX,
+          y: vv ? vv.pageTop : scrollY,
+          dpr: devicePixelRatio || 1
+        }
       },
       // What is under a spot (fractions of the view): the part that owns a click there, by name.
       at(fx, fy) {

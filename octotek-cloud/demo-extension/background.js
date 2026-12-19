@@ -583,7 +583,10 @@ async function screenshot() {
     const shot = await command('Page.captureScreenshot', {
       format: 'jpeg',
       quality: 70,
-      clip: { x: 0, y: 0, width: size.w, height: size.h, scale }
+      // The clip is in page coordinates: it starts where the view is scrolled to. At 0,0 a scrolled
+      // page came back as its top pushed down under an empty band, and the capture's passing frame
+      // reached the Stage the same way.
+      clip: { x: size.x || 0, y: size.y || 0, width: size.w, height: size.h, scale }
     })
     // On a Retina screen the capture comes in device pixels (twice the size we state). Shrinking
     // it here (not with a smaller capture scale, which disturbs open hover menus) makes its pixels
