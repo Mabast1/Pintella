@@ -1,0 +1,8 @@
+ext/
+jwks.json
+jwt.txt
+site/suite/clip.webm
+*.png
+*.log
+.dev.vars
+.wrangler/

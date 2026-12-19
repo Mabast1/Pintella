@@ -20,7 +20,15 @@ const KEYS = {
   Escape: { code: 'Escape', keyCode: 27 },
   Tab: { code: 'Tab', keyCode: 9 },
   ArrowDown: { code: 'ArrowDown', keyCode: 40 },
-  ArrowUp: { code: 'ArrowUp', keyCode: 38 }
+  ArrowUp: { code: 'ArrowUp', keyCode: 38 },
+  ArrowLeft: { code: 'ArrowLeft', keyCode: 37 },
+  ArrowRight: { code: 'ArrowRight', keyCode: 39 },
+  PageDown: { code: 'PageDown', keyCode: 34 },
+  PageUp: { code: 'PageUp', keyCode: 33 },
+  Home: { code: 'Home', keyCode: 36 },
+  End: { code: 'End', keyCode: 35 },
+  Space: { code: 'Space', keyCode: 32, key: ' ', text: ' ' },
+  Backspace: { code: 'Backspace', keyCode: 8 }
 }
 
 let socket = null
@@ -41,6 +49,8 @@ let blocked = null
 // until a snapshot has run on it, and a moment more for that blur to be painted.
 let veiledFrom = Infinity
 let pageTurn = 0
+/** Something the colleague should hear about with its next step's result (a page's alert box). */
+let note = ''
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -243,6 +253,10 @@ async function attach() {
   await command('Page.enable')
   await command('Runtime.enable')
   await command('Runtime.addBinding', { name: '__pintellaPing' })
+  inflight.clear()
+  await command('Network.enable', { maxTotalBufferSize: 0, maxResourceBufferSize: 0 }).catch(
+    () => undefined
+  )
   await rezoom()
   await sleep(100)
   await fillScreen()
@@ -281,7 +295,19 @@ function allowed(url) {
 
 chrome.debugger.onEvent.addListener((source, method, params) => {
   if (!demo || source.tabId !== demo.tabId) return
-  if (method === 'Page.screencastFrame') {
+  if (method === 'Network.requestWillBeSent') {
+    if (params.type !== 'EventSource' && params.type !== 'WebSocket' && params.type !== 'Ping') {
+      inflight.set(params.requestId, Date.now())
+    }
+  } else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
+    inflight.delete(params.requestId)
+  } else if (method === 'Page.javascriptDialogOpening') {
+    // A page that pops an alert or confirm would freeze until someone answers it. Alerts are
+    // closed; a confirm is answered "Cancel" so nothing real is changed; the colleague is told.
+    const yes = params.type === 'alert' || params.type === 'beforeunload'
+    void command('Page.handleJavaScriptDialog', { accept: yes }).catch(() => undefined)
+    note = `The page showed a ${params.type} box ("${String(params.message || '').slice(0, 120)}"); it was ${yes ? 'closed' : 'answered Cancel, so nothing was changed'}.`
+  } else if (method === 'Page.screencastFrame') {
     void command('Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => undefined)
     sendFrame(params.data)
   } else if (method === 'Fetch.requestPaused') {
@@ -468,8 +494,24 @@ function differs(before, after) {
     !after ||
     before.url !== after.url ||
     before.open !== after.open ||
+    Math.abs((after.scroll || 0) - (before.scroll || 0)) > 2 ||
+    (after.shown ?? 0) !== (before.shown ?? 0) ||
     after.mutations > before.mutations
   )
+}
+
+// Requests the page is waiting on (not long-lived streams, and none older than a few seconds),
+// so "done" means the page has its answer, not just that the click landed.
+const inflight = new Map()
+function busy(since = 0) {
+  const now = Date.now()
+  for (const [id, at] of inflight) {
+    if (now - at > 5000) inflight.delete(id)
+  }
+  for (const at of inflight.values()) {
+    if (at >= since) return true
+  }
+  return false
 }
 
 /**
@@ -477,7 +519,8 @@ function differs(before, after) {
  * changes for a moment), or after `limit` ms. Resolves with whether anything changed.
  */
 async function quiet(before, limit) {
-  const end = Date.now() + limit
+  const started = Date.now()
+  let end = started + limit
   let last = before
   let changedAt = 0
   while (Date.now() < end) {
@@ -486,7 +529,10 @@ async function quiet(before, limit) {
     if (!now) return true
     if (differs(last, now)) changedAt = Date.now()
     last = now
-    if (changedAt && Date.now() - changedAt > 280 && !loading) return true
+    // Waiting on the server because of this step: give its answer time to arrive (up to 4s more).
+    if (!changedAt && busy(started - 50))
+      end = Math.max(end, Math.min(started + limit + 4000, Date.now() + 400))
+    if (changedAt && Date.now() - changedAt > 280 && !loading && !busy(started - 50)) return true
   }
   return differs(before, last) || !!changedAt
 }
@@ -557,7 +603,7 @@ async function click(x, y) {
 async function key(name) {
   const info = KEYS[name]
   if (!info) return
-  const base = { key: name, code: info.code, windowsVirtualKeyCode: info.keyCode }
+  const base = { key: info.key || name, code: info.code, windowsVirtualKeyCode: info.keyCode }
   await command('Input.dispatchKeyEvent', {
     type: 'keyDown',
     ...base,
@@ -566,27 +612,81 @@ async function key(name) {
   await command('Input.dispatchKeyEvent', { type: 'keyUp', ...base })
 }
 
+/** Brings a part into comfortable view; says what covers it when something does. */
+async function show(id) {
+  const shown = await evaluate('reveal', { id })
+  if (!shown?.ok) return shown ?? { ok: false, text: 'Not found.' }
+  if (shown.covered) {
+    const buttons = shown.buttons?.length
+      ? ` It has: ${shown.buttons.map((b) => `"${b}"`).join(', ')}.`
+      : ''
+    return {
+      ok: false,
+      covered: true,
+      text: `It is covered by "${shown.covered}" (a dialog, banner or menu).${buttons} Close or answer that first.`
+    }
+  }
+  return { ok: true }
+}
+
 async function step(message) {
   switch (message.action) {
     case 'look':
       return { ok: true, text: '' }
-    case 'reveal':
-      return evaluate('reveal', { id: message.el })
-    case 'click': {
+    case 'reveal': {
+      const shown = await show(message.el)
+      return shown.ok ? { ok: true } : shown
+    }
+    case 'click':
+    case 'hover': {
+      const first = await evaluate('target', { id: message.el })
+      if (!first?.ok) return first ?? { ok: false, text: 'Not found.' }
+      if (message.action === 'click' && RISKY.test(first.name)) {
+        return { ok: false, text: `"${first.name}" changes something real; it was not pressed.` }
+      }
+      if (first.disabled)
+        return { ok: false, text: `"${first.name}" is turned off (disabled) right now.` }
+      const shown = await show(message.el)
+      if (!shown.ok) return shown
       const target = await evaluate('target', { id: message.el })
       if (!target?.ok) return target ?? { ok: false, text: 'Not found.' }
-      if (RISKY.test(target.name)) {
-        return { ok: false, text: `"${target.name}" changes something real; it was not pressed.` }
-      }
-      if (!target.inView) await evaluate('reveal', { id: message.el })
-      const again = target.inView ? target : await evaluate('target', { id: message.el })
-      if (!again?.ok || !again.inView) {
+      if (!target.inView) {
         return {
           ok: false,
-          text: `"${target.name}" is out of sight (in a panel that has to scroll, or under something). Scroll that panel first: scroll with element ${message.el}.`
+          text: target.cover
+            ? `"${target.name}" is covered by "${target.cover.name}". Close or answer that first.`
+            : `"${target.name}" can't be reached on screen. Use the screenshot and click_at where you see it.`
         }
       }
-      return pressAt(again.x, again.y, target.name)
+      if (message.action === 'hover') {
+        const before = await evaluate('mark').catch(() => null)
+        await mouse('mouseMoved', target.x, target.y, { button: 'none' })
+        const changed = await quiet(before, 1200)
+        return {
+          ok: true,
+          text: changed
+            ? `The pointer rests on "${target.name}" and something opened (see the screenshot).`
+            : `The pointer rests on "${target.name}"; nothing new appeared.`
+        }
+      }
+      const pressed = await pressAt(target.x, target.y, target.name)
+      if (pressed.ok) return pressed
+      // Nothing happened: try the way a person would next. Its middle, then the keyboard.
+      if (target.alt) {
+        const again = await pressAt(target.alt[0], target.alt[1], target.name)
+        if (again.ok) return { ok: true, text: `${again.text} (on the second try, in its middle)` }
+      }
+      if (target.focusable) {
+        const before = await evaluate('mark').catch(() => null)
+        await key('Enter')
+        if (await quiet(before, 1200)) {
+          return {
+            ok: true,
+            text: `Clicked "${target.name}" (with the keyboard) and the page changed.`
+          }
+        }
+      }
+      return pressed
     }
     case 'spot': {
       // A spot in the colleague's screenshot, for what has no part id (an icon, a card, a canvas).
@@ -604,7 +704,11 @@ async function step(message) {
       if (!target?.ok) return target ?? { ok: false, text: 'Not found.' }
       if (target.secret) return { ok: false, text: 'That field holds a secret; nothing was typed.' }
       if (!target.typable) return { ok: false, text: `"${target.name}" is not a text field.` }
-      await click(target.x, target.y)
+      if (target.disabled) return { ok: false, text: `"${target.name}" is turned off (disabled).` }
+      const shown = await show(message.el)
+      if (!shown.ok) return shown
+      const field = await evaluate('target', { id: message.el })
+      await click(field.x, field.y)
       await sleep(120)
       await command('Input.dispatchKeyEvent', {
         type: 'rawKeyDown',
@@ -621,10 +725,13 @@ async function step(message) {
         windowsVirtualKeyCode: 65,
         modifiers: MOD_SELECT_ALL
       }).catch(() => undefined)
-      for (const char of String(message.text).slice(0, 300)) {
+      const text = String(message.text).slice(0, 300)
+      for (const char of text) {
         await command('Input.insertText', { text: char })
         await sleep(28 + Math.random() * 42)
       }
+      const value = await evaluate('value', { id: message.el }).catch(() => null)
+      const landed = value === null || value.includes(text)
       const before = await evaluate('mark').catch(() => null)
       if (message.submit) {
         await sleep(150)
@@ -632,16 +739,35 @@ async function step(message) {
       }
       // Search boxes filter as you type or after Enter, often after a pause: wait for the results.
       await quiet(before, 2500)
+      if (!landed) {
+        return {
+          ok: false,
+          text: `Typed into "${target.name}", but the field shows "${String(value).slice(0, 60)}". Check the screenshot.`
+        }
+      }
       return {
         ok: true,
         text: `Typed into "${target.name}"${message.submit ? ' and pressed Enter' : ''}.`
       }
     }
+    case 'choose': {
+      const shown = await show(message.el)
+      if (!shown.ok) return shown
+      const before = await evaluate('mark').catch(() => null)
+      const chosen = await evaluate('choose', { id: message.el, text: message.text })
+      if (chosen?.ok) await quiet(before, 2000)
+      return chosen ?? { ok: false, text: 'Not found.' }
+    }
     case 'scroll': {
-      const dy = Math.max(-1200, Math.min(1200, Number(message.dy) || 0))
-      const moved = await evaluate('scroll', { dy, id: message.el })
+      const axis = message.axis === 'x' ? 'x' : 'y'
+      const d = Math.max(-1600, Math.min(1600, Number(message.d ?? message.dy) || 0))
+      const before = await evaluate('mark').catch(() => null)
+      const moved = await evaluate('scroll', { d, axis, id: message.el })
       if (moved && !moved.ok) return moved
-      return { ok: true, text: dy < 0 ? 'Scrolled up.' : 'Scrolled down.' }
+      // Lists that load more as you reach the end: wait for the new rows.
+      await quiet(before, moved?.edge ? 2200 : 900)
+      const way = axis === 'y' ? (d < 0 ? 'up' : 'down') : d < 0 ? 'left' : 'right'
+      return { ok: true, text: `Scrolled ${way}${moved?.edge ? ' to the end' : ''}.` }
     }
     case 'open':
       if (!allowed(message.url))
@@ -655,9 +781,16 @@ async function step(message) {
       await command('Page.navigateToHistoryEntry', { entryId: previous.id })
       return { ok: true, text: 'Went back.' }
     }
-    case 'press':
+    case 'press': {
+      if (!KEYS[message.key]) return { ok: false, text: 'Unknown key.' }
+      const before = await evaluate('mark').catch(() => null)
       await key(message.key)
-      return { ok: true, text: `Pressed ${message.key}.` }
+      const changed = await quiet(before, 1200)
+      return {
+        ok: true,
+        text: `Pressed ${message.key}${changed ? '' : '; nothing visible changed'}.`
+      }
+    }
     default:
       return { ok: false, text: 'Unknown step.' }
   }
@@ -684,8 +817,13 @@ async function act(message) {
     const page = await snapshot()
     const stopped = blocked && blocked.at >= started ? blocked.text : null
     const picture = message.action === 'reveal' ? null : await screenshot()
+    const said = note
+    note = ''
+    const outcome = stopped
+      ? { ok: false, text: stopped }
+      : (result ?? { ok: false, text: 'Nothing happened.' })
     reply(
-      stopped ? { ok: false, text: stopped } : (result ?? { ok: false, text: 'Nothing happened.' }),
+      said ? { ...outcome, text: `${outcome.text || ''} ${said}`.trim() } : outcome,
       page && stopped ? { ...page, blocked: stopped } : page,
       picture
     )

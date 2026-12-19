@@ -146,7 +146,7 @@ export function pageAgent(command) {
     })
 
     const PARTS =
-      'a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=""],[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[role=option],[role=combobox],[role=textbox],h1,h2,h3,[data-pintella-point]'
+      'a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=""],[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[role=option],[role=combobox],[role=textbox],h1,h2,h3,video,[data-pintella-point]'
 
     // Things that open something when clicked but aren't links or buttons: table rows, names in a
     // list, cards, bare icons that slide out a panel. Apps wire these up in script, so they are found
@@ -182,7 +182,18 @@ export function pageAgent(command) {
         return value
       }
       const big = innerWidth * innerHeight * 0.5
-      const step = Math.max(18, Math.round(Math.sqrt((innerWidth * innerHeight) / 2200)))
+      // Things that take keyboard focus or have a click attribute are found directly too, so a
+      // small one between grid points is never missed.
+      for (const el of document.querySelectorAll('[tabindex]:not([tabindex="-1"]),[onclick]')) {
+        if (out.length >= 150 || owners.has(el) || el.matches(KNOWN) || el.closest(KNOWN)) continue
+        if (el === document.body || el === document.documentElement) continue
+        const r = visible(el)
+        if (!r || r.width * r.height > big) continue
+        owners.add(el)
+        marked.add(el)
+        out.push(el)
+      }
+      const step = Math.max(14, Math.round(Math.sqrt((innerWidth * innerHeight) / 3200)))
       for (let y = step / 2; y < innerHeight; y += step) {
         for (let x = step / 2; x < innerWidth; x += step) {
           const hit = document.elementFromPoint(x, y)
@@ -270,11 +281,13 @@ export function pageAgent(command) {
         return type === 'password' ? 'password field' : 'field'
       }
       if (/^H[1-3]$/.test(tag)) return 'heading'
+      if (tag === 'VIDEO') return 'video'
       if (el.isContentEditable) return 'field'
       return 'item'
     }
 
     const nameOf = (el) => {
+      if (el.tagName === 'VIDEO') return videoState(el)
       const label =
         el.getAttribute('aria-label') ||
         (el.labels && el.labels[0] && el.labels[0].innerText) ||
@@ -315,10 +328,15 @@ export function pageAgent(command) {
         if (elements.length >= 240) break
         const r = visible(el)
         if (!r) continue
+        const v = viewOf(el)
+        // Hidden by the panel around it (scrolled away inside a sidebar or list): not seen.
+        if (r.bottom <= v.top || r.top >= v.bottom || r.right <= v.left || r.left >= v.right)
+          continue
         elements.push({
           id: idOf(el),
           role: roleOf(el),
           name: nameOf(el),
+          ...(cutOff(el) ? { cut: true } : {}),
           // In the Stage's 1280x720 picture, where the view is fitted whole and centered.
           x: Math.round(fit.x + r.left * fit.s),
           y: Math.round(fit.y + r.top * fit.s),
@@ -337,58 +355,279 @@ export function pageAgent(command) {
         length += text.length + 1
         if (length > 4000) break
       }
+      const frames = [...document.querySelectorAll('iframe')].filter((f) => visible(f)).length
+      const dialog = [
+        ...document.querySelectorAll(
+          '[role=dialog],[aria-modal=true],dialog[open],[role=alertdialog]'
+        )
+      ].find((d) => visible(d))
       return {
         url: location.href,
         title: hide(document.title || '').slice(0, 160),
         elements,
+        ...(frames ? { frames } : {}),
+        ...(dialog ? { dialog: coverName(dialog).name } : {}),
+        scroll: {
+          up: pageScrolls('y') && room(page(), -1),
+          down: pageScrolls('y') && room(page(), 1)
+        },
         text: hide(words.join(' ')).slice(0, 4000)
       }
     }
 
-    const fullyInView = (r) =>
-      r.top >= 8 && r.bottom <= innerHeight - 8 && r.left >= 0 && r.right <= innerWidth
+    // ---- where things are, and bringing them into comfortable view ----------------------------
+    //
+    // A person presenting never points at something cut off by the edge of the window, a panel or
+    // a sticky header: they scroll it fully into view first (up, down or sideways, in whichever
+    // box holds it), wait for it to stop moving, and only then point or click. This is that.
+
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
+    const page = () => document.scrollingElement || document.documentElement
 
     // Only boxes a person could scroll move: never one with overflow hidden or clip, which scripts
     // can still scroll but which leaves app layouts broken (headers pushed off, blank space).
-    const page = () => document.scrollingElement || document.documentElement
-    const pageScrolls = () => {
-      const blocked = (el) => /hidden|clip/.test(getComputedStyle(el).overflowY)
+    const overflows = (el, axis) =>
+      axis === 'y' ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1
+    const pageScrolls = (axis = 'y') => {
+      const prop = axis === 'y' ? 'overflowY' : 'overflowX'
+      const blocked = (el) => /hidden|clip/.test(getComputedStyle(el)[prop])
+      const size =
+        axis === 'y' ? page().scrollHeight > innerHeight + 1 : page().scrollWidth > innerWidth + 1
       return (
-        !blocked(document.documentElement) &&
-        !(document.body && blocked(document.body)) &&
-        page().scrollHeight > innerHeight + 1
+        !blocked(document.documentElement) && !(document.body && blocked(document.body)) && size
       )
     }
-    const scrollable = (el) => {
-      if (el === page()) return pageScrolls()
-      if (el.scrollHeight <= el.clientHeight + 1) return false
-      return /auto|scroll|overlay/.test(getComputedStyle(el).overflowY)
+    const scrollable = (el, axis = 'y') => {
+      if (el === page()) return pageScrolls(axis)
+      if (!overflows(el, axis)) return false
+      const style = getComputedStyle(el)
+      return /auto|scroll|overlay/.test(axis === 'y' ? style.overflowY : style.overflowX)
     }
-    const room = (el, dy) =>
-      dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
-    // The boxes that scroll an element into view, nearest first, ending with the page.
+    const room = (el, d, axis = 'y') =>
+      axis === 'y'
+        ? d > 0
+          ? el.scrollHeight - el.clientHeight - el.scrollTop > 1
+          : el.scrollTop > 1
+        : d > 0
+          ? el.scrollWidth - el.clientWidth - el.scrollLeft > 1
+          : el.scrollLeft > 1
+    // The boxes that can scroll an element into view (either way), nearest first, then the page.
     const scrollParents = (el) => {
       const out = []
       for (let at = el.parentElement; at; at = at.parentElement) {
         if (at === document.body || at === document.documentElement) break
-        if (scrollable(at)) out.push(at)
+        if (scrollable(at, 'y') || scrollable(at, 'x')) out.push(at)
       }
-      if (pageScrolls()) out.push(page())
+      if (pageScrolls('y') || pageScrolls('x')) out.push(page())
       return out
+    }
+
+    const pinned = (el) => {
+      for (let at = el; at && at !== document.documentElement; at = at.parentElement) {
+        const position = getComputedStyle(at).position
+        if (position === 'fixed' || position === 'sticky') return at
+      }
+      return null
+    }
+    // Bars that stay put over the page (a sticky header, a cookie bar, a bottom toolbar): the
+    // window minus them is where things can be seen. Found by looking along the top and bottom.
+    let insetMemo = { at: 0, value: null }
+    const insets = (except) => {
+      if (!except && insetMemo.value && performance.now() - insetMemo.at < 150)
+        return insetMemo.value
+      const value = measureInsets(except)
+      if (!except) insetMemo = { at: performance.now(), value }
+      return value
+    }
+    const measureInsets = (except) => {
+      const bars = []
+      const xs = [0.2, 0.5, 0.8].map((f) => Math.round(innerWidth * f))
+      const seen = new Set()
+      const look = (y, fromTop) => {
+        for (const x of xs) {
+          const hit = document.elementFromPoint(x, y)
+          if (!hit || veil.contains(hit)) continue
+          const bar = pinned(hit)
+          if (!bar || seen.has(bar) || (except && (bar.contains(except) || except.contains(bar))))
+            continue
+          const r = bar.getBoundingClientRect()
+          if (r.width < innerWidth * 0.3 || r.height > innerHeight * 0.4) continue
+          if (fromTop && r.top <= 4) bars.push({ top: r.bottom, left: r.left, right: r.right })
+          else if (!fromTop && r.bottom >= innerHeight - 4)
+            bars.push({ bottom: r.top, left: r.left, right: r.right })
+          else continue
+          seen.add(bar)
+        }
+      }
+      for (const y of [2, 24, 56, 96]) look(y, true)
+      for (const y of [2, 24, 56, 96]) look(innerHeight - y, false)
+      return bars
+    }
+    // The window less the bars that lie over this element's column.
+    const windowFor = (el, bars) => {
+      const r = el.getBoundingClientRect()
+      const v = { top: 0, bottom: innerHeight, left: 0, right: innerWidth }
+      for (const bar of bars) {
+        if (bar.right <= r.left || bar.left >= r.right) continue
+        if (bar.top !== undefined) v.top = Math.max(v.top, bar.top)
+        if (bar.bottom !== undefined) v.bottom = Math.min(v.bottom, bar.bottom)
+      }
+      return v
+    }
+    // What part of a box can be seen: inside the window (less sticky bars) and every panel around it.
+    const viewOf = (el) => {
+      let v = windowFor(el, pinned(el) ? insets(el) : insets())
+      for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
+        const style = getComputedStyle(at)
+        if (!/(auto|scroll|overlay|hidden|clip)/.test(style.overflowX + style.overflowY)) continue
+        const r = at.getBoundingClientRect()
+        v = {
+          top: Math.max(v.top, r.top + at.clientTop),
+          bottom: Math.min(v.bottom, r.top + at.clientTop + at.clientHeight),
+          left: Math.max(v.left, r.left + at.clientLeft),
+          right: Math.min(v.right, r.left + at.clientLeft + at.clientWidth)
+        }
+      }
+      return v
+    }
+    const MARGIN = 14
+    // Comfortable: the whole thing in sight with a little room around it (or, for something bigger
+    // than the view, its start in sight and as much of it as fits).
+    const comfortable = (el) => {
+      const r = el.getBoundingClientRect()
+      const v = viewOf(el)
+      const fitsY = r.height <= v.bottom - v.top - 2 * MARGIN
+      const fitsX = r.width <= v.right - v.left - 2 * MARGIN
+      const okY = fitsY
+        ? r.top >= v.top + MARGIN - 1 && r.bottom <= v.bottom - MARGIN + 1
+        : r.top >= v.top - 1 && r.top <= v.top + MARGIN * 3
+      const okX = fitsX
+        ? r.left >= v.left + MARGIN - 1 && r.right <= v.right - MARGIN + 1
+        : r.left >= v.left - 1 && r.left <= v.left + MARGIN * 3
+      return { ok: okY && okX, okY, okX, r, v }
+    }
+    const cutOff = (el) => {
+      const r = el.getBoundingClientRect()
+      const v = viewOf(el)
+      return (
+        r.top < v.top - 1 || r.bottom > v.bottom + 1 || r.left < v.left - 1 || r.right > v.right + 1
+      )
+    }
+    // Waits until it stops moving: the same box two frames running (smooth scrolls, animations).
+    const settled = async (el, limit = 900) => {
+      const end = performance.now() + limit
+      let last = el.getBoundingClientRect()
+      let same = 0
+      while (performance.now() < end) {
+        await frame()
+        const r = el.getBoundingClientRect()
+        same = Math.abs(r.top - last.top) < 0.5 && Math.abs(r.left - last.left) < 0.5 ? same + 1 : 0
+        last = r
+        if (same >= 2) return
+      }
+    }
+    const glide = (box, top, left) => {
+      const smooth =
+        Math.abs(top - box.scrollTop) + Math.abs(left - box.scrollLeft) < innerHeight * 3
+      box.scrollTo({ top, left, behavior: smooth ? 'smooth' : 'auto' })
+    }
+    // Brings it into comfortable view: each box that holds it scrolls just enough (centering it,
+    // or its start when it is bigger), nearest box first, never a box a person couldn't scroll.
+    const bringIntoView = async (el) => {
+      for (let pass = 0; pass < 3; pass++) {
+        const now = comfortable(el)
+        if (now.ok) break
+        let moved = false
+        for (const box of scrollParents(el)) {
+          const c = comfortable(el)
+          if (c.ok) break
+          const r = c.r
+          const isPage = box === page()
+          const b = isPage
+            ? c.v
+            : (() => {
+                const q = box.getBoundingClientRect()
+                return {
+                  top: Math.max(c.v.top, q.top + box.clientTop),
+                  bottom: Math.min(c.v.bottom, q.top + box.clientTop + box.clientHeight),
+                  left: Math.max(c.v.left, q.left + box.clientLeft),
+                  right: Math.min(c.v.right, q.left + box.clientLeft + box.clientWidth)
+                }
+              })()
+          let dy = 0
+          let dx = 0
+          if (!c.okY && scrollable(box, 'y')) {
+            const room = b.bottom - b.top
+            dy =
+              r.height <= room - 2 * MARGIN
+                ? r.top + r.height / 2 - (b.top + room / 2)
+                : r.top - (b.top + MARGIN)
+          }
+          if (!c.okX && scrollable(box, 'x')) {
+            const room = b.right - b.left
+            dx =
+              r.width <= room - 2 * MARGIN
+                ? r.left + r.width / 2 - (b.left + room / 2)
+                : r.left - (b.left + MARGIN)
+          }
+          if (Math.abs(dy) < 2 && Math.abs(dx) < 2) continue
+          const top = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, box.scrollTop + dy))
+          const left = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, box.scrollLeft + dx))
+          if (Math.abs(top - box.scrollTop) < 1 && Math.abs(left - box.scrollLeft) < 1) continue
+          glide(box, top, left)
+          moved = true
+          await settled(el)
+        }
+        if (!moved) break
+      }
+      await settled(el, 400)
+      const c = comfortable(el)
+      return { ok: true, comfortable: c.ok, cut: cutOff(el) }
+    }
+
+    // What covers a spot, if not the part itself: a dialog, a cookie banner, a menu left open.
+    const coverName = (hit) => {
+      const box =
+        hit.closest(
+          '[role=dialog],[aria-modal=true],dialog,[role=alertdialog],[role=menu],[role=listbox]'
+        ) ||
+        pinned(hit) ||
+        hit
+      const label =
+        box.getAttribute('aria-label') ||
+        (box.querySelector &&
+          box.querySelector('h1,h2,h3,[role=heading]') &&
+          box.querySelector('h1,h2,h3,[role=heading]').innerText) ||
+        box.innerText ||
+        ''
+      const buttons = box.querySelectorAll
+        ? [...box.querySelectorAll('button,[role=button],a[href]')]
+            .map((b) => nameOf(b))
+            .filter(Boolean)
+            .slice(0, 6)
+        : []
+      return {
+        name: hide(label.replace(/\s+/g, ' ').trim()).slice(0, 70) || 'something',
+        buttons
+      }
     }
 
     // What a scroll moves: the panel holding a named part (like the sidebar), else the page, else
     // the biggest panel in view that scrolls that way (apps often scroll an inner panel).
-    const scroller = (dy, id) => {
+    const scroller = (d, axis, id) => {
       if (id) {
         const el = find(id)
-        if (el) return scrollParents(el).find((box) => room(box, dy)) || null
+        if (el)
+          return (
+            scrollParents(el).find((box) => scrollable(box, axis) && room(box, d, axis)) || null
+          )
       }
-      if (pageScrolls() && room(page(), dy)) return page()
+      if (pageScrolls(axis) && room(page(), d, axis)) return page()
       let best = null
       let area = 0
       for (const el of document.querySelectorAll('body *')) {
-        if (!scrollable(el) || !room(el, dy)) continue
+        if (!scrollable(el, axis) || !room(el, d, axis)) continue
         const r = visible(el)
         if (!r) continue
         const seen =
@@ -416,16 +655,52 @@ export function pageAgent(command) {
       }
       return null
     }
-    const spot = (el) => {
-      const r = el.getBoundingClientRect()
-      const words = r.width > 240 ? firstWords(el) : null
-      const x = Math.round(
-        words ? words.left + Math.min(words.width / 2, 60) : r.left + r.width / 2
-      )
-      const y = Math.round(words ? words.top + words.height / 2 : r.top + r.height / 2)
+    const hits = (el, x, y) => {
       const hit =
         x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)
-      return { x, y, shown: !!hit && (hit === el || el.contains(hit) || hit.contains(el)) }
+      return { hit, shown: !!hit && (hit === el || el.contains(hit) || hit.contains(el)) }
+    }
+    const spot = (el) => {
+      const r = el.getBoundingClientRect()
+      const v = viewOf(el)
+      // The visible part of it, so a half-hidden thing is clicked where it can be seen.
+      const box = {
+        left: Math.max(r.left, v.left),
+        right: Math.min(r.right, v.right),
+        top: Math.max(r.top, v.top),
+        bottom: Math.min(r.bottom, v.bottom)
+      }
+      const words = r.width > 240 ? firstWords(el) : null
+      const candidates = []
+      if (words)
+        candidates.push([words.left + Math.min(words.width / 2, 60), words.top + words.height / 2])
+      candidates.push([(box.left + box.right) / 2, (box.top + box.bottom) / 2])
+      candidates.push(
+        [box.left + 8, (box.top + box.bottom) / 2],
+        [box.right - 8, (box.top + box.bottom) / 2]
+      )
+      let cover = null
+      for (const [cx, cy] of candidates) {
+        const x = Math.round(cx)
+        const y = Math.round(cy)
+        const at = hits(el, x, y)
+        if (at.shown) {
+          const center = [
+            Math.round((box.left + box.right) / 2),
+            Math.round((box.top + box.bottom) / 2)
+          ]
+          return { x, y, shown: true, alt: center[0] !== x || center[1] !== y ? center : null }
+        }
+        if (at.hit && !cover) cover = at.hit
+      }
+      const [x, y] = candidates[0].map(Math.round)
+      return { x, y, shown: false, cover: cover ? coverName(cover) : null }
+    }
+
+    const videoState = (el) => {
+      const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+      const total = Number.isFinite(el.duration) ? ` of ${time(el.duration)}` : ''
+      return `video, ${el.paused ? 'paused' : 'playing'} at ${time(el.currentTime || 0)}${total}${el.muted ? ', muted' : ''}`
     }
 
     W.__pintellaDemo = {
@@ -438,6 +713,8 @@ export function pageAgent(command) {
         const y = Math.round(fy * innerHeight)
         const hit = document.elementFromPoint(x, y)
         if (!hit) return { ok: false, text: 'Nothing is there.' }
+        if (hit.tagName === 'IFRAME')
+          return { ok: true, x, y, name: 'the embedded frame', role: 'frame' }
         const owner =
           hit.closest(KNOWN) ||
           (() => {
@@ -451,57 +728,129 @@ export function pageAgent(command) {
         return { ok: true, x, y, name: whole ? 'that spot' : nameOf(owner), role: roleOf(owner) }
       },
       mark() {
+        const field = document.activeElement
         return {
           url: location.href,
           mutations,
-          open: document.querySelectorAll('[role=dialog],[aria-modal=true],dialog[open]').length
+          open: document.querySelectorAll(
+            '[role=dialog],[aria-modal=true],dialog[open],[aria-expanded=true]'
+          ).length,
+          focus: field ? idOf(field) : '',
+          // Things a person can act on that are showing (menus opened by CSS alone change only this).
+          shown: (() => {
+            let n = 0
+            const list = document.querySelectorAll(
+              'a[href],button,[role=menuitem],[role=option],input,select'
+            )
+            for (let i = 0; i < list.length && i < 4000; i++)
+              if (list[i].getClientRects().length) n++
+            return n
+          })(),
+          scroll: Math.round(page().scrollTop)
         }
       },
-      async scroll(dy, id) {
-        const el = scroller(dy, id)
-        if (!el)
-          return { ok: false, text: dy > 0 ? 'Already at the bottom.' : 'Already at the top.' }
-        el.scrollBy({ top: dy, behavior: 'smooth' })
-        await new Promise((resolve) => setTimeout(resolve, 450))
-        return { ok: true }
+      async scroll(d, axis, id) {
+        const el = scroller(d, axis, id)
+        if (!el) {
+          const where = { y: d > 0 ? 'bottom' : 'top', x: d > 0 ? 'right edge' : 'left edge' }[axis]
+          return { ok: false, text: `Already at the ${where}.` }
+        }
+        // Never more than most of what the box shows, so people keep their place.
+        const size =
+          axis === 'y'
+            ? el === page()
+              ? innerHeight
+              : el.clientHeight
+            : el === page()
+              ? innerWidth
+              : el.clientWidth
+        const step = Math.sign(d) * Math.min(Math.abs(d), size * 0.8)
+        el.scrollBy(
+          axis === 'y' ? { top: step, behavior: 'smooth' } : { left: step, behavior: 'smooth' }
+        )
+        await wait(120)
+        let last = -1
+        for (let i = 0; i < 20; i++) {
+          await frame()
+          const now = axis === 'y' ? el.scrollTop : el.scrollLeft
+          if (Math.abs(now - last) < 0.5) break
+          last = now
+        }
+        return { ok: true, edge: !room(el, d, axis) }
       },
       snapshot,
       changed,
       async reveal(id) {
         const el = find(id)
         if (!el) return { ok: false, text: `${id} is not on the page any more.` }
-        if (spot(el).shown && fullyInView(el.getBoundingClientRect())) return { ok: true }
-        // Center it in each box that scrolls it, nearest first, and never touch boxes that don't.
-        for (const box of scrollParents(el)) {
-          const r = el.getBoundingClientRect()
-          const view =
-            box === page()
-              ? { top: 0, height: innerHeight }
-              : (({ top, height }) => ({ top, height }))(box.getBoundingClientRect())
-          const delta = r.top + r.height / 2 - (view.top + view.height / 2)
-          if (Math.abs(delta) > 4) box.scrollTo({ top: box.scrollTop + delta, behavior: 'smooth' })
-          await new Promise((resolve) => setTimeout(resolve, 420))
+        const done = await bringIntoView(el)
+        const at = spot(el)
+        if (!at.shown && at.cover) {
+          return {
+            ok: true,
+            covered: at.cover.name,
+            buttons: at.cover.buttons,
+            cut: done.cut
+          }
         }
-        return { ok: true }
+        return { ok: true, cut: done.cut }
       },
       target(id) {
         const el = find(id)
         if (!el) return { ok: false, text: `${id} is not on the page any more.` }
         const at = spot(el)
         const role = roleOf(el)
+        const disabled =
+          el.disabled === true || !!el.closest('[aria-disabled=true],fieldset[disabled],[inert]')
         return {
           ok: true,
           x: at.x,
           y: at.y,
+          alt: at.alt || null,
           inView: at.shown,
+          cover: at.cover || null,
+          disabled,
           name: nameOf(el),
           role,
+          focusable: el.tabIndex >= 0,
           typable:
             role === 'field' || role === 'textbox' || role === 'combobox' || el.isContentEditable,
           secret:
             role === 'password field' ||
             el.matches('[autocomplete^="cc-"],[data-private],[data-sensitive]')
         }
+      },
+      // A list box (select): picks the option whose words match best, the way a person would.
+      choose(id, wanted) {
+        const el = find(id)
+        if (!el) return { ok: false, text: `${id} is not on the page any more.` }
+        if (el.tagName !== 'SELECT')
+          return { ok: false, text: 'Not a list box; click it to open it instead.' }
+        const want = String(wanted).trim().toLowerCase()
+        const options = [...el.options]
+        const option =
+          options.find((o) => o.text.trim().toLowerCase() === want) ||
+          options.find((o) => o.text.trim().toLowerCase().startsWith(want)) ||
+          options.find((o) => o.text.trim().toLowerCase().includes(want))
+        if (!option) {
+          return {
+            ok: false,
+            text: `No option like "${wanted}". Options: ${options
+              .map((o) => o.text.trim())
+              .slice(0, 15)
+              .join(', ')}`
+          }
+        }
+        el.focus()
+        el.value = option.value
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+        return { ok: true, text: `Chose "${option.text.trim()}" in "${nameOf(el)}".` }
+      },
+      value(id) {
+        const el = find(id)
+        if (!el) return null
+        return el.isContentEditable ? el.innerText : 'value' in el ? String(el.value) : null
       }
     }
     drawVeil()
@@ -521,7 +870,11 @@ export function pageAgent(command) {
     case 'at':
       return agent.at(command.fx, command.fy)
     case 'scroll':
-      return agent.scroll(command.dy, command.id)
+      return agent.scroll(command.d, command.axis === 'x' ? 'x' : 'y', command.id)
+    case 'choose':
+      return agent.choose(command.id, command.text)
+    case 'value':
+      return agent.value(command.id)
     default:
       return null
   }
