@@ -297,6 +297,15 @@ export function pageAgent(command) {
       return 'item'
     }
 
+    // A name people can't read anywhere on screen: a label only screen readers or tooltips get.
+    const unwritten = (el) => {
+      if (el.tagName === 'VIDEO' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
+        return false
+      const label = el.getAttribute('aria-label') || el.getAttribute('title') || ''
+      if (!label.trim()) return !(el.innerText || '').trim() && !el.querySelector('img[alt]')
+      const shown = (el.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase()
+      return !shown.includes(label.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 24))
+    }
     const nameOf = (el) => {
       if (el.tagName === 'VIDEO') return videoState(el)
       const label =
@@ -348,6 +357,7 @@ export function pageAgent(command) {
           role: roleOf(el),
           name: nameOf(el),
           ...(cutOff(el) ? { cut: true } : {}),
+          ...(unwritten(el) ? { unlabeled: true } : {}),
           // In the Stage's 1280x720 picture, where the view is fitted whole and centered.
           x: Math.round(fit.x + r.left * fit.s),
           y: Math.round(fit.y + r.top * fit.s),

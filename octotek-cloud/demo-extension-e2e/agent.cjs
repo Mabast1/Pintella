@@ -322,9 +322,18 @@ async function judge(client, turn, framesForJudge) {
       } catch (e) {
         answer = { error: String(e) }
       }
-      // Lines and steps still play out on the Stage clock after the answer returns.
-      const tail = now() + (spec.settleMs || 6000)
-      while (now() < tail) await sleep(250)
+      // Lines and steps still play out on the Stage clock after the answer returns: like a person
+      // in the call, the next question waits until the colleague has finished talking.
+      const until = now() + 60000
+      let quietSince = null
+      while (now() < until) {
+        const last = frames[frames.length - 1]
+        if (last && !last.caption) {
+          quietSince = quietSince ?? now()
+          if (now() - quietSince > (spec.settleMs || 3000)) break
+        } else quietSince = null
+        await sleep(200)
+      }
       recording = false
       await recorder
       const done = now() - t0

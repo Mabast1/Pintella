@@ -281,6 +281,19 @@ export class BrowserDemos {
       return {
         text: `${result.ok ? 'Done: it is in full view and your pointer is on it' : `Did not work: ${result.text || 'not found'}`}.\n\n${describePage(shownPage)}`
       }
+    } else if (action.action === 'media') {
+      // The pointer goes to the player being played or paused, so people look at it.
+      const player =
+        action.el ??
+        (await this.page(meetingId, botId))?.elements.find((entry) => entry.role === 'video')?.id
+      if (player) {
+        this.deps.sendStage(meetingId, botId, {
+          type: 'cue',
+          cue: { action: 'point', target: { el: player } },
+          at: 0
+        })
+        await this.deps.sleep(POINTER_LEAD_MS)
+      }
     } else if (action.action === 'scroll' && action.el) {
       this.deps.sendStage(meetingId, botId, {
         type: 'cue',

@@ -104,7 +104,7 @@ function stageGuide(input: ReplyInput): string {
     '- Use a cue for almost every sentence while sharing, so people always know where to look. Move through scenes with [[next]] as you go. When you are done, or someone says anything that means stop showing ("stop sharing", "you can stop the screen", "close that", "that\'s all, thanks", "we\'re good"), call stop_sharing right away and say a few words at most.',
     ...(input.browser
       ? [
-          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a step they just asked for. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
+          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a single step they just asked for. When what they asked takes several steps, first say one short line about what they are about to see, then do the steps, so the call never goes quiet for long. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. Parts marked "(name not written on screen)" carry hidden labels (for screen readers or tooltips): people cannot read those names, so never quote them as if they could. When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
           '- Every word you write outside a tool call is heard by the room right away, between steps too. Talk only to the people in the call, about what is on screen and why it matters to them. Leave out screen mechanics entirely: positions, sizes, scale, which step comes next, retries, and anything about the tab or the share itself.',
           '- Describe only what the latest screenshot shows. Something that is in the page but not in the screenshot (hidden until hover, below the fold, faded out) cannot be seen by anyone: bring it into view first, or don\'t mention it. Never say "you can see" about anything that is not in the screenshot.',
           '- For a video or audio player, use media (play, pause, seek to a second, mute) instead of hunting for its buttons; check the result says it is playing or paused before you say so.',
@@ -453,8 +453,7 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       let buffer = ''
       let saidThisRound = false
       let wrote = false
-      const quietTimer =
-        browsing && round > 0 ? setTimeout(() => !wrote && filler(), FILLER_AFTER_MS) : null
+      const quietTimer = browsing ? setTimeout(() => !wrote && filler(), FILLER_AFTER_MS) : null
       stream.on('text', (delta) => {
         wrote = true
         if (reply.gate === 'skipped') {
@@ -578,8 +577,8 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
               text: `The browser step failed: ${error instanceof Error ? error.message : 'unknown error'}.`
             }
           }
-          // Only the newest screenshot is kept: older ones cost time and no longer show the tab.
-          dropScreenshots(messages)
+          // Earlier screenshots stay as they were: the conversation is only ever added to, so
+          // the model's earlier thinking still matches what came before it.
           results.push({
             type: 'tool_result' as const,
             tool_use_id: use.id,
@@ -655,22 +654,6 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       say("Sorry, I didn't catch an answer for that one.")
     }
     await spoken
-  }
-}
-
-/** Replaces the screenshots in earlier browser results with a note, so only the newest is sent. */
-export function dropScreenshots(messages: readonly { role: string; content?: unknown }[]): void {
-  for (const message of messages) {
-    if (message.role !== 'user' || !Array.isArray(message.content)) {
-      continue
-    }
-    for (const block of message.content as { type?: string; content?: unknown }[]) {
-      if (block.type === 'tool_result' && Array.isArray(block.content)) {
-        block.content = (block.content as { type?: string }[]).map((part) =>
-          part.type === 'image' ? { type: 'text', text: '(older screenshot removed)' } : part
-        )
-      }
-    }
   }
 }
 

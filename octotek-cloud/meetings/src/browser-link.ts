@@ -14,6 +14,8 @@ export type BrowserElement = {
   h: number
   /** Partly out of sight (cut by the window edge, a panel or a sticky bar). */
   cut?: boolean
+  /** Its name is a hidden label (for screen readers or a tooltip), not words printed on screen. */
+  unlabeled?: boolean
 }
 
 /** What the tab shows now, as the extension last reported it. */
@@ -306,7 +308,8 @@ export function parsePage(raw: unknown, now: number): BrowserPage | null {
         y,
         w,
         h,
-        ...(item?.cut === true ? { cut: true } : {})
+        ...(item?.cut === true ? { cut: true } : {}),
+        ...(item?.unlabeled === true ? { unlabeled: true } : {})
       })
     }
   }
@@ -345,7 +348,8 @@ export function describePage(page: BrowserPage | null | undefined): string {
     const where = `${Math.round(((element.x + element.w / 2) / TAB_WIDTH) * 100)}%,${Math.round(((element.y + element.h / 2) / TAB_HEIGHT) * 100)}%`
     const risky = isRiskyLabel(element.name) ? ' (changes something real: point only)' : ''
     const cut = element.cut ? ' (partly out of view)' : ''
-    return `${element.id} ${element.role} "${element.name}" at ${where}${cut}${risky}`
+    const unlabeled = element.unlabeled ? ' (name not written on screen)' : ''
+    return `${element.id} ${element.role} "${element.name}" at ${where}${cut}${unlabeled}${risky}`
   })
   const more = page.more
     ? [page.more.up ? 'up' : '', page.more.down ? 'down' : ''].filter(Boolean).join(' and ')

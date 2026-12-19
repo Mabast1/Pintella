@@ -12,7 +12,9 @@ describe('working-out never spoken', () => {
       'Click the visible video area.',
       'So it might be a display scaling problem in the share.',
       'Let me try clicking the card instead.',
-      'The button is at 640 px from the left.'
+      'The button is at 640 px from the left.',
+      'Image is 2x; circle at 906,401 → 453,200.',
+      'Press Escape then click the video.'
     ]) {
       expect(isAside(line), line).toBe(true)
     }
@@ -24,7 +26,10 @@ describe('working-out never spoken', () => {
       'Let me check Jira.',
       "This is where you'd see every lesson in the course.",
       'The video is paused at four minutes in.',
-      'Each of these sections opens up with the details.'
+      'Each of these sections opens up with the details.',
+      'Click "All" to see everything again.',
+      'Just click "Active."',
+      'You can play it at 2x speed too.'
     ]) {
       expect(isAside(line), line).toBe(false)
     }

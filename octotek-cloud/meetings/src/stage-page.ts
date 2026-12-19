@@ -225,14 +225,21 @@ function textual(target){return parts(target).some(function(el){return el.classL
 // them, so nothing it points at is covered; with no room on the right it points from the left,
 // mirrored. Anything else (and anything clicked) gets the tip on it.
 function aimAt(target,onIt){var b=box(target);if(!b)return null;
- // On a browser tab every button, link and label is words: pointed at from its right too. Only
- // big areas (a picture, a video, a panel) get the tip inside them.
- var small=browserEl()&&b.w<=520&&b.h<=140;
- if(onIt||!(b.w>260||small||textual(target)))return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
- if(browserEl()&&!small)return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
+ if(browserEl())return aimTab(b,onIt);
+ if(onIt||!(b.w>260||textual(target)))return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
  var y=b.y+Math.min(b.h/2,22)-2;
  if(b.x+b.w+150<CARD.x+CARD.w)return{x:b.x+b.w+20,y:y,flip:false};
  return{x:Math.max(CARD.x+40,b.x-20),y:y,flip:true};
+}
+// On a browser tab the tip touches what it means, so nobody mistakes it for its neighbor: a
+// button, link or label is touched at its right end, the arrow angled back over empty space; a
+// wide field or row at the end of its first words; a big area (a picture, a video) in its middle.
+function aimTab(b,onIt){
+ if(onIt||b.w>520||b.h>140)return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
+ var y=b.y+b.h/2;
+ if(b.w>240)return{x:b.x+Math.min(150,b.w*.4),y:y,flip:false};
+ if(b.x+b.w+60<CARD.x+CARD.w)return{x:b.x+b.w-3,y:y,flip:false};
+ return{x:b.x+3,y:y,flip:true};
 }
 function setFlip(on){ptr.classList.toggle('flip',!!on);ghosts.forEach(function(g){g.classList.toggle('flip',!!on)})}
 function moveTo(target,then,onIt){

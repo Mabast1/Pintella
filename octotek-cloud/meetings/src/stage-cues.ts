@@ -134,11 +134,15 @@ export function endsInsideCue(buffer: string): boolean {
 const ASIDES = [
   /\(\s*\d{1,5}\s*,\s*\d{1,5}\s*\)/,
   /\b\d{2,5}\s*(?:px|pixels?)\b/i,
-  /\b\d(?:\.\d)?x\s+scale\b/i,
+  /\b\d(?:\.\d)?x\b(?!\s*(?:faster|slower|speed))/i,
+  /→|->/,
   /\b(?:screenshot|click_at|use_browser|coordinates?|selector|the dom|part ids?|element ids?)\b/i,
   /\b(?:display scaling|scaling problem|the share\b|screen ?share\b|the stream\b|the extension\b|tab description|the parts list)/i,
   /;/,
-  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b/i,
+  // An order with no reason for the room ("Click the video.") is a note to itself; "Click All to
+  // see everything again" tells people how, and is said.
+  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|if you)\b)/i,
+  /^(?:try|retry|trying|attempting)\b/i,
   /^(?:(?:i'?ll|let me|i will|i'?m going to|i need to|need to|now)\s+)(?:try|retry|click|press|scroll|hover|re-?try)\b/i,
   /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i
 ]
