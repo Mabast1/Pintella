@@ -224,6 +224,48 @@ const results = []
     const r = await step({ action: 'click', element: row })
     expect(/page changed/.test(r), r.slice(0, 150))
   })
+  // 9. A lesson page with a custom video player (live-call failures): the see-through layer over
+  // the video and the floating corner buttons are not covers; play/pause go through the media;
+  // controls faded out while it plays are not listed as if people could see them.
+  const vid = () => demo().evaluate(() => { const v = document.getElementById('v'); return { paused: v.paused, t: v.currentTime } })
+  await check('lesson app: no false covers on tabs, buttons, video', async () => {
+    await open('/lesson-app.html')
+    let look = await step({ action: 'look' })
+    const share = id(look, /(e\d+) button "\+ Create Student link"/); expect(share, 'share button not listed')
+    let r = await step({ action: 'click', element: share })
+    expect(!/covered/.test(r) && /Student link created/.test(await text('#out')), r.slice(0, 200))
+    const v = id(look, /(e\d+) video "video/); expect(v, 'video not listed')
+    r = await step({ action: 'click', element: v })
+    expect(!/covered/.test(r), 'video reported covered: ' + r.slice(0, 200))
+    expect(!(await vid()).paused, 'click on video did not play it')
+    await demo().evaluate(() => document.getElementById('v').pause())
+    for (let i = 0; i < 3; i++) await step({ action: 'scroll', direction: 'down', amount: 'page' })
+    look = await step({ action: 'look' })
+    const pdf = id(look, /(e\d+) button "PDF"/)
+    const fb = id(look, /(e\d+) clickable "Feedback/) || id(look, /(e\d+) [a-z]+ "Feedback/)
+    expect(fb, 'Feedback section not listed: ' + look.slice(0, 300))
+    r = await step({ action: 'click', element: fb })
+    expect(!/covered/.test(r), 'accordion row near floating buttons reported covered: ' + r.slice(0, 200))
+    return pdf ? 'pdf listed' : ''
+  })
+  await check('lesson app: media play, pause, seek through the player', async () => {
+    await open('/lesson-app.html')
+    let r = await step({ action: 'media', control: 'play' })
+    expect(/playing/.test(r) && !(await vid()).paused, 'not playing: ' + r.slice(0, 160))
+    await sleep(1200)
+    r = await step({ action: 'media', control: 'pause' })
+    expect(/paused/.test(r) && (await vid()).paused, 'not paused: ' + r.slice(0, 160))
+    r = await step({ action: 'media', control: 'seek', seconds: 12 })
+    const t = (await vid()).t; expect(Math.abs(t - 12) < 1, 'seek landed at ' + t + ': ' + r.slice(0, 120))
+    return r.split('\n')[0]
+  })
+  await check('lesson app: faded player controls are not listed while playing', async () => {
+    await step({ action: 'media', control: 'play' })
+    await demo().mouse.move(5, 5); await sleep(700)
+    const look = await step({ action: 'look' })
+    await step({ action: 'media', control: 'pause' })
+    expect(!/Chapter: Meet Scrappy/.test(look), 'hidden chapter dots listed as visible')
+  })
   await ctx.close()
   const pad = (s, n) => (s + ' '.repeat(n)).slice(0, n)
   console.log('\nRESULTS')

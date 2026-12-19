@@ -1,9 +1,9 @@
 // The two outside services a spoken answer needs: Claude to write it (streamed, so the first sentence
 // can be spoken while the rest is written) and the speech service to voice each sentence.
-import { BROWSER_KEYS } from './browser-link'
+import { BROWSER_KEYS, MEDIA_CONTROLS } from './browser-link'
 import type { BrowseAnswer } from './browser-demos'
 import Anthropic from '@anthropic-ai/sdk'
-import { endsInsideCue } from './stage-cues'
+import { cuesOnly, endsInsideCue, isAside, splitCues, withoutPartIds } from './stage-cues'
 
 export type ReplyInput = {
   colleague: { name: string; role: string; soul: string }
@@ -105,6 +105,10 @@ function stageGuide(input: ReplyInput): string {
     ...(input.browser
       ? [
           `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a step they just asked for. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
+          "- Everything you write outside a tool call is spoken aloud to the room the moment you write it, between steps too. So never write your working-out: positions, sizes, scale, what to try next, why something failed, guesses about the tab or the share. That goes in the step's note, which nobody hears. Out loud, only talk about what people can see and why it matters to them.",
+          '- Describe only what the latest screenshot shows. Something that is in the page but not in the screenshot (hidden until hover, below the fold, faded out) cannot be seen by anyone: bring it into view first, or don\'t mention it. Never say "you can see" about anything that is not in the screenshot.',
+          '- For a video or audio player, use media (play, pause, seek to a second, mute) instead of hunting for its buttons; check the result says it is playing or paused before you say so.',
+          '- Zoom ([[zoom X]]) only for a brief close look at small text; it eases back out by itself after a few seconds. Never zoom on a browser tab and then keep working.',
           '- Never press anything that sends, pays, deletes, publishes or changes real data: point at it and explain what it would do. Never type passwords or secrets. Stay on the demo sites.'
         ]
       : []),
@@ -173,6 +177,10 @@ const GOODBYE = "Sure thing. I'll head out now and send the notes after the call
 const FIRST_CLAUSE_CHARS = 24
 const MAX_ROUNDS = 5
 const FILLER = 'One sec, let me check.'
+/** Lines for a long quiet stretch between browser steps; never about how the work is going. */
+const WORKING_LINES = ['One moment.', 'Just a second.', 'Bear with me a moment.', 'Almost there.']
+const FILLER_AFTER_MS = 6_000
+const FILLER_EVERY_MS = 18_000
 
 /** The first clause of a reply, cut at a comma, so the voice starts sooner. */
 export function takeFirstClause(buffer: string): { clause: string; rest: string } | null {
@@ -271,16 +279,18 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
   const browse = {
     name: BROWSER_TOOL,
     description:
-      'Does one step in the browser tab on your screen, the way a person at the keyboard would. Before pointing, clicking or typing, the tab scrolls the part fully into view on its own (in whichever panel holds it, any direction, clear of sticky bars), and after acting it waits for the page to finish reacting. Steps: show a part (bring it fully into view and point at it), click a part (id like e12), click_at a spot you see in the screenshot (x, y), hover to rest the pointer on a part (menus that open on hover), type into a field, choose an option in a list box, scroll up/down/left/right (the page, or the panel or row holding a given part), open an address, go back, press a key, or look. Returns what the tab shows after, with a screenshot, and says plainly when nothing changed or something covers the part.',
+      'Does one step in the browser tab on your screen, the way a person at the keyboard would. Before pointing, clicking or typing, the tab scrolls the part fully into view on its own (in whichever panel holds it, any direction, clear of sticky bars), and after acting it waits for the page to finish reacting. Steps: show a part (bring it fully into view and point at it), click a part (id like e12), click_at a spot you see in the screenshot (x, y), hover to rest the pointer on a part (menus that open on hover), type into a field, choose an option in a list box, scroll up/down/left/right (the page, or the panel or row holding a given part), open an address, go back, press a key, control a video (media: play, pause, seek, mute), or look. Returns what the tab shows after, with a screenshot, and says plainly when nothing changed or something covers the part.',
     input_schema: {
       type: 'object' as const,
       properties: {
         action: {
           type: 'string',
           enum: [
+            'show',
             'click',
             'click_at',
             'hover',
+            'media',
             'type',
             'choose',
             'scroll',
@@ -315,7 +325,19 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
         },
         amount: { type: 'string', enum: ['little', 'some', 'page'], description: 'scroll.' },
         url: { type: 'string', description: 'open: a full address on a demo site.' },
-        key: { type: 'string', enum: [...BROWSER_KEYS] }
+        key: { type: 'string', enum: [...BROWSER_KEYS] },
+        control: {
+          type: 'string',
+          enum: [...MEDIA_CONTROLS],
+          description:
+            'media: play, pause, seek, mute or unmute the video or audio (element optional: the player; without it, the one most in view).'
+        },
+        seconds: { type: 'number', description: 'media seek: seconds from the start.' },
+        note: {
+          type: 'string',
+          description:
+            'Private scratchpad, never spoken: why you take this step and what you expect to see. Put all your working-out here (positions, retries, guesses), never in what you say.'
+        }
       },
       required: ['action']
     }
@@ -349,8 +371,18 @@ function requestOf(input: unknown): string | null {
   return typeof request === 'string' && request.trim() ? request.trim().slice(0, 4000) : null
 }
 
+/**
+ * A client for an API key, or for a short-lived sign-in token (sk-ant-oat...), which local test
+ * runs use so no key has to be copied anywhere.
+ */
+export function anthropicClient(credential: string): Anthropic {
+  return credential.startsWith('sk-ant-oat')
+    ? new Anthropic({ apiKey: null, authToken: credential })
+    : new Anthropic({ apiKey: credential })
+}
+
 export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): ReplyWriter {
-  const client = new Anthropic({ apiKey })
+  const client = anthropicClient(apiKey)
   return async (input, hooks, signal) => {
     const base = {
       model,
@@ -378,9 +410,34 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
     const reply: { gate: 'undecided' | 'open' | 'skipped' } = {
       gate: input.maybe ? 'undecided' : 'open'
     }
+    // Driving a browser tab, the model sometimes writes a note to itself between steps ("card at
+    // about 435, 210"; "try Escape, then click"). Those lines stay silent; their cues still run.
+    const browsing = input.stage !== undefined && !!input.browser
+    let lastSaid = Date.now()
+    let lastFiller = 0
+    let fillers = 0
     const say = (sentence: string) => {
-      saidAny = true
+      if (browsing && isAside(withoutPartIds(splitCues(sentence).text))) {
+        console.log('[meetings] voice aside kept silent', sentence.slice(0, 160))
+        const cues = cuesOnly(sentence)
+        if (!cues) {
+          return
+        }
+        sentence = cues
+      } else {
+        saidAny = true
+        lastSaid = Date.now()
+      }
       spoken = spoken.then(() => hooks.onSentence(sentence))
+    }
+    // A long silence while it works through steps reads as a frozen call: a few words now and then.
+    const filler = () => {
+      const now = Date.now()
+      if (now - lastSaid < FILLER_AFTER_MS || now - lastFiller < FILLER_EVERY_MS) {
+        return
+      }
+      lastFiller = now
+      say(WORKING_LINES[fillers++ % WORKING_LINES.length]!)
     }
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const request = { ...base, messages }
@@ -400,7 +457,11 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       }
       let buffer = ''
       let saidThisRound = false
+      let wrote = false
+      const quietTimer =
+        browsing && round > 0 ? setTimeout(() => !wrote && filler(), FILLER_AFTER_MS) : null
       stream.on('text', (delta) => {
+        wrote = true
         if (reply.gate === 'skipped') {
           return
         }
@@ -421,7 +482,9 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
         if (endsInsideCue(buffer)) {
           return
         }
-        if (!saidAny) {
+        // The first words go out at a comma for a quick start; between browser steps a whole
+        // sentence is waited for, so a note to itself is caught before any of it is heard.
+        if (!saidAny && !(browsing && round > 0)) {
           const first = takeFirstClause(buffer)
           if (first && !/[.!?]\s/.test(first.clause)) {
             saidThisRound = true
@@ -436,7 +499,14 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
           say(sentence)
         }
       })
-      const message = await stream.finalMessage()
+      let message
+      try {
+        message = await stream.finalMessage()
+      } finally {
+        if (quietTimer) {
+          clearTimeout(quietTimer)
+        }
+      }
       if (reply.gate === 'skipped') {
         return
       }

@@ -49,6 +49,11 @@ export type BrowserAction =
   | { action: 'open'; url: string }
   | { action: 'back' }
   | { action: 'press'; key: BrowserKey }
+  /** A video or audio player, through the media itself: no hunting for its buttons. */
+  | { action: 'media'; control: MediaControl; el?: string; seconds?: number }
+
+export const MEDIA_CONTROLS = ['play', 'pause', 'seek', 'mute', 'unmute'] as const
+export type MediaControl = (typeof MEDIA_CONTROLS)[number]
 
 export const BROWSER_KEYS = [
   'Enter',
@@ -544,6 +549,25 @@ export function parseBrowserAction(raw: unknown): BrowserAction | string {
     case 'press': {
       const key = BROWSER_KEYS.find((entry) => entry === input.key)
       return key ? { action: 'press', key } : `Key must be one of ${BROWSER_KEYS.join(', ')}.`
+    }
+    case 'media': {
+      const control = MEDIA_CONTROLS.find((entry) => entry === input.control)
+      if (!control) {
+        return `Say what to do with the video: ${MEDIA_CONTROLS.join(', ')}.`
+      }
+      const seconds =
+        typeof input.seconds === 'number' && Number.isFinite(input.seconds) && input.seconds >= 0
+          ? Math.min(input.seconds, 86_400)
+          : null
+      if (control === 'seek' && seconds === null) {
+        return 'seek: give seconds from the start, like 95.'
+      }
+      return {
+        action: 'media',
+        control,
+        ...(el ? { el } : {}),
+        ...(control === 'seek' ? { seconds: seconds! } : {})
+      }
     }
     default:
       return 'Unknown action.'

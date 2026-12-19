@@ -448,7 +448,8 @@ async function evaluate(kind, extra = {}) {
     expression: `(${pageAgent.toString()})(${JSON.stringify({ kind, ...extra })})`,
     returnByValue: true,
     awaitPromise: true,
-    userGesture: false
+    // Starting a video counts as the person's own press, as it would from the player's button.
+    userGesture: kind === 'media'
   })
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'page error')
   return result.result.value
@@ -789,6 +790,29 @@ async function step(message) {
       return {
         ok: true,
         text: `Pressed ${message.key}${changed ? '' : '; nothing visible changed'}.`
+      }
+    }
+    case 'media': {
+      const control = String(message.control)
+      const done = await evaluate('media', {
+        id: message.el,
+        control,
+        seconds: message.seconds
+      }).catch(() => null)
+      if (done?.ok || !done?.frame) return done ?? { ok: false, text: 'The player did not answer.' }
+      // A player embedded from another site: a click on it plays or pauses, like for a person.
+      if (control !== 'play' && control !== 'pause') {
+        return {
+          ok: false,
+          text: 'That player is embedded from another site; only play and pause work on it (or click_at its own controls in the screenshot).'
+        }
+      }
+      const before = await evaluate('mark').catch(() => null)
+      await click(done.frame.x, done.frame.y)
+      await quiet(before, 900)
+      return {
+        ok: true,
+        text: `Clicked the embedded player to ${control} it; check the screenshot to see whether it is ${control === 'play' ? 'playing' : 'paused'}.`
       }
     }
     default:

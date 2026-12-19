@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Scrappy the Dancing Robot | Lessons</title>
+<!-- A lesson page built like the education portals people demo: a fixed dark sidebar that scrolls on
+     its own, a sticky logo bar, a custom video player whose controls fade out unless hovered (with a
+     see-through layer over the video that takes clicks), chapter dots on its timeline, tabs,
+     an accordion of sections, and floating round buttons pinned to the corner. -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#f6f7fb;color:#1d2030}
+aside{position:fixed;left:0;top:0;bottom:0;width:260px;background:#1f2329;color:#dfe3ea;overflow-y:auto;padding:14px 12px}
+aside h6{margin:18px 8px 6px;font-size:12px;letter-spacing:.06em;color:#8b93a1;text-transform:uppercase}
+aside a{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none;padding:10px 10px;border-radius:8px}
+aside a i{width:26px;height:26px;border-radius:6px;background:#2d333b;display:inline-block}
+aside a.on{background:#fff;color:#1d2030}
+main{margin-left:260px;min-height:100vh}
+.top{position:sticky;top:0;z-index:5;background:#fff;height:56px;border-bottom:1px solid #e6e8ef;display:flex;align-items:center;padding:0 160px}
+.logo{background:#5b4bc4;color:#fff;font-weight:700;letter-spacing:.2em;padding:6px 12px;font-size:13px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 40px 160px}
+.crumb{color:#5b4bc4;font-size:13px;border-bottom:1px solid #e6e8ef;padding-bottom:12px}
+.pills{display:flex;gap:10px;margin:14px 0}
+.pill{border:0;border-radius:20px;padding:8px 14px;color:#fff;background:#5b4bc4;cursor:pointer}
+.pill.green{background:#3f9d4a}
+.share{float:right;margin-top:10px;border:1px solid #e6e8ef;background:#fff;color:#5b4bc4;padding:8px 12px;border-radius:6px;cursor:pointer}
+h1{font-weight:500;font-size:30px;margin:44px 0 4px}
+.date{color:#888;font-size:13px}
+.player{position:relative;margin-top:24px;background:#000;aspect-ratio:16/9;border-radius:4px;overflow:hidden}
+.player video{width:100%;height:100%;display:block;object-fit:cover}
+.player .layer{position:absolute;inset:0;cursor:pointer}
+.player .big{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:rgba(30,40,60,.7);pointer-events:none}
+.player.playing .big{display:none}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.75));opacity:0;transition:opacity .3s}
+.player:hover .bar,.player.paused .bar{opacity:1}
+.track{position:relative;height:30px}
+.track .line{position:absolute;left:0;right:0;top:14px;height:3px;background:rgba(255,255,255,.35)}
+.track .done{position:absolute;left:0;top:14px;height:3px;background:#f0a33a}
+.dot{position:absolute;top:9px;width:12px;height:12px;border-radius:50%;background:#e7d84b;border:0;padding:0;cursor:pointer}
+.dot.q{background:#5b4bc4;top:24px}
+.ctrl{display:flex;align-items:center;gap:14px;color:#fff;font-size:13px}
+.ctrl button{background:none;border:0;color:#fff;cursor:pointer;font-size:15px}
+.tabs{display:flex;gap:30px;margin:26px 0 0;border-bottom:1px solid #e6e8ef}
+.tab{padding:10px 2px;cursor:pointer}.tab.on{border-bottom:3px solid #f0a33a}
+.badge{display:inline-block;background:#9aa;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;margin-left:4px}
+.pdf{float:right;margin:18px 0;border-radius:20px;background:#5b4bc4;color:#fff;border:0;padding:10px 16px;cursor:pointer}
+.acc{clear:both;margin-top:10px}
+.sec{background:#5b4bc4;color:#fff;margin:0 0 4px;padding:14px 18px;display:flex;justify-content:space-between;cursor:pointer}
+.body{display:none;background:#fff;padding:14px 18px;border:1px solid #e6e8ef;margin-bottom:6px}
+.sec.open+.body{display:block}
+.notes{display:none;padding:18px 0}
+.round{position:fixed;right:28px;width:50px;height:50px;border-radius:50%;border:0;cursor:pointer;z-index:9}
+.gear{bottom:96px;background:#1f2329}.a11y{bottom:30px;background:#5b4bc4}
+</style>
+</head>
+<body>
+<aside>
+  <div style="display:flex;gap:10px;align-items:center;padding:6px 8px"><i style="width:34px;height:34px;border-radius:50%;background:#c9b;display:inline-block"></i><b>Sam Rivera</b></div>
+  <h6>Dashboard</h6>
+  <a href="#dashboard"><i></i>Dashboard</a><a href="#analytics"><i></i>Analytics</a><a href="#org-analytics"><i></i>Organization Analytics</a>
+  <h6>Pages</h6>
+  <a href="#profile"><i></i>My Profile</a><a href="#courses"><i></i>All Courses</a><a class="on" href="#lessons"><i></i>All Lessons</a>
+  <h6>Admin</h6>
+  <a href="#administration"><i></i>Administration</a><a href="#customers"><i></i>Customers</a><a href="#organizations"><i></i>Organizations</a><a href="#interactive"><i></i>Interactive Videos</a>
+  <h6>Apps</h6>
+  <a href="#code"><i></i>Code Champions</a><a href="#my-orgs"><i></i>My Organizations</a>
+  <h6>Misc</h6>
+  <a href="#resources"><i></i>Resources</a><a href="#help"><i></i>Help</a><a href="#feedback" id="feedback"><i></i>Feedback</a>
+</aside>
+<main>
+  <div class="top"><span class="logo">STEAM</span></div>
+  <div class="wrap">
+    <div class="crumb">Scrappy the Dancing Robot</div>
+    <div class="pills"><button class="pill" id="complete">Complete</button><button class="pill green" id="send">Send feedback ▸</button></div>
+    <button class="share" id="share">+ Create Student link</button>
+    <h1>Scrappy the Dancing Robot</h1>
+    <div class="date">September 21, 2026</div>
+    <div class="player paused" id="player">
+      <video id="v" src="suite/clip.webm" preload="auto" muted playsinline></video>
+      <div class="layer" id="layer" title=""></div>
+      <div class="big"></div>
+      <div class="bar">
+        <div class="track"><div class="line"></div><div class="done" id="done" style="width:0"></div>
+          <button class="dot" style="left:8%" aria-label="Chapter: Meet Scrappy"></button>
+          <button class="dot" style="left:27%" aria-label="Chapter: Build the base"></button>
+          <button class="dot q" style="left:41%" aria-label="Question: What makes it move?"></button>
+          <button class="dot" style="left:63%" aria-label="Chapter: Add the motor"></button>
+          <button class="dot q" style="left:82%" aria-label="Question: Why does it wobble?"></button>
+        </div>
+        <div class="ctrl"><button id="pp" aria-label="Play">▶</button><button aria-label="Mute">🔈</button><span id="time">0:00 / 0:20</span><span style="flex:1"></span><button aria-label="Speed">1×</button><button aria-label="Full screen">⛶</button></div>
+      </div>
+    </div>
+    <div class="tabs"><div class="tab on" id="t-over" tabindex="0">Overview</div><div class="tab" id="t-notes" tabindex="0">Notes <span class="badge">6</span></div></div>
+    <div id="overview">
+      <button class="pdf" id="pdf">PDF</button>
+      <div class="acc">
+        <div class="sec" tabindex="0">Concept Overview<span>+</span></div><div class="body">Robots move when motors turn energy into motion. Scrappy uses one small motor and a lopsided weight to wobble and "dance".</div>
+        <div class="sec" tabindex="0">Materials<span>+</span></div><div class="body">A paper cup, a small DC motor, a AA battery pack, a cork, tape, pipe cleaners and googly eyes.</div>
+        <div class="sec" tabindex="0">Activity, Prep, and Safety Tips<span>+</span></div><div class="body">Tape the battery pack inside the cup. Keep loose hair away from the spinning cork.</div>
+        <div class="sec" tabindex="0">Vocabulary<span>+</span></div><div class="body">Motor, circuit, vibration, balance.</div>
+        <div class="sec" tabindex="0">Discussion Questions<span>+</span></div><div class="body">Why does an uneven weight make Scrappy wobble? What happens with a heavier cork?</div>
+        <div class="sec" tabindex="0">Experiment Quick Steps<span>+</span></div><div class="body">1. Build the base. 2. Add the motor. 3. Attach the cork off-center. 4. Switch on and watch it dance.</div>
+        <div class="sec" tabindex="0">Learning Objectives &amp; Resources<span>+</span></div><div class="body">Students explain how a motor converts electrical energy into motion.</div>
+        <div class="sec" tabindex="0">Assessments<span>+</span></div><div class="body">A five-question quiz on circuits and motion.</div>
+        <div class="sec" tabindex="0">Games<span>+</span></div><div class="body">Robot Relay: teams race to rebuild Scrappy.</div>
+        <div class="sec" tabindex="0">Standards (NGSS)<span>+</span></div><div class="body">3-PS2-1, 4-PS3-2.</div>
+        <div class="sec" tabindex="0">Standards (CC)<span>+</span></div><div class="body">CCSS.MATH.CONTENT.3.MD.B.3.</div>
+        <div class="sec" tabindex="0">Feedback<span>+</span></div><div class="body">Tell us how the lesson went.</div>
+      </div>
+    </div>
+    <div class="notes" id="notes">Six teacher notes: timing tips, a printable worksheet, and two parent letters.</div>
+    <p id="out" style="color:#888;font-size:12px"></p>
+  </div>
+</main>
+<button class="round gear" aria-label="Settings"></button>
+<button class="round a11y" aria-label="Accessibility"></button>
+<script>
+const v=document.getElementById('v'),player=document.getElementById('player'),out=document.getElementById('out')
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+const sync=()=>{player.classList.toggle('playing',!v.paused);player.classList.toggle('paused',v.paused);document.getElementById('pp').textContent=v.paused?'▶':'❚❚';document.getElementById('pp').setAttribute('aria-label',v.paused?'Play':'Pause');document.getElementById('time').textContent=fmt(v.currentTime)+' / '+fmt(v.duration||20);document.getElementById('done').style.width=(100*v.currentTime/(v.duration||20))+'%'}
+v.addEventListener('play',sync);v.addEventListener('pause',sync);v.addEventListener('timeupdate',sync)
+const toggle=()=>{v.paused?v.play():v.pause()}
+document.getElementById('layer').onclick=toggle;document.getElementById('pp').onclick=toggle
+document.querySelectorAll('.dot').forEach((d,i)=>d.onclick=()=>{v.currentTime=[1.6,5.4,8.2,12.6,16.4][i];out.textContent='Jumped to '+d.getAttribute('aria-label')})
+document.getElementById('share').onclick=()=>{out.textContent='Student link created'}
+document.getElementById('complete').onclick=()=>{out.textContent='Marked complete'}
+document.getElementById('send').onclick=()=>{out.textContent='Feedback form opened'}
+document.getElementById('pdf').onclick=()=>{out.textContent='PDF opened'}
+const tab=(on)=>{document.getElementById('t-over').classList.toggle('on',on==='over');document.getElementById('t-notes').classList.toggle('on',on==='notes');document.getElementById('overview').style.display=on==='over'?'':'none';document.getElementById('notes').style.display=on==='notes'?'block':'none'}
+document.getElementById('t-over').onclick=()=>tab('over');document.getElementById('t-notes').onclick=()=>tab('notes')
+document.querySelectorAll('.sec').forEach(s=>s.onclick=()=>{s.classList.toggle('open');s.lastChild.textContent=s.classList.contains('open')?'−':'+'})
+sync()
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "name": "lesson",
+  "title": "Lesson page",
+  "start": "$SITE/lesson-app.html",
+  "allow": ["127.0.0.1:8791"],
+  "colleague": "Mark",
+  "role": "Customer success",
+  "soul": "I help teachers and school admins get the most out of our lessons platform. I'm calm, friendly and to the point.",
+  "turns": [
+    {
+      "ask": "Hey Mark, can you give us a quick tour of this lesson page?",
+      "goal": "Points out the lesson title, the Create Student link button and the video, each while it is visible, without long silences."
+    },
+    {
+      "ask": "What does the Create Student link button do?",
+      "goal": "Points at the button from its right side without covering its words and explains it; does not press it if unsure."
+    },
+    {
+      "ask": "Can you play the video for us?",
+      "goal": "The video is playing and the colleague says so only once it is.",
+      "check": "!document.getElementById('v').paused"
+    },
+    {
+      "ask": "Okay, pause it there.",
+      "goal": "The video is paused, quickly, with no fumbling.",
+      "check": "document.getElementById('v').paused"
+    },
+    {
+      "ask": "What are those dots on the video timeline?",
+      "goal": "Makes the player controls visible (they fade out unless hovered) before talking about the dots; never describes dots people can't see."
+    },
+    {
+      "ask": "Can you open the Notes tab?",
+      "goal": "Notes tab opens; the video stays sensibly in view or the page scrolls cleanly.",
+      "check": "document.getElementById('t-notes').classList.contains('on')"
+    },
+    {
+      "ask": "Go back to the overview and open the Materials section.",
+      "goal": "Overview shows and the Materials section is expanded and readable.",
+      "check": "[...document.querySelectorAll('.sec.open')].some(s => /Materials/.test(s.textContent))"
+    },
+    {
+      "ask": "Where would a teacher go to send feedback about the platform?",
+      "goal": "Points at Feedback at the bottom of the sidebar, scrolling the sidebar if needed."
+    },
+    { "ask": "Perfect, thanks Mark, that's all.", "goal": "Stops sharing with a few words." }
+  ]
+}

@@ -206,7 +206,12 @@ function reveal(target,done){
  var start=performance.now(),from=top,ms=Math.min(900,380+Math.abs(goal-top)*.6),el=sceneEl;
  (function step(){var t=Math.min(1,(performance.now()-start)/ms);el.scrollTop=from+(goal-from)*ease(t);if(t<1)requestAnimationFrame(step);else done()})();
 }
+// A zoom is a short look, never a place to stay: it eases back out on its own (sooner on a live
+// browser tab, whose page can change under it), and any step in the tab ends it at once.
+var zoomTimer=null,ZOOM_HOLD=6500,ZOOM_HOLD_BROWSER=4000;
 function zoomTo(target,instant){
+ clearTimeout(zoomTimer);zoomTimer=null;
+ if(target)zoomTimer=setTimeout(function(){zoomTo(null)},browserEl()?ZOOM_HOLD_BROWSER:ZOOM_HOLD);
  var goal={s:1,x:0,y:0};
  if(target){var b=sceneBox(target);if(b){
   var s=Math.max(1.25,Math.min(2,Math.min(CARD.w*.72/Math.max(b.w,40),CARD.h*.62/Math.max(b.h,24))));
@@ -220,7 +225,11 @@ function textual(target){return parts(target).some(function(el){return el.classL
 // them, so nothing it points at is covered; with no room on the right it points from the left,
 // mirrored. Anything else (and anything clicked) gets the tip on it.
 function aimAt(target,onIt){var b=box(target);if(!b)return null;
- if(onIt||!(b.w>260||textual(target)))return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
+ // On a browser tab every button, link and label is words: pointed at from its right too. Only
+ // big areas (a picture, a video, a panel) get the tip inside them.
+ var small=browserEl()&&b.w<=520&&b.h<=140;
+ if(onIt||!(b.w>260||small||textual(target)))return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
+ if(browserEl()&&!small)return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
  var y=b.y+Math.min(b.h/2,22)-2;
  if(b.x+b.w+150<CARD.x+CARD.w)return{x:b.x+b.w+20,y:y,flip:false};
  return{x:Math.max(CARD.x+40,b.x-20),y:y,flip:true};
@@ -253,10 +262,12 @@ function drawInk(b){if(!inkPath)return;var y=b.y+b.h+6,x1=b.x-4,x2=b.x+Math.min(
 function act(cue){
  switch(cue.action){
   case 'point':reveal(cue.target,function(){moveTo(cue.target)});break;
-  case 'click':reveal(cue.target,function(){moveTo(cue.target,ring,!!browserEl())});break;
+  case 'click':if(browserEl())zoomTo(null);reveal(cue.target,function(){moveTo(cue.target,function(){ring();
+   // After the press the tip steps off to the right of what it pressed, so the result shows.
+   if(browserEl())setTimeout(function(){if(anchor===cue.target&&!move)moveTo(cue.target)},650)},!!browserEl())});break;
   case 'highlight':reveal(cue.target,function(){moveTo(cue.target);highlight(cue.target)});break;
   case 'underline':reveal(cue.target,function(){moveTo(cue.target);setTimeout(function(){underline(cue.target)},250)});break;
-  case 'scroll':reveal(cue.target,function(){});break;
+  case 'scroll':if(browserEl())zoomTo(null);reveal(cue.target,function(){});break;
   case 'zoom':reveal(cue.target,function(){zoomTo(cue.target);moveTo(cue.target)});break;
   case 'zoom-out':zoomTo(null);break;
   case 'clear':clearMarks();zoomTo(null);break;
@@ -294,7 +305,7 @@ function apply(e){
  else if(e.type==='pause'){document.body.classList.toggle('paused',!!e.paused)}
  else if(e.type==='voice'){ptr.classList.toggle('thinking',e.state==='thinking'||e.state==='checking');if(e.state!=='idle')showPointer()}
  else if(e.type==='hush'){timers.forEach(clearTimeout);timers=[];captionEl.classList.remove('on')}
- else if(e.type==='browser-page'){browser.els=e.elements||[];drawEls()}
+ else if(e.type==='browser-page'){if(e.url!==browser.url&&browser.url!==undefined)zoomTo(null);browser.url=e.url;browser.els=e.elements||[];drawEls()}
  else if(e.type==='browser-state'){browser.live=!!e.live;browser.note=e.text||'';if(!e.live)browser.pic=null;drawBrowser()}
 }
 // The owner's browser tab: pictures stream in, and invisible boxes over them carry the ids cues aim at.

@@ -57,7 +57,17 @@ export function pageAgent(command) {
       if (r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return null
       const s = getComputedStyle(el)
       if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return null
+      // Faded out with a parent (a video player's controls that only show on hover): not seen.
+      if (!seen(el)) return null
       return r
+    }
+    function seen(el) {
+      if (el.checkVisibility)
+        return el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      for (let at = el; at && at !== document.documentElement; at = at.parentElement) {
+        if (Number(getComputedStyle(at).opacity) < 0.05) return false
+      }
+      return true
     }
 
     const textNodes = () => {
@@ -70,7 +80,8 @@ export function pageAgent(command) {
             if (
               !parent ||
               !node.nodeValue.trim() ||
-              parent.closest('script,style,noscript,template')
+              parent.closest('script,style,noscript,template') ||
+              !seen(parent)
             ) {
               return NodeFilter.FILTER_REJECT
             }
@@ -607,8 +618,20 @@ export function pageAgent(command) {
             .filter(Boolean)
             .slice(0, 6)
         : []
+      const kind = () => {
+        const role = box.getAttribute && box.getAttribute('role')
+        if (/dialog/.test(role || '') || box.tagName === 'DIALOG' || box.getAttribute('aria-modal'))
+          return 'a pop-up window'
+        if (role === 'menu' || role === 'listbox') return 'an open menu'
+        if (role === 'tooltip') return 'a tooltip'
+        const r = box.getBoundingClientRect()
+        if (r.top <= 4 && r.height < innerHeight * 0.3) return 'the bar along the top'
+        if (r.bottom >= innerHeight - 4 && r.height < innerHeight * 0.4)
+          return 'the bar along the bottom'
+        return 'a floating panel'
+      }
       return {
-        name: hide(label.replace(/\s+/g, ' ').trim()).slice(0, 70) || 'something',
+        name: hide(label.replace(/\s+/g, ' ').trim()).slice(0, 70) || kind(),
         buttons
       }
     }
@@ -655,10 +678,27 @@ export function pageAgent(command) {
       }
       return null
     }
+    // Something over a part only counts as covering it when it is a real layer of its own: a
+    // dialog, a menu, a banner or bar pinned over the page. A see-through layer inside the same
+    // widget (a video player's control layer, a card's stretched link, a label over its input)
+    // takes the click for the part, the way it does for a person.
+    const LAYER =
+      '[role=dialog],[aria-modal=true],dialog,[role=alertdialog],[role=menu],[role=listbox],[role=tooltip]'
+    const covering = (hit, el) => {
+      if (!hit || hit === el || el.contains(hit) || hit.contains(el) || veil.contains(hit))
+        return null
+      const layer = hit.closest(LAYER) || pinned(hit)
+      if (!layer || layer.contains(el)) return null
+      // A pinned part of the same pinned bar (a sticky header's own buttons) is not a cover.
+      const own = pinned(el)
+      if (own && (own === layer || own.contains(layer) || layer.contains(own))) return null
+      return layer
+    }
     const hits = (el, x, y) => {
       const hit =
         x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)
-      return { hit, shown: !!hit && (hit === el || el.contains(hit) || hit.contains(el)) }
+      const cover = hit ? covering(hit, el) : null
+      return { hit: cover, shown: !!hit && !cover }
     }
     const spot = (el) => {
       const r = el.getBoundingClientRect()
@@ -847,6 +887,88 @@ export function pageAgent(command) {
         el.dispatchEvent(new Event('change', { bubbles: true }))
         return { ok: true, text: `Chose "${option.text.trim()}" in "${nameOf(el)}".` }
       },
+      // A video or audio player, through the media element itself, the way its own buttons do it:
+      // the one named (or inside what is named), else the one most in view, in frames we can reach.
+      // A player in a frame from another site is only reachable by clicking it: say where it is.
+      async media(id, control, seconds) {
+        const found = []
+        const collect = (doc, dx, dy, depth) => {
+          for (const m of doc.querySelectorAll('video,audio')) found.push({ m, dx, dy })
+          if (depth > 2) return
+          for (const f of doc.querySelectorAll('iframe')) {
+            const r = f.getBoundingClientRect()
+            try {
+              if (f.contentDocument) collect(f.contentDocument, dx + r.left, dy + r.top, depth + 1)
+            } catch {}
+          }
+        }
+        collect(document, 0, 0, 0)
+        const inView = ({ m, dx, dy }) => {
+          const r = m.getBoundingClientRect()
+          const w = Math.max(0, Math.min(r.right + dx, innerWidth) - Math.max(r.left + dx, 0))
+          const h = Math.max(0, Math.min(r.bottom + dy, innerHeight) - Math.max(r.top + dy, 0))
+          return w * h + (m.paused ? 0 : 1)
+        }
+        const named = id ? find(id) : null
+        let pick = null
+        if (named) {
+          pick =
+            found.find(({ m }) => m === named || named.contains(m) || m.contains(named)) ||
+            // A control of the player (its play button, its timeline): the player within a few
+            // levels up holds both.
+            found.find(({ m }) => {
+              let up = m.parentElement
+              for (let i = 0; up && i < 4; i++, up = up.parentElement)
+                if (up.contains(named)) return true
+              return false
+            })
+        }
+        if (!pick)
+          pick = found.filter((f) => inView(f) > 0).sort((a, b) => inView(b) - inView(a))[0]
+        if (!pick) {
+          // A player from another site (an embedded frame): the frame most in view, to click.
+          const frames = [...document.querySelectorAll('iframe')]
+            .map((f) => ({ f, r: visible(f) }))
+            .filter((x) => x.r && x.r.width > 160 && x.r.height > 90)
+            .sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)
+          if (frames.length) {
+            const r = frames[0].r
+            return {
+              ok: false,
+              frame: { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+            }
+          }
+          return { ok: false, text: 'There is no video or audio on this page.' }
+        }
+        const m = pick.m
+        try {
+          if (control === 'play') await m.play()
+          else if (control === 'pause') m.pause()
+          else if (control === 'seek') {
+            const to = Math.max(
+              0,
+              Math.min(Number(seconds) || 0, Number.isFinite(m.duration) ? m.duration - 0.5 : 1e9)
+            )
+            m.currentTime = to
+            await new Promise((done) => {
+              const end = () => done()
+              m.addEventListener('seeked', end, { once: true })
+              setTimeout(end, 2500)
+            })
+          } else if (control === 'mute') m.muted = true
+          else if (control === 'unmute') m.muted = false
+        } catch (error) {
+          return {
+            ok: false,
+            text: `The player refused: ${String((error && error.message) || error).slice(0, 80)}.`
+          }
+        }
+        await new Promise((done) => setTimeout(done, 250))
+        return {
+          ok: true,
+          text: `The ${videoState(m).replace(/^video/, m.tagName === 'AUDIO' ? 'audio' : 'video')}.`
+        }
+      },
       value(id) {
         const el = find(id)
         if (!el) return null
@@ -875,6 +997,8 @@ export function pageAgent(command) {
       return agent.choose(command.id, command.text)
     case 'value':
       return agent.value(command.id)
+    case 'media':
+      return agent.media(command.id, command.control, command.seconds)
     default:
       return null
   }

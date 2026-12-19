@@ -127,3 +127,29 @@ export function endsInsideCue(buffer: string): boolean {
   const open = buffer.lastIndexOf('[[')
   return open !== -1 && buffer.indexOf(']]', open) === -1
 }
+
+// Working-out that slipped into what is said, from a colleague driving a browser tab: pixel
+// positions, notes to itself about the tab or the share, tries and retries. People in the call
+// only ever hear about what is on the screen, so these lines are kept silent.
+const ASIDES = [
+  /\(\s*\d{1,5}\s*,\s*\d{1,5}\s*\)/,
+  /\b\d{2,5}\s*(?:px|pixels?)\b/i,
+  /\b\d(?:\.\d)?x\s+scale\b/i,
+  /\b(?:screenshot|click_at|use_browser|coordinates?|selector|the dom|part ids?|element ids?)\b/i,
+  /\b(?:display scaling|scaling problem|the share\b|screen ?share\b|the stream\b|the extension\b|tab description|the parts list)/i,
+  /;/,
+  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b/i,
+  /^(?:(?:i'?ll|let me|i will|i'?m going to|i need to|need to|now)\s+)(?:try|retry|click|press|scroll|hover|re-?try)\b/i,
+  /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i
+]
+
+/** Whether a line is the colleague's own working-out rather than something to say to the room. */
+export function isAside(text: string): boolean {
+  const words = text.trim()
+  return words !== '' && ASIDES.some((pattern) => pattern.test(words))
+}
+
+/** Only the cues of a line, so an aside is dropped but anything it points at or presses still happens. */
+export function cuesOnly(sentence: string): string {
+  return (sentence.match(/\[\[[^\]]{1,200}\]\]/g) ?? []).join(' ')
+}
