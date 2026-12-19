@@ -6,11 +6,9 @@ import { pageAgent } from './page-agent.js'
 const SERVICE = 'wss://meet.pintella.ai/v1/browser/live'
 const WIDTH = 1280
 const HEIGHT = 720
-// The demo window shows the page at 1280x720 on screen, zoomed 125% (this tab only), so text reads
-// clearly once a call compresses the shared screen; the layout stays 1024 px wide, so sites
-// keep their desktop design. The stream is that window as it is: no emulated screen, which made
-// real windows on high-density displays draw the page small and flicker.
-const ZOOM = 1.25
+// The demo window fills the user's own screen at the browser's normal zoom, so a page looks and lays
+// out exactly as it does for them, with nothing cut off. The stream is that window as it is,
+// scaled to fit the shared screen (at most 1280x720); no emulated screen and no extra zoom.
 const FRAME_GAP_MS = 62
 const MAX_BUFFERED = 1_500_000
 const STALL_MS = 1_200
@@ -133,8 +131,7 @@ async function startDemo(next) {
       url: next.url || 'about:blank',
       focused: false,
       type: 'normal',
-      width: WIDTH + 16,
-      height: HEIGHT + 120
+      ...(await screenArea())
     })
     const tab = window.tabs[0]
     demo.tabId = tab.id
@@ -166,39 +163,52 @@ async function startDemo(next) {
   setStatus()
 }
 
-/** Chrome captures the tab as the window shows it, so the window's view is made the laid-out size. */
+/** The tab shows pages at the user's own default zoom, whatever the site was last zoomed to. */
 async function rezoom() {
   if (!demo) return
   try {
     await chrome.tabs.setZoomSettings(demo.tabId, { mode: 'automatic', scope: 'per-tab' })
-    if (Math.abs((await chrome.tabs.getZoom(demo.tabId)) - ZOOM) > 0.01)
-      await chrome.tabs.setZoom(demo.tabId, ZOOM)
+    await chrome.tabs.setZoom(demo.tabId, 0)
   } catch {
-    // Zoom is a nicety; the demo works at 100%.
+    // The site's own zoom stays; the demo still works.
   }
 }
 
-async function fitWindow() {
+/**
+ * The usable area of the screen the user is working on (their last focused window's), in screen
+ * points. A window opened unfocused can't be created maximized, so it is given this size instead.
+ */
+async function screenArea() {
   try {
-    // Window sizes are in screen points; the page's are in its own (zoomed) pixels.
-    const { result } = await command('Runtime.evaluate', {
-      expression: '[innerWidth, innerHeight]',
-      returnByValue: true
-    })
-    const [innerW, innerH] = result.value
-    const zoom = await chrome.tabs.getZoom(demo.tabId)
-    const viewW = Math.round(innerW * zoom)
-    const viewH = Math.round(innerH * zoom)
-    if (Math.abs(viewW - WIDTH) < 3 && Math.abs(viewH - HEIGHT) < 3) return
-    const win = await chrome.windows.get(demo.windowId)
-    await chrome.windows.update(demo.windowId, {
-      state: 'normal',
-      width: WIDTH + (win.width - viewW),
-      height: HEIGHT + (win.height - viewH)
-    })
-    await sleep(150)
+    const displays = await chrome.system.display.getInfo()
+    const last = await chrome.windows.getLastFocused().catch(() => null)
+    const cx = last ? last.left + last.width / 2 : 0
+    const cy = last ? last.top + last.height / 2 : 0
+    const inside = (d) =>
+      cx >= d.bounds.left &&
+      cx < d.bounds.left + d.bounds.width &&
+      cy >= d.bounds.top &&
+      cy < d.bounds.top + d.bounds.height
+    const display = displays.find(inside) || displays.find((d) => d.isPrimary) || displays[0]
+    const area = display.workArea
+    return { left: area.left, top: area.top, width: area.width, height: area.height }
   } catch {
-    // A window that cannot be resized (a small screen) still streams: the Stage fits its picture.
+    return { width: 1440, height: 900 }
+  }
+}
+
+/** The demo window takes the whole screen it is on (a maximized or full-screen one is left as is). */
+async function fillScreen() {
+  try {
+    const win = await chrome.windows.get(demo.windowId)
+    if (win.state === 'maximized' || win.state === 'fullscreen') return
+    const area = await screenArea()
+    if (Math.abs(win.width - area.width) > 2 || Math.abs(win.height - area.height) > 2) {
+      await chrome.windows.update(demo.windowId, area)
+      await sleep(200)
+    }
+  } catch {
+    // A window that cannot be resized still streams: the Stage fits its picture.
   }
 }
 
@@ -235,7 +245,7 @@ async function attach() {
   await command('Runtime.addBinding', { name: '__pintellaPing' })
   await rezoom()
   await sleep(100)
-  await fitWindow()
+  await fillScreen()
   await command('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined)
   await command('Emulation.setScrollbarsHidden', { hidden: true }).catch(() => undefined)
   // Only the top page's navigations are checked: the demo stays on its sites.

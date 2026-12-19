@@ -86,7 +86,7 @@ body.full .paused{inset:0;border-radius:0}
 .legend{display:flex;gap:22px;justify-content:center;font-size:18px;color:#c4c1d3}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-1px}
 .browser{padding:0}
-.browser .frame{position:absolute;inset:0;background:#fff}
+.browser .frame{position:absolute;inset:0;background:#0e0e14}
 .browser .shot{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s ease}
 .browser.live .shot{opacity:1}
 .browser .els{position:absolute;inset:0;pointer-events:none}
@@ -307,7 +307,7 @@ function drawBrowser(){var b=browserEl();if(!b)return;b.classList.toggle('live',
 // frames, and a late frame never replaces a newer one.
 function paint(){var b=browserEl(),c=b&&b.querySelector('canvas.shot'),pic=browser.pic;if(!c||!pic)return;
  var g=c.getContext('2d'),w=pic.width,h=pic.height,s=Math.min(c.width/w,c.height/h),dw=w*s,dh=h*s;
- if(dw<c.width||dh<c.height){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}
+ if(dw<c.width||dh<c.height){g.fillStyle='#0e0e14';g.fillRect(0,0,c.width,c.height)}
  g.imageSmoothingQuality='high';g.drawImage(pic,(c.width-dw)/2,(c.height-dh)/2,dw,dh)}
 function drawEls(){var b=browserEl();if(!b)return;var box=b.querySelector('.els'),html='';
  browser.els.forEach(function(e){html+='<div data-el="'+String(e.id).replace(/[^a-z0-9]/gi,'')+'" style="left:'+(+e.x)+'px;top:'+(+e.y)+'px;width:'+(+e.w)+'px;height:'+(+e.h)+'px"></div>'});box.innerHTML=html}
