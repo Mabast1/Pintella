@@ -419,11 +419,26 @@ function sendFrame(base64) {
   lastFrameAt = Date.now()
   if (lastFrameAt < veiledFrom) return
   if (!socket || socket.readyState !== 1 || !demo) return
-  // At most about 16 a second, and never pile up behind a slow connection.
-  if (lastFrameAt - lastSentAt < FRAME_GAP_MS || socket.bufferedAmount > MAX_BUFFERED) return
+  // At most about 16 a second, and never pile up behind a slow connection. A frame held back by
+  // the gap is still sent once the gap ends if nothing newer came, so the last picture of a burst
+  // is always the one left on the Stage (never a passing one).
+  clearTimeout(heldTimer)
+  const wait = FRAME_GAP_MS - (lastFrameAt - lastSentAt)
+  if (wait > 0 || socket.bufferedAmount > MAX_BUFFERED) {
+    heldTimer = setTimeout(
+      () => {
+        if (!socket || socket.readyState !== 1 || !demo || Date.now() < veiledFrom) return
+        lastSentAt = Date.now()
+        socket.send(frameBytes(base64))
+      },
+      Math.max(wait, 40)
+    )
+    return
+  }
   lastSentAt = lastFrameAt
   socket.send(frameBytes(base64))
 }
+let heldTimer = null
 
 /** A covered window stops painting; then a still picture is taken now and then instead. */
 function watchStall() {
@@ -583,7 +598,10 @@ async function screenshot() {
     const shot = await command('Page.captureScreenshot', {
       format: 'jpeg',
       quality: 70,
-      clip: { x: 0, y: 0, width: size.w, height: size.h, scale }
+      // The clip is in page coordinates: it starts where the view is scrolled to. At 0,0 a scrolled
+      // page came back as its top pushed down under an empty band, and the capture's passing frame
+      // reached the Stage the same way.
+      clip: { x: size.x || 0, y: size.y || 0, width: size.w, height: size.h, scale }
     })
     // On a Retina screen the capture comes in device pixels (twice the size we state). Shrinking
     // it here (not with a smaller capture scale, which disturbs open hover menus) makes its pixels
