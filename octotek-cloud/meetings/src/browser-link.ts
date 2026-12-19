@@ -30,6 +30,10 @@ export type BrowserAction =
   | { action: 'look' }
   | { action: 'reveal'; el: string }
   | { action: 'click'; el: string }
+  /** A spot in the colleague's latest screenshot, in its pixels (turned into a 'spot' to send). */
+  | { action: 'click_at'; x: number; y: number }
+  /** A spot as fractions of the tab's view, as the extension takes it. */
+  | { action: 'spot'; fx: number; fy: number }
   | { action: 'type'; el: string; text: string; submit?: boolean }
   | { action: 'scroll'; dy: number; el?: string }
   | { action: 'open'; url: string }
@@ -63,13 +67,16 @@ export type BrowserSocket = {
   send: (frame: string) => void
 }
 
-export type BrowserResult = { ok: boolean; text: string; page?: BrowserPage }
+/** A JPEG of the tab's view (secrets blurred), base64, with its size in pixels. */
+export type BrowserShot = { data: string; w: number; h: number }
+export type BrowserResult = { ok: boolean; text: string; page?: BrowserPage; shot?: BrowserShot }
 
 /** Tab size the extension sets, matching the Stage card so a pixel there is a pixel here. */
 export const TAB_WIDTH = 1280
 export const TAB_HEIGHT = 720
 export const ACT_LIMIT_MS = 15_000
-const MAX_ELEMENTS = 160
+const MAX_ELEMENTS = 250
+const MAX_SHOT_CHARS = 900_000
 const MAX_TEXT = 4_000
 const MAX_FRAME_BYTES = 700_000
 const MAX_HEADER_BYTES = 512
@@ -147,8 +154,13 @@ export class BrowserLink {
     })
   }
 
-  answered(id: string, ok: boolean, text: string, page?: BrowserPage): void {
-    this.waiting.get(id)?.resolve({ ok, text: text.slice(0, 600), ...(page ? { page } : {}) })
+  answered(id: string, ok: boolean, text: string, page?: BrowserPage, shot?: BrowserShot): void {
+    this.waiting.get(id)?.resolve({
+      ok,
+      text: text.slice(0, 600),
+      ...(page ? { page } : {}),
+      ...(shot ? { shot } : {})
+    })
   }
 }
 
@@ -365,10 +377,17 @@ export function browserMessage(
 ):
   | { type: 'hello'; name: string }
   | { type: 'page'; meetingId: string; botId: string; page: BrowserPage }
-  | { type: 'act-result'; id: string; ok: boolean; text: string; page?: BrowserPage }
+  | {
+      type: 'act-result'
+      id: string
+      ok: boolean
+      text: string
+      page?: BrowserPage
+      shot?: BrowserShot
+    }
   | { type: 'demo-ended'; meetingId: string; botId: string; reason: string }
   | null {
-  if (raw.length > 96_000) {
+  if (raw.length > MAX_SHOT_CHARS + 96_000) {
     return null
   }
   let message: Record<string, unknown>
@@ -395,12 +414,14 @@ export function browserMessage(
         return null
       }
       const page = message.page ? parsePage(message.page, now) : null
+      const shot = parseShot(message)
       return {
         type: 'act-result',
         id: message.id,
         ok: message.ok === true,
         text: shortText(message.text, 600),
-        ...(page ? { page } : {})
+        ...(page ? { page } : {}),
+        ...(shot ? { shot } : {})
       }
     }
     case 'demo-ended':
@@ -410,6 +431,24 @@ export function browserMessage(
     default:
       return null
   }
+}
+
+/** A screenshot sent with a step's result: a base64 JPEG of a sane size, or nothing. */
+function parseShot(message: Record<string, unknown>): BrowserShot | null {
+  const data = message.shot
+  const w = clampNumber(message.shotW, 64, TAB_WIDTH)
+  const h = clampNumber(message.shotH, 64, TAB_HEIGHT)
+  if (
+    typeof data !== 'string' ||
+    data.length > MAX_SHOT_CHARS ||
+    !data.startsWith('/9j/') ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(data) ||
+    w === null ||
+    h === null
+  ) {
+    return null
+  }
+  return { data, w: Math.round(w), h: Math.round(h) }
 }
 
 /** The colleague's browser request (from its tool), checked; a string says what is wrong. */
@@ -422,6 +461,13 @@ export function parseBrowserAction(raw: unknown): BrowserAction | string {
       return { action: 'look' }
     case 'click':
       return el ? { action: 'click', el } : 'Say which element to click, like e12.'
+    case 'click_at': {
+      const x = typeof input.x === 'number' && Number.isFinite(input.x) ? input.x : null
+      const y = typeof input.y === 'number' && Number.isFinite(input.y) ? input.y : null
+      return x !== null && y !== null && x >= 0 && y >= 0 && x <= TAB_WIDTH && y <= TAB_HEIGHT
+        ? { action: 'click_at', x, y }
+        : 'Give x and y: the pixel in the latest screenshot to click.'
+    }
     case 'type': {
       const text = typeof input.text === 'string' ? input.text.slice(0, 300) : ''
       return el && text

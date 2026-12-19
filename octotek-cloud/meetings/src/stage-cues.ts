@@ -107,6 +107,21 @@ export function splitCues(sentence: string): { text: string; cues: TimedCue[] } 
   }
 }
 
+/**
+ * Part ids (e12, l30) are for the colleague's tools, never for people's ears: any that slip into
+ * a sentence ("Try e38 (menu)") are taken out before it is spoken.
+ */
+export function withoutPartIds(text: string): string {
+  return text
+    .replace(/\(\s*[el]\d{1,5}\s*\)/g, '')
+    .replace(/\b(?:part|element|id)?\s*\b[el]\d{1,5}\b/g, '')
+    .replace(/\s+([,.!?;:])/g, '$1')
+    .replace(/([,;:])\1+/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,.;:]+/, '')
+    .trim()
+}
+
 /** A cue cut in half at the end of streamed text waits for the rest before a sentence is taken. */
 export function endsInsideCue(buffer: string): boolean {
   const open = buffer.lastIndexOf('[[')

@@ -149,35 +149,109 @@ export function pageAgent(command) {
       'a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=""],[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[role=option],[role=combobox],[role=textbox],h1,h2,h3,[data-pintella-point]'
 
     // Things that open something when clicked but aren't links or buttons: table rows, names in a
-    // list, cards, icons that slide out a panel. Apps wire these up in script, so they are found the
-    // way a person finds them: the pointer turns into a hand over them (or they take keyboard focus).
+    // list, cards, bare icons that slide out a panel. Apps wire these up in script, so they are found
+    // the way a person finds them: by looking at what is on screen. The view is hit-tested on a grid
+    // (so only what is really visible and on top counts), and each hit climbs to the element that
+    // owns the click: the outermost one the pointer turns into a hand over, or one with a click
+    // handler (plain, React or Vue), or one that takes keyboard focus.
     const marked = new WeakSet()
+    const KNOWN =
+      'a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],label,summary,input,select,textarea'
+    const handler = (el) => {
+      if (el.hasAttribute('onclick') || typeof el.onclick === 'function') return true
+      for (const key in el) {
+        if (key.startsWith('__reactProps$')) {
+          const props = el[key]
+          return !!(props && (props.onClick || props.onMouseDown || props.onPointerDown))
+        }
+        if (key === '_vei') return !!(el._vei && (el._vei.onClick || el._vei.onMousedown))
+      }
+      return false
+    }
     const clickables = () => {
       const out = []
-      const known = new Set(document.querySelectorAll(PARTS))
-      const all = document.body ? document.body.getElementsByTagName('*') : []
+      const seen = new Set()
+      const owners = new Set()
+      const pointer = new Map()
+      const hand = (el) => {
+        let value = pointer.get(el)
+        if (value === undefined) {
+          value = getComputedStyle(el).cursor === 'pointer'
+          pointer.set(el, value)
+        }
+        return value
+      }
       const big = innerWidth * innerHeight * 0.5
-      for (let i = 0; i < all.length && i < 6000 && out.length < 120; i++) {
-        const el = all[i]
-        if (known.has(el) || el.closest('a[href],button,[role=button],[role=link],label,summary'))
-          continue
-        const style = getComputedStyle(el)
-        const parent = el.parentElement
-        const hand =
-          style.cursor === 'pointer' && !(parent && getComputedStyle(parent).cursor === 'pointer')
-        const focusable = el.tabIndex >= 0 && el.hasAttribute('tabindex')
-        if (!hand && !focusable && !el.hasAttribute('onclick')) continue
-        const r = visible(el)
-        if (
-          !r ||
-          r.width * r.height > big ||
-          !(el.innerText || el.getAttribute('aria-label') || el.querySelector('svg,img'))
-        )
-          continue
-        marked.add(el)
-        out.push(el)
+      const step = Math.max(18, Math.round(Math.sqrt((innerWidth * innerHeight) / 2200)))
+      for (let y = step / 2; y < innerHeight; y += step) {
+        for (let x = step / 2; x < innerWidth; x += step) {
+          const hit = document.elementFromPoint(x, y)
+          if (!hit || seen.has(hit) || veil.contains(hit)) continue
+          seen.add(hit)
+          if (hit.closest(KNOWN)) continue
+          let owner = null
+          for (let at = hit; at && at !== document.body && at !== document.documentElement;) {
+            const parent = at.parentElement
+            if (hand(at) && !(parent && hand(parent))) {
+              owner = at
+              break
+            }
+            if (handler(at) || (at.hasAttribute('tabindex') && at.tabIndex >= 0)) {
+              owner = at
+              break
+            }
+            at = parent
+          }
+          if (!owner || owners.has(owner)) continue
+          owners.add(owner)
+          const r = visible(owner)
+          if (!r || r.width * r.height > big) continue
+          marked.add(owner)
+          out.push(owner)
+          if (out.length >= 150) return out
+        }
       }
       return out
+    }
+
+    // A bare icon has no words: its name comes from what the app calls it (label, title, test id,
+    // class or icon name), like "search icon".
+    const ICON_WORDS =
+      /\b(search|close|menu|hamburger|notifications?|bell|settings|gear|profile|user|account|avatar|cart|filter|play|pause|mute|unmute|volume|sound|next|previous|prev|back|forward|add|plus|edit|delete|trash|share|more|help|home|expand|collapse|chevron|arrow|download|upload|calendar|info|favorite|heart|star|bookmark|sidebar|fullscreen|logout|login)\b/i
+    const iconName = (el) => {
+      const svgTitle = el.querySelector && el.querySelector('svg title')
+      if (svgTitle && svgTitle.textContent.trim()) return svgTitle.textContent.trim()
+      const named = el.querySelector && el.querySelector('[aria-label],[title]')
+      if (named) return named.getAttribute('aria-label') || named.getAttribute('title')
+      const bits = []
+      for (const node of [el, ...(el.querySelectorAll ? el.querySelectorAll('*') : [])].slice(
+        0,
+        12
+      )) {
+        const cls =
+          typeof node.className === 'string'
+            ? node.className
+            : node.className && node.className.baseVal
+        bits.push(
+          cls || '',
+          node.id || '',
+          node.getAttribute('data-testid') || '',
+          node.getAttribute('data-icon') || '',
+          node.getAttribute('data-name') || '',
+          node.getAttribute('href') || node.getAttribute('xlink:href') || '',
+          node.getAttribute('src') || ''
+        )
+      }
+      const words = bits
+        .join(' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[^A-Za-z]+/g, ' ')
+      const match = ICON_WORDS.exec(words)
+      return match
+        ? `${match[1].toLowerCase()} icon`
+        : el.querySelector && el.querySelector('img')
+          ? 'picture'
+          : 'icon'
     }
 
     const roleOf = (el) => {
@@ -210,6 +284,9 @@ export function pageAgent(command) {
         el.getAttribute('title') ||
         el.getAttribute('alt') ||
         (el.querySelector && el.querySelector('img[alt]') && el.querySelector('img[alt]').alt) ||
+        (el.querySelector && (el.querySelector('svg,img') || el.tagName === 'svg')
+          ? iconName(el)
+          : '') ||
         ''
       return hide(label.replace(/\s+/g, ' ').trim()).slice(0, 90)
     }
@@ -235,7 +312,7 @@ export function pageAgent(command) {
       const fit = { s, x: (1280 - innerWidth * s) / 2, y: (720 - innerHeight * s) / 2 }
       const elements = []
       for (const el of [...document.querySelectorAll(PARTS), ...clickables()]) {
-        if (elements.length >= 200) break
+        if (elements.length >= 240) break
         const r = visible(el)
         if (!r) continue
         elements.push({
@@ -352,6 +429,27 @@ export function pageAgent(command) {
     }
 
     W.__pintellaDemo = {
+      size() {
+        return { w: innerWidth, h: innerHeight }
+      },
+      // What is under a spot (fractions of the view): the part that owns a click there, by name.
+      at(fx, fy) {
+        const x = Math.round(fx * innerWidth)
+        const y = Math.round(fy * innerHeight)
+        const hit = document.elementFromPoint(x, y)
+        if (!hit) return { ok: false, text: 'Nothing is there.' }
+        const owner =
+          hit.closest(KNOWN) ||
+          (() => {
+            for (let at = hit; at && at !== document.body; at = at.parentElement) {
+              if (marked.has(at) || handler(at)) return at
+            }
+            return hit
+          })()
+        const r = owner.getBoundingClientRect()
+        const whole = r.width * r.height > innerWidth * innerHeight * 0.5
+        return { ok: true, x, y, name: whole ? 'that spot' : nameOf(owner), role: roleOf(owner) }
+      },
       mark() {
         return {
           url: location.href,
@@ -418,6 +516,10 @@ export function pageAgent(command) {
       return agent.target(command.id)
     case 'mark':
       return agent.mark()
+    case 'size':
+      return agent.size()
+    case 'at':
+      return agent.at(command.fx, command.fy)
     case 'scroll':
       return agent.scroll(command.dy, command.id)
     default:

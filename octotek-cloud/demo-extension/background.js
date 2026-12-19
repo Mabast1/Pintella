@@ -320,18 +320,53 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
   }
 })
 
-chrome.debugger.onDetach.addListener((source) => {
-  if (demo && source.tabId === demo.tabId) {
+chrome.debugger.onDetach.addListener((source, reason) => {
+  // A closed tab is handled where tabs close (the colleague may go back to the tab before it).
+  if (demo && source.tabId === demo.tabId && !switching && reason !== 'target_closed') {
     attached = false
     void stopDemo('The demo tab was stopped in the browser')
   }
 })
 
-chrome.tabs.onRemoved.addListener((tabId) => {
-  if (demo && tabId === demo.tabId) {
-    attached = false
-    void stopDemo('The demo tab was closed')
+// A link or button in the demo tab that opens a new tab or a sign-in popup: the colleague follows
+// it there (it is what a person would see next), and comes back when that tab closes.
+let switching = false
+async function follow(tabId) {
+  if (!demo || switching) return
+  switching = true
+  try {
+    if (attached) {
+      attached = false
+      await chrome.debugger.detach({ tabId: demo.tabId }).catch(() => undefined)
+    }
+    demo.tabId = tabId
+    if (demo.groupId !== undefined) {
+      await chrome.tabs.group({ tabIds: tabId, groupId: demo.groupId }).catch(() => undefined)
+    }
+    await attach()
+  } catch (error) {
+    console.error('follow tab failed', error)
+  } finally {
+    switching = false
   }
+}
+
+chrome.tabs.onCreated.addListener((tab) => {
+  if (!demo || demo.tabId === undefined || tab.openerTabId === undefined) return
+  if (tab.openerTabId !== demo.tabId) return
+  demo.earlier = [...(demo.earlier || []), demo.tabId].slice(-5)
+  void follow(tab.id)
+})
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  if (!demo) return
+  if (demo.earlier) demo.earlier = demo.earlier.filter((id) => id !== tabId)
+  if (tabId !== demo.tabId) return
+  attached = false
+  const back = demo.earlier && demo.earlier.pop()
+  const alive = back !== undefined && (await chrome.tabs.get(back).catch(() => null))
+  if (alive) await follow(back)
+  else void stopDemo('The demo tab was closed')
 })
 
 // ---- pictures and page reports ---------------------------------------------------------------
@@ -424,11 +459,87 @@ async function reportPage(blocked) {
 
 // ---- steps the colleague takes ---------------------------------------------------------------
 
+// Select-all before typing, so typing replaces what a field held: Cmd on Mac, Ctrl elsewhere.
+const MOD_SELECT_ALL = /Mac/i.test(navigator.platform || navigator.userAgent) ? 4 : 2
+
+function differs(before, after) {
+  return (
+    !before ||
+    !after ||
+    before.url !== after.url ||
+    before.open !== after.open ||
+    after.mutations > before.mutations
+  )
+}
+
+/**
+ * Waits until the page has reacted and gone still: returns as soon as a change has settled (no new
+ * changes for a moment), or after `limit` ms. Resolves with whether anything changed.
+ */
+async function quiet(before, limit) {
+  const end = Date.now() + limit
+  let last = before
+  let changedAt = 0
+  while (Date.now() < end) {
+    await sleep(110)
+    const now = await evaluate('mark').catch(() => null)
+    if (!now) return true
+    if (differs(last, now)) changedAt = Date.now()
+    last = now
+    if (changedAt && Date.now() - changedAt > 280 && !loading) return true
+  }
+  return differs(before, last) || !!changedAt
+}
+
+/** Presses a spot and reports, honestly, whether the page reacted. */
+async function pressAt(x, y, name) {
+  const before = await evaluate('mark').catch(() => null)
+  const tabsBefore = demo.tabId
+  try {
+    await click(x, y)
+  } catch (error) {
+    // The click opened a tab and the colleague followed it mid-click: that is a change.
+    if (demo.tabId === tabsBefore && !switching) throw error
+  }
+  const changed = (await quiet(before, 1800)) || demo.tabId !== tabsBefore
+  const until = Date.now() + 3000
+  while (switching && Date.now() < until) await sleep(80)
+  if (!changed) {
+    return {
+      ok: false,
+      text: `Clicked "${name}", but nothing on the page changed (no new page, panel or content). Look at the screenshot and try the spot you can see, or another way.`
+    }
+  }
+  return {
+    ok: true,
+    text:
+      demo.tabId !== tabsBefore
+        ? `Clicked "${name}"; it opened a new tab, which is now on screen.`
+        : `Clicked "${name}" and the page changed.`
+  }
+}
+
 async function settle() {
-  await sleep(350)
+  await sleep(120)
   const until = Date.now() + 6000
   while (loading && Date.now() < until) await sleep(100)
-  await sleep(250)
+  if (Date.now() < until) await sleep(120)
+}
+
+/** The tab as the colleague sees it: a JPEG of the view, at most 1280x720, secrets blurred. */
+async function screenshot() {
+  try {
+    const size = await evaluate('size')
+    const scale = Math.min(1, WIDTH / size.w, HEIGHT / size.h)
+    const shot = await command('Page.captureScreenshot', {
+      format: 'jpeg',
+      quality: 70,
+      clip: { x: 0, y: 0, width: size.w, height: size.h, scale }
+    })
+    return { shot: shot.data, shotW: Math.round(size.w * scale), shotH: Math.round(size.h * scale) }
+  } catch {
+    return null
+  }
 }
 
 async function mouse(type, x, y, extra = {}) {
@@ -475,25 +586,18 @@ async function step(message) {
           text: `"${target.name}" is out of sight (in a panel that has to scroll, or under something). Scroll that panel first: scroll with element ${message.el}.`
         }
       }
-      const before = await evaluate('mark').catch(() => null)
-      await click(again.x, again.y)
-      // Whether the click did anything: a new address, new content, or a panel that opened. A page
-      // that went away mid-check (navigation) counts as changed.
-      await sleep(700)
-      const after = await evaluate('mark').catch(() => null)
-      const changed =
-        !before ||
-        !after ||
-        before.url !== after.url ||
-        before.open !== after.open ||
-        after.mutations > before.mutations
-      if (!changed) {
-        return {
-          ok: false,
-          text: `Clicked "${target.name}", but nothing on the page changed (no new page, panel or content). It may not open anything from there.`
-        }
+      return pressAt(again.x, again.y, target.name)
+    }
+    case 'spot': {
+      // A spot in the colleague's screenshot, for what has no part id (an icon, a card, a canvas).
+      const fx = Math.min(1, Math.max(0, Number(message.fx)))
+      const fy = Math.min(1, Math.max(0, Number(message.fy)))
+      const under = await evaluate('at', { fx, fy })
+      if (!under?.ok) return under ?? { ok: false, text: 'Nothing is there.' }
+      if (RISKY.test(under.name)) {
+        return { ok: false, text: `"${under.name}" changes something real; it was not pressed.` }
       }
-      return { ok: true, text: `Clicked "${target.name}" and the page changed.` }
+      return pressAt(under.x, under.y, under.name || 'that spot')
     }
     case 'type': {
       const target = await evaluate('target', { id: message.el })
@@ -502,15 +606,36 @@ async function step(message) {
       if (!target.typable) return { ok: false, text: `"${target.name}" is not a text field.` }
       await click(target.x, target.y)
       await sleep(120)
+      await command('Input.dispatchKeyEvent', {
+        type: 'rawKeyDown',
+        key: 'a',
+        code: 'KeyA',
+        windowsVirtualKeyCode: 65,
+        modifiers: MOD_SELECT_ALL,
+        commands: ['selectAll']
+      }).catch(() => undefined)
+      await command('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'a',
+        code: 'KeyA',
+        windowsVirtualKeyCode: 65,
+        modifiers: MOD_SELECT_ALL
+      }).catch(() => undefined)
       for (const char of String(message.text).slice(0, 300)) {
         await command('Input.insertText', { text: char })
         await sleep(28 + Math.random() * 42)
       }
+      const before = await evaluate('mark').catch(() => null)
       if (message.submit) {
-        await sleep(200)
+        await sleep(150)
         await key('Enter')
       }
-      return { ok: true, text: `Typed into "${target.name}".` }
+      // Search boxes filter as you type or after Enter, often after a pause: wait for the results.
+      await quiet(before, 2500)
+      return {
+        ok: true,
+        text: `Typed into "${target.name}"${message.submit ? ' and pressed Enter' : ''}.`
+      }
     }
     case 'scroll': {
       const dy = Math.max(-1200, Math.min(1200, Number(message.dy) || 0))
@@ -539,13 +664,14 @@ async function step(message) {
 }
 
 async function act(message) {
-  const reply = (result, page) =>
+  const reply = (result, page, picture) =>
     send({
       type: 'act-result',
       id: message.id,
       ok: !!result.ok,
       text: result.text || '',
-      ...(page ? { page } : {})
+      ...(page ? { page } : {}),
+      ...(picture || {})
     })
   if (!demo || !attached || demo.meetingId !== message.meetingId || demo.botId !== message.botId) {
     reply({ ok: false, text: 'No demo tab is open for this colleague.' })
@@ -557,9 +683,11 @@ async function act(message) {
     if (message.action !== 'reveal' && message.action !== 'look') await settle()
     const page = await snapshot()
     const stopped = blocked && blocked.at >= started ? blocked.text : null
+    const picture = message.action === 'reveal' ? null : await screenshot()
     reply(
       stopped ? { ok: false, text: stopped } : (result ?? { ok: false, text: 'Nothing happened.' }),
-      page && stopped ? { ...page, blocked: stopped } : page
+      page && stopped ? { ...page, blocked: stopped } : page,
+      picture
     )
   } catch (error) {
     reply({ ok: false, text: error?.message || 'The step failed.' }, await snapshot())

@@ -12,7 +12,8 @@ import {
   parseBrowserAction,
   type BrowserAction,
   type BrowserDemo,
-  type BrowserPage
+  type BrowserPage,
+  type BrowserShot
 } from './browser-link'
 import type { Kv } from './kv'
 import type { StageBrowser, StageFrame } from './stage'
@@ -20,7 +21,18 @@ import type { StageCue } from './stage-cues'
 import type { StageScene } from './stage-scenes'
 
 /** How long the Stage pointer takes to reach a part before the tab acts on it. */
-export const POINTER_LEAD_MS = 700
+export const POINTER_LEAD_MS = 550
+
+/** What a browser step tells the colleague: words, and a screenshot of the tab when there is one. */
+export type BrowseAnswer = { text: string; image?: string }
+
+/** Where a pixel of a screenshot sits on the Stage (the view is fitted whole and centered). */
+export function shotToStage(shot: Pick<BrowserShot, 'w' | 'h'>, x: number, y: number) {
+  return {
+    x: Math.min(1, Math.max(0, ((1280 - shot.w) / 2 + x) / 1280)),
+    y: Math.min(1, Math.max(0, ((720 - shot.h) / 2 + y) / 720))
+  }
+}
 
 export type BrowserDemosDeps = {
   link: BrowserLink
@@ -42,6 +54,8 @@ const pageKey = (meetingId: string, botId: string) => `browser-page:${meetingId}
 export class BrowserDemos {
   private demo: BrowserDemo | null | undefined
   private readonly pages = new Map<string, BrowserPage>()
+  /** The size of the last screenshot each colleague saw, to read its click_at spots. */
+  private readonly shots = new Map<string, Pick<BrowserShot, 'w' | 'h'>>()
 
   constructor(private readonly deps: BrowserDemosDeps) {}
 
@@ -182,21 +196,49 @@ export class BrowserDemos {
    * One step the colleague takes in the tab, from its use_browser tool. The pointer goes first,
    * then the tab acts; it resolves with what the tab shows after, for the colleague to go on.
    */
-  async act(meetingId: string, botId: string, raw: unknown): Promise<string> {
-    const action = parseBrowserAction(raw)
-    if (typeof action === 'string') {
-      return action
+  async act(meetingId: string, botId: string, raw: unknown): Promise<BrowseAnswer> {
+    const parsed = parseBrowserAction(raw)
+    if (typeof parsed === 'string') {
+      return { text: parsed }
     }
+    let action: BrowserAction = parsed
+    if (parsed.action === 'click_at') {
+      const shot = this.shots.get(`${meetingId}:${botId}`)
+      if (!shot) {
+        return { text: 'There is no screenshot yet to click in. Use look first.' }
+      }
+      const x = Math.min(parsed.x, shot.w)
+      const y = Math.min(parsed.y, shot.h)
+      action = { action: 'spot', fx: x / shot.w, fy: y / shot.h }
+      if (await this.streaming(meetingId, botId)) {
+        this.deps.sendStage(meetingId, botId, {
+          type: 'cue',
+          cue: { action: 'click', target: shotToStage(shot, x, y) },
+          at: 0
+        })
+        await this.deps.sleep(POINTER_LEAD_MS)
+      }
+    }
+    return this.step(meetingId, botId, action)
+  }
+
+  private async step(
+    meetingId: string,
+    botId: string,
+    action: BrowserAction
+  ): Promise<BrowseAnswer> {
     const scene = await this.deps.scene(meetingId, botId)
     if (scene?.kind !== 'browser' || !(await this.streaming(meetingId, botId))) {
-      return 'No browser tab is on your screen. Show one first with show_on_screen (a browser scene with the url to start at).'
+      return {
+        text: 'No browser tab is on your screen. Show one first with show_on_screen (a browser scene with the url to start at).'
+      }
     }
     if (!this.deps.link.connected()) {
-      return NOT_CONNECTED
+      return { text: NOT_CONNECTED }
     }
     const refused = await this.refuse(meetingId, botId, action)
     if (refused) {
-      return refused
+      return { text: refused }
     }
     if (action.action === 'click' || action.action === 'type') {
       const shown = await this.deps.link.act(meetingId, botId, { action: 'reveal', el: action.el })
@@ -204,7 +246,9 @@ export class BrowserDemos {
         await this.reported(meetingId, botId, shown.page)
       }
       if (!shown.ok) {
-        return `${shown.text || 'That part is not on the page any more.'}\n\n${describePage(shown.page ?? (await this.page(meetingId, botId)))}`
+        return {
+          text: `${shown.text || 'That part is not on the page any more.'}\n\n${describePage(shown.page ?? (await this.page(meetingId, botId)))}`
+        }
       }
       this.deps.sendStage(meetingId, botId, {
         type: 'cue',
@@ -225,7 +269,15 @@ export class BrowserDemos {
       await this.reported(meetingId, botId, result.page)
     }
     const page = result.page ?? (await this.page(meetingId, botId))
-    return `${result.ok ? 'Done' : 'Did not work'}${result.text ? `: ${result.text}` : '.'}\n\n${describePage(page)}`
+    const text = `${result.ok ? 'Done' : 'Did not work'}${result.text ? `: ${result.text}` : '.'}\n\n${describePage(page)}`
+    if (!result.shot) {
+      return { text }
+    }
+    this.shots.set(`${meetingId}:${botId}`, { w: result.shot.w, h: result.shot.h })
+    return {
+      text: `${text}\n\nThe screenshot shows the tab as people see it (${result.shot.w}x${result.shot.h} pixels; click_at takes x and y in these pixels).`,
+      image: result.shot.data
+    }
   }
 
   /**

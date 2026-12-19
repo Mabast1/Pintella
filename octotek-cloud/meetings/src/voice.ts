@@ -2,6 +2,7 @@
 // answers out loud through its tile, one sentence at a time. Hard rules: it only talks when spoken
 // to, one answer at a time, and it stops the moment someone else talks over it or calls its name.
 // What it had left to say is kept, so "go on" picks up right where it was cut off.
+import type { BrowseAnswer } from './browser-demos'
 import { isOwnerSpeaker } from './owner'
 import { transcriptText, type TranscriptLine } from './transcript'
 import type { Kv } from './kv'
@@ -20,7 +21,7 @@ import {
   type Addressing
 } from './voice-addressing'
 import type { ReplyWriter, Speaker } from './voice-speech'
-import { splitCues, type StageCue } from './stage-cues'
+import { splitCues, withoutPartIds, type StageCue } from './stage-cues'
 import { defaultVoiceFor } from './voices'
 
 export type VoiceDeps = {
@@ -59,7 +60,7 @@ export type StageHooks = {
   cue: (meetingId: string, botId: string, cue: StageCue, at: number) => void
   caption: (meetingId: string, botId: string, text: string, at: number, ms: number) => void
   /** One step in the owner's browser tab; resolves with what the tab shows after. */
-  browse?: (meetingId: string, botId: string, action: unknown) => Promise<string>
+  browse?: (meetingId: string, botId: string, action: unknown) => Promise<BrowseAnswer>
   /** The demos its owner prepared, as a list for the colleague; null when there are none. */
   plans?: (botId: string) => Promise<string | null>
   /** Starts one of them on its Stage; resolves with what is on screen and the path to walk. */
@@ -675,7 +676,9 @@ export class VoiceDirector {
         return
       }
       // Pointer cues are silent: they fire on the Stage as the words before them are heard.
-      const { text: spoken, cues } = splitCues(sentence)
+      const split = splitCues(sentence)
+      const cues = split.cues
+      const spoken = withoutPartIds(split.text)
       const stage = this.deps.stage
       if (!spoken) {
         const at = Math.max(active.audibleUntil, this.deps.now())
@@ -820,7 +823,7 @@ export class VoiceDirector {
                   await new Promise((resolve) => setTimeout(resolve, wait))
                 }
                 if (active.mutedAt !== undefined) {
-                  return 'You were interrupted, so nothing was done.'
+                  return { text: 'You were interrupted, so nothing was done.' }
                 }
                 return stage.browse!(meetingId, pending.botId, action)
               }
