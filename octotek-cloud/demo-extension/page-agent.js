@@ -122,14 +122,66 @@ export function pageAgent(command) {
     addEventListener('scroll', () => changed('scroll'), { capture: true, passive: true })
     addEventListener('resize', () => changed('resize'))
     let mutations = 0
-    new MutationObserver(() => {
-      if (++mutations % 4 === 1) changed('mutation')
-    }).observe(document.documentElement, { subtree: true, childList: true, characterData: true })
+    // Changes to the page itself (not our own veil): new content, or panels shown and hidden.
+    new MutationObserver((records) => {
+      const real = records.filter((record) => !veil.contains(record.target)).length
+      if (!real) return
+      const was = mutations
+      mutations += real
+      if (Math.floor(was / 4) !== Math.floor(mutations / 4) || was === 0) changed('mutation')
+    }).observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [
+        'class',
+        'style',
+        'hidden',
+        'open',
+        'aria-expanded',
+        'aria-hidden',
+        'data-state'
+      ]
+    })
 
     const PARTS =
       'a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=""],[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[role=option],[role=combobox],[role=textbox],h1,h2,h3,[data-pintella-point]'
 
+    // Things that open something when clicked but aren't links or buttons: table rows, names in a
+    // list, cards, icons that slide out a panel. Apps wire these up in script, so they are found the
+    // way a person finds them: the pointer turns into a hand over them (or they take keyboard focus).
+    const marked = new WeakSet()
+    const clickables = () => {
+      const out = []
+      const known = new Set(document.querySelectorAll(PARTS))
+      const all = document.body ? document.body.getElementsByTagName('*') : []
+      const big = innerWidth * innerHeight * 0.5
+      for (let i = 0; i < all.length && i < 6000 && out.length < 120; i++) {
+        const el = all[i]
+        if (known.has(el) || el.closest('a[href],button,[role=button],[role=link],label,summary'))
+          continue
+        const style = getComputedStyle(el)
+        const parent = el.parentElement
+        const hand =
+          style.cursor === 'pointer' && !(parent && getComputedStyle(parent).cursor === 'pointer')
+        const focusable = el.tabIndex >= 0 && el.hasAttribute('tabindex')
+        if (!hand && !focusable && !el.hasAttribute('onclick')) continue
+        const r = visible(el)
+        if (
+          !r ||
+          r.width * r.height > big ||
+          !(el.innerText || el.getAttribute('aria-label') || el.querySelector('svg,img'))
+        )
+          continue
+        marked.add(el)
+        out.push(el)
+      }
+      return out
+    }
+
     const roleOf = (el) => {
+      if (marked.has(el) && !el.getAttribute('role')) return 'clickable'
       const role = el.getAttribute('role')
       if (role) return role
       const tag = el.tagName
@@ -182,8 +234,8 @@ export function pageAgent(command) {
       const s = Math.min(1280 / innerWidth, 720 / innerHeight)
       const fit = { s, x: (1280 - innerWidth * s) / 2, y: (720 - innerHeight * s) / 2 }
       const elements = []
-      for (const el of document.querySelectorAll(PARTS)) {
-        if (elements.length >= 160) break
+      for (const el of [...document.querySelectorAll(PARTS), ...clickables()]) {
+        if (elements.length >= 200) break
         const r = visible(el)
         if (!r) continue
         elements.push({
@@ -275,16 +327,38 @@ export function pageAgent(command) {
 
     // Where a person would click on it, and whether that spot really shows it (not clipped by a
     // panel, not under a header or dialog).
+    // Wide things (a table row, a card) are clicked on their first words, where a person would.
+    const firstWords = (el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim()) continue
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        const q = range.getBoundingClientRect()
+        if (q.width > 2 && q.height > 2 && q.bottom > 0 && q.top < innerHeight) return q
+      }
+      return null
+    }
     const spot = (el) => {
       const r = el.getBoundingClientRect()
-      const x = Math.round(r.left + Math.min(r.width / 2, 120))
-      const y = Math.round(r.top + r.height / 2)
+      const words = r.width > 240 ? firstWords(el) : null
+      const x = Math.round(
+        words ? words.left + Math.min(words.width / 2, 60) : r.left + r.width / 2
+      )
+      const y = Math.round(words ? words.top + words.height / 2 : r.top + r.height / 2)
       const hit =
         x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)
       return { x, y, shown: !!hit && (hit === el || el.contains(hit) || hit.contains(el)) }
     }
 
     W.__pintellaDemo = {
+      mark() {
+        return {
+          url: location.href,
+          mutations,
+          open: document.querySelectorAll('[role=dialog],[aria-modal=true],dialog[open]').length
+        }
+      },
       async scroll(dy, id) {
         const el = scroller(dy, id)
         if (!el)
@@ -342,6 +416,8 @@ export function pageAgent(command) {
       return agent.reveal(command.id)
     case 'target':
       return agent.target(command.id)
+    case 'mark':
+      return agent.mark()
     case 'scroll':
       return agent.scroll(command.dy, command.id)
     default:

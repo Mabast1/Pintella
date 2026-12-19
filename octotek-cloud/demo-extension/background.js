@@ -475,8 +475,25 @@ async function step(message) {
           text: `"${target.name}" is out of sight (in a panel that has to scroll, or under something). Scroll that panel first: scroll with element ${message.el}.`
         }
       }
+      const before = await evaluate('mark').catch(() => null)
       await click(again.x, again.y)
-      return { ok: true, text: `Clicked "${target.name}".` }
+      // Whether the click did anything: a new address, new content, or a panel that opened. A page
+      // that went away mid-check (navigation) counts as changed.
+      await sleep(700)
+      const after = await evaluate('mark').catch(() => null)
+      const changed =
+        !before ||
+        !after ||
+        before.url !== after.url ||
+        before.open !== after.open ||
+        after.mutations > before.mutations
+      if (!changed) {
+        return {
+          ok: false,
+          text: `Clicked "${target.name}", but nothing on the page changed (no new page, panel or content). It may not open anything from there.`
+        }
+      }
+      return { ok: true, text: `Clicked "${target.name}" and the page changed.` }
     }
     case 'type': {
       const target = await evaluate('target', { id: message.el })
