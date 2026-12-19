@@ -1,5 +1,6 @@
 // The two outside services a spoken answer needs: Claude to write it (streamed, so the first sentence
 // can be spoken while the rest is written) and the speech service to voice each sentence.
+import type { BrowseAnswer } from './browser-demos'
 import Anthropic from '@anthropic-ai/sdk'
 import { endsInsideCue } from './stage-cues'
 
@@ -44,7 +45,7 @@ export type ReplyHooks = {
   /** Stops sharing its screen. */
   stopSharing: (() => Promise<void>) | null
   /** One step in the browser tab on its screen; resolves with what the tab shows after. */
-  browse?: ((action: unknown) => Promise<string>) | null
+  browse?: ((action: unknown) => Promise<BrowseAnswer>) | null
   /** Starts a prepared demo on its Stage; resolves with what is on screen and the path to walk. */
   startDemo?: ((id: string) => Promise<string>) | null
 }
@@ -102,7 +103,7 @@ function stageGuide(input: ReplyInput): string {
     '- Use a cue for almost every sentence while sharing, so people always know where to look. Move through scenes with [[next]] as you go. When you are done, or someone says anything that means stop showing ("stop sharing", "you can stop the screen", "close that", "that\'s all, thanks", "we\'re good"), call stop_sharing right away and say a few words at most.',
     ...(input.browser
       ? [
-          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a step they just asked for. Parts with role "clickable" are rows, names, cards and icons that open something (a record, a side panel) even though they aren't links; click them like buttons. Only say a page, record or panel opened when use_browser's result shows it changed; when it says nothing changed, say so plainly (never claim it worked), then try another way, like another part of the same row or pressing Enter.`,
+          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a step they just asked for. Each use_browser result comes with a screenshot of the tab: look at it like a person looking at the screen, and trust it over the parts list. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. When what you want has no part id (an icon, a card, a picture, something drawn), or clicking its id changed nothing, use click_at with its x and y in the screenshot. Before saying anything opened, check the result and the screenshot; when nothing changed, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
           '- Never press anything that sends, pays, deletes, publishes or changes real data: point at it and explain what it would do. Never type passwords or secrets. Stay on the demo sites.'
         ]
       : []),
@@ -269,13 +270,21 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
   const browse = {
     name: BROWSER_TOOL,
     description:
-      'Does one step in the browser tab on your screen, after your pointer moves there: click or type into a part (element id like e12), scroll up or down (the page, or the panel holding a given part, like a sidebar), open an address, go back, or press a key. Returns what the tab shows after. Use look to read the tab again without acting.',
+      'Does one step in the browser tab on your screen, after your pointer moves there: click or type into a part (element id like e12), click a spot you see in the screenshot (click_at with x and y), scroll up or down (the page, or the panel holding a given part, like a sidebar), open an address, go back, or press a key. Returns what the tab shows after, with a screenshot. Use look to see the tab again without acting.',
     input_schema: {
       type: 'object' as const,
       properties: {
         action: {
           type: 'string',
-          enum: ['click', 'type', 'scroll', 'open', 'back', 'press', 'look']
+          enum: ['click', 'click_at', 'type', 'scroll', 'open', 'back', 'press', 'look']
+        },
+        x: {
+          type: 'number',
+          description: 'click_at: pixels from the left of the latest screenshot.'
+        },
+        y: {
+          type: 'number',
+          description: 'click_at: pixels from the top of the latest screenshot.'
         },
         element: {
           type: 'string',
@@ -472,20 +481,36 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
           continue
         }
         if (use.name === BROWSER_TOOL) {
-          let content: string
+          let answer: BrowseAnswer
           let failed = false
           try {
-            content = hooks.browse
+            answer = hooks.browse
               ? await hooks.browse(use.input)
-              : 'No browser tab is on your screen.'
+              : { text: 'No browser tab is on your screen.' }
           } catch (error) {
             failed = true
-            content = `The browser step failed: ${error instanceof Error ? error.message : 'unknown error'}.`
+            answer = {
+              text: `The browser step failed: ${error instanceof Error ? error.message : 'unknown error'}.`
+            }
           }
+          // Only the newest screenshot is kept: older ones cost time and no longer show the tab.
+          dropScreenshots(messages)
           results.push({
             type: 'tool_result' as const,
             tool_use_id: use.id,
-            content,
+            content: answer.image
+              ? [
+                  { type: 'text' as const, text: answer.text },
+                  {
+                    type: 'image' as const,
+                    source: {
+                      type: 'base64' as const,
+                      media_type: 'image/jpeg' as const,
+                      data: answer.image
+                    }
+                  }
+                ]
+              : answer.text,
             is_error: failed
           })
           continue
@@ -545,6 +570,22 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       say("Sorry, I didn't catch an answer for that one.")
     }
     await spoken
+  }
+}
+
+/** Replaces the screenshots in earlier browser results with a note, so only the newest is sent. */
+export function dropScreenshots(messages: readonly { role: string; content?: unknown }[]): void {
+  for (const message of messages) {
+    if (message.role !== 'user' || !Array.isArray(message.content)) {
+      continue
+    }
+    for (const block of message.content as { type?: string; content?: unknown }[]) {
+      if (block.type === 'tool_result' && Array.isArray(block.content)) {
+        block.content = (block.content as { type?: string }[]).map((part) =>
+          part.type === 'image' ? { type: 'text', text: '(older screenshot removed)' } : part
+        )
+      }
+    }
   }
 }
 

@@ -247,7 +247,7 @@ export class AccountObject extends DurableObject<Env> {
         this.stage.caption(meetingId, botId, text, at, ms),
       browse: async (meetingId, botId, action) => {
         const result = await this.demos.act(meetingId, botId, action)
-        await this.desk.log(meetingId, botId, `Browser: ${result.split('\n')[0]}`)
+        await this.desk.log(meetingId, botId, `Browser: ${result.text.split('\n')[0]}`)
         return result
       }
     }
@@ -518,7 +518,7 @@ export class AccountObject extends DurableObject<Env> {
     } else if (message?.type === 'page') {
       await this.demos.reported(message.meetingId, message.botId, message.page)
     } else if (message?.type === 'act-result') {
-      this.browserLink.answered(message.id, message.ok, message.text, message.page)
+      this.browserLink.answered(message.id, message.ok, message.text, message.page, message.shot)
     } else if (message?.type === 'demo-ended') {
       await this.demos.ended(message.meetingId, message.botId, message.reason)
     }
@@ -882,7 +882,7 @@ export class AccountObject extends DurableObject<Env> {
     if (!(await this.ownsStage(context, meetingId, botId))) {
       return { ok: false, status: 404, error: 'not_found' }
     }
-    return { ok: true, value: { text: await this.demos.act(meetingId, botId, action) } }
+    return { ok: true, value: { text: (await this.demos.act(meetingId, botId, action)).text } }
   }
 
   /** A Stage belongs to a colleague of this account in one of its meetings, or to a preview. */
