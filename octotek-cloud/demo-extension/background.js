@@ -6,11 +6,11 @@ import { pageAgent } from './page-agent.js'
 const SERVICE = 'wss://meet.pintella.ai/v1/browser/live'
 const WIDTH = 1280
 const HEIGHT = 720
-// The demo window shows the page at 1280x720 on screen, zoomed 115% (this tab only), so text reads
-// clearly once a call compresses the shared screen; the layout stays above 1024 px wide, so sites
+// The demo window shows the page at 1280x720 on screen, zoomed 125% (this tab only), so text reads
+// clearly once a call compresses the shared screen; the layout stays 1024 px wide, so sites
 // keep their desktop design. The stream is that window as it is: no emulated screen, which made
 // real windows on high-density displays draw the page small and flicker.
-const ZOOM = 1.15
+const ZOOM = 1.25
 const FRAME_GAP_MS = 62
 const MAX_BUFFERED = 1_500_000
 const STALL_MS = 1_200
@@ -459,6 +459,12 @@ async function step(message) {
       }
       if (!target.inView) await evaluate('reveal', { id: message.el })
       const again = target.inView ? target : await evaluate('target', { id: message.el })
+      if (!again?.ok || !again.inView) {
+        return {
+          ok: false,
+          text: `"${target.name}" is out of sight (in a panel that has to scroll, or under something). Scroll that panel first: scroll with element ${message.el}.`
+        }
+      }
       await click(again.x, again.y)
       return { ok: true, text: `Clicked "${target.name}".` }
     }
@@ -481,7 +487,7 @@ async function step(message) {
     }
     case 'scroll': {
       const dy = Math.max(-1200, Math.min(1200, Number(message.dy) || 0))
-      const moved = await evaluate('scroll', { dy })
+      const moved = await evaluate('scroll', { dy, id: message.el })
       if (moved && !moved.ok) return moved
       return { ok: true, text: dy < 0 ? 'Scrolled up.' : 'Scrolled down.' }
     }

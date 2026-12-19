@@ -212,6 +212,13 @@ export class BrowserDemos {
         at: 0
       })
       await this.deps.sleep(POINTER_LEAD_MS)
+    } else if (action.action === 'scroll' && action.el) {
+      this.deps.sendStage(meetingId, botId, {
+        type: 'cue',
+        cue: { action: 'point', target: { el: action.el } },
+        at: 0
+      })
+      await this.deps.sleep(POINTER_LEAD_MS)
     }
     const result = await this.deps.link.act(meetingId, botId, action)
     if (result.page) {

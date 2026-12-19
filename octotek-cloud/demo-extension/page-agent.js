@@ -219,20 +219,47 @@ export function pageAgent(command) {
     const fullyInView = (r) =>
       r.top >= 8 && r.bottom <= innerHeight - 8 && r.left >= 0 && r.right <= innerWidth
 
-    // What a scroll moves: the page itself, or else the biggest panel in view that scrolls that way
-    // (apps often scroll an inner panel while the page stays put).
-    const scroller = (dy) => {
-      const page = document.scrollingElement || document.documentElement
-      const room = (el) =>
-        dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
-      if (room(page) && page.scrollHeight > innerHeight + 1) return page
+    // Only boxes a person could scroll move: never one with overflow hidden or clip, which scripts
+    // can still scroll but which leaves app layouts broken (headers pushed off, blank space).
+    const page = () => document.scrollingElement || document.documentElement
+    const pageScrolls = () => {
+      const blocked = (el) => /hidden|clip/.test(getComputedStyle(el).overflowY)
+      return (
+        !blocked(document.documentElement) &&
+        !(document.body && blocked(document.body)) &&
+        page().scrollHeight > innerHeight + 1
+      )
+    }
+    const scrollable = (el) => {
+      if (el === page()) return pageScrolls()
+      if (el.scrollHeight <= el.clientHeight + 1) return false
+      return /auto|scroll|overlay/.test(getComputedStyle(el).overflowY)
+    }
+    const room = (el, dy) =>
+      dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
+    // The boxes that scroll an element into view, nearest first, ending with the page.
+    const scrollParents = (el) => {
+      const out = []
+      for (let at = el.parentElement; at; at = at.parentElement) {
+        if (at === document.body || at === document.documentElement) break
+        if (scrollable(at)) out.push(at)
+      }
+      if (pageScrolls()) out.push(page())
+      return out
+    }
+
+    // What a scroll moves: the panel holding a named part (like the sidebar), else the page, else
+    // the biggest panel in view that scrolls that way (apps often scroll an inner panel).
+    const scroller = (dy, id) => {
+      if (id) {
+        const el = find(id)
+        if (el) return scrollParents(el).find((box) => room(box, dy)) || null
+      }
+      if (pageScrolls() && room(page(), dy)) return page()
       let best = null
       let area = 0
       for (const el of document.querySelectorAll('body *')) {
-        if (el.scrollHeight <= el.clientHeight + 1) continue
-        const overflow = getComputedStyle(el).overflowY
-        if (overflow !== 'auto' && overflow !== 'scroll' && overflow !== 'overlay') continue
-        if (!room(el)) continue
+        if (!scrollable(el) || !room(el, dy)) continue
         const r = visible(el)
         if (!r) continue
         const seen =
@@ -246,9 +273,20 @@ export function pageAgent(command) {
       return best
     }
 
+    // Where a person would click on it, and whether that spot really shows it (not clipped by a
+    // panel, not under a header or dialog).
+    const spot = (el) => {
+      const r = el.getBoundingClientRect()
+      const x = Math.round(r.left + Math.min(r.width / 2, 120))
+      const y = Math.round(r.top + r.height / 2)
+      const hit =
+        x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)
+      return { x, y, shown: !!hit && (hit === el || el.contains(hit) || hit.contains(el)) }
+    }
+
     W.__pintellaDemo = {
-      async scroll(dy) {
-        const el = scroller(dy)
+      async scroll(dy, id) {
+        const el = scroller(dy, id)
         if (!el)
           return { ok: false, text: dy > 0 ? 'Already at the bottom.' : 'Already at the top.' }
         el.scrollBy({ top: dy, behavior: 'smooth' })
@@ -260,23 +298,30 @@ export function pageAgent(command) {
       async reveal(id) {
         const el = find(id)
         if (!el) return { ok: false, text: `${id} is not on the page any more.` }
-        const r = el.getBoundingClientRect()
-        if (!fullyInView(r)) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
-          await new Promise((resolve) => setTimeout(resolve, 520))
+        if (spot(el).shown && fullyInView(el.getBoundingClientRect())) return { ok: true }
+        // Center it in each box that scrolls it, nearest first, and never touch boxes that don't.
+        for (const box of scrollParents(el)) {
+          const r = el.getBoundingClientRect()
+          const view =
+            box === page()
+              ? { top: 0, height: innerHeight }
+              : (({ top, height }) => ({ top, height }))(box.getBoundingClientRect())
+          const delta = r.top + r.height / 2 - (view.top + view.height / 2)
+          if (Math.abs(delta) > 4) box.scrollTo({ top: box.scrollTop + delta, behavior: 'smooth' })
+          await new Promise((resolve) => setTimeout(resolve, 420))
         }
         return { ok: true }
       },
       target(id) {
         const el = find(id)
         if (!el) return { ok: false, text: `${id} is not on the page any more.` }
-        const r = el.getBoundingClientRect()
+        const at = spot(el)
         const role = roleOf(el)
         return {
           ok: true,
-          x: Math.round(r.left + Math.min(r.width / 2, 120)),
-          y: Math.round(r.top + r.height / 2),
-          inView: r.bottom > 0 && r.top < innerHeight,
+          x: at.x,
+          y: at.y,
+          inView: at.shown,
           name: nameOf(el),
           role,
           typable:
@@ -298,7 +343,7 @@ export function pageAgent(command) {
     case 'target':
       return agent.target(command.id)
     case 'scroll':
-      return agent.scroll(command.dy)
+      return agent.scroll(command.dy, command.id)
     default:
       return null
   }

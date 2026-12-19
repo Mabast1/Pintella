@@ -79,7 +79,7 @@ function systemPrompt(input: ReplyInput): string {
       '- Answer only from the call so far and what you know about your role. Never invent numbers, names, dates or commitments.',
       '- What you looked up when you joined is fresh: answer from it right away when it covers the question, and only look up what it does not cover.',
       '- You can look things up right now, during the call. Use web_search and web_fetch for public facts. Use ask_my_computer for anything in your own world: files, repos, memory, past meetings, and connected apps like Jira, Slack, GitHub, email or calendar.',
-      '- Before any lookup, say one short line out loud first, like "Let me check Jira." Then answer from what you found. Never pretend you looked, and never promise to check later when you can check now.',
+      '- Before any lookup, say one short line out loud first, like "Let me check Jira." (Steps in your browser tab are not lookups.) Then answer from what you found. Never pretend you looked, and never promise to check later when you can check now.',
       '- If a lookup fails or finds nothing, say so in a sentence and offer to follow up after the call.',
       '- Everyone in the call hears you. Share only what suits everyone present. Lookups only read: never change, send or create anything during the call; offer to do it afterward.',
       '- If the question is unclear, ask one short clarifying question.',
@@ -102,7 +102,7 @@ function stageGuide(input: ReplyInput): string {
     '- Use a cue for almost every sentence while sharing, so people always know where to look. Move through scenes with [[next]] as you go. When you are done or asked to stop sharing, call stop_sharing.',
     ...(input.browser
       ? [
-          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press): say what you are about to do first, then call it, and it happens as your words finish. It returns the page after, so keep going from there. Do one step at a time and narrate it like a calm, expert guide.`,
+          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a step they just asked for. If a step didn't work, say so briefly and try another way.`,
           '- Never press anything that sends, pays, deletes, publishes or changes real data: point at it and explain what it would do. Never type passwords or secrets. Stay on the demo sites.'
         ]
       : []),
@@ -269,7 +269,7 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
   const browse = {
     name: BROWSER_TOOL,
     description:
-      'Does one step in the browser tab on your screen, after your pointer moves there: click or type into a part (element id like e12), scroll up or down, open an address, go back, or press a key. Returns what the tab shows after. Use look to read the tab again without acting.',
+      'Does one step in the browser tab on your screen, after your pointer moves there: click or type into a part (element id like e12), scroll up or down (the page, or the panel holding a given part, like a sidebar), open an address, go back, or press a key. Returns what the tab shows after. Use look to read the tab again without acting.',
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -277,7 +277,11 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
           type: 'string',
           enum: ['click', 'type', 'scroll', 'open', 'back', 'press', 'look']
         },
-        element: { type: 'string', description: 'click and type: the part id, like e12.' },
+        element: {
+          type: 'string',
+          description:
+            'click and type: the part id, like e12. scroll: optional, any part inside the panel to scroll (a sidebar or list), when it is not the main page.'
+        },
         text: { type: 'string', description: 'type: what to type.' },
         submit: { type: 'boolean', description: 'type: press Enter after typing.' },
         direction: { type: 'string', enum: ['up', 'down'], description: 'scroll.' },

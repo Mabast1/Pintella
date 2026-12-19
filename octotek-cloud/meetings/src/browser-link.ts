@@ -31,7 +31,7 @@ export type BrowserAction =
   | { action: 'reveal'; el: string }
   | { action: 'click'; el: string }
   | { action: 'type'; el: string; text: string; submit?: boolean }
-  | { action: 'scroll'; dy: number }
+  | { action: 'scroll'; dy: number; el?: string }
   | { action: 'open'; url: string }
   | { action: 'back' }
   | { action: 'press'; key: BrowserKey }
@@ -431,7 +431,8 @@ export function parseBrowserAction(raw: unknown): BrowserAction | string {
     case 'scroll': {
       const dy = input.direction === 'up' ? -1 : 1
       const amount = input.amount === 'little' ? 200 : input.amount === 'page' ? 540 : 340
-      return { action: 'scroll', dy: dy * amount }
+      // With a part named, the panel holding it scrolls (a sidebar, a list), not the page.
+      return { action: 'scroll', dy: dy * amount, ...(el ? { el } : {}) }
     }
     case 'open': {
       const url = demoUrl(input.url)
