@@ -273,7 +273,11 @@ async function judge(client, turn, framesForJudge) {
     await stage.setViewportSize({ width: 1280, height: 720 })
     await stage.goto(shown.previewUrl)
     await sleep(6000)
-    const demoPage = () => ctx.pages().find((p) => p !== stage && !p.url().includes('/connect') && !p.url().startsWith(W))
+    const origin = new URL(scenario.start.replace('$SITE', SITE)).origin
+    const demoPage = () => {
+      const pages = ctx.pages().filter((p) => p !== stage && !p.url().startsWith(W) && !p.url().startsWith('about:'))
+      return pages.find((p) => p.url().startsWith(origin)) || pages[pages.length - 1]
+    }
     const result = { name: scenario.name, turns: [] }
     report.scenarios.push(result)
     let index = 0

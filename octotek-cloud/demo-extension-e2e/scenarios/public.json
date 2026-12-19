@@ -1,0 +1,27 @@
+{
+  "name": "public",
+  "title": "Todo app",
+  "start": "https://demo.playwright.dev/todomvc/",
+  "allow": ["demo.playwright.dev"],
+  "colleague": "Mark",
+  "role": "Customer success",
+  "soul": "I help people get started with simple productivity tools. I'm calm, friendly and to the point.",
+  "turns": [
+    {
+      "ask": "Mark, can you show us how to add a couple of tasks here?",
+      "goal": "Types two tasks into the field so both appear in the list, pointing at the field and the list.",
+      "check": "document.querySelectorAll('.todo-list li').length >= 2"
+    },
+    {
+      "ask": "Now mark the first one as done.",
+      "goal": "First task is checked off and shown as done.",
+      "check": "!!document.querySelector('.todo-list li.completed')"
+    },
+    {
+      "ask": "How do I see only the ones still left?",
+      "goal": "Clicks Active filter; only unfinished tasks show.",
+      "check": "location.hash === '#/active'"
+    },
+    { "ask": "Great, that's all, thanks.", "goal": "Stops sharing with a few words." }
+  ]
+}
