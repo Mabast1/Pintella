@@ -578,14 +578,41 @@ async function screenshot() {
   try {
     const size = await evaluate('size')
     const scale = Math.min(1, WIDTH / size.w, HEIGHT / size.h)
+    const shotW = Math.round(size.w * scale)
+    const shotH = Math.round(size.h * scale)
     const shot = await command('Page.captureScreenshot', {
       format: 'jpeg',
       quality: 70,
       clip: { x: 0, y: 0, width: size.w, height: size.h, scale }
     })
-    return { shot: shot.data, shotW: Math.round(size.w * scale), shotH: Math.round(size.h * scale) }
+    // On a Retina screen the capture comes in device pixels (twice the size we state). Shrinking
+    // it here (not with a smaller capture scale, which disturbs open hover menus) makes its pixels
+    // match the stated size, so click_at lands where the colleague means.
+    return { shot: await fitPicture(shot.data, shotW, shotH), shotW, shotH }
   } catch {
     return null
+  }
+}
+
+async function fitPicture(data, w, h) {
+  try {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
+    if (bitmap.width <= w + 2) {
+      bitmap.close()
+      return data
+    }
+    const canvas = new OffscreenCanvas(w, h)
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h)
+    bitmap.close()
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 })
+    const buffer = new Uint8Array(await blob.arrayBuffer())
+    let text = ''
+    for (let i = 0; i < buffer.length; i += 0x8000)
+      text += String.fromCharCode(...buffer.subarray(i, i + 0x8000))
+    return btoa(text)
+  } catch {
+    return data
   }
 }
 
@@ -729,7 +756,8 @@ async function step(message) {
       const text = String(message.text).slice(0, 300)
       for (const char of text) {
         await command('Input.insertText', { text: char })
-        await sleep(28 + Math.random() * 42)
+        // A watchable pace: people in the call see the words appear, like someone typing.
+        await sleep(70 + Math.random() * 60)
       }
       const value = await evaluate('value', { id: message.el }).catch(() => null)
       const landed = value === null || value.includes(text)

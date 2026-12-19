@@ -348,8 +348,14 @@ export function describePage(page: BrowserPage | null | undefined): string {
     const where = `${Math.round(((element.x + element.w / 2) / TAB_WIDTH) * 100)}%,${Math.round(((element.y + element.h / 2) / TAB_HEIGHT) * 100)}%`
     const risky = isRiskyLabel(element.name) ? ' (changes something real: point only)' : ''
     const cut = element.cut ? ' (partly out of view)' : ''
-    const unlabeled = element.unlabeled ? ' (name not written on screen)' : ''
-    return `${element.id} ${element.role} "${element.name}" at ${where}${cut}${unlabeled}${risky}`
+    // A hidden label (for screen readers or a tooltip) is not shown at all: nobody in the call can
+    // read it, so the colleague can't quote it either. The screenshot shows what the part is.
+    const name = !element.unlabeled
+      ? `"${element.name}"`
+      : / icon$/i.test(element.name)
+        ? `(${element.name}, no words on screen)`
+        : '(no words on screen: see the screenshot)'
+    return `${element.id} ${element.role} ${name} at ${where}${cut}${risky}`
   })
   const more = page.more
     ? [page.more.up ? 'up' : '', page.more.down ? 'down' : ''].filter(Boolean).join(' and ')
@@ -367,7 +373,7 @@ export function describePage(page: BrowserPage | null | undefined): string {
     lines.length
       ? `Parts in view you can point at or use:\n${lines.join('\n')}`
       : 'Nothing to point at in view.',
-    page.text ? `Words in view:\n${page.text.slice(0, 2500)}` : ''
+    page.text ? `Readable on screen now:\n${page.text.slice(0, 2500)}` : ''
   ]
     .filter(Boolean)
     .join('\n')

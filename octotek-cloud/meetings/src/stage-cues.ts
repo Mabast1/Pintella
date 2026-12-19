@@ -157,3 +157,62 @@ export function isAside(text: string): boolean {
 export function cuesOnly(sentence: string): string {
   return (sentence.match(/\[\[[^\]]{1,200}\]\]/g) ?? []).join(' ')
 }
+
+/** The parts a browser tab description lists (id and the name written on screen). */
+export function tabParts(description: string): { id: string; name: string }[] {
+  const parts: { id: string; name: string }[] = []
+  for (const line of description.split('\n')) {
+    // Parts with no words on screen are listed without a quoted name, so they never match.
+    const match = /^(e\d+) \S+ "(.+)" at \d+%,\d+%/.exec(line.trim())
+    if (match) {
+      parts.push({ id: match[1]!, name: match[2]! })
+    }
+  }
+  return parts
+}
+
+/**
+ * A sentence that names something on screen but carries no cue gets a point cue at it, so the
+ * pointer follows the talk: the longest name said word for word wins, and short or common words
+ * never count.
+ */
+export function withAutoPoint(sentence: string, parts: { id: string; name: string }[]): string {
+  if (!parts.length || splitCues(sentence).cues.length) {
+    return sentence
+  }
+  const said = ` ${sentence.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `
+  let best: { id: string; name: string; at: number } | null = null
+  for (const part of parts) {
+    const name = part.name
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+    if (name.length < 4 || name.split(' ').length > 6 || COMMON.has(name)) {
+      continue
+    }
+    const at = said.indexOf(` ${name} `)
+    if (at >= 0 && (!best || name.length > best.name.length)) {
+      best = { id: part.id, name, at }
+    }
+  }
+  return best ? `[[point ${best.id}]] ${sentence}` : sentence
+}
+
+const COMMON = new Set([
+  'home',
+  'more',
+  'menu',
+  'next',
+  'back',
+  'close',
+  'open',
+  'search',
+  'this',
+  'that',
+  'here',
+  'there',
+  'page',
+  'video',
+  'link',
+  'button'
+])

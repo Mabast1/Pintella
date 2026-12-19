@@ -3,7 +3,15 @@
 import { BROWSER_KEYS, MEDIA_CONTROLS } from './browser-link'
 import type { BrowseAnswer } from './browser-demos'
 import Anthropic from '@anthropic-ai/sdk'
-import { cuesOnly, endsInsideCue, isAside, splitCues, withoutPartIds } from './stage-cues'
+import {
+  cuesOnly,
+  endsInsideCue,
+  isAside,
+  splitCues,
+  tabParts,
+  withAutoPoint,
+  withoutPartIds
+} from './stage-cues'
 
 export type ReplyInput = {
   colleague: { name: string; role: string; soul: string }
@@ -104,8 +112,10 @@ function stageGuide(input: ReplyInput): string {
     '- Use a cue for almost every sentence while sharing, so people always know where to look. Move through scenes with [[next]] as you go. When you are done, or someone says anything that means stop showing ("stop sharing", "you can stop the screen", "close that", "that\'s all, thanks", "we\'re good"), call stop_sharing right away and say a few words at most.',
     ...(input.browser
       ? [
-          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a single step they just asked for. When what they asked takes several steps, first say one short line about what they are about to see, then do the steps, so the call never goes quiet for long. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. Parts marked "(name not written on screen)" carry hidden labels (for screen readers or tooltips): people cannot read those names, so never quote them as if they could. When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
+          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a single step they just asked for. When what they asked takes several steps, first say one short line about what they are about to see, then do the steps, so the call never goes quiet for long. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. Parts with no words on screen (icons, dots, pictures) are known only by how they look in the screenshot: describe them that way, and never make up names, titles or text for them. When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
           '- Every word you write outside a tool call is heard by the room right away, between steps too. Talk only to the people in the call, about what is on screen and why it matters to them. Leave out screen mechanics entirely: positions, sizes, scale, which step comes next, retries, and anything about the tab or the share itself.',
+          '- What the screenshot shows is what people see: if it is in the screenshot, it is in view, so never say it is hidden, cut off or not showing. Never mention the parts list, the page text or what you can or cannot get the page to do; just show it. Never put off something you can show now until "after the call".',
+          "- Show, don't tell: in a walkthrough, do each thing you talk about so people watch it happen (hover the row to show its button, open the tab, play the clip, type into the box), and point at each thing as you start the sentence about it. Never describe a feature you did not show, and never say you covered something you skipped.",
           '- Describe only what the latest screenshot shows. Something that is in the page but not in the screenshot (hidden until hover, below the fold, faded out) cannot be seen by anyone: bring it into view first, or don\'t mention it. Never say "you can see" about anything that is not in the screenshot.',
           '- For a video or audio player, use media (play, pause, seek to a second, mute) instead of hunting for its buttons; check the result says it is playing or paused before you say so.',
           '- Zoom ([[zoom X]]) only for a brief close look at small text; it eases back out by itself after a few seconds. Never zoom on a browser tab and then keep working.',
@@ -416,6 +426,9 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
     let lastSaid = Date.now()
     let lastFiller = 0
     let fillers = 0
+    /** What is on the tab right now, so a sentence naming a part without a cue still points. */
+    let parts = browsing ? tabParts(input.stage ?? '') : []
+    let stopped = false
     const say = (sentence: string) => {
       if (browsing && isAside(withoutPartIds(splitCues(sentence).text))) {
         console.log('[meetings] voice aside kept silent', sentence.slice(0, 160))
@@ -427,6 +440,9 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       } else {
         saidAny = true
         lastSaid = Date.now()
+        if (browsing) {
+          sentence = withAutoPoint(sentence, parts)
+        }
       }
       spoken = spoken.then(() => hooks.onSentence(sentence))
     }
@@ -589,6 +605,10 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
               text: `The browser step failed: ${error instanceof Error ? error.message : 'unknown error'}.`
             }
           }
+          const seen = tabParts(answer.text)
+          if (seen.length) {
+            parts = seen
+          }
           // Earlier screenshots stay as they were: the conversation is only ever added to, so
           // the model's earlier thinking still matches what came before it.
           results.push({
@@ -617,12 +637,17 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
           try {
             if (use.name === STOP_SHARING_TOOL) {
               await hooks.stopSharing?.()
+              stopped = true
               content = 'Stopped sharing.'
             } else {
               const raw = use.input as { scenes?: unknown; mode?: unknown } | null
               content = hooks.show
                 ? await hooks.show(raw?.scenes, raw?.mode === 'append' ? 'append' : 'replace')
                 : 'You cannot share your screen for this person.'
+              const seen = tabParts(content)
+              if (seen.length) {
+                parts = seen
+              }
             }
           } catch (error) {
             failed = true
@@ -666,7 +691,26 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       say("Sorry, I didn't catch an answer for that one.")
     }
     await spoken
+    // "That's all, thanks" while sharing ends the share even if the reply forgot to.
+    if (!stopped && input.stage && hooks.stopSharing && isDoneShowing(input.question)) {
+      console.log('[meetings] voice stopped sharing after a closing line')
+      await hooks.stopSharing()
+    }
   }
+}
+
+/** A line that means the demo is over: the share should end. */
+export function isDoneShowing(line: string): boolean {
+  // "That's perfect, now open Notes" asks for more: only a short line with no new ask ends it.
+  if (
+    line.split(/\s+/).length > 14 ||
+    /\b(now|next|then|can you|could you|show|open|click|go to|what|how|where|why)\b/i.test(line)
+  ) {
+    return false
+  }
+  return /\b(that'?s (all|it|everything|perfect)|that(?:'ll| will) (be all|do)|we'?re (good|done|all set)|all done|you can stop( sharing| the screen)?|stop (sharing|the share|the screen|showing)|close (that|the screen|it)|no more (screen|sharing))\b/i.test(
+    line
+  )
 }
 
 export class SpeechError extends Error {

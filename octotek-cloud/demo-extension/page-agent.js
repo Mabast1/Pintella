@@ -755,7 +755,7 @@ export function pageAgent(command) {
 
     W.__pintellaDemo = {
       size() {
-        return { w: innerWidth, h: innerHeight }
+        return { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 }
       },
       // What is under a spot (fractions of the view): the part that owns a click there, by name.
       at(fx, fy) {

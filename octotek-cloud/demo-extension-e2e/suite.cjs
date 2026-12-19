@@ -42,7 +42,8 @@ const results = []
     const tall = r.height > bottom - top
     return { ok: (tall ? r.top >= top - 1 && r.top <= top + 60 : r.top >= top - 1 && r.bottom <= bottom + 1) && r.left >= left - 1 && r.right <= right + 1, tall, r: [r.left, r.top, r.right, r.bottom].map(Math.round), v: [left, top, right, bottom].map(Math.round) }
   }, sel)
-  const text = (sel) => demo().evaluate((sel) => document.querySelector(sel)?.textContent || '', sel)
+  // Every open demo page is read: an earlier check can leave a second tab of the same site open.
+  const text = async (sel) => (await Promise.all(ctx.pages().filter(p => p.url().startsWith(S) && !p.url().includes('connect')).map(p => p.evaluate((sel) => document.querySelector(sel)?.textContent || '', sel).catch(() => '')))).join(' | ')
 
   // 1. Cut-off at the bottom (Mabast's lesson page): showing the video brings all of it into view.
   await check('show cut-off video brings it fully into view', async () => {
@@ -142,7 +143,7 @@ const results = []
     expect(/opened/.test(h), 'hover did not open: ' + h.slice(0, 160))
     const item = id(h, /(e\d+) link "Orders report"/); expect(item, 'submenu item not listed after hover')
     const r = await step({ action: 'click', element: item })
-    expect(/Orders report/.test(await text('#h')), 'item not clicked: ' + r.slice(0, 160))
+    const hh = await text('#h'); expect(/Orders report/.test(hh), 'item not clicked: #h=' + hh + ' ' + r.slice(0, 120))
   })
   await check('list box choose', async () => {
     const look = await step({ action: 'look' })
@@ -201,7 +202,7 @@ const results = []
   await check('STEAM: search icon, typed search, card opens', async () => {
     await open('/steam.html')
     let look = await step({ action: 'look' })
-    const icon = id(look, /(e\d+) clickable "search icon"/); expect(icon, 'search icon not listed')
+    const icon = id(look, /(e\d+) clickable \(search icon/); expect(icon, 'search icon not listed')
     await step({ action: 'click', element: icon })
     look = await step({ action: 'look' })
     const q = id(look, /(e\d+) field "Search Lessons/)

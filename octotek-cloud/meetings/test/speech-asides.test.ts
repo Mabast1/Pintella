@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cuesOnly, isAside } from '../src/stage-cues'
+import { cuesOnly, isAside, tabParts, withAutoPoint } from '../src/stage-cues'
+import { isDoneShowing } from '../src/voice-speech'
 import { parseBrowserAction } from '../src/browser-link'
 
 describe('working-out never spoken', () => {
@@ -56,5 +57,43 @@ describe('media steps', () => {
     })
     expect(typeof parseBrowserAction({ action: 'media', control: 'seek' })).toBe('string')
     expect(typeof parseBrowserAction({ action: 'media', control: 'explode' })).toBe('string')
+  })
+})
+
+describe('pointer follows the talk', () => {
+  const tab = [
+    'Parts in view you can point at or use:',
+    'e3 link "Active" at 40%,30%',
+    'e4 link "Completed" at 50%,30%',
+    'e7 button "Create Student link" at 80%,12%',
+    'e9 button (no words on screen: see the screenshot) at 30%,70%'
+  ].join('\n')
+  it('points at a part it names', () => {
+    expect(withAutoPoint('Active shows only what is left.', tabParts(tab))).toBe(
+      '[[point e3]] Active shows only what is left.'
+    )
+    expect(
+      withAutoPoint('The Create Student link button makes a sign-in link.', tabParts(tab))
+    ).toMatch(/^\[\[point e7\]\]/)
+  })
+  it('leaves cued, unnamed and hidden-label lines alone', () => {
+    expect(withAutoPoint('Here [[point e4]] are the done ones.', tabParts(tab))).toBe(
+      'Here [[point e4]] are the done ones.'
+    )
+    expect(withAutoPoint('This is the second chapter 2 marker.', tabParts(tab))).not.toMatch(
+      /point e9/
+    )
+    expect(withAutoPoint('Everything else stays put.', tabParts(tab))).toBe(
+      'Everything else stays put.'
+    )
+  })
+})
+
+describe('closing lines end the share', () => {
+  it('knows a goodbye from a new ask', () => {
+    expect(isDoneShowing("Perfect, thanks Mark, that's all.")).toBe(true)
+    expect(isDoneShowing("Great, that's all, thanks.")).toBe(true)
+    expect(isDoneShowing("That's perfect, now open the Notes tab.")).toBe(false)
+    expect(isDoneShowing('What does that button do?')).toBe(false)
   })
 })
