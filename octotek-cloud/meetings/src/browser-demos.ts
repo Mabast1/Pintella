@@ -22,6 +22,8 @@ import type { StageScene } from './stage-scenes'
 
 /** How long the Stage pointer takes to reach a part before the tab acts on it. */
 export const POINTER_LEAD_MS = 550
+/** How long before a pointing cue the tab starts bringing its part into view. */
+export const REVEAL_LEAD_MS = 350
 
 /** What a browser step tells the colleague: words, and a screenshot of the tab when there is one. */
 export type BrowseAnswer = { text: string; image?: string }
@@ -240,14 +242,20 @@ export class BrowserDemos {
     if (refused) {
       return { text: refused }
     }
-    if (action.action === 'click' || action.action === 'type') {
+    if (
+      action.action === 'click' ||
+      action.action === 'type' ||
+      action.action === 'hover' ||
+      action.action === 'choose'
+    ) {
+      // Into comfortable view first (scrolling whatever holds it), then the pointer, then the act.
       const shown = await this.deps.link.act(meetingId, botId, { action: 'reveal', el: action.el })
       if (shown.page) {
         await this.reported(meetingId, botId, shown.page)
       }
       if (!shown.ok) {
         return {
-          text: `${shown.text || 'That part is not on the page any more.'}\n\n${describePage(shown.page ?? (await this.page(meetingId, botId)))}`
+          text: `Did not work: ${shown.text || 'That part is not on the page any more.'}\n\n${describePage(shown.page ?? (await this.page(meetingId, botId)))}`
         }
       }
       this.deps.sendStage(meetingId, botId, {
@@ -256,6 +264,23 @@ export class BrowserDemos {
         at: 0
       })
       await this.deps.sleep(POINTER_LEAD_MS)
+    } else if (action.action === 'reveal') {
+      // Show a part: scroll it fully into view, then point at it.
+      const result = await this.deps.link.act(meetingId, botId, action)
+      if (result.page) {
+        await this.reported(meetingId, botId, result.page)
+      }
+      if (result.ok) {
+        this.deps.sendStage(meetingId, botId, {
+          type: 'cue',
+          cue: { action: 'point', target: { el: action.el } },
+          at: 0
+        })
+      }
+      const shownPage = result.page ?? (await this.page(meetingId, botId))
+      return {
+        text: `${result.ok ? 'Done: it is in full view and your pointer is on it' : `Did not work: ${result.text || 'not found'}`}.\n\n${describePage(shownPage)}`
+      }
     } else if (action.action === 'scroll' && action.el) {
       this.deps.sendStage(meetingId, botId, {
         type: 'cue',
@@ -285,7 +310,12 @@ export class BrowserDemos {
    * already on its way (the Stage got the cue), so the tab acts once it arrives.
    */
   async cued(meetingId: string, botId: string, cue: StageCue, at: number): Promise<void> {
-    if (cue.action !== 'click' && cue.action !== 'type' && cue.action !== 'scroll') {
+    const looks =
+      cue.action === 'point' ||
+      cue.action === 'highlight' ||
+      cue.action === 'underline' ||
+      cue.action === 'zoom'
+    if (cue.action !== 'click' && cue.action !== 'type' && cue.action !== 'scroll' && !looks) {
       return
     }
     if (!('el' in cue.target) || !/^e\d{1,5}$/.test(cue.target.el)) {
@@ -296,6 +326,16 @@ export class BrowserDemos {
       return
     }
     const el = cue.target.el
+    if (looks) {
+      // Pointing at something cut off by the edge or a panel: it is scrolled fully into view just
+      // before the pointer sets off, and the pointer follows it as it moves.
+      await this.deps.sleep(Math.max(0, at - this.deps.now() - REVEAL_LEAD_MS))
+      const shown = await this.deps.link.act(meetingId, botId, { action: 'reveal', el })
+      if (shown.page) {
+        await this.reported(meetingId, botId, shown.page)
+      }
+      return
+    }
     const action: BrowserAction =
       cue.action === 'click'
         ? { action: 'click', el }

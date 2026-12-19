@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Lesson</title><style>
+body{margin:0;font-family:sans-serif}
+.side{position:fixed;left:0;top:0;bottom:0;width:260px;background:#1d1f27;color:#ddd;overflow:auto}
+.side a{display:block;color:#ddd;padding:14px 20px}
+header{position:sticky;top:0;height:70px;background:#fff;border-bottom:1px solid #ddd;margin-left:260px;z-index:5;display:flex;align-items:center;padding:0 30px}
+main{margin-left:260px;padding:30px 60px}
+.warn{height:900px;background:#fd3;margin:20px 0}
+video{width:100%;display:block;background:#000}
+.ctl{display:flex;gap:12px;margin-top:10px}
+#note{min-height:30px}
+</style>
+<div class="side"><a href="#">Dashboard</a><a href="#">Analytics</a><a href="#">All Lessons</a>
+<script>for(let i=0;i<30;i++)document.write('<a href="#s'+i+'">Section '+i+'</a>')</script><a id="feedback" href="#fb">Feedback</a></div>
+<header><b>STEAM</b></header>
+<main><h1>How Penguins Stay Dry</h1><div class="warn">HEALTH AND SAFETY WARNING</div>
+<video id="v" src="clip.webm" muted playsinline></video>
+<div class="ctl"><button id="play" onclick="document.getElementById('v').play();document.getElementById('note').textContent='Playing'">Play lesson video</button><button id="concept" onclick="document.getElementById('note').textContent='Concept overview open'">Concept Overview</button></div>
+<div id="note"></div><div style="height:600px"></div>
+<button id="bottom" onclick="this.textContent='Bottom pressed'">Materials list</button><div style="height:120px"></div></main>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { shotToStage } from '../src/browser-demos'
-import { browserMessage, parseBrowserAction } from '../src/browser-link'
+import { browserMessage, describePage, parseBrowserAction, parsePage } from '../src/browser-link'
 import { withoutPartIds } from '../src/stage-cues'
 import { dropScreenshots } from '../src/voice-speech'
 
@@ -75,5 +75,69 @@ describe('seeing and clicking the browser tab', () => {
     ]
     dropScreenshots(messages)
     expect(JSON.stringify(messages)).not.toContain('"image"')
+  })
+})
+
+describe('acting like a presenter', () => {
+  it('reads sideways scrolls, hover, choose and show', () => {
+    expect(parseBrowserAction({ action: 'scroll', direction: 'right', element: 'e4' })).toEqual({
+      action: 'scroll',
+      d: 380,
+      axis: 'x',
+      el: 'e4'
+    })
+    expect(parseBrowserAction({ action: 'scroll', direction: 'up', amount: 'page' })).toEqual({
+      action: 'scroll',
+      d: -640,
+      axis: 'y'
+    })
+    expect(parseBrowserAction({ action: 'hover', element: 'e9' })).toEqual({
+      action: 'hover',
+      el: 'e9'
+    })
+    expect(parseBrowserAction({ action: 'choose', element: 'e2', text: 'Expired' })).toEqual({
+      action: 'choose',
+      el: 'e2',
+      text: 'Expired'
+    })
+    expect(parseBrowserAction({ action: 'show', element: 'e7' })).toEqual({
+      action: 'reveal',
+      el: 'e7'
+    })
+    expect(parseBrowserAction({ action: 'press', key: 'PageDown' })).toEqual({
+      action: 'press',
+      key: 'PageDown'
+    })
+  })
+
+  it('tells the colleague what is cut off, covered or embedded', () => {
+    const page = parsePage(
+      {
+        url: 'https://example.com/',
+        title: 'Lesson',
+        elements: [
+          {
+            id: 'e3',
+            role: 'video',
+            name: 'video, paused at 0:00',
+            x: 0,
+            y: 600,
+            w: 900,
+            h: 400,
+            cut: true
+          }
+        ],
+        text: '',
+        frames: 1,
+        dialog: 'Help center',
+        scroll: { up: false, down: true }
+      },
+      0
+    )
+    const told = describePage(page)
+    expect(told).toContain('(partly out of view)')
+    expect(told).toContain('A dialog is open over the page: "Help center"')
+    expect(told).toContain('embedded frame')
+    expect(told).toContain('continues further down')
   })
 })

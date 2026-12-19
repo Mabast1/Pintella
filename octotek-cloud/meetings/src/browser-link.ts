@@ -12,6 +12,8 @@ export type BrowserElement = {
   y: number
   w: number
   h: number
+  /** Partly out of sight (cut by the window edge, a panel or a sticky bar). */
+  cut?: boolean
 }
 
 /** What the tab shows now, as the extension last reported it. */
@@ -21,6 +23,12 @@ export type BrowserPage = {
   elements: BrowserElement[]
   /** The words in view, with secrets already hidden by the extension. */
   text: string
+  /** Embedded frames in view (their insides aren't listed). */
+  frames?: number
+  /** A dialog that is open over the page. */
+  dialog?: string
+  /** Whether the page itself can scroll further up or down. */
+  more?: { up: boolean; down: boolean }
   /** Set when the last navigation was stopped because the site isn't allowed. */
   blocked?: string
   at: number
@@ -35,12 +43,28 @@ export type BrowserAction =
   /** A spot as fractions of the tab's view, as the extension takes it. */
   | { action: 'spot'; fx: number; fy: number }
   | { action: 'type'; el: string; text: string; submit?: boolean }
-  | { action: 'scroll'; dy: number; el?: string }
+  | { action: 'scroll'; d: number; axis: 'x' | 'y'; el?: string }
+  | { action: 'hover'; el: string }
+  | { action: 'choose'; el: string; text: string }
   | { action: 'open'; url: string }
   | { action: 'back' }
   | { action: 'press'; key: BrowserKey }
 
-export const BROWSER_KEYS = ['Enter', 'Escape', 'Tab', 'ArrowDown', 'ArrowUp'] as const
+export const BROWSER_KEYS = [
+  'Enter',
+  'Escape',
+  'Tab',
+  'ArrowDown',
+  'ArrowUp',
+  'ArrowLeft',
+  'ArrowRight',
+  'PageDown',
+  'PageUp',
+  'Home',
+  'End',
+  'Space',
+  'Backspace'
+] as const
 export type BrowserKey = (typeof BROWSER_KEYS)[number]
 
 /** What one demo asks of the extension: which colleague, where to start, where it may go. */
@@ -276,15 +300,24 @@ export function parsePage(raw: unknown, now: number): BrowserPage | null {
         x,
         y,
         w,
-        h
+        h,
+        ...(item?.cut === true ? { cut: true } : {})
       })
     }
   }
   const blocked = shortText(input.blocked, 200)
+  const frames = clampNumber(input.frames, 0, 50)
+  const dialog = shortText(input.dialog, 80)
+  const scroll = input.scroll as { up?: unknown; down?: unknown } | undefined
   return {
     url,
     title: shortText(input.title, 160),
     elements,
+    ...(frames ? { frames } : {}),
+    ...(dialog ? { dialog } : {}),
+    ...(scroll && typeof scroll === 'object'
+      ? { more: { up: scroll.up === true, down: scroll.down === true } }
+      : {}),
     text: typeof input.text === 'string' ? input.text.slice(0, MAX_TEXT) : '',
     ...(blocked ? { blocked } : {}),
     at: now
@@ -306,11 +339,22 @@ export function describePage(page: BrowserPage | null | undefined): string {
   const lines = inView.map((element) => {
     const where = `${Math.round(((element.x + element.w / 2) / TAB_WIDTH) * 100)}%,${Math.round(((element.y + element.h / 2) / TAB_HEIGHT) * 100)}%`
     const risky = isRiskyLabel(element.name) ? ' (changes something real: point only)' : ''
-    return `${element.id} ${element.role} "${element.name}" at ${where}${risky}`
+    const cut = element.cut ? ' (partly out of view)' : ''
+    return `${element.id} ${element.role} "${element.name}" at ${where}${cut}${risky}`
   })
+  const more = page.more
+    ? [page.more.up ? 'up' : '', page.more.down ? 'down' : ''].filter(Boolean).join(' and ')
+    : ''
   return [
     `Browser tab: ${page.title || '(untitled)'} - ${page.url}`,
     page.blocked ? `Last navigation was stopped: ${page.blocked}` : '',
+    page.dialog
+      ? `A dialog is open over the page: "${page.dialog}". Deal with it before the page behind it.`
+      : '',
+    page.frames
+      ? `It has ${page.frames} embedded frame(s) (like a video player or form) whose insides aren't listed: use the screenshot and click_at there.`
+      : '',
+    more ? `The page continues further ${more}.` : '',
     lines.length
       ? `Parts in view you can point at or use:\n${lines.join('\n')}`
       : 'Nothing to point at in view.',
@@ -475,10 +519,21 @@ export function parseBrowserAction(raw: unknown): BrowserAction | string {
         : 'Say which field (like e12) and the text to type.'
     }
     case 'scroll': {
-      const dy = input.direction === 'up' ? -1 : 1
-      const amount = input.amount === 'little' ? 200 : input.amount === 'page' ? 540 : 340
-      // With a part named, the panel holding it scrolls (a sidebar, a list), not the page.
-      return { action: 'scroll', dy: dy * amount, ...(el ? { el } : {}) }
+      const axis = input.direction === 'left' || input.direction === 'right' ? 'x' : 'y'
+      const sign = input.direction === 'up' || input.direction === 'left' ? -1 : 1
+      const amount = input.amount === 'little' ? 200 : input.amount === 'page' ? 640 : 380
+      // With a part named, the panel holding it scrolls (a sidebar, a list, a row), not the page.
+      return { action: 'scroll', d: sign * amount, axis, ...(el ? { el } : {}) }
+    }
+    case 'show':
+      return el ? { action: 'reveal', el } : 'Say which part to bring into view, like e12.'
+    case 'hover':
+      return el ? { action: 'hover', el } : 'Say which part to rest the pointer on, like e12.'
+    case 'choose': {
+      const text = typeof input.text === 'string' ? input.text.slice(0, 120) : ''
+      return el && text
+        ? { action: 'choose', el, text }
+        : 'Say which list box (like e12) and the option to choose, as text.'
     }
     case 'open': {
       const url = demoUrl(input.url)

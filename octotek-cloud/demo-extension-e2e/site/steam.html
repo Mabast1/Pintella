@@ -1,0 +1,28 @@
+<!doctype html><html><head><title>Lessons</title><style>
+body{margin:0;font-family:sans-serif;background:#111;color:#eee}
+header{display:flex;align-items:center;gap:18px;padding:14px 24px;background:#222;position:sticky;top:0}
+header .sp{flex:1}.ic{width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+#q{display:none;padding:6px}#q.on{display:block}
+.side{position:fixed;left:0;top:60px;width:180px;bottom:0;overflow:auto;background:#1a1a1a}
+.side a{display:block;color:#aaa;padding:6px 12px}
+main{margin-left:200px;padding:20px}
+.grid{display:flex;flex-wrap:wrap;gap:16px}
+.card{width:220px;background:#333;border-radius:8px;cursor:pointer}.card .img{height:110px;background:#c84}
+.card h4{margin:8px}.card small{margin:8px;display:block}
+#detail{display:none;padding:20px;background:#246}#detail.on{display:block}
+</style></head><body>
+<header><div class="ic" id="menu"><svg width="20" height="20"><rect width="20" height="3" y="3" fill="#fff"/><rect width="20" height="3" y="9" fill="#fff"/></svg></div>
+<b>STEAM</b><span class="sp"></span><input id="q" placeholder="Search Lessons..."><div class="ic search-btn"><svg class="MuiSvgIcon-root" data-testid="SearchIcon" width="20" height="20"><circle cx="8" cy="8" r="6" stroke="#fff" fill="none" stroke-width="2"/></svg></div>
+<div class="ic" id="bell" style="cursor:pointer"><svg width="20" height="20"><rect width="14" height="14" x="3" y="3" fill="#fff"/></svg></div>
+<a href="signin.html" target="_blank" style="color:#fff">SIGN IN</a></header>
+<div class="side" id="side"></div>
+<main><div id="detail"><h2 id="dt"></h2><p>Concept Overview</p></div><div class="grid" id="grid"></div></main>
+<script>
+const side=document.getElementById('side');for(let i=0;i<300;i++){const a=document.createElement('a');a.href='#l'+i;a.textContent='Lesson link '+i;side.appendChild(a)}
+const names=['Pirate Ship','Toothpick Engineering','Fizzing Lemon','What is Blood','Robotic Modules','Robotic Hand','Scrappy the Dancing Robot','Flip Animation','Bot Mobile','Mucus Study','Bouncing Basketballs','First Aid']
+const grid=document.getElementById('grid')
+function render(f){grid.replaceChildren();for(const n of names.filter(n=>!f||n.toLowerCase().includes(f))){const c=document.createElement('div');c.className='card';c.innerHTML='<div class="img"></div><h4>'+n+'</h4><small>3-5 | Technology</small>';c.addEventListener('click',()=>{document.getElementById('detail').classList.add('on');document.getElementById('dt').textContent=n});grid.appendChild(c)}}
+render('')
+const sb=document.querySelector('.search-btn');sb['__reactProps$x1']={onClick:()=>{}};sb.addEventListener('click',()=>{document.getElementById('q').classList.add('on');document.getElementById('q').focus()})
+let t;document.getElementById('q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>render(e.target.value.toLowerCase()),600)})
+</script></body></html>
