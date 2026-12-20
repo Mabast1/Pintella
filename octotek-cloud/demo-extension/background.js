@@ -830,6 +830,7 @@ async function step(message) {
       if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
       if (message.submit) {
         await sleep(150)
+        if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
         await key('Enter')
       }
       // Search boxes filter as you type or after Enter, often after a pause: wait for the results.
