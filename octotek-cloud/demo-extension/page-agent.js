@@ -340,13 +340,26 @@ export function pageAgent(command) {
       return el && el.isConnected ? el : null
     }
 
+    // A heading or line of text is as wide as its words, not as the block it sits in, so the
+    // pointer lands on the title rather than in the empty space beside it.
+    const inked = (el, r) => {
+      if (!r || !/^(H[1-6]|P|LABEL|LI|TD|TH|DT|DD|LEGEND|CAPTION)$/.test(el.tagName)) return r
+      try {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const q = range.getBoundingClientRect()
+        if (q.width > 4 && q.height > 4 && q.width < r.width - 8) return q
+      } catch {}
+      return r
+    }
+
     const snapshot = () => {
       const s = Math.min(1280 / innerWidth, 720 / innerHeight)
       const fit = { s, x: (1280 - innerWidth * s) / 2, y: (720 - innerHeight * s) / 2 }
       const elements = []
       for (const el of [...document.querySelectorAll(PARTS), ...clickables()]) {
         if (elements.length >= 240) break
-        const r = visible(el)
+        const r = inked(el, visible(el))
         if (!r) continue
         const v = viewOf(el)
         // Hidden by the panel around it (scrolled away inside a sidebar or list): not seen.
