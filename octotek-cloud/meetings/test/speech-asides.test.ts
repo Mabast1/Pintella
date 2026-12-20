@@ -145,3 +145,11 @@ describe('round 11 lines', () => {
     expect(isAside('First the overview, then the materials.')).toBe(false)
   })
 })
+
+describe('feature names', () => {
+  it('says lines that name a visible selector', () => {
+    expect(isAside('The color selector for the background changes the color.')).toBe(false)
+    expect(isAside('The color selector changes the background.')).toBe(false)
+    expect(isAside('The CSS selector for that button changed.')).toBe(true)
+  })
+})
