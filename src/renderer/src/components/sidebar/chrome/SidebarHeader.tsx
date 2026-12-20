@@ -95,9 +95,13 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
   const inboxShowing = !scopedWindow && activityInbox && agentsViewActive
   const { showGit } = useWorkModePolicy()
+  const threadsEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalThreadsView === true
+  )
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')
-    : groupBy === 'repo'
+    : groupBy === 'repo' && (scopedWindow || agentsViewActive || !threadsEnabled)
       ? showGit
         ? t('dashboard.sidebar.projects', 'Projects')
         : simpleModeProjectNouns(t).plural

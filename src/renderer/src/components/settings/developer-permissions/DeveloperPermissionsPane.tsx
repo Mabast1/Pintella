@@ -1,3 +1,4 @@
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Accessibility,
@@ -12,6 +13,7 @@ import {
   Usb,
   Workflow
 } from 'lucide-react'
+import { useStatusAnnouncement } from '@/hooks/use-status-announcement'
 import { toast } from 'sonner'
 import type {
   DeveloperPermissionId,
@@ -234,33 +236,27 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
   const [states, setStates] = useState<DeveloperPermissionState[]>([])
   const [loading, setLoading] = useState(true)
   const [pendingId, setPendingId] = useState<DeveloperPermissionId | null>(null)
-  const mountedRef = useRef(true)
+  const mountedRef = useMountedRef()
   const refreshSequenceRef = useRef(0)
   const [helperRevision, setHelperRevision] = useState(0)
   const helperPermissions = useComputerUseHelperPermissions(helperRevision)
+
+  const { announce, statusRegion } = useStatusAnnouncement()
 
   const stateById = useMemo(
     () => new Map(states.map((state) => [state.id, state] as const)),
     [states]
   )
 
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      refreshSequenceRef.current += 1
-    }
-  }, [])
-
-  const refresh = useCallback(async (): Promise<void> => {
-    const refreshId = refreshSequenceRef.current + 1
-    refreshSequenceRef.current = refreshId
+  const refresh = useCallback(async () => {
+    const refreshId = ++refreshSequenceRef.current
     setLoading(true)
     setHelperRevision((revision) => revision + 1)
     try {
       const nextStates = await window.api.developerPermissions.getStatus()
       if (mountedRef.current && refreshId === refreshSequenceRef.current) {
         setStates(nextStates)
+        return nextStates
       }
     } catch {
       if (mountedRef.current && refreshId === refreshSequenceRef.current) {
@@ -276,7 +272,8 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
         setLoading(false)
       }
     }
-  }, [])
+    return []
+  }, [mountedRef])
 
   useEffect(() => {
     void refresh()
@@ -298,13 +295,18 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
       if (!mountedRef.current) {
         return
       }
-      await refresh()
+      const refreshed = await refresh()
       if (!mountedRef.current) {
         return
       }
-      showDeveloperPermissionRequestNotice(result, () => {
-        void window.api.developerPermissions.openSettings({ id: 'local-network' })
-      })
+      const granted = refreshed.some((entry) => entry.id === id && entry.status === 'granted')
+      showDeveloperPermissionRequestNotice(
+        result,
+        () => {
+          void window.api.developerPermissions.openSettings({ id: 'local-network' })
+        },
+        granted ? announce : undefined
+      )
     } catch {
       if (mountedRef.current) {
         toast.error(
@@ -324,6 +326,7 @@ export function DeveloperPermissionsPane(): React.JSX.Element {
   return (
     <div className="space-y-10">
       <TerminalTccAttributionNotice />
+      {statusRegion}
       <SettingsGroup
         id={DEVELOPER_PERMISSIONS_OVERVIEW_ID}
         title={
