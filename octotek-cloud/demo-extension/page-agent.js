@@ -756,10 +756,15 @@ export function pageAgent(command) {
       if (hit === el || el.contains(hit) || hit.contains(el)) return { hit: null, shown: true }
       const cover = covering(hit, el)
       if (cover) return { hit: cover, shown: false }
+      // A layer of the same widget sits snugly over the part (a video's control layer, a
+      // stretched link); a panel from elsewhere does not, even inside the same page section.
       let near = el
       for (let i = 0; near && i < 3; i++) near = near.parentElement
       const page = !near || near === document.body || near === document.documentElement
-      return { hit: null, shown: !page && near.contains(hit) }
+      const a = el.getBoundingClientRect()
+      const b = hit.getBoundingClientRect()
+      const snug = b.width * b.height <= 3 * Math.max(1, a.width * a.height)
+      return { hit: null, shown: !page && near.contains(hit) && snug }
     }
     const spot = (el) => {
       const r = el.getBoundingClientRect()
@@ -1041,8 +1046,31 @@ export function pageAgent(command) {
         if (!pick) {
           // A player from another site (an embedded frame): the frame most in view, to click.
           // Only frames that look like players, never an ad or a sign-in box.
-          const PLAYER =
-            /(youtube(-nocookie)?\.com\/embed|player\.vimeo\.com|fast\.wistia|loom\.com\/embed|jwplayer|players\.brightcove|vidyard\.com\/embed|dailymotion\.com\/embed|player\.twitch|w\.soundcloud|open\.spotify\.com\/embed)/i
+          // Known player hosts and paths, read from the parsed address (never a word in a query).
+          const PLAYERS = [
+            [/(^|\.)youtube(-nocookie)?\.com$/, /^\/embed\//],
+            [/^player\.vimeo\.com$/, /^\/video\//],
+            [/(^|\.)wistia\.(com|net)$/, /^\/embed\//],
+            [/(^|\.)loom\.com$/, /^\/embed\//],
+            [/^players\.brightcove\.net$/, /\//],
+            [/(^|\.)vidyard\.com$/, /^\/embed\//],
+            [/(^|\.)dailymotion\.com$/, /^\/embed\//],
+            [/^player\.twitch\.tv$/, /\//],
+            [/^w\.soundcloud\.com$/, /^\/player/],
+            [/^open\.spotify\.com$/, /^\/embed\//]
+          ]
+          const PLAYER = {
+            test(src) {
+              try {
+                const u = new URL(src, location.href)
+                return PLAYERS.some(
+                  ([host, path]) => host.test(u.hostname) && path.test(u.pathname)
+                )
+              } catch {
+                return false
+              }
+            }
+          }
           const frames = [...document.querySelectorAll('iframe')]
             .map((f) => ({ f, r: visible(f) }))
             .filter((x) => x.r && x.r.width > 160 && x.r.height > 90)

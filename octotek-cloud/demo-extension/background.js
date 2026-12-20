@@ -685,7 +685,13 @@ async function show(id) {
 // The part the pointer last rested on with hover (what opened a hover menu), until another page.
 let lastHover = null
 
+// Each step gets a number; a step that runs past its deadline stops once a newer one starts, so
+// late typing never lands in the next step.
+let stepSeq = 0
+
 async function step(message) {
+  // Pointer moves (reveal) and looks run beside a step; only another action supersedes it.
+  const seq = message.action === 'reveal' || message.action === 'look' ? stepSeq : ++stepSeq
   switch (message.action) {
     case 'look':
       return { ok: true, text: '' }
@@ -809,6 +815,7 @@ async function step(message) {
       const typingFrom = Date.now()
       const chars = [...text]
       for (let i = 0; i < chars.length; i++) {
+        if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
         if (Date.now() - typingFrom > 10_000) {
           await command('Input.insertText', { text: chars.slice(i).join('') })
           break
