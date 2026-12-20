@@ -974,11 +974,21 @@ export function pageAgent(command) {
         }
         collect(document, 0, 0, 0)
         // Area on screen; a hidden or faded-out player counts as not in view.
+        // A player cut away by a scrolling parent counts only for the part its parents show.
         const inView = ({ m, dx, dy }) => {
+          if (
+            m.checkVisibility &&
+            !m.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+          )
+            return 0
           if (m.ownerDocument === document && !seen(m)) return 0
           const r = m.getBoundingClientRect()
-          const w = Math.max(0, Math.min(r.right + dx, innerWidth) - Math.max(r.left + dx, 0))
-          const h = Math.max(0, Math.min(r.bottom + dy, innerHeight) - Math.max(r.top + dy, 0))
+          const v =
+            m.ownerDocument === document
+              ? viewOf(m)
+              : { left: -dx, top: -dy, right: innerWidth - dx, bottom: innerHeight - dy }
+          const w = Math.max(0, Math.min(r.right, v.right) - Math.max(r.left, v.left))
+          const h = Math.max(0, Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top))
           return w * h
         }
         const named = id ? find(id) : null
