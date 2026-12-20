@@ -203,8 +203,9 @@ async function judge(client, turn, framesForJudge) {
       }
     })
 
-  start('python3', ['-m', 'http.server', '8790'], { cwd: path.join(HERE, '..') })
-  start('python3', ['-m', 'http.server', '8791'], { cwd: path.join(HERE, 'site') })
+  // Range-capable, so videos seek like on a real site (python's http.server can't).
+  start('node', [path.join(HERE, 'static.cjs'), '8790', path.join(HERE, '..')])
+  start('node', [path.join(HERE, 'static.cjs'), '8791', path.join(HERE, 'site')])
   start('node', ['slow.cjs'], { cwd: HERE })
   const worker = start(
     'npx',

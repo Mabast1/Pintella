@@ -239,7 +239,9 @@ function aimAt(target,onIt){var b=box(target);if(!b)return null;
 function aimTab(b,onIt){
  if(onIt||b.w>520||b.h>140)return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
  var y=b.y+b.h/2;
- if(b.w>240)return{x:b.x+Math.min(150,b.w*.4),y:y,flip:false};
+ // A long line of words: touched at its start from the left, the arrow over the margin, so it
+ // never hides the words being read.
+ if(b.w>240){if(b.x>70)return{x:b.x-3,y:b.y+Math.min(b.h*.62,22),flip:true};return{x:b.x+Math.min(150,b.w*.4),y:y,flip:false}}
  // Just past its last letter, low on the line: touching it without hiding a word of it.
  y=b.y+b.h*.62;
  if(b.x+b.w+60<CARD.x+CARD.w)return{x:b.x+b.w+3,y:y,flip:false};

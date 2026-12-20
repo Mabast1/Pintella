@@ -107,3 +107,11 @@ describe('round 6 lines', () => {
     )
   })
 })
+
+describe('round 8 lines', () => {
+  it('says a real line with a semicolon, keeps rehearsal notes quiet', () => {
+    expect(isAside("The lesson video is playing now; it's a short twenty-second clip.")).toBe(false)
+    expect(isAside('Still playing; try keyboard space?')).toBe(true)
+    expect(isAside("Before the real demo, it's worth checking the timeline dots.")).toBe(true)
+  })
+})

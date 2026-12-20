@@ -142,7 +142,9 @@ const ASIDES = [
   /→|->/,
   /\b(?:screenshot|click_at|use_browser|coordinates?|selector|the dom|part ids?|element ids?)\b/i,
   /\b(?:display scaling|scaling problem|the share\b|screen ?share\b|the stream\b|the extension\b|tab description|the parts list)/i,
-  /;/,
+  // A semicolon only when it joins a plan for the next move ("Still playing; try space").
+  /;\s*(?:try|retry|click|press|scroll|hover|use|then|now|again|maybe)\b/i,
+  /\b(?:before|in|for|during) the real (?:demo|call)\b/i,
   // An order with no reason for the room ("Click the video.") is a note to itself; "Click All to
   // see everything again" tells people how, and is said.
   /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|if you|here|there|up top|below|above)\b)/i,
