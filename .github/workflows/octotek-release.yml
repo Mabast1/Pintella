@@ -118,6 +118,25 @@ jobs:
             gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --draft --title "$(node -p "const b = require('./src/shared/branding/brand.json'); b.productName + (b.trademark || '')") $VERSION" --notes "Building"
 
+      # Every release carries the newest Chrome extension, so pintella.ai/download always links it.
+      # The site finds it by name: Pintella-chrome-extension-<extension version>.zip.
+      - name: Attach the Chrome extension
+        if: steps.changed.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          src=octotek-cloud/demo-extension
+          ext_version="$(node -p "require('./$src/manifest.json').version")"
+          [[ "$ext_version" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]] || { echo "::error::Bad extension version: $ext_version"; exit 1; }
+          stage="$RUNNER_TEMP/ext"
+          rm -rf "$stage" && mkdir -p "$stage"
+          cp -R "$src" "$stage/Pintella-chrome-extension"
+          zip_name="Pintella-chrome-extension-$ext_version.zip"
+          (cd "$stage" && zip -qrX "$zip_name" Pintella-chrome-extension)
+          gh release upload "v$VERSION" "$stage/$zip_name" --repo "$GITHUB_REPOSITORY" --clobber
+
   mac:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
