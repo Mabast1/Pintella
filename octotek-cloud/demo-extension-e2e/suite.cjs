@@ -297,9 +297,30 @@ async function servers() {
     const r = await step({ action: 'media', control: 'play' })
     const st = await demo().evaluate(() => ({ small: !document.getElementById('small').paused, big: !document.getElementById('big').paused, form: document.activeElement && document.activeElement.id === 'form' }))
     await step({ action: 'media', control: 'pause' })
-    expect(!st.form, 'clicked into the form frame: ' + r.slice(0, 160))
+    const after = await demo().evaluate(() => document.activeElement && document.activeElement.id === 'form')
+    expect(!st.form && !after, 'clicked into the form frame: ' + r.slice(0, 160))
     expect(st.small && !st.big, 'played the wrong player: ' + JSON.stringify(st) + ' ' + r.slice(0, 160))
     return r.split('\n')[0]
+  })
+  await check('covers: a same-size panel over a button in the same section is a cover', async () => {
+    await open('/suite/covered.html')
+    const look = await step({ action: 'look' })
+    const go = id(look, /(e\d+) button "Go now/)
+    let r = 'button not listed (hidden under the panel)'
+    if (go) r = await step({ action: 'click', element: go })
+    const st = await demo().evaluate(() => ({ panel: window.panelHits || 0, title: document.title }))
+    expect(st.panel === 0, 'click landed on the covering panel: ' + r.slice(0, 160))
+    expect(st.title !== 'go' || !go, 'pressed a button that was hidden')
+    return r.split('\n')[0]
+  })
+  await check('players: with no media, play and pause never click into a form frame', async () => {
+    await open('/suite/form-only.html')
+    const focused = () => demo().evaluate(() => document.activeElement && document.activeElement.id === 'form')
+    const r1 = await step({ action: 'media', control: 'play' })
+    expect(!(await focused()), 'play clicked into the form: ' + r1.slice(0, 160))
+    const r2 = await step({ action: 'media', control: 'pause' })
+    expect(!(await focused()), 'pause clicked into the form: ' + r2.slice(0, 160))
+    return r1.split('\n')[0]
   })
   await ctx.close()
   const pad = (s, n) => (s + ' '.repeat(n)).slice(0, n)

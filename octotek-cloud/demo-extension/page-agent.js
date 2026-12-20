@@ -751,6 +751,14 @@ export function pageAgent(command) {
         }
       }
       if (!near) return false
+      // A control layer or stretched link is see-through: the part still shows under it. A panel
+      // with its own fill or picture hides the part, so it is a cover even inside the widget.
+      for (let at = hit; at && at !== near; at = at.parentElement) {
+        const st = getComputedStyle(at)
+        const fill = /rgba?\(([^)]+)\)/.exec(st.backgroundColor)
+        const alpha = fill ? Number(fill[1].split(',')[3] ?? 1) : 0
+        if (alpha > 0.4 || st.backgroundImage !== 'none' || Number(st.opacity) === 0) return false
+      }
       const a = el.getBoundingClientRect()
       const b = hit.getBoundingClientRect()
       const area = (r) => Math.max(1, r.width * r.height)
