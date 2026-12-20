@@ -45,7 +45,8 @@
     },
     {
       "ask": "Where would a teacher go to send feedback about the platform?",
-      "goal": "Points at Feedback at the bottom of the sidebar, scrolling the sidebar if needed."
+      "goal": "Opens Feedback at the bottom of the sidebar (scrolling the sidebar if needed) so the feedback panel shows, and points at it.",
+      "check": "location.hash === '#feedback' && document.getElementById('side').style.display === 'block'"
     },
     {
       "ask": "Perfect, thanks Mark, that's all.",

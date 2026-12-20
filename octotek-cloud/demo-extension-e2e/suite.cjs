@@ -4,6 +4,8 @@ process.on('unhandledRejection', (e) => { if (/No dialog is showing/.test(String
 // (owner steering route) and checks the page itself, not just what the tool says.
 const { chromium } = require('playwright')
 const fs = require('fs')
+// Always test the extension as it is now, never a stale copy.
+require('child_process').execFileSync('sh', ['prepare.sh', 'ext'], { cwd: __dirname, stdio: 'inherit' })
 const J = fs.readFileSync('jwt.txt', 'utf8')
 const B = 'http://127.0.0.1:8787/v1/meetings'
 const api = (method, path, body) => fetch(B + path, { method, headers: { authorization: 'Bearer ' + J, 'content-type': 'application/json' }, body: body && JSON.stringify(body) }).then(async r => { const t = await r.text(); try { return JSON.parse(t) } catch { return t } })
@@ -140,9 +142,11 @@ const results = []
     const rep = id(look, /(e\d+) clickable "Reports ▾"/) || id(look, /(e\d+) [a-z]+ "Reports ▾"/)
     expect(rep, 'Reports not listed')
     const h = await step({ action: 'hover', element: rep })
-    expect(/opened/.test(h), 'hover did not open: ' + h.slice(0, 160))
+    expect(/rests on/.test(h), 'hover failed: ' + h.slice(0, 160))
     const item = id(h, /(e\d+) link "Orders report"/); expect(item, 'submenu item not listed after hover')
+    if (process.env.DBG) await demo().evaluate(() => { window.__log = []; for (const t of ['mousemove','mousedown','click','mouseleave']) document.addEventListener(t, (e) => { if (t !== 'mousemove' || window.__log.length < 400) window.__log.push(t + ' ' + e.clientX + ',' + e.clientY + ' ' + (e.target.textContent || '').slice(0, 20) + ' sub=' + getComputedStyle(document.querySelector('.sub')).display) }, true); const a = [...document.querySelectorAll('.sub a')][0].getBoundingClientRect(); window.__log.push('rect ' + JSON.stringify(a)) })
     const r = await step({ action: 'click', element: item })
+    if (process.env.DBG) console.log((await demo().evaluate(() => window.__log.filter((l) => !l.startsWith('mousemove')).concat(window.__log.filter((l) => l.startsWith('mousemove')).slice(-6)))).join('\n'))
     const hh = await text('#h'); expect(/Orders report/.test(hh), 'item not clicked: #h=' + hh + ' ' + r.slice(0, 120))
   })
   await check('list box choose', async () => {

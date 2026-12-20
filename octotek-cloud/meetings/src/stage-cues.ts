@@ -153,7 +153,11 @@ const ASIDES = [
   /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|and this|and that|and the|if you|here|there|up top|below|above|shows?|appears?)\b)/i,
   /^(?:try|retry|trying|attempting)\b/i,
   /^(?:(?:i'?ll|let me|i will|i'?m going to|i need to|need to|now)\s+)(?:try|retry|click|press|scroll|hover|re-?try)\b/i,
-  /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i
+  /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i,
+  // Clipped plan notes: "Unmute then play.", "Mute icon appears crossed." (no article, no one
+  // spoken to).
+  /^\s*(?:\S+\s+){0,2}then\s+\S+\s*[.!]?\s*$/i,
+  /^\s*[A-Za-z][\w-]*\s+(?:icon|button|dot|bar|toggle|control)\s+(?:appears|looks|seems)\b/
 ]
 
 /** Whether a line is the colleague's own working-out rather than something to say to the room. */

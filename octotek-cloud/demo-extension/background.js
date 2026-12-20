@@ -513,7 +513,9 @@ function differs(before, after) {
   return (
     !before ||
     !after ||
-    before.url !== after.url ||
+    // A new address counts; a new #part alone (a bare in-page link) counts only with a visible
+    // change below, since many links change the hash and nothing else.
+    before.url.split('#')[0] !== after.url.split('#')[0] ||
     before.open !== after.open ||
     Math.abs((after.scroll || 0) - (before.scroll || 0)) > 2 ||
     (after.shown ?? 0) !== (before.shown ?? 0) ||
@@ -680,6 +682,9 @@ async function show(id) {
   return { ok: true }
 }
 
+// The part the pointer last rested on with hover (what opened a hover menu), until another page.
+let lastHover = null
+
 async function step(message) {
   switch (message.action) {
     case 'look':
@@ -704,9 +709,20 @@ async function step(message) {
       }
       if (first.disabled)
         return { ok: false, text: `"${first.name}" is turned off (disabled) right now.` }
-      const shown = await show(message.el)
+      let shown = await show(message.el)
+      let target = shown.ok ? await evaluate('target', { id: message.el }) : null
+      // An item of a menu that opens on hover closes once the pointer leaves it: open it again
+      // the way a person would (rest on what opened it), then reach for the item.
+      if (lastHover && message.action === 'click' && !(target?.ok && target.inView)) {
+        const opener = await evaluate('target', { id: lastHover }).catch(() => null)
+        if (opener?.ok && opener.inView) {
+          await mouse('mouseMoved', opener.x, opener.y, { button: 'none' })
+          await sleep(350)
+          shown = await show(message.el)
+          target = shown.ok ? await evaluate('target', { id: message.el }) : null
+        }
+      }
       if (!shown.ok) return shown
-      const target = await evaluate('target', { id: message.el })
       if (!target?.ok) return target ?? { ok: false, text: 'Not found.' }
       if (!target.inView) {
         return {
@@ -717,6 +733,7 @@ async function step(message) {
         }
       }
       if (message.action === 'hover') {
+        lastHover = message.el
         const before = await evaluate('mark').catch(() => null)
         await mouse('mouseMoved', target.x, target.y, { button: 'none' })
         const changed = await quiet(before, 1200)
@@ -724,7 +741,8 @@ async function step(message) {
           ok: true,
           text: changed
             ? `The pointer rests on "${target.name}" and something opened (see the screenshot).`
-            : `The pointer rests on "${target.name}"; nothing new appeared.`
+            : // It may already have been open (the pointer was resting there): say what is true.
+              `The pointer rests on "${target.name}"; anything it shows is in the screenshot and the parts below.`
         }
       }
       const pressed = await pressAt(target.x, target.y, target.name)
@@ -838,6 +856,7 @@ async function step(message) {
       return { ok: true, text: `Scrolled ${way}${moved?.edge ? ' to the end' : ''}.` }
     }
     case 'open':
+      lastHover = null
       if (!allowed(message.url))
         return { ok: false, text: "That site is not one of this demo's sites." }
       await command('Page.navigate', { url: message.url })

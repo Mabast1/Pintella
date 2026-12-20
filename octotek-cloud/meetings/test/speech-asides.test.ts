@@ -135,3 +135,13 @@ describe('round 10 lines', () => {
     expect(isAside('Click the video.')).toBe(true)
   })
 })
+
+describe('round 11 lines', () => {
+  it('keeps clipped plan notes silent and says normal lines', () => {
+    expect(isAside('Unmute then play.')).toBe(true)
+    expect(isAside('Mute icon appears crossed.')).toBe(true)
+    expect(isAside('The play button appears once you hover the video.')).toBe(false)
+    expect(isAside('Pick a lesson, then press Start to begin.')).toBe(false)
+    expect(isAside('First the overview, then the materials.')).toBe(false)
+  })
+})

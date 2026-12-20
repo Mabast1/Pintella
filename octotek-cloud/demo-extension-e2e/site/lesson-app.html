@@ -75,7 +75,7 @@ h1{font-weight:500;font-size:30px;margin:44px 0 4px}
     <h1>Scrappy the Dancing Robot</h1>
     <div class="date">September 21, 2026</div>
     <div class="player paused" id="player">
-      <video id="v" src="suite/clip.webm" preload="auto" muted playsinline></video>
+      <video id="v" src="suite/clip.webm" preload="auto" muted playsinline loop></video>
       <div class="layer" id="layer" title=""></div>
       <div class="big"></div>
       <div class="bar">
@@ -129,6 +129,12 @@ const tab=(on)=>{document.getElementById('t-over').classList.toggle('on',on==='o
 document.getElementById('t-over').onclick=()=>tab('over');document.getElementById('t-notes').onclick=()=>tab('notes')
 document.querySelectorAll('.sec').forEach(s=>s.onclick=()=>{s.classList.toggle('open');s.lastChild.textContent=s.classList.contains('open')?'−':'+'})
 sync()
+// The bottom links open a small panel, like a real help center or feedback form.
+const PANELS={help:['Help center','Guides for teachers: setting up a class, sharing lessons with students, and tracking progress.'],feedback:['Send feedback','Tell the team what is working and what is not. Your note goes straight to the product team.'],resources:['Resources','Printable worksheets, lesson plans and parent letters for every unit.']}
+const panel=document.createElement('div');panel.id='side';panel.style.cssText='position:fixed;right:24px;top:80px;width:300px;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:16px;display:none;font-size:14px'
+document.body.appendChild(panel)
+const showPanel=()=>{const p=PANELS[location.hash.slice(1)];if(!p){panel.style.display='none';return}panel.innerHTML='<b>'+p[0]+'</b><p>'+p[1]+'</p>'+(location.hash==='#feedback'?'<textarea aria-label="Your feedback" style="width:100%;height:60px"></textarea><button id="fb-send">Send</button>':'')+' <button id="side-close">Close</button>';panel.style.display='block';document.getElementById('side-close').onclick=()=>{history.replaceState(null,'',location.pathname);panel.style.display='none'}}
+addEventListener('hashchange',showPanel);showPanel()
 </script>
 </body>
 </html>

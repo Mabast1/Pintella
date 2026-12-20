@@ -747,14 +747,25 @@ export function pageAgent(command) {
       if (own && (own === layer || own.contains(layer) || layer.contains(own))) return null
       return layer
     }
+    // What a press at x, y would reach: the part itself, a layer of the same small widget (a
+    // video's control layer, a card's stretched link), a cover, or something unrelated.
     const hits = (el, x, y) => {
       const hit =
         x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)
-      const cover = hit ? covering(hit, el) : null
-      return { hit: cover, shown: !!hit && !cover }
+      if (!hit) return { hit: null, shown: false }
+      if (hit === el || el.contains(hit) || hit.contains(el)) return { hit: null, shown: true }
+      const cover = covering(hit, el)
+      if (cover) return { hit: cover, shown: false }
+      let near = el
+      for (let i = 0; near && i < 3; i++) near = near.parentElement
+      const page = !near || near === document.body || near === document.documentElement
+      return { hit: null, shown: !page && near.contains(hit) }
     }
     const spot = (el) => {
       const r = el.getBoundingClientRect()
+      // Gone from the screen (a hover menu that closed, a collapsed panel): nothing to press.
+      if (r.width < 1 || r.height < 1)
+        return { x: Math.round(r.left), y: Math.round(r.top), shown: false, cover: null }
       const v = viewOf(el)
       // The visible part of it, so a half-hidden thing is clicked where it can be seen.
       const box = {

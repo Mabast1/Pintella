@@ -146,6 +146,7 @@ async function judge(client, turn, framesForJudge) {
       `Everything it said, in order (with seconds since the question):\n${turn.spoken.map((s) => `+${(s.t / 1000).toFixed(1)}s ${s.text}`).join('\n') || '(nothing)'}`,
       `Its browser steps:\n${turn.steps.join('\n') || '(none)'}`,
       'This is a rehearsal preview: when it stops sharing, a step line says "voice stopped sharing" but the preview frames stay up. Judge stopping by that line, not the frames.',
+      'Frames have no sound: do not mark claims about sound (muted, with sound, unmuted) as unseen; the step lines show what was done to the sound.',
       'Grade strictly, as a demanding customer watching the call:',
       '- task_done: did people end up seeing what was asked, clearly?',
       '- unseen_claims: anything it said people could see that is not visible in the frames at that moment.',
