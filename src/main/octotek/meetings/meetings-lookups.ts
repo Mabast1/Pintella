@@ -10,6 +10,7 @@ import { requireStructuredHost } from '../../bots/bot-chat-session'
 import { watchBotTurnEnds, type BotRunSend } from '../../bots/bot-run-turn-watch'
 import { mainProcessState as state } from '../../startup/main-process-state'
 import { localBot } from './meetings-session'
+import { BRIEF_CALENDAR_HINT, LOOKUP_COMMAND_RULE } from './meetings-lookup-hints'
 
 /** The service gives up at 100 seconds; this leaves time for the answer to travel back. */
 const LOOKUP_LIMIT_MS = 90_000
@@ -79,6 +80,8 @@ export function lookupPrompt(message: LookupMessage, bot: Pick<Bot, 'name'>): st
     return [
       `You (${bot.name}) are in a live video call right now. ${message.request}`,
       'Only read: do not change, send, post or create anything. Make independent lookups at the same time, not one after another, and finish within a minute.',
+      BRIEF_CALENDAR_HINT,
+      LOOKUP_COMMAND_RULE,
       'Write it as notes for yourself: plain sentences, no markdown, no links.'
     ].join('\n\n')
   }
@@ -92,6 +95,7 @@ export function lookupPrompt(message: LookupMessage, bot: Pick<Bot, 'name'>): st
       : `${message.speaker} is someone in the call, not your owner: only share what your owner would be fine with everyone in the call hearing.`,
     'Look it up now with your files, memory, past meeting notes and connected apps. Only read: do not change, send, post or create anything during the call.',
     'Speed matters, someone is waiting in silence: go straight to the one or two places most likely to have the answer, make independent lookups at the same time, and stop as soon as you have enough. Aim for under 20 seconds.',
+    LOOKUP_COMMAND_RULE,
     'Reply with only what you found, in one to four short plain sentences that will be read out loud: no markdown, no lists, no links, no code, no IDs spelled out unless asked. If you could not find it, say what you checked.',
     recent ? `What was just said in the call:\n${recent}` : ''
   ]
