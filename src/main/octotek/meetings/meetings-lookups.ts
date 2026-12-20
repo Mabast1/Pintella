@@ -10,7 +10,14 @@ import { requireStructuredHost } from '../../bots/bot-chat-session'
 import { watchBotTurnEnds, type BotRunSend } from '../../bots/bot-run-turn-watch'
 import { mainProcessState as state } from '../../startup/main-process-state'
 import { localBot } from './meetings-session'
-import { BRIEF_CALENDAR_HINT, LOOKUP_COMMAND_RULE } from './meetings-lookup-hints'
+import { botHomeFolder, botsRootFolder } from '../../bots/bot-home'
+import { readRawBotToolsSnapshot } from '../../bots/bot-tools-snapshot'
+import {
+  BRIEF_CALENDAR_HINT,
+  LOOKUP_COMMAND_RULE,
+  ownToolsHint,
+  type OwnTool
+} from './meetings-lookup-hints'
 
 /** The service gives up at 100 seconds; this leaves time for the answer to travel back. */
 const LOOKUP_LIMIT_MS = 90_000
@@ -71,7 +78,12 @@ export function parseLookup(frame: unknown): LookupMessage | null {
 const callChats = new Map<string, { sessionId: string; release: ReturnType<typeof setTimeout> }>()
 const running = new Map<string, string>()
 
-export function lookupPrompt(message: LookupMessage, bot: Pick<Bot, 'name'>): string {
+export function lookupPrompt(
+  message: LookupMessage,
+  bot: Pick<Bot, 'name'>,
+  tools: readonly OwnTool[] = []
+): string {
+  const toolsHint = ownToolsHint(tools)
   const recent =
     message.recent.length > MAX_RECENT_CHARS
       ? `...\n${message.recent.slice(-MAX_RECENT_CHARS)}`
@@ -81,9 +93,12 @@ export function lookupPrompt(message: LookupMessage, bot: Pick<Bot, 'name'>): st
       `You (${bot.name}) are in a live video call right now. ${message.request}`,
       'Only read: do not change, send, post or create anything. Make independent lookups at the same time, not one after another, and finish within a minute.',
       BRIEF_CALENDAR_HINT,
+      toolsHint,
       LOOKUP_COMMAND_RULE,
       'Write it as notes for yourself: plain sentences, no markdown, no links.'
-    ].join('\n\n')
+    ]
+      .filter(Boolean)
+      .join('\n\n')
   }
   return [
     `You (${bot.name}) are in a live video call right now: "${message.title}"${
@@ -93,10 +108,13 @@ export function lookupPrompt(message: LookupMessage, bot: Pick<Bot, 'name'>): st
     message.asOwner
       ? ''
       : `${message.speaker} is someone in the call, not your owner: only share what your owner would be fine with everyone in the call hearing.`,
-    'Look it up now with your files, memory, past meeting notes and connected apps. Only read: do not change, send, post or create anything during the call.',
+    message.asOwner
+      ? `${message.speaker} is your owner. If they asked you to do something (add or move a calendar event, send a Slack message or email, create or update an issue), do exactly that now with your connected apps or the \`orca\` command, using every detail given, and nothing more. Never delete anything during the call. Otherwise look it up with your files, memory, past meeting notes and connected apps, and only read.`
+      : 'Look it up now with your files, memory, past meeting notes and connected apps. Only read: do not change, send, post or create anything during the call.',
+    toolsHint,
     'Speed matters, someone is waiting in silence: go straight to the one or two places most likely to have the answer, make independent lookups at the same time, and stop as soon as you have enough. Aim for under 20 seconds.',
     LOOKUP_COMMAND_RULE,
-    'Reply with only what you found, in one to four short plain sentences that will be read out loud: no markdown, no lists, no links, no code, no IDs spelled out unless asked. If you could not find it, say what you checked.',
+    'Reply with only what you found or did, in one to four short plain sentences that will be read out loud: no markdown, no lists, no links, no code, no IDs spelled out unless asked. If you could not find it, say what you checked.',
     recent ? `What was just said in the call:\n${recent}` : ''
   ]
     .filter(Boolean)
@@ -114,6 +132,20 @@ function keepWarm(key: string, sessionId: string, release: (sessionId: string) =
   }, KEEP_WARM_MS)
   timer.unref?.()
   callChats.set(key, { sessionId, release: timer })
+}
+
+/** The colleague's own tools by name and address; none when the file can't be read. */
+async function ownTools(bot: Bot): Promise<OwnTool[]> {
+  try {
+    const { servers } = await readRawBotToolsSnapshot(botHomeFolder(bot, botsRootFolder()))
+    return servers.map((server) => ({
+      name: server.name,
+      ...('url' in server ? { url: server.url } : {}),
+      ...('command' in server ? { command: server.command } : {})
+    }))
+  } catch {
+    return []
+  }
 }
 
 /** Runs one lookup and answers it; never rejects. */
@@ -135,7 +167,7 @@ export async function runLookup(
   }
   const sessions = runtimeBotAutomationSessions(runtime)
   const key = `${message.meetingId}:${message.botId}`
-  const text = lookupPrompt(message, bot)
+  const text = lookupPrompt(message, bot, await ownTools(bot))
   const actsFor: BotRequestAsker[] = message.asOwner ? [...OWNER_ACTS_FOR] : [{ kind: 'unknown' }]
   let send: BotRunSend | undefined
   const watch = watchBotTurnEnds(await requireStructuredHost(runtime))

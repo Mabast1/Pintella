@@ -37,7 +37,7 @@ export async function keepMeetingsLive(): Promise<void> {
   }
   // A colleague added or synced here after the socket opened: the service learns of it now, not at
   // the next reconnect, or its lookups in a call have nowhere to go.
-  if (socket?.readyState === WebSocket.OPEN) {
+  if (account && socket?.readyState === WebSocket.OPEN) {
     hello(socket)
   }
 }
