@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Player choice: an embedded form whose address mentions players must never count as a player,
+     and "the player on screen" is the one people can see most of, not the biggest one. -->
+<html><head><meta charset="utf-8"><title>Players</title>
+<style>body{margin:0;font:16px system-ui;overflow:hidden;height:100vh;position:relative}
+#form{position:absolute;left:20px;top:20px;width:640px;height:360px;border:1px solid #ccc}
+#small{position:absolute;left:700px;top:20px;width:300px;height:300px;background:#000}
+#big{position:absolute;left:calc(100vw - 80px);top:20px;width:1000px;height:600px;background:#000}</style></head>
+<body>
+<iframe id="form" src="http://127.0.0.1:8790/demo-extension-e2e/site/suite/inner.html?subject=jwplayer&next=youtube.com/embed/x"></iframe>
+<video id="small" src="clip.webm" muted playsinline loop></video>
+<video id="big" src="clip.webm" muted playsinline loop></video>
+</body></html>

@@ -6,3 +6,4 @@ site/suite/clip.webm
 *.log
 .dev.vars
 .wrangler/
+runs/

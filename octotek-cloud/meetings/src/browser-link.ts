@@ -14,6 +14,10 @@ export type BrowserElement = {
   h: number
   /** Partly out of sight (cut by the window edge, a panel or a sticky bar). */
   cut?: boolean
+  /** For players: the area really in sight, in Stage pixels. */
+  seen?: number
+  /** Its name is a hidden label (for screen readers or a tooltip), not words printed on screen. */
+  unlabeled?: boolean
 }
 
 /** What the tab shows now, as the extension last reported it. */
@@ -49,6 +53,11 @@ export type BrowserAction =
   | { action: 'open'; url: string }
   | { action: 'back' }
   | { action: 'press'; key: BrowserKey }
+  /** A video or audio player, through the media itself: no hunting for its buttons. */
+  | { action: 'media'; control: MediaControl; el?: string; seconds?: number }
+
+export const MEDIA_CONTROLS = ['play', 'pause', 'seek', 'mute', 'unmute'] as const
+export type MediaControl = (typeof MEDIA_CONTROLS)[number]
 
 export const BROWSER_KEYS = [
   'Enter',
@@ -301,7 +310,11 @@ export function parsePage(raw: unknown, now: number): BrowserPage | null {
         y,
         w,
         h,
-        ...(item?.cut === true ? { cut: true } : {})
+        ...(item?.cut === true ? { cut: true } : {}),
+        ...(typeof item?.seen === 'number' && Number.isFinite(item.seen) && item.seen >= 0
+          ? { seen: Math.round(item.seen) }
+          : {}),
+        ...(item?.unlabeled === true ? { unlabeled: true } : {})
       })
     }
   }
@@ -340,7 +353,14 @@ export function describePage(page: BrowserPage | null | undefined): string {
     const where = `${Math.round(((element.x + element.w / 2) / TAB_WIDTH) * 100)}%,${Math.round(((element.y + element.h / 2) / TAB_HEIGHT) * 100)}%`
     const risky = isRiskyLabel(element.name) ? ' (changes something real: point only)' : ''
     const cut = element.cut ? ' (partly out of view)' : ''
-    return `${element.id} ${element.role} "${element.name}" at ${where}${cut}${risky}`
+    // A hidden label (for screen readers or a tooltip) is not shown at all: nobody in the call can
+    // read it, so the colleague can't quote it either. The screenshot shows what the part is.
+    const name = !element.unlabeled
+      ? `"${element.name}"`
+      : / icon$/i.test(element.name)
+        ? `(${element.name}, no words on screen)`
+        : '(no words on screen: see the screenshot)'
+    return `${element.id} ${element.role} ${name} at ${where}${cut}${risky}`
   })
   const more = page.more
     ? [page.more.up ? 'up' : '', page.more.down ? 'down' : ''].filter(Boolean).join(' and ')
@@ -358,7 +378,7 @@ export function describePage(page: BrowserPage | null | undefined): string {
     lines.length
       ? `Parts in view you can point at or use:\n${lines.join('\n')}`
       : 'Nothing to point at in view.',
-    page.text ? `Words in view:\n${page.text.slice(0, 2500)}` : ''
+    page.text ? `Readable on screen now:\n${page.text.slice(0, 2500)}` : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -544,6 +564,25 @@ export function parseBrowserAction(raw: unknown): BrowserAction | string {
     case 'press': {
       const key = BROWSER_KEYS.find((entry) => entry === input.key)
       return key ? { action: 'press', key } : `Key must be one of ${BROWSER_KEYS.join(', ')}.`
+    }
+    case 'media': {
+      const control = MEDIA_CONTROLS.find((entry) => entry === input.control)
+      if (!control) {
+        return `Say what to do with the video: ${MEDIA_CONTROLS.join(', ')}.`
+      }
+      const seconds =
+        typeof input.seconds === 'number' && Number.isFinite(input.seconds) && input.seconds >= 0
+          ? Math.min(input.seconds, 86_400)
+          : null
+      if (control === 'seek' && seconds === null) {
+        return 'seek: give seconds from the start, like 95.'
+      }
+      return {
+        action: 'media',
+        control,
+        ...(el ? { el } : {}),
+        ...(control === 'seek' ? { seconds: seconds! } : {})
+      }
     }
     default:
       return 'Unknown action.'

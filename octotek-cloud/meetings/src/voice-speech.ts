@@ -1,9 +1,17 @@
 // The two outside services a spoken answer needs: Claude to write it (streamed, so the first sentence
 // can be spoken while the rest is written) and the speech service to voice each sentence.
-import { BROWSER_KEYS } from './browser-link'
+import { BROWSER_KEYS, MEDIA_CONTROLS } from './browser-link'
 import type { BrowseAnswer } from './browser-demos'
 import Anthropic from '@anthropic-ai/sdk'
-import { endsInsideCue } from './stage-cues'
+import {
+  cuesOnly,
+  endsInsideCue,
+  isAside,
+  splitCues,
+  tabParts,
+  withAutoPoint,
+  withoutPartIds
+} from './stage-cues'
 
 export type ReplyInput = {
   colleague: { name: string; role: string; soul: string }
@@ -104,7 +112,15 @@ function stageGuide(input: ReplyInput): string {
     '- Use a cue for almost every sentence while sharing, so people always know where to look. Move through scenes with [[next]] as you go. When you are done, or someone says anything that means stop showing ("stop sharing", "you can stop the screen", "close that", "that\'s all, thanks", "we\'re good"), call stop_sharing right away and say a few words at most.',
     ...(input.browser
       ? [
-          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a step they just asked for. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
+          `- To demo a real website or web app, show a browser scene with its url: it opens in ${input.ownerName}'s own browser (signed in as them) and you drive that one tab. Its parts are e1, e2... from the tab description; point at them with cues like the rest. To act, call use_browser (click, type, scroll, open, back, press); it happens as your words finish and returns the page after. To scroll a sidebar or list instead of the page, pass a part inside it as element. Talk like a person sharing their screen, not a narrator: when asked to go somewhere, just go and then talk about what matters on that page. Don't announce each step ("Opening X now", "I clicked X", "We're back on X"); a word or two is enough when it helps people follow, and say nothing at all for a single step they just asked for. When what they asked takes several steps, first say one short line about what they are about to see, then do the steps, so the call never goes quiet for long. Each use_browser result comes with a screenshot: look at it like a person looking at the screen, and trust it over the parts list. Present like a calm expert: one purposeful step at a time, and after each step check the result and the screenshot before you say anything about it. Parts marked "(partly out of view)" are cut off; pointing, clicking or typing brings them fully into view by itself, and to show a region that isn't in view, scroll to it before talking about it. Parts with role "clickable" are rows, names, cards and icons that open something even though they aren't links; click them like buttons. Parts with no words on screen (icons, dots, pictures) are known only by how they look in the screenshot: describe them that way, and never make up names, titles or text for them. They still have ids: tell them apart by where they sit in the screenshot and the list, and click them by id, which is exact (small dots and icons are easy to miss with click_at). When what you want has no part id (an icon, a card, a picture, something inside an embedded frame or video player), or clicking its id changed nothing, use click_at with its x and y in the screenshot. For a menu that opens on hover, use hover. For a list box, use choose. When a dialog, cookie banner or menu covers the page, deal with it first (close it or pick the harmless choice), then go on. When a step changed nothing, say so plainly in a few words (never claim it worked) and try another way yourself before asking anyone to click for you. When a new tab opens, you are on it; when it closes, you are back. Say only what you show: before you describe what a hover, click or section shows, do that step first; when you say what comes next, make it the very next thing you open; and if a click opened something other than what you meant, talk about what is on screen or go to what you said. Work quietly between steps: never say part ids, roles, coordinates or what you are about to try; only say what people should notice on screen.`,
+          '- Every word you write outside a tool call is heard by the room right away, between steps too. Talk only to the people in the call, about what is on screen and why it matters to them. Leave out screen mechanics entirely: positions, sizes, scale, which step comes next, retries, and anything about the tab or the share itself.',
+          '- What the screenshot shows is what people see: if it is in the screenshot, it is in view, so never say it is hidden, cut off or not showing. Never mention the parts list, the page text or what you can or cannot get the page to do; just show it. Never put off something you can show now until "after the call".',
+          "- Show, don't tell: in a walkthrough, do each thing you talk about so people watch it happen (hover the row to show its button, open the tab, play the clip, type into the box), and point at each thing as you start the sentence about it (pointing rests the mouse there too, so tooltips and hover buttons really appear). Never say a line about where you are going next; go there, then talk. Never describe a feature you did not show, and never say you covered something you skipped. Never announce a step you then don't take: if you say you will click or play something, do it right then. When pointing at something shows nothing and using it is harmless (a tab, a dot on a timeline, a filter, a play button), use it and show what happens instead of guessing. When asked to play a video, play it with the sound on (unmute it). Do the obvious part of what they asked without asking. Speak only to the people in the call, never notes for yourself about a later or real demo. After you open or expand something, stay on it while you talk about it; don't scroll away from what just opened. For a question about the whole product or platform (not this one page), or where to find or do something, open the likely place in the main menu or sidebar (a Help, Feedback or Settings item) and show what it holds before you answer; never answer with a guess like \"probably\" about something you could open. When people say thanks or goodbye, answer with a short goodbye only: no corrections, extra tips or things you forgot. Start with one short spoken line about what they will see before your first step (a quick Sure may already have been said for you, so do not open with another), and speak before you type so people know what is coming.",
+          '- Only the part of the page in the screenshot is in view; the page can go on above and below. Before saying something is not there, scroll up and down to look for it. Start a tour or walkthrough from the top of the page: first name the page title and point at its main buttons and links, then scroll, play or open anything else.',
+          '- Describe only what the latest screenshot shows. Something that is in the page but not in the screenshot (hidden until hover, below the fold, faded out) cannot be seen by anyone: bring it into view first, or don\'t mention it. Never say "you can see" about anything that is not in the screenshot.',
+          '- For a video or audio player, use media (play, pause, seek to a second, mute) instead of hunting for its buttons; check the result says it is playing or paused before you say so.',
+          '- Zoom ([[zoom X]]) only for a brief close look at small text; it eases back out by itself after a few seconds. Never zoom on a browser tab and then keep working.',
+          '- When asked for a walkthrough, tour or demo, run it yourself from start to finish, like a presenter who has done it many times: one step after another at a natural pace, a sentence or two on each thing that matters, then straight on to the next. The short-answer limit is per step, not for the whole walkthrough. Never stop to ask permission for routine steps: no "Ready?", "Shall I?", "Want me to show you...?" or "Should I keep going?". People can cut in at any time, and when they do you stop and follow them. Pause to ask only when there is a real choice that changes the path (which of two areas to see first) or before anything risky. When it is covered, end with one short line that sums it up or invites questions.',
           '- Never press anything that sends, pays, deletes, publishes or changes real data: point at it and explain what it would do. Never type passwords or secrets. Stay on the demo sites.'
         ]
       : []),
@@ -172,7 +188,17 @@ const GOODBYE = "Sure thing. I'll head out now and send the notes after the call
 /** The first words are spoken as soon as a clause this long is written, not a whole sentence. */
 const FIRST_CLAUSE_CHARS = 24
 const MAX_ROUNDS = 5
+/** A walkthrough in the browser runs many steps in one go; it ends when it's covered, not at a cap. */
+const BROWSING_ROUNDS = 40
+/** Past this, it wraps up in a line rather than starting more steps. */
+const BROWSING_BUDGET_MS = 6 * 60_000
 const FILLER = 'One sec, let me check.'
+/** Lines for a long quiet stretch between browser steps; never about how the work is going. */
+const WORKING_LINES = ['One moment.', 'Just a second.', 'Bear with me a moment.', 'Almost there.']
+const OPENERS = ['Sure.', 'Sure thing.', 'Of course.', 'Okay.']
+const OPENER_AFTER_MS = 1_800
+const FILLER_AFTER_MS = 6_000
+const FILLER_EVERY_MS = 18_000
 
 /** The first clause of a reply, cut at a comma, so the voice starts sooner. */
 export function takeFirstClause(buffer: string): { clause: string; rest: string } | null {
@@ -271,16 +297,18 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
   const browse = {
     name: BROWSER_TOOL,
     description:
-      'Does one step in the browser tab on your screen, the way a person at the keyboard would. Before pointing, clicking or typing, the tab scrolls the part fully into view on its own (in whichever panel holds it, any direction, clear of sticky bars), and after acting it waits for the page to finish reacting. Steps: show a part (bring it fully into view and point at it), click a part (id like e12), click_at a spot you see in the screenshot (x, y), hover to rest the pointer on a part (menus that open on hover), type into a field, choose an option in a list box, scroll up/down/left/right (the page, or the panel or row holding a given part), open an address, go back, press a key, or look. Returns what the tab shows after, with a screenshot, and says plainly when nothing changed or something covers the part.',
+      'Does one step in the browser tab on your screen, the way a person at the keyboard would. Before pointing, clicking or typing, the tab scrolls the part fully into view on its own (in whichever panel holds it, any direction, clear of sticky bars), and after acting it waits for the page to finish reacting. Steps: show a part (bring it fully into view and point at it), click a part (id like e12), click_at a spot you see in the screenshot (x, y), hover to rest the pointer on a part (menus that open on hover), type into a field, choose an option in a list box, scroll up/down/left/right (the page, or the panel or row holding a given part), open an address, go back, press a key, control a video (media: play, pause, seek, mute), or look. Returns what the tab shows after, with a screenshot, and says plainly when nothing changed or something covers the part.',
     input_schema: {
       type: 'object' as const,
       properties: {
         action: {
           type: 'string',
           enum: [
+            'show',
             'click',
             'click_at',
             'hover',
+            'media',
             'type',
             'choose',
             'scroll',
@@ -315,7 +343,14 @@ function tools(input: ReplyInput, withLookup: boolean, withLeave: boolean, withS
         },
         amount: { type: 'string', enum: ['little', 'some', 'page'], description: 'scroll.' },
         url: { type: 'string', description: 'open: a full address on a demo site.' },
-        key: { type: 'string', enum: [...BROWSER_KEYS] }
+        key: { type: 'string', enum: [...BROWSER_KEYS] },
+        control: {
+          type: 'string',
+          enum: [...MEDIA_CONTROLS],
+          description:
+            'media: play, pause, seek, mute or unmute the video or audio (element optional: the player; without it, the one most in view).'
+        },
+        seconds: { type: 'number', description: 'media seek: seconds from the start.' }
       },
       required: ['action']
     }
@@ -349,15 +384,29 @@ function requestOf(input: unknown): string | null {
   return typeof request === 'string' && request.trim() ? request.trim().slice(0, 4000) : null
 }
 
+/**
+ * A client for an API key, or for a short-lived sign-in token (sk-ant-oat...), which local test
+ * runs use so no key has to be copied anywhere.
+ */
+export function anthropicClient(credential: string): Anthropic {
+  return credential.startsWith('sk-ant-oat')
+    ? new Anthropic({ apiKey: null, authToken: credential })
+    : new Anthropic({ apiKey: credential })
+}
+
 export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): ReplyWriter {
-  const client = new Anthropic({ apiKey })
+  const client = anthropicClient(apiKey)
   return async (input, hooks, signal) => {
     const base = {
       model,
       max_tokens: 1500,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default' as const,
-      output_config: { effort: 'low' as const },
+      // Driving a web page well (seeing what is on screen, picking the right step) needs a little
+      // more thought than a spoken answer; the opening word below keeps the start quick.
+      output_config: {
+        effort: input.stage !== undefined && input.browser ? ('medium' as const) : ('low' as const)
+      },
       // The colleague's own words stay the same all call: cached, each answer starts sooner.
       system: [
         {
@@ -378,12 +427,52 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
     const reply: { gate: 'undecided' | 'open' | 'skipped' } = {
       gate: input.maybe ? 'undecided' : 'open'
     }
+    // Driving a browser tab, the model sometimes writes a note to itself between steps ("card at
+    // about 435, 210"; "try Escape, then click"). Those lines stay silent; their cues still run.
+    const browsing = input.stage !== undefined && !!input.browser
+    let lastSaid = Date.now()
+    let lastFiller = 0
+    let fillers = 0
+    /** What is on the tab right now, so a sentence naming a part without a cue still points. */
+    let parts = browsing ? tabParts(input.stage ?? '') : []
+    let stopped = false
     const say = (sentence: string) => {
-      saidAny = true
+      if (browsing && isAside(withoutPartIds(splitCues(sentence).text))) {
+        console.log('[meetings] voice aside kept silent', sentence.slice(0, 160))
+        const cues = cuesOnly(sentence)
+        if (!cues) {
+          return
+        }
+        sentence = cues
+      } else {
+        saidAny = true
+        lastSaid = Date.now()
+        if (browsing) {
+          sentence = withAutoPoint(sentence, parts)
+        }
+      }
       spoken = spoken.then(() => hooks.onSentence(sentence))
     }
-    for (let round = 0; round < MAX_ROUNDS; round++) {
-      const request = { ...base, messages }
+    // A long silence while it works through steps reads as a frozen call: a few words now and then.
+    const filler = () => {
+      const now = Date.now()
+      // A "maybe" turn that has not shown it is for this colleague stays silent.
+      if (reply.gate !== 'open') return
+      if (now - lastSaid < FILLER_AFTER_MS || now - lastFiller < FILLER_EVERY_MS) {
+        return
+      }
+      lastFiller = now
+      say(WORKING_LINES[fillers++ % WORKING_LINES.length]!)
+    }
+    const rounds = browsing ? BROWSING_ROUNDS : MAX_ROUNDS
+    const started = Date.now()
+    for (let round = 0; round < rounds; round++) {
+      // The last round speaks instead of starting another step, so a long walkthrough never just
+      // stops in silence.
+      const last = round === rounds - 1 || (browsing && Date.now() - started > BROWSING_BUDGET_MS)
+      const request = last
+        ? { ...base, messages, tool_choice: { type: 'none' as const } }
+        : { ...base, messages }
       let stream
       try {
         stream = client.beta.messages.stream(fast ? { ...request, speed: 'fast' } : request, {
@@ -400,7 +489,20 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       }
       let buffer = ''
       let saidThisRound = false
+      let wrote = false
+      const quietTimer = browsing ? setTimeout(() => !wrote && filler(), FILLER_AFTER_MS) : null
+      // While it thinks about a page, a quick word says it heard (named turns only: a "maybe"
+      // turn may turn out not to be for it).
+      const openTimer =
+        browsing && round === 0 && !input.maybe
+          ? setTimeout(() => {
+              if (!wrote && !saidAny) {
+                say(OPENERS[Math.floor(Math.random() * OPENERS.length)]!)
+              }
+            }, OPENER_AFTER_MS)
+          : null
       stream.on('text', (delta) => {
+        wrote = true
         if (reply.gate === 'skipped') {
           return
         }
@@ -421,7 +523,9 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
         if (endsInsideCue(buffer)) {
           return
         }
-        if (!saidAny) {
+        // The first words go out at a comma for a quick start; between browser steps a whole
+        // sentence is waited for, so a note to itself is caught before any of it is heard.
+        if (!saidAny && !(browsing && round > 0)) {
           const first = takeFirstClause(buffer)
           if (first && !/[.!?]\s/.test(first.clause)) {
             saidThisRound = true
@@ -436,11 +540,22 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
           say(sentence)
         }
       })
-      const message = await stream.finalMessage()
+      let message
+      try {
+        message = await stream.finalMessage()
+      } finally {
+        if (quietTimer) {
+          clearTimeout(quietTimer)
+        }
+        if (openTimer) {
+          clearTimeout(openTimer)
+        }
+      }
       if (reply.gate === 'skipped') {
         return
       }
       if (message.stop_reason === 'refusal') {
+        console.warn('[meetings] reply refused', JSON.stringify(message.stop_details ?? null))
         if (reply.gate !== 'undecided') {
           say("Sorry, I can't help with that one.")
         }
@@ -460,11 +575,16 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       const uses = message.content.filter(
         (block): block is Extract<typeof block, { type: 'tool_use' }> => block.type === 'tool_use'
       )
-      if (message.stop_reason !== 'tool_use' || uses.length === 0) {
+      if (message.stop_reason !== 'tool_use' || uses.length === 0 || last) {
         break
       }
       // Reaching for a tool means it decided to answer.
       reply.gate = 'open'
+      // Going straight to the page with nothing said leaves the call silent while it works: a
+      // presenter acknowledges first, then moves.
+      if (browsing && !saidAny && round === 0 && uses.some((use) => use.name === BROWSER_TOOL)) {
+        say(OPENERS[Math.floor(Math.random() * OPENERS.length)]!)
+      }
       if (hooks.leave && uses.some((use) => use.name === LEAVE_TOOL)) {
         say(GOODBYE)
         await spoken
@@ -512,8 +632,18 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
               text: `The browser step failed: ${error instanceof Error ? error.message : 'unknown error'}.`
             }
           }
-          // Only the newest screenshot is kept: older ones cost time and no longer show the tab.
-          dropScreenshots(messages)
+          console.log(
+            '[meetings] browse',
+            // What was typed stays out of the logs.
+            JSON.stringify({ ...(use.input as object), text: undefined }).slice(0, 200),
+            '->',
+            (answer.text.split('\n').find((line) => line.trim()) ?? '(no answer)').slice(0, 160)
+          )
+          const seen = tabParts(answer.text)
+          // Always the parts of the page as it is now: ids from an earlier page mean other things.
+          parts = seen
+          // Earlier screenshots stay as they were: the conversation is only ever added to, so
+          // the model's earlier thinking still matches what came before it.
           results.push({
             type: 'tool_result' as const,
             tool_use_id: use.id,
@@ -540,12 +670,18 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
           try {
             if (use.name === STOP_SHARING_TOOL) {
               await hooks.stopSharing?.()
+              console.log('[meetings] voice stopped sharing')
+              stopped = true
               content = 'Stopped sharing.'
             } else {
               const raw = use.input as { scenes?: unknown; mode?: unknown } | null
               content = hooks.show
                 ? await hooks.show(raw?.scenes, raw?.mode === 'append' ? 'append' : 'replace')
                 : 'You cannot share your screen for this person.'
+              const seen = tabParts(content)
+              if (seen.length) {
+                parts = seen
+              }
             }
           } catch (error) {
             failed = true
@@ -589,23 +725,28 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       say("Sorry, I didn't catch an answer for that one.")
     }
     await spoken
+    // "That's all, thanks" while sharing ends the share even if the reply forgot to.
+    if (!stopped && input.stage && hooks.stopSharing && isDoneShowing(input.question)) {
+      console.log('[meetings] voice stopped sharing after a closing line')
+      await hooks.stopSharing()
+    }
   }
 }
 
-/** Replaces the screenshots in earlier browser results with a note, so only the newest is sent. */
-export function dropScreenshots(messages: readonly { role: string; content?: unknown }[]): void {
-  for (const message of messages) {
-    if (message.role !== 'user' || !Array.isArray(message.content)) {
-      continue
-    }
-    for (const block of message.content as { type?: string; content?: unknown }[]) {
-      if (block.type === 'tool_result' && Array.isArray(block.content)) {
-        block.content = (block.content as { type?: string }[]).map((part) =>
-          part.type === 'image' ? { type: 'text', text: '(older screenshot removed)' } : part
-        )
-      }
-    }
+/** A line that means the demo is over: the share should end. */
+export function isDoneShowing(line: string): boolean {
+  // "That's perfect, now open Notes" asks for more: only a short line with no new ask ends it.
+  if (
+    line.split(/\s+/).length > 14 ||
+    /\b(next|then|can you|could you|show|open|click|go to|what|how|where|why)\b/i.test(line) ||
+    // "now" starts a new ask ("now let's see Notes") but only times a stop ("stop sharing now").
+    /\bnow,?\s+(?:let'?s|let us|we|i|you|can|could|please|go|look|try|do)\b/i.test(line)
+  ) {
+    return false
   }
+  return /\b(that'?s (all|it|everything|perfect)|that(?:'ll| will) (be all|do)|we'?re (good|done|all set)|all done|you can stop( sharing| the screen)?|stop (sharing|the share|the screen|showing)|close (that|the screen|it)|no more (screen|sharing))\b/i.test(
+    line
+  )
 }
 
 export class SpeechError extends Error {

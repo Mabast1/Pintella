@@ -106,12 +106,14 @@ body.full .paused{inset:0;border-radius:0}
 .ptr.show{opacity:1}
 .ptr.ghost{transition:none}
 .ptr svg{display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-.ptr .tag{position:absolute;left:30px;top:16px;padding:5px 12px 6px;border-radius:999px;transition:left .25s ease,right .25s ease;background:var(--c);color:#fff;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.ptr .tag{position:absolute;left:30px;top:16px;padding:5px 12px 6px;border-radius:999px;transition:left .25s ease,right .25s ease,opacity .35s ease;background:var(--c);color:#fff;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .ptr .halo{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;opacity:0}
 .ptr.thinking .halo{opacity:1;background:conic-gradient(from 0deg,transparent,color-mix(in srgb,var(--c) 85%,#fff),transparent 60%);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);animation:spin 1.1s linear infinite}
 .ptr svg{transform-origin:3px 3px;transition:transform .25s ease}
 .ptr.press svg{transform:scale(.86);transition:transform .08s ease}
 .ptr.flip svg{transform:scaleX(-1)}
+.ptr.rest .tag{opacity:0}
+.caption.top{bottom:auto;top:22px}
 .ptr.flip.press svg{transform:scaleX(-1) scale(.86)}
 .ptr.flip .tag{left:auto;right:56px}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -132,7 +134,7 @@ var FRAMED={x:24,y:66,w:1232,h:630},FULL={x:0,y:0,w:1280,h:720},CARD=FRAMED;
 function fit(full){CARD=full?FULL:FRAMED;document.body.classList.toggle('full',full)}
 var state={scenes:[],index:0},sceneEl=null,clock=0,timers=[];
 // Pointer: where it is, where it is going, and the curve between.
-var pos={x:1040,y:560},move=null,anchor=null,anchorOnIt=false,trail=[],shown=false,lastActive=0;
+var restAt=0,pos={x:1040,y:560},move=null,anchor=null,anchorOnIt=false,trail=[],shown=false,lastActive=0;
 // Camera: scale and offset, eased toward a goal.
 var cam={s:1,x:0,y:0},camFrom=null,camGoal={s:1,x:0,y:0},camAt=0,CAM_MS=820;
 var focus=null,inkPath=null;
@@ -206,7 +208,12 @@ function reveal(target,done){
  var start=performance.now(),from=top,ms=Math.min(900,380+Math.abs(goal-top)*.6),el=sceneEl;
  (function step(){var t=Math.min(1,(performance.now()-start)/ms);el.scrollTop=from+(goal-from)*ease(t);if(t<1)requestAnimationFrame(step);else done()})();
 }
+// A zoom is a short look, never a place to stay: it eases back out on its own (sooner on a live
+// browser tab, whose page can change under it), and any step in the tab ends it at once.
+var zoomTimer=null,ZOOM_HOLD=6500,ZOOM_HOLD_BROWSER=4000;
 function zoomTo(target,instant){
+ clearTimeout(zoomTimer);zoomTimer=null;
+ if(target)zoomTimer=setTimeout(function(){zoomTo(null)},browserEl()?ZOOM_HOLD_BROWSER:ZOOM_HOLD);
  var goal={s:1,x:0,y:0};
  if(target){var b=sceneBox(target);if(b){
   var s=Math.max(1.25,Math.min(2,Math.min(CARD.w*.72/Math.max(b.w,40),CARD.h*.62/Math.max(b.h,24))));
@@ -220,10 +227,28 @@ function textual(target){return parts(target).some(function(el){return el.classL
 // them, so nothing it points at is covered; with no room on the right it points from the left,
 // mirrored. Anything else (and anything clicked) gets the tip on it.
 function aimAt(target,onIt){var b=box(target);if(!b)return null;
+ if(browserEl())return aimTab(b,onIt);
  if(onIt||!(b.w>260||textual(target)))return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
  var y=b.y+Math.min(b.h/2,22)-2;
  if(b.x+b.w+150<CARD.x+CARD.w)return{x:b.x+b.w+20,y:y,flip:false};
  return{x:Math.max(CARD.x+40,b.x-20),y:y,flip:true};
+}
+// On a browser tab the tip touches what it means, so nobody mistakes it for its neighbor: a
+// button, link or label is touched at its right end, the arrow angled back over empty space; a
+// wide field or row at the end of its first words; a big area (a picture, a video) in its middle.
+function aimTab(b,onIt){
+ if(onIt||b.w>520||b.h>140)return{x:b.x+b.w/2,y:b.y+b.h/2,flip:false};
+ var y=b.y+b.h/2;
+ // A long line of words: touched at its start from the left, the arrow over the margin, so it
+ // never hides the words being read.
+ if(b.w>240){if(b.x>70)return{x:b.x-3,y:b.y+Math.min(b.h*.62,22),flip:true};return{x:b.x+Math.min(150,b.w*.4),y:y,flip:false}}
+ // A checkbox, dot or icon usually has its label or count on its right: touch it from the left,
+ // so the arrow never sits on the words beside it.
+ if(b.w<=36&&b.h<=36&&b.x>70)return{x:b.x-2,y:b.y+b.h*.6,flip:true};
+ // Just past its last letter, low on the line: touching it without hiding a word of it.
+ y=b.y+b.h*.62;
+ if(b.x+b.w+60<CARD.x+CARD.w)return{x:b.x+b.w+3,y:y,flip:false};
+ return{x:b.x-3,y:y,flip:true};
 }
 function setFlip(on){ptr.classList.toggle('flip',!!on);ghosts.forEach(function(g){g.classList.toggle('flip',!!on)})}
 function moveTo(target,then,onIt){
@@ -253,10 +278,12 @@ function drawInk(b){if(!inkPath)return;var y=b.y+b.h+6,x1=b.x-4,x2=b.x+Math.min(
 function act(cue){
  switch(cue.action){
   case 'point':reveal(cue.target,function(){moveTo(cue.target)});break;
-  case 'click':reveal(cue.target,function(){moveTo(cue.target,ring,!!browserEl())});break;
+  case 'click':if(browserEl())zoomTo(null);reveal(cue.target,function(){moveTo(cue.target,function(){ring();
+   // After the press the tip steps off to the right of what it pressed, so the result shows.
+   if(browserEl())setTimeout(function(){if(anchor===cue.target&&!move)moveTo(cue.target)},650)},!!browserEl())});break;
   case 'highlight':reveal(cue.target,function(){moveTo(cue.target);highlight(cue.target)});break;
   case 'underline':reveal(cue.target,function(){moveTo(cue.target);setTimeout(function(){underline(cue.target)},250)});break;
-  case 'scroll':reveal(cue.target,function(){});break;
+  case 'scroll':if(browserEl())zoomTo(null);reveal(cue.target,function(){});break;
   case 'zoom':reveal(cue.target,function(){zoomTo(cue.target);moveTo(cue.target)});break;
   case 'zoom-out':zoomTo(null);break;
   case 'clear':clearMarks();zoomTo(null);break;
@@ -274,10 +301,16 @@ function frame(){
  camera.style.transform='translate('+cam.x.toFixed(2)+'px,'+cam.y.toFixed(2)+'px) scale('+cam.s.toFixed(4)+')';
  if(move){var k2=Math.min(1,(t-move.start)/move.ms),e2=ease(k2),aim=aimAt(move.target,move.onIt)||move.from,u=1-e2;
   pos={x:u*u*move.from.x+2*u*e2*move.c.x+e2*e2*aim.x,y:u*u*move.from.y+2*u*e2*move.c.y+e2*e2*aim.y};
-  if(k2>=1){anchor=move.target;anchorOnIt=move.onIt;var then=move.then;move=null;if(then)then()}}
+  if(k2>=1){anchor=move.target;anchorOnIt=move.onIt;restAt=t;var then=move.then;move=null;if(then)then()}}
  else if(anchor){var a=aimAt(anchor,anchorOnIt);if(a){pos.x+=(a.x-pos.x)*.25;pos.y+=(a.y-pos.y)*.25}}
  trail.push({t:t,x:pos.x,y:pos.y});while(trail.length&&trail[0].t<t-140)trail.shift();
  ptr.style.transform='translate('+pos.x.toFixed(1)+'px,'+pos.y.toFixed(1)+'px)';
+ // On a web page the name tag fades once the pointer rests, so it never sits over the words being
+ // read; the caption moves to the top while the pointer works in the lower part of the page.
+ var tab=!!browserEl();ptr.classList.toggle('rest',tab&&!move&&t-restAt>900);
+ // The side is picked while no caption shows, so it stays put through a run of lines.
+ // Only a clear move to the other half switches it, so it doesn't dodge back and forth.
+ if(!captionEl.classList.contains('on')){if(!tab||!shown||pos.y<300)captionEl.classList.remove('top');else if(pos.y>470)captionEl.classList.add('top')}
  // Two faint copies trail a fast move, so it reads as one smooth sweep at 15 frames a second.
  [50,100].forEach(function(lag,i){var g=ghosts[i],p=null;for(var j=trail.length-1;j>=0;j--){if(trail[j].t<=t-lag){p=trail[j];break}}
   var d=p?Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y):0;g.style.opacity=shown&&d>14?(i?.12:.24):0;if(p)g.style.transform='translate('+p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px)'});
@@ -294,7 +327,7 @@ function apply(e){
  else if(e.type==='pause'){document.body.classList.toggle('paused',!!e.paused)}
  else if(e.type==='voice'){ptr.classList.toggle('thinking',e.state==='thinking'||e.state==='checking');if(e.state!=='idle')showPointer()}
  else if(e.type==='hush'){timers.forEach(clearTimeout);timers=[];captionEl.classList.remove('on')}
- else if(e.type==='browser-page'){browser.els=e.elements||[];drawEls()}
+ else if(e.type==='browser-page'){if(e.url!==browser.url&&browser.url!==undefined)zoomTo(null);browser.url=e.url;browser.els=e.elements||[];drawEls()}
  else if(e.type==='browser-state'){browser.live=!!e.live;browser.note=e.text||'';if(!e.live)browser.pic=null;drawBrowser()}
 }
 // The owner's browser tab: pictures stream in, and invisible boxes over them carry the ids cues aim at.

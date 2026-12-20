@@ -93,4 +93,29 @@ describe('the owner browser link', () => {
     expect(page?.elements.map((element) => element.id)).toEqual(['e1'])
     expect(parsePage({ url: 'javascript:alert(1)' }, 1)).toBeNull()
   })
+
+  it('keeps how much of a player is really in sight', () => {
+    const page = parsePage(
+      {
+        url: 'https://app.acme.com/',
+        title: 'Acme',
+        elements: [
+          {
+            id: 'e1',
+            role: 'video',
+            name: '',
+            x: 1200,
+            y: 0,
+            w: 1000,
+            h: 600,
+            cut: true,
+            seen: 48000
+          },
+          { id: 'e2', role: 'video', name: '', x: 10, y: 10, w: 300, h: 300, seen: 'lots' }
+        ]
+      },
+      1
+    )
+    expect(page?.elements.map((element) => element.seen)).toEqual([48000, undefined])
+  })
 })
