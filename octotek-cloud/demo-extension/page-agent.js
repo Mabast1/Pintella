@@ -738,11 +738,28 @@ export function pageAgent(command) {
       '[role=dialog],[aria-modal=true],dialog,[role=alertdialog],[role=menu],[role=listbox],[role=tooltip]'
     // A panel laid over the page with absolute position (a custom menu or popover with no role)
     // covers a part unless the two sit in the same small widget (a close shared parent).
+    // A layer of the same small widget sits snugly over the part (a video's control layer, a
+    // stretched link): it shares one of the part's close ancestors (never the page itself), is not
+    // much bigger than the part, and lies over it rather than beside it.
+    const sameWidget = (hit, el) => {
+      let near = null
+      for (let at = el.parentElement, i = 0; at && i < 3; at = at.parentElement, i++) {
+        if (at === document.body || at === document.documentElement) break
+        if (at.contains(hit)) {
+          near = at
+          break
+        }
+      }
+      if (!near) return false
+      const a = el.getBoundingClientRect()
+      const b = hit.getBoundingClientRect()
+      const area = (r) => Math.max(1, r.width * r.height)
+      const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+      const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+      return area(b) <= 3 * area(a) && ox * oy >= 0.6 * Math.min(area(a), area(b))
+    }
     const floating = (hit, el) => {
-      let near = el
-      for (let i = 0; near && i < 3; i++) near = near.parentElement
-      const page = near === document.body || near === document.documentElement
-      if (near && !page && near.contains(hit)) return null
+      if (sameWidget(hit, el)) return null
       for (let at = hit; at && at !== document.body; at = at.parentElement) {
         if (at.contains(el)) return null
         if (getComputedStyle(at).position === 'absolute') return at
@@ -768,20 +785,7 @@ export function pageAgent(command) {
       if (hit === el || el.contains(hit) || hit.contains(el)) return { hit: null, shown: true }
       const cover = covering(hit, el)
       if (cover) return { hit: cover, shown: false }
-      // A layer of the same widget sits snugly over the part (a video's control layer, a
-      // stretched link); a panel from elsewhere does not, even inside the same page section.
-      let near = el
-      for (let i = 0; near && i < 3; i++) near = near.parentElement
-      const page = !near || near === document.body || near === document.documentElement
-      const a = el.getBoundingClientRect()
-      const b = hit.getBoundingClientRect()
-      const area = (r) => Math.max(1, r.width * r.height)
-      const snug = area(b) <= 3 * area(a)
-      // It must lie over the part itself, not merely beside it in the same section.
-      const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
-      const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
-      const over = ox * oy >= 0.6 * Math.min(area(a), area(b))
-      return { hit: null, shown: !page && near.contains(hit) && snug && over }
+      return { hit: null, shown: sameWidget(hit, el) }
     }
     const spot = (el) => {
       const r = el.getBoundingClientRect()

@@ -95,6 +95,10 @@ describe('closing lines end the share', () => {
     expect(isDoneShowing("Great, that's all, thanks.")).toBe(true)
     expect(isDoneShowing("That's perfect, now open the Notes tab.")).toBe(false)
     expect(isDoneShowing('What does that button do?')).toBe(false)
+    expect(isDoneShowing('Stop sharing now.')).toBe(true)
+    expect(isDoneShowing("That's all for now, thanks.")).toBe(true)
+    expect(isDoneShowing("That's perfect, now let's see the rest.")).toBe(false)
+    expect(isDoneShowing("That's it for now.")).toBe(true)
   })
 })
 
@@ -143,6 +147,9 @@ describe('round 11 lines', () => {
     expect(isAside('The play button appears once you hover the video.')).toBe(false)
     expect(isAside('Pick a lesson, then press Start to begin.')).toBe(false)
     expect(isAside('First the overview, then the materials.')).toBe(false)
+    expect(isAside('The button appears when you hover the video.')).toBe(false)
+    expect(isAside('First overview, then materials.')).toBe(false)
+    expect(isAside('Pause, then seek.')).toBe(true)
   })
 })
 

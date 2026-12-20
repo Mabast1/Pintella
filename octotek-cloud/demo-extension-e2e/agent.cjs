@@ -46,6 +46,8 @@ function devVars(key) {
   const kept = lines.filter((l) => l && !/^(ANTHROPIC_API_KEY|TILE_SECRET)=/.test(l))
   const tile = (lines.find((l) => l.startsWith('TILE_SECRET=')) || '').slice(12) ||
     require('crypto').randomBytes(24).toString('hex')
+  // The mode option only applies to a new file: an existing one is made private first.
+  if (fs.existsSync(file)) fs.chmodSync(file, 0o600)
   fs.writeFileSync(file, [...kept, `TILE_SECRET=${tile}`, `ANTHROPIC_API_KEY=${key}`, ''].join('\n'), {
     mode: 0o600
   })

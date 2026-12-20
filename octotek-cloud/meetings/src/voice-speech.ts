@@ -640,9 +640,8 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
             (answer.text.split('\n').find((line) => line.trim()) ?? '(no answer)').slice(0, 160)
           )
           const seen = tabParts(answer.text)
-          if (seen.length) {
-            parts = seen
-          }
+          // Always the parts of the page as it is now: ids from an earlier page mean other things.
+          parts = seen
           // Earlier screenshots stay as they were: the conversation is only ever added to, so
           // the model's earlier thinking still matches what came before it.
           results.push({
@@ -739,7 +738,9 @@ export function isDoneShowing(line: string): boolean {
   // "That's perfect, now open Notes" asks for more: only a short line with no new ask ends it.
   if (
     line.split(/\s+/).length > 14 ||
-    /\b(now|next|then|can you|could you|show|open|click|go to|what|how|where|why)\b/i.test(line)
+    /\b(next|then|can you|could you|show|open|click|go to|what|how|where|why)\b/i.test(line) ||
+    // "now" starts a new ask ("now let's see Notes") but only times a stop ("stop sharing now").
+    /\bnow,?\s+(?:let'?s|let us|we|i|you|can|could|please|go|look|try|do)\b/i.test(line)
   ) {
     return false
   }
