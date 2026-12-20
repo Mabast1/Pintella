@@ -90,6 +90,10 @@ export function splitCues(sentence: string): { text: string; cues: TimedCue[] } 
   for (let match = CUE.exec(sentence); match; match = CUE.exec(sentence)) {
     text += sentence.slice(last, match.index)
     last = match.index + match[0].length
+    // "and[[point e3]]this" still reads as two words.
+    if (/\w$/.test(text) && /^\w/.test(sentence.slice(last))) {
+      text += ' '
+    }
     const cue = parseCue(match[1]!)
     if (cue) {
       found.push({ cue, offset: text.length })
@@ -127,3 +131,101 @@ export function endsInsideCue(buffer: string): boolean {
   const open = buffer.lastIndexOf('[[')
   return open !== -1 && buffer.indexOf(']]', open) === -1
 }
+
+// Working-out that slipped into what is said, from a colleague driving a browser tab: pixel
+// positions, notes to itself about the tab or the share, tries and retries. People in the call
+// only ever hear about what is on the screen, so these lines are kept silent.
+const ASIDES = [
+  /\(\s*\d{1,5}\s*,\s*\d{1,5}\s*\)/,
+  /\b\d{2,5}\s*(?:px|pixels?)\b/i,
+  /\b\d(?:\.\d)?x\b(?!\s*(?:faster|slower|speed))/i,
+  /→|->/,
+  /\b(?:screenshot|click_at|use_browser|coordinates?|css selectors?|the dom|part ids?|element ids?)\b/i,
+  /\b(?:display scaling|scaling problem|the share\b|screen ?share\b|the stream\b|the extension\b|tab description|the parts list)/i,
+  // A semicolon only when it joins a plan for the next move ("Still playing; try space").
+  /;\s*(?:try|retry|click|press|scroll|hover|use|then|now|again|maybe)\b/i,
+  /\b(?:before|in|for|during) (?:the|a) real (?:demo|call)\b/i,
+  // Corrections of itself and reasoning about what a step did are for it, not the room.
+  /^earlier,? i\b/i,
+  /\b(?:shows|brings up|did|does) nothing,? so i'?ll\b/i,
+  // An order with no reason for the room ("Click the video.") is a note to itself; "Click All to
+  // see everything again" tells people how, and is said.
+  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|and this|and that|and the|if you|here|there|up top|below|above|shows?|appears?)\b)/i,
+  /^(?:try|retry|trying|attempting)\b/i,
+  /^(?:(?:i'?ll|let me|i will|i'?m going to|i need to|need to|now)\s+)(?:try|retry|click|press|scroll|hover|re-?try)\b/i,
+  /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i,
+  // Clipped plan notes: "Unmute then play.", "Mute icon appears crossed." (no article, no one
+  // spoken to).
+  /^\s*(?:un)?(?:mute|play|pause|click|open|close|scroll|hover|seek|type|press|tap)\b[\w\s-]{0,20}?,?\s+then\s+(?:un)?(?:mute|play|pause|click|open|close|scroll|hover|seek|type|press|tap)\b[\w\s-]{0,20}[.!]?\s*$/i,
+  /^\s*(?!(?:the|a|an|this|that|its|their|your|our|each|every)\s)[A-Za-z][\w-]*\s+(?:icon|button|dot|bar|toggle|control)\s+(?:appears|looks|seems)\s+\w+\s*[.!]?\s*$/i
+]
+
+/** Whether a line is the colleague's own working-out rather than something to say to the room. */
+export function isAside(text: string): boolean {
+  const words = text.trim()
+  return words !== '' && ASIDES.some((pattern) => pattern.test(words))
+}
+
+/** Only the cues of a line, so an aside is dropped but anything it points at or presses still happens. */
+export function cuesOnly(sentence: string): string {
+  return (sentence.match(/\[\[[^\]]{1,200}\]\]/g) ?? []).join(' ')
+}
+
+/** The parts a browser tab description lists (id and the name written on screen). */
+export function tabParts(description: string): { id: string; name: string }[] {
+  const parts: { id: string; name: string }[] = []
+  for (const line of description.split('\n')) {
+    // Parts with no words on screen are listed without a quoted name, so they never match.
+    const match = /^(e\d+) \S+ "(.+)" at \d+%,\d+%/.exec(line.trim())
+    if (match) {
+      parts.push({ id: match[1]!, name: match[2]! })
+    }
+  }
+  return parts
+}
+
+/**
+ * A sentence that names something on screen but carries no cue gets a point cue at it, so the
+ * pointer follows the talk: the longest name said word for word wins, and short or common words
+ * never count.
+ */
+export function withAutoPoint(sentence: string, parts: { id: string; name: string }[]): string {
+  if (!parts.length || splitCues(sentence).cues.length) {
+    return sentence
+  }
+  const said = ` ${sentence.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `
+  let best: { id: string; name: string; at: number } | null = null
+  for (const part of parts) {
+    const name = part.name
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+    if (name.length < 4 || name.split(' ').length > 6 || COMMON.has(name)) {
+      continue
+    }
+    const at = said.indexOf(` ${name} `)
+    if (at >= 0 && (!best || name.length > best.name.length)) {
+      best = { id: part.id, name, at }
+    }
+  }
+  return best ? `[[point ${best.id}]] ${sentence}` : sentence
+}
+
+const COMMON = new Set([
+  'home',
+  'more',
+  'menu',
+  'next',
+  'back',
+  'close',
+  'open',
+  'search',
+  'this',
+  'that',
+  'here',
+  'there',
+  'page',
+  'video',
+  'link',
+  'button'
+])

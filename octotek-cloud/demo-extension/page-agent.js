@@ -57,7 +57,34 @@ export function pageAgent(command) {
       if (r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return null
       const s = getComputedStyle(el)
       if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return null
+      // Faded out with a parent (a video player's controls that only show on hover): not seen.
+      if (!seen(el)) return null
       return r
+    }
+    /** Whether text in this element can be seen. A display: contents element has no box, so its
+     * own visibility counts (it can override a hidden parent) with the drawn parent's opacity. */
+    function textSeen(el) {
+      if (getComputedStyle(el).display !== 'contents') return seen(el)
+      if (getComputedStyle(el).visibility !== 'visible') return false
+      const box = boxed(el)
+      if (box.checkVisibility) return box.checkVisibility({ opacityProperty: true })
+      return seen(box)
+    }
+    /** The nearest element that draws a box (display: contents elements have none). */
+    function boxed(el) {
+      let at = el
+      while (at && at.parentElement && getComputedStyle(at).display === 'contents')
+        at = at.parentElement
+      return at || el
+    }
+
+    function seen(el) {
+      if (el.checkVisibility)
+        return el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      for (let at = el; at && at !== document.documentElement; at = at.parentElement) {
+        if (Number(getComputedStyle(at).opacity) < 0.05) return false
+      }
+      return true
     }
 
     const textNodes = () => {
@@ -70,7 +97,8 @@ export function pageAgent(command) {
             if (
               !parent ||
               !node.nodeValue.trim() ||
-              parent.closest('script,style,noscript,template')
+              parent.closest('script,style,noscript,template') ||
+              !textSeen(parent)
             ) {
               return NodeFilter.FILTER_REJECT
             }
@@ -286,6 +314,15 @@ export function pageAgent(command) {
       return 'item'
     }
 
+    // A name people can't read anywhere on screen: a label only screen readers or tooltips get.
+    const unwritten = (el) => {
+      if (el.tagName === 'VIDEO' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
+        return false
+      const label = el.getAttribute('aria-label') || el.getAttribute('title') || ''
+      if (!label.trim()) return !(el.innerText || '').trim() && !el.querySelector('img[alt]')
+      const shown = (el.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase()
+      return !shown.includes(label.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 24))
+    }
     const nameOf = (el) => {
       if (el.tagName === 'VIDEO') return videoState(el)
       const label =
@@ -320,13 +357,26 @@ export function pageAgent(command) {
       return el && el.isConnected ? el : null
     }
 
+    // A heading or line of text is as wide as its words, not as the block it sits in, so the
+    // pointer lands on the title rather than in the empty space beside it.
+    const inked = (el, r) => {
+      if (!r || !/^(H[1-6]|P|LABEL|LI|TD|TH|DT|DD|LEGEND|CAPTION)$/.test(el.tagName)) return r
+      try {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const q = range.getBoundingClientRect()
+        if (q.width > 4 && q.height > 4 && q.width < r.width - 8) return q
+      } catch {}
+      return r
+    }
+
     const snapshot = () => {
       const s = Math.min(1280 / innerWidth, 720 / innerHeight)
       const fit = { s, x: (1280 - innerWidth * s) / 2, y: (720 - innerHeight * s) / 2 }
       const elements = []
       for (const el of [...document.querySelectorAll(PARTS), ...clickables()]) {
         if (elements.length >= 240) break
-        const r = visible(el)
+        const r = inked(el, visible(el))
         if (!r) continue
         const v = viewOf(el)
         // Hidden by the panel around it (scrolled away inside a sidebar or list): not seen.
@@ -337,6 +387,19 @@ export function pageAgent(command) {
           role: roleOf(el),
           name: nameOf(el),
           ...(cutOff(el) ? { cut: true } : {}),
+          ...(unwritten(el) ? { unlabeled: true } : {}),
+          // For players: how much of it is really in sight (window, panels and bars cut away), so
+          // "the player on screen" means the one people can see most of.
+          ...(/^(VIDEO|AUDIO|IFRAME)$/.test(el.tagName)
+            ? {
+                seen: Math.round(
+                  Math.max(0, Math.min(r.right, v.right) - Math.max(r.left, v.left)) *
+                    Math.max(0, Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top)) *
+                    fit.s *
+                    fit.s
+                )
+              }
+            : {}),
           // In the Stage's 1280x720 picture, where the view is fitted whole and centered.
           x: Math.round(fit.x + r.left * fit.s),
           y: Math.round(fit.y + r.top * fit.s),
@@ -607,8 +670,20 @@ export function pageAgent(command) {
             .filter(Boolean)
             .slice(0, 6)
         : []
+      const kind = () => {
+        const role = box.getAttribute && box.getAttribute('role')
+        if (/dialog/.test(role || '') || box.tagName === 'DIALOG' || box.getAttribute('aria-modal'))
+          return 'a pop-up window'
+        if (role === 'menu' || role === 'listbox') return 'an open menu'
+        if (role === 'tooltip') return 'a tooltip'
+        const r = box.getBoundingClientRect()
+        if (r.top <= 4 && r.height < innerHeight * 0.3) return 'the bar along the top'
+        if (r.bottom >= innerHeight - 4 && r.height < innerHeight * 0.4)
+          return 'the bar along the bottom'
+        return 'a floating panel'
+      }
       return {
-        name: hide(label.replace(/\s+/g, ' ').trim()).slice(0, 70) || 'something',
+        name: hide(label.replace(/\s+/g, ' ').trim()).slice(0, 70) || kind(),
         buttons
       }
     }
@@ -655,13 +730,76 @@ export function pageAgent(command) {
       }
       return null
     }
+    // Something over a part only counts as covering it when it is a real layer of its own: a
+    // dialog, a menu, a banner or bar pinned over the page. A see-through layer inside the same
+    // widget (a video player's control layer, a card's stretched link, a label over its input)
+    // takes the click for the part, the way it does for a person.
+    const LAYER =
+      '[role=dialog],[aria-modal=true],dialog,[role=alertdialog],[role=menu],[role=listbox],[role=tooltip]'
+    // A panel laid over the page with absolute position (a custom menu or popover with no role)
+    // covers a part unless the two sit in the same small widget (a close shared parent).
+    // A layer of the same small widget sits snugly over the part (a video's control layer, a
+    // stretched link): it shares one of the part's close ancestors (never the page itself), is not
+    // much bigger than the part, and lies over it rather than beside it.
+    const sameWidget = (hit, el) => {
+      let near = null
+      for (let at = el.parentElement, i = 0; at && i < 3; at = at.parentElement, i++) {
+        if (at === document.body || at === document.documentElement) break
+        if (at.contains(hit)) {
+          near = at
+          break
+        }
+      }
+      if (!near) return false
+      // A control layer or stretched link is see-through: the part still shows under it. A panel
+      // with its own fill or picture hides the part, so it is a cover even inside the widget.
+      for (let at = hit; at && at !== near; at = at.parentElement) {
+        const st = getComputedStyle(at)
+        const fill = /rgba?\(([^)]+)\)/.exec(st.backgroundColor)
+        const alpha = fill ? Number(fill[1].split(',')[3] ?? 1) : 0
+        if (alpha > 0.4 || st.backgroundImage !== 'none' || Number(st.opacity) === 0) return false
+      }
+      const a = el.getBoundingClientRect()
+      const b = hit.getBoundingClientRect()
+      const area = (r) => Math.max(1, r.width * r.height)
+      const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+      const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+      return area(b) <= 3 * area(a) && ox * oy >= 0.6 * Math.min(area(a), area(b))
+    }
+    const floating = (hit, el) => {
+      if (sameWidget(hit, el)) return null
+      for (let at = hit; at && at !== document.body; at = at.parentElement) {
+        if (at.contains(el)) return null
+        if (getComputedStyle(at).position === 'absolute') return at
+      }
+      return null
+    }
+    const covering = (hit, el) => {
+      if (!hit || hit === el || el.contains(hit) || hit.contains(el) || veil.contains(hit))
+        return null
+      const layer = hit.closest(LAYER) || pinned(hit) || floating(hit, el)
+      if (!layer || layer.contains(el)) return null
+      // A pinned part of the same pinned bar (a sticky header's own buttons) is not a cover.
+      const own = pinned(el)
+      if (own && (own === layer || own.contains(layer) || layer.contains(own))) return null
+      return layer
+    }
+    // What a press at x, y would reach: the part itself, a layer of the same small widget (a
+    // video's control layer, a card's stretched link), a cover, or something unrelated.
     const hits = (el, x, y) => {
       const hit =
         x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)
-      return { hit, shown: !!hit && (hit === el || el.contains(hit) || hit.contains(el)) }
+      if (!hit) return { hit: null, shown: false }
+      if (hit === el || el.contains(hit) || hit.contains(el)) return { hit: null, shown: true }
+      const cover = covering(hit, el)
+      if (cover) return { hit: cover, shown: false }
+      return { hit: null, shown: sameWidget(hit, el) }
     }
     const spot = (el) => {
       const r = el.getBoundingClientRect()
+      // Gone from the screen (a hover menu that closed, a collapsed panel): nothing to press.
+      if (r.width < 1 || r.height < 1)
+        return { x: Math.round(r.left), y: Math.round(r.top), shown: false, cover: null }
       const v = viewOf(el)
       // The visible part of it, so a half-hidden thing is clicked where it can be seen.
       const box = {
@@ -705,7 +843,16 @@ export function pageAgent(command) {
 
     W.__pintellaDemo = {
       size() {
-        return { w: innerWidth, h: innerHeight }
+        // Where the view sits in the page: a screenshot clip is in page coordinates, so a clip at
+        // 0,0 on a scrolled page pictures the page's top pushed down under an empty band.
+        const vv = window.visualViewport
+        return {
+          w: innerWidth,
+          h: innerHeight,
+          x: vv ? vv.pageLeft : scrollX,
+          y: vv ? vv.pageTop : scrollY,
+          dpr: devicePixelRatio || 1
+        }
       },
       // What is under a spot (fractions of the view): the part that owns a click there, by name.
       at(fx, fy) {
@@ -725,7 +872,19 @@ export function pageAgent(command) {
           })()
         const r = owner.getBoundingClientRect()
         const whole = r.width * r.height > innerWidth * innerHeight * 0.5
-        return { ok: true, x, y, name: whole ? 'that spot' : nameOf(owner), role: roleOf(owner) }
+        const label = whole ? 'that spot' : nameOf(owner)
+        return {
+          ok: true,
+          x,
+          y,
+          // A hidden label (aria-label, title) is never handed back: nobody in the call can read it.
+          name:
+            !whole && unwritten(owner) && !/ icon$/i.test(label)
+              ? 'that part (it has no words on screen)'
+              : label,
+          label,
+          role: roleOf(owner)
+        }
       },
       mark() {
         const field = document.activeElement
@@ -810,7 +969,13 @@ export function pageAgent(command) {
           inView: at.shown,
           cover: at.cover || null,
           disabled,
-          name: nameOf(el),
+          // A hidden label (aria-label or title, a tooltip outside the page) is never handed back
+          // as the name: nobody in the call can read it, so the colleague must not quote it.
+          name:
+            unwritten(el) && !/ icon$/i.test(nameOf(el))
+              ? 'that part (it has no words on screen)'
+              : nameOf(el),
+          label: nameOf(el),
           role,
           focusable: el.tabIndex >= 0,
           typable:
@@ -847,6 +1012,137 @@ export function pageAgent(command) {
         el.dispatchEvent(new Event('change', { bubbles: true }))
         return { ok: true, text: `Chose "${option.text.trim()}" in "${nameOf(el)}".` }
       },
+      // A video or audio player, through the media element itself, the way its own buttons do it:
+      // the one named (or inside what is named), else the one most in view, in frames we can reach.
+      // A player in a frame from another site is only reachable by clicking it: say where it is.
+      async media(id, control, seconds) {
+        const found = []
+        const collect = (doc, dx, dy, depth) => {
+          for (const m of doc.querySelectorAll('video,audio')) found.push({ m, dx, dy })
+          if (depth > 2) return
+          for (const f of doc.querySelectorAll('iframe')) {
+            const r = f.getBoundingClientRect()
+            try {
+              if (f.contentDocument) collect(f.contentDocument, dx + r.left, dy + r.top, depth + 1)
+            } catch {}
+          }
+        }
+        collect(document, 0, 0, 0)
+        // Area on screen; a hidden or faded-out player counts as not in view.
+        // A player cut away by a scrolling parent counts only for the part its parents show.
+        const inView = ({ m, dx, dy }) => {
+          if (
+            m.checkVisibility &&
+            !m.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+          )
+            return 0
+          if (m.ownerDocument === document && !seen(m)) return 0
+          const r = m.getBoundingClientRect()
+          const v =
+            m.ownerDocument === document
+              ? viewOf(m)
+              : { left: -dx, top: -dy, right: innerWidth - dx, bottom: innerHeight - dy }
+          const w = Math.max(0, Math.min(r.right, v.right) - Math.max(r.left, v.left))
+          const h = Math.max(0, Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top))
+          return w * h
+        }
+        const named = id ? find(id) : null
+        let pick = null
+        if (named) {
+          pick =
+            found.find(({ m }) => m === named || named.contains(m) || m.contains(named)) ||
+            // A control of the player (its play button, its timeline): the player within a few
+            // levels up holds both.
+            found.find(({ m }) => {
+              let up = m.parentElement
+              for (let i = 0; up && i < 4; i++, up = up.parentElement)
+                if (up.contains(named)) return true
+              return false
+            })
+        }
+        if (!pick) {
+          // The biggest player on screen; between equals, the one already playing.
+          const eligible = found.filter((f) => inView(f) > 0)
+          pick = eligible.sort(
+            (a, b) => inView(b) - inView(a) || Number(!b.m.paused) - Number(!a.m.paused)
+          )[0]
+        }
+        // A lone audio player (no picture to see) is still the one to play.
+        if (!pick) {
+          const audio = found.filter(({ m }) => m.tagName === 'AUDIO')
+          if (audio.length === 1) pick = audio[0]
+        }
+        if (!pick) {
+          // A player from another site (an embedded frame): the frame most in view, to click.
+          // Only frames that look like players, never an ad or a sign-in box.
+          // Known player hosts and paths, read from the parsed address (never a word in a query).
+          const PLAYERS = [
+            [/(^|\.)youtube(-nocookie)?\.com$/, /^\/embed\//],
+            [/^player\.vimeo\.com$/, /^\/video\//],
+            [/(^|\.)wistia\.(com|net)$/, /^\/embed\//],
+            [/(^|\.)loom\.com$/, /^\/embed\//],
+            [/^players\.brightcove\.net$/, /\//],
+            [/(^|\.)vidyard\.com$/, /^\/embed\//],
+            [/(^|\.)dailymotion\.com$/, /^\/embed\//],
+            [/^player\.twitch\.tv$/, /\//],
+            [/^w\.soundcloud\.com$/, /^\/player/],
+            [/^open\.spotify\.com$/, /^\/embed\//]
+          ]
+          const PLAYER = {
+            test(src) {
+              try {
+                const u = new URL(src, location.href)
+                return PLAYERS.some(
+                  ([host, path]) => host.test(u.hostname) && path.test(u.pathname)
+                )
+              } catch {
+                return false
+              }
+            }
+          }
+          const frames = [...document.querySelectorAll('iframe')]
+            .map((f) => ({ f, r: visible(f) }))
+            .filter((x) => x.r && x.r.width > 160 && x.r.height > 90)
+            .filter(({ f }) => PLAYER.test(f.src || ''))
+            .sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)
+          if (frames.length) {
+            const r = frames[0].r
+            return {
+              ok: false,
+              frame: { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+            }
+          }
+          return { ok: false, text: 'There is no video or audio on this page.' }
+        }
+        const m = pick.m
+        try {
+          if (control === 'play') await m.play()
+          else if (control === 'pause') m.pause()
+          else if (control === 'seek') {
+            const to = Math.max(
+              0,
+              Math.min(Number(seconds) || 0, Number.isFinite(m.duration) ? m.duration - 0.5 : 1e9)
+            )
+            m.currentTime = to
+            await new Promise((done) => {
+              const end = () => done()
+              m.addEventListener('seeked', end, { once: true })
+              setTimeout(end, 2500)
+            })
+          } else if (control === 'mute') m.muted = true
+          else if (control === 'unmute') m.muted = false
+        } catch (error) {
+          return {
+            ok: false,
+            text: `The player refused: ${String((error && error.message) || error).slice(0, 80)}.`
+          }
+        }
+        await new Promise((done) => setTimeout(done, 250))
+        return {
+          ok: true,
+          text: `The ${videoState(m).replace(/^video/, m.tagName === 'AUDIO' ? 'audio' : 'video')}.`
+        }
+      },
       value(id) {
         const el = find(id)
         if (!el) return null
@@ -875,6 +1171,8 @@ export function pageAgent(command) {
       return agent.choose(command.id, command.text)
     case 'value':
       return agent.value(command.id)
+    case 'media':
+      return agent.media(command.id, command.control, command.seconds)
     default:
       return null
   }

@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- A panel of the same size fully over a button, both deep in the same <main>: a cover, never a
+     layer of the button's widget, so a click must not land on it. -->
+<html><head><meta charset="utf-8"><title>Covered</title>
+<style>body{margin:0;font:16px system-ui}main{padding:40px}.row{position:relative;width:300px;height:60px}
+#go{position:absolute;left:20px;top:15px;width:100px;height:30px}
+#panel{position:absolute;left:20px;top:15px;width:100px;height:30px;background:#fff;border:1px solid #ccc;font-size:12px}
+#free{margin-top:20px}</style></head>
+<body><main><section><div class="row"><button id="go" onclick="document.title='go'">Go now</button>
+<div id="panel" onclick="window.panelHits=(window.panelHits||0)+1">Promo offer</div></div></section>
+<button id="free" onclick="document.title='free'">Free button</button></main></body></html>

@@ -281,6 +281,33 @@ export class BrowserDemos {
       return {
         text: `${result.ok ? 'Done: it is in full view and your pointer is on it' : `Did not work: ${result.text || 'not found'}`}.\n\n${describePage(shownPage)}`
       }
+    } else if (action.action === 'media') {
+      // The pointer goes to the player being played or paused, so people look at it.
+      // With no part named, the biggest player on screen: the one the extension plays.
+      const player =
+        action.el ??
+        (await this.page(meetingId, botId))?.elements
+          .filter((entry) => entry.role === 'video')
+          // The player people can see most of: its area really in sight (window, panels and bars
+          // cut away). Older extensions don't report that: clip to the 1280x720 Stage instead.
+          .map((entry) => ({
+            entry,
+            area:
+              entry.seen ??
+              Math.max(0, Math.min(1280, entry.x + entry.w) - Math.max(0, entry.x)) *
+                Math.max(0, Math.min(720, entry.y + entry.h) - Math.max(0, entry.y))
+          }))
+          .sort((a, b) => b.area - a.area)[0]?.entry.id
+      // The extension plays the same player the pointer goes to.
+      if (player && !action.el) action = { ...action, el: player }
+      if (player) {
+        this.deps.sendStage(meetingId, botId, {
+          type: 'cue',
+          cue: { action: 'point', target: { el: player } },
+          at: 0
+        })
+        await this.deps.sleep(POINTER_LEAD_MS)
+      }
     } else if (action.action === 'scroll' && action.el) {
       this.deps.sendStage(meetingId, botId, {
         type: 'cue',

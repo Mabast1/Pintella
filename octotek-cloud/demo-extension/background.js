@@ -228,6 +228,7 @@ async function stopDemo(reason) {
   demo = null
   clearTimeout(stallTimer)
   clearTimeout(pageTimer)
+  clearTimeout(heldTimer)
   if (attached) {
     attached = false
     await chrome.debugger.detach({ tabId: ending.tabId }).catch(() => undefined)
@@ -419,11 +420,30 @@ function sendFrame(base64) {
   lastFrameAt = Date.now()
   if (lastFrameAt < veiledFrom) return
   if (!socket || socket.readyState !== 1 || !demo) return
-  // At most about 16 a second, and never pile up behind a slow connection.
-  if (lastFrameAt - lastSentAt < FRAME_GAP_MS || socket.bufferedAmount > MAX_BUFFERED) return
+  // At most about 16 a second, and never pile up behind a slow connection. A frame held back by
+  // the gap is still sent once the gap ends if nothing newer came, so the last picture of a burst
+  // is always the one left on the Stage (never a passing one).
+  clearTimeout(heldTimer)
+  const wait = FRAME_GAP_MS - (lastFrameAt - lastSentAt)
+  if (wait > 0 || socket.bufferedAmount > MAX_BUFFERED) {
+    const owner = demo
+    const retry = () => {
+      if (!socket || socket.readyState !== 1 || demo !== owner || Date.now() < veiledFrom) return
+      // Still backed up: keep only this (newest) frame and try again shortly.
+      if (socket.bufferedAmount > MAX_BUFFERED) {
+        heldTimer = setTimeout(retry, 80)
+        return
+      }
+      lastSentAt = Date.now()
+      socket.send(frameBytes(base64))
+    }
+    heldTimer = setTimeout(retry, Math.max(wait, 40))
+    return
+  }
   lastSentAt = lastFrameAt
   socket.send(frameBytes(base64))
 }
+let heldTimer = null
 
 /** A covered window stops painting; then a still picture is taken now and then instead. */
 function watchStall() {
@@ -448,7 +468,8 @@ async function evaluate(kind, extra = {}) {
     expression: `(${pageAgent.toString()})(${JSON.stringify({ kind, ...extra })})`,
     returnByValue: true,
     awaitPromise: true,
-    userGesture: false
+    // Starting a video counts as the person's own press, as it would from the player's button.
+    userGesture: kind === 'media'
   })
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'page error')
   return result.result.value
@@ -492,7 +513,9 @@ function differs(before, after) {
   return (
     !before ||
     !after ||
-    before.url !== after.url ||
+    // A new address counts; a new #part alone (a bare in-page link) counts only with a visible
+    // change below, since many links change the hash and nothing else.
+    before.url.split('#')[0] !== after.url.split('#')[0] ||
     before.open !== after.open ||
     Math.abs((after.scroll || 0) - (before.scroll || 0)) > 2 ||
     (after.shown ?? 0) !== (before.shown ?? 0) ||
@@ -577,14 +600,44 @@ async function screenshot() {
   try {
     const size = await evaluate('size')
     const scale = Math.min(1, WIDTH / size.w, HEIGHT / size.h)
+    const shotW = Math.round(size.w * scale)
+    const shotH = Math.round(size.h * scale)
     const shot = await command('Page.captureScreenshot', {
       format: 'jpeg',
       quality: 70,
-      clip: { x: 0, y: 0, width: size.w, height: size.h, scale }
+      // The clip is in page coordinates: it starts where the view is scrolled to. At 0,0 a scrolled
+      // page came back as its top pushed down under an empty band, and the capture's passing frame
+      // reached the Stage the same way.
+      clip: { x: size.x || 0, y: size.y || 0, width: size.w, height: size.h, scale }
     })
-    return { shot: shot.data, shotW: Math.round(size.w * scale), shotH: Math.round(size.h * scale) }
+    // On a Retina screen the capture comes in device pixels (twice the size we state). Shrinking
+    // it here (not with a smaller capture scale, which disturbs open hover menus) makes its pixels
+    // match the stated size, so click_at lands where the colleague means.
+    return { shot: await fitPicture(shot.data, shotW, shotH), shotW, shotH }
   } catch {
     return null
+  }
+}
+
+async function fitPicture(data, w, h) {
+  try {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
+    if (bitmap.width <= w + 2) {
+      bitmap.close()
+      return data
+    }
+    const canvas = new OffscreenCanvas(w, h)
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h)
+    bitmap.close()
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 })
+    const buffer = new Uint8Array(await blob.arrayBuffer())
+    let text = ''
+    for (let i = 0; i < buffer.length; i += 0x8000)
+      text += String.fromCharCode(...buffer.subarray(i, i + 0x8000))
+    return btoa(text)
+  } catch {
+    return data
   }
 }
 
@@ -629,26 +682,53 @@ async function show(id) {
   return { ok: true }
 }
 
+// The part the pointer last rested on with hover (what opened a hover menu), until another page.
+let lastHover = null
+
+// Each step gets a number; a step that runs past its deadline stops once a newer one starts, so
+// late typing never lands in the next step.
+let stepSeq = 0
+
 async function step(message) {
+  // Pointer moves (reveal) and looks run beside a step; only another action supersedes it.
+  const seq = message.action === 'reveal' || message.action === 'look' ? stepSeq : ++stepSeq
   switch (message.action) {
     case 'look':
       return { ok: true, text: '' }
     case 'reveal': {
       const shown = await show(message.el)
-      return shown.ok ? { ok: true } : shown
+      if (!shown.ok) return shown
+      // The real mouse rests where the drawn pointer goes, like a person's: tooltips, hover-only
+      // buttons and player controls then really appear, so what the colleague says can be seen.
+      const target = await evaluate('target', { id: message.el }).catch(() => null)
+      if (target?.ok && target.inView) {
+        await mouse('mouseMoved', target.x, target.y, { button: 'none' }).catch(() => undefined)
+      }
+      return { ok: true }
     }
     case 'click':
     case 'hover': {
       const first = await evaluate('target', { id: message.el })
       if (!first?.ok) return first ?? { ok: false, text: 'Not found.' }
-      if (message.action === 'click' && RISKY.test(first.name)) {
+      if (message.action === 'click' && RISKY.test(first.label || first.name)) {
         return { ok: false, text: `"${first.name}" changes something real; it was not pressed.` }
       }
       if (first.disabled)
         return { ok: false, text: `"${first.name}" is turned off (disabled) right now.` }
-      const shown = await show(message.el)
+      let shown = await show(message.el)
+      let target = shown.ok ? await evaluate('target', { id: message.el }) : null
+      // An item of a menu that opens on hover closes once the pointer leaves it: open it again
+      // the way a person would (rest on what opened it), then reach for the item.
+      if (lastHover && message.action === 'click' && !(target?.ok && target.inView)) {
+        const opener = await evaluate('target', { id: lastHover }).catch(() => null)
+        if (opener?.ok && opener.inView) {
+          await mouse('mouseMoved', opener.x, opener.y, { button: 'none' })
+          await sleep(350)
+          shown = await show(message.el)
+          target = shown.ok ? await evaluate('target', { id: message.el }) : null
+        }
+      }
       if (!shown.ok) return shown
-      const target = await evaluate('target', { id: message.el })
       if (!target?.ok) return target ?? { ok: false, text: 'Not found.' }
       if (!target.inView) {
         return {
@@ -659,6 +739,7 @@ async function step(message) {
         }
       }
       if (message.action === 'hover') {
+        lastHover = message.el
         const before = await evaluate('mark').catch(() => null)
         await mouse('mouseMoved', target.x, target.y, { button: 'none' })
         const changed = await quiet(before, 1200)
@@ -666,7 +747,8 @@ async function step(message) {
           ok: true,
           text: changed
             ? `The pointer rests on "${target.name}" and something opened (see the screenshot).`
-            : `The pointer rests on "${target.name}"; nothing new appeared.`
+            : // It may already have been open (the pointer was resting there): say what is true.
+              `The pointer rests on "${target.name}"; anything it shows is in the screenshot and the parts below.`
         }
       }
       const pressed = await pressAt(target.x, target.y, target.name)
@@ -694,7 +776,7 @@ async function step(message) {
       const fy = Math.min(1, Math.max(0, Number(message.fy)))
       const under = await evaluate('at', { fx, fy })
       if (!under?.ok) return under ?? { ok: false, text: 'Nothing is there.' }
-      if (RISKY.test(under.name)) {
+      if (RISKY.test(under.label || under.name)) {
         return { ok: false, text: `"${under.name}" changes something real; it was not pressed.` }
       }
       return pressAt(under.x, under.y, under.name || 'that spot')
@@ -726,15 +808,29 @@ async function step(message) {
         modifiers: MOD_SELECT_ALL
       }).catch(() => undefined)
       const text = String(message.text).slice(0, 300)
-      for (const char of text) {
-        await command('Input.insertText', { text: char })
-        await sleep(28 + Math.random() * 42)
+      // A watchable pace: people in the call see the words appear, like someone typing. Long
+      // text types faster so the whole step stays well inside the 15 second step deadline.
+      const pace = Math.min(100, Math.max(15, 9000 / Math.max(1, text.length)))
+      // A slow page never lets typing run past the step: after 10 seconds the rest goes in at once.
+      const typingFrom = Date.now()
+      const chars = [...text]
+      for (let i = 0; i < chars.length; i++) {
+        if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
+        if (Date.now() - typingFrom > 10_000) {
+          await command('Input.insertText', { text: chars.slice(i).join('') })
+          break
+        }
+        await command('Input.insertText', { text: chars[i] })
+        await sleep(pace * (0.7 + Math.random() * 0.6))
       }
       const value = await evaluate('value', { id: message.el }).catch(() => null)
       const landed = value === null || value.includes(text)
       const before = await evaluate('mark').catch(() => null)
+      // A newer step took over while the last letters went in: never press Enter for this one.
+      if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
       if (message.submit) {
         await sleep(150)
+        if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
         await key('Enter')
       }
       // Search boxes filter as you type or after Enter, often after a pause: wait for the results.
@@ -770,6 +866,7 @@ async function step(message) {
       return { ok: true, text: `Scrolled ${way}${moved?.edge ? ' to the end' : ''}.` }
     }
     case 'open':
+      lastHover = null
       if (!allowed(message.url))
         return { ok: false, text: "That site is not one of this demo's sites." }
       await command('Page.navigate', { url: message.url })
@@ -789,6 +886,29 @@ async function step(message) {
       return {
         ok: true,
         text: `Pressed ${message.key}${changed ? '' : '; nothing visible changed'}.`
+      }
+    }
+    case 'media': {
+      const control = String(message.control)
+      const done = await evaluate('media', {
+        id: message.el,
+        control,
+        seconds: message.seconds
+      }).catch(() => null)
+      if (done?.ok || !done?.frame) return done ?? { ok: false, text: 'The player did not answer.' }
+      // A player embedded from another site: a click on it plays or pauses, like for a person.
+      if (control !== 'play' && control !== 'pause') {
+        return {
+          ok: false,
+          text: 'That player is embedded from another site; only play and pause work on it (or click_at its own controls in the screenshot).'
+        }
+      }
+      const before = await evaluate('mark').catch(() => null)
+      await click(done.frame.x, done.frame.y)
+      await quiet(before, 900)
+      return {
+        ok: true,
+        text: `Clicked the embedded player to ${control} it; check the screenshot to see whether it is ${control === 'play' ? 'playing' : 'paused'}.`
       }
     }
     default:

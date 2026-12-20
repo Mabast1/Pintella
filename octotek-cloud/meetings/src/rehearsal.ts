@@ -8,7 +8,8 @@ import type { ReplyInput, ReplyWriter } from './voice-speech'
 
 const WORDS_PER_SECOND = 2.4
 const MAX_TURNS = 16
-const LIMIT_MS = 120_000
+// A walkthrough runs many steps in one answer (up to six minutes in the writer).
+const LIMIT_MS = 7 * 60_000
 /** A browser step starts this long before the words leading up to it are done. */
 const BROWSE_LEAD_MS = 400
 

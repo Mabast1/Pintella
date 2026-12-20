@@ -890,7 +890,8 @@
     "import": {
       "unavailableInWeb": "Browser data import is unavailable in the web client.",
       "menuItem": "Import browser data…",
-      "fileImported": "Imported {{count}} cookies from file.",
+      "fileImported_one": "Imported {{count}} cookie from file.",
+      "fileImported_other": "Imported {{count}} cookies from file.",
       "category": {
         "passwords": "Saved passwords",
         "cookies": "Cookies",
@@ -1154,7 +1155,8 @@
         "antigravityApiKey": "Antigravity names chats from the first message, billed to your Gemini API key.",
         "antigravityAgentPlatform": "Antigravity names chats from the first message, billed to your Google Cloud project.",
         "antigravityGoogle": "Antigravity names chats from the first message using your Google account’s Antigravity quota.",
-        "followsThisComputer": "{{host}} uses this computer’s setting. Select this computer in the Host menu to edit it."
+        "followsThisComputer": "{{host}} uses this computer’s setting. Select this computer in the Host menu to edit it.",
+        "antigravityRemoteHost": "Antigravity names chats from the first message using {{host}}’s Antigravity account."
       },
       "providers": {
         "title": "Providers",
@@ -3187,7 +3189,9 @@
         "notSetUp": "Not set up",
         "manage": "Manage",
         "setUp": "Set up",
-        "cloudSandboxesConnect": "Cloud sandboxes:"
+        "cloudSandboxesConnect": "Cloud sandboxes:",
+        "saveFailed": "Could not save provider settings. Try again.",
+        "disconnectFailed": "Could not disconnect provider. Try again."
       },
       "env": {
         "keyPlaceholder": "ENV_NAME",
@@ -10620,7 +10624,7 @@
           "24560fe830": "Open DevTools.",
           "4cab0fa42d": "Go to the Network tab and enable Preserve log.",
           "bee4e63e1c": "Reload the page.",
-          "87f814af6f": "Filter for remains and select the coding_plan/remains request.",
+          "87f814af6f": "Filter for remains and select the coding_plan/remains or token_plan/remains_percent request.",
           "435df0ee51": "Under Request Headers, copy the Cookie value.",
           "7492fb3bba": "Paste it here and click Save.",
           "9fec52de4b": "How to copy the cookie",
@@ -10641,7 +10645,7 @@
           "7c5d8a4e1b": "MiniMax API key was not saved.",
           "4d2c7b9e83": "MiniMax API key saved.",
           "f8a4b9d210": "MiniMax endpoint",
-          "0b3a9f6c2e": "Choose your region. Both overseas (platform.minimax.io) and China (platform.minimaxi.com) accept cookies or API keys.",
+          "0b3a9f6c2e": "Choose your region. Both overseas (platform.minimax.io) and China accept cookies or API keys.",
           "83b6a1f7c4": "MiniMax API key",
           "4f2c8a7e1b": "Paste your MiniMax API key",
           "a7b1e3c5d2": "Forget key",
@@ -10649,7 +10653,7 @@
           "credentialsNotSet": "Credentials not set",
           "selectedEndpointStorage": "Stored locally and sent to the selected MiniMax endpoint for usage refreshes.",
           "endpointOverseas": "Overseas (platform.minimax.io)",
-          "endpointChina": "China (platform.minimaxi.com)",
+          "endpointChina": "China (platform.minimax.cn / minimaxi.com)",
           "openSelectedConsole": "Open {{url}} in your browser and sign in.",
           "cookieSelectedEndpoint": "Stored locally and sent to the selected MiniMax endpoint for usage refreshes.",
           "copySelectedConsoleCookie": "Open the selected console, sign in, then copy the Cookie request header from DevTools (Network → any remains request → Cookie).",
@@ -11461,7 +11465,6 @@
           "pairingQrError": "This pairing code couldn’t be rendered as a QR code. Copy it into Orca Mobile instead.",
           "pairingCodeReady": "Pairing code ready",
           "copyPairingCode": "Copy pairing code",
-          "diagnosticsCopied": "Diagnostics copied",
           "diagnosticsCopyFailed": "Failed to copy diagnostics",
           "5e2c7a1f84": "Keep the phone size to avoid reflow or restore the desktop size. Use Restore or Restore all on the banner to resize later.",
           "codeRefreshesAutomatically": "Code refreshes automatically. A copied code works for up to 10 minutes.",
@@ -15122,7 +15125,11 @@
           "middleClickAriaLabel": "Middle click",
           "actionsLabelV2": "Show actions",
           "openLinkLabel": "Open link",
-          "defaultBehaviorLabel": "Use default behavior"
+          "defaultBehaviorLabel": "Use default behavior",
+          "requireCmdClickForFilesLabel": "Require ⌘-click for files",
+          "requireCtrlClickForFilesLabel": "Require Ctrl-click for files",
+          "plainClickNoneWebLinkHintMac": "Terminal web links also need ⌘-click. Web links in chats still open on a plain click.",
+          "plainClickNoneWebLinkHintNonMac": "Terminal web links also need Ctrl-click. Web links in chats still open on a plain click."
         },
         "PluginConsentDialog": {
           "reconsent": "Changed since you approved it",
@@ -17317,7 +17324,6 @@
             "c03d7c952f": "added by them",
             "5b176fa431": "both deleted",
             "31f6d46278": "Unresolved",
-            "2c417432b7": "Resolved locally",
             "f3a8b2c1d0e5": "Enter a {{value0}} title.",
             "e2b7a1c0d9f4": "Failed to create {{value0}}",
             "hugeRepoIgnorePrompt": "This repository has too many active changes. Add \"{{value0}}\" to .gitignore?",
@@ -18957,7 +18963,6 @@
           "4c8bd11c1a": "Failed to generate pairing code",
           "4e1eb5d55c": "Failed to revoke device",
           "255372e6e8": "Device revoked",
-          "diagnosticsCopied": "Diagnostics copied",
           "diagnosticsCopyFailed": "Failed to copy diagnostics"
         },
         "MobilePageToolbar": {
@@ -21078,9 +21083,10 @@
             "3ccd29d771": "Switched to {{value0}} profile",
             "569bce8eb1": "Create",
             "bf648471c5": "Creating…",
-            "53bbe3dab4": "Imported {{value0}} cookies from file.",
-            "c5f0e4d3b2a1": "Imported {{value0}} cookies from {{value1}} ({{value2}}).",
-            "d6a1f5e4c3b2": "Imported {{value0}} cookies from {{value1}}.",
+            "c5f0e4d3b2a1_one": "Imported {{value0}} cookie from {{value1}} ({{value2}}).",
+            "c5f0e4d3b2a1_other": "Imported {{value0}} cookies from {{value1}} ({{value2}}).",
+            "d6a1f5e4c3b2_one": "Imported {{value0}} cookie from {{value1}}.",
+            "d6a1f5e4c3b2_other": "Imported {{value0}} cookies from {{value1}}.",
             "zoom": "Zoom",
             "zoomOut": "Zoom out",
             "zoomIn": "Zoom in",
@@ -23812,6 +23818,18 @@
         "serverBusyRetryingIn": "Server busy · retrying in {{duration}}",
         "serverBusyRetryingAttempts": "Server busy · retrying ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Server busy · retrying",
+        "connectionProblemRetryingInAttempts": "Connection problem · retrying in {{duration}} ({{attempt}}/{{maxAttempts}})",
+        "connectionProblemRetryingIn": "Connection problem · retrying in {{duration}}",
+        "connectionProblemRetryingAttempts": "Connection problem · retrying ({{attempt}}/{{maxAttempts}})",
+        "connectionProblemRetrying": "Connection problem · retrying",
+        "temporaryErrorRetryingInAttempts": "Temporary error · retrying in {{duration}} ({{attempt}}/{{maxAttempts}})",
+        "temporaryErrorRetryingIn": "Temporary error · retrying in {{duration}}",
+        "temporaryErrorRetryingAttempts": "Temporary error · retrying ({{attempt}}/{{maxAttempts}})",
+        "temporaryErrorRetrying": "Temporary error · retrying",
+        "temporaryErrorWithHttpStatusRetryingInAttempts": "Temporary error · retrying in {{duration}} ({{attempt}}/{{maxAttempts}}) (HTTP {{httpStatus}})",
+        "temporaryErrorWithHttpStatusRetryingIn": "Temporary error · retrying in {{duration}} (HTTP {{httpStatus}})",
+        "temporaryErrorWithHttpStatusRetryingAttempts": "Temporary error · retrying ({{attempt}}/{{maxAttempts}}) (HTTP {{httpStatus}})",
+        "temporaryErrorWithHttpStatusRetrying": "Temporary error · retrying (HTTP {{httpStatus}})",
         "switchingAccounts": "{{agent}} hit its usage limit · switching accounts…"
       },
       "backgroundTasks": {
@@ -25480,6 +25498,11 @@
         "closeFailed": "Couldn’t add the marked image.",
         "closeTooLarge": "Too large to draw notes on.",
         "goneNotAdded": "Notes on {{name}} weren’t added.",
+        "backToChat": "Back to chat",
+        "saveAndReturn": "Save & return to chat",
+        "unsavedChanges": "Unsaved changes",
+        "draftOnly": "Notes go to your draft. Nothing is sent.",
+        "savedToDraft": "Video notes saved to draft",
         "closeAdds": "Added to your message when you close",
         "closeAndAdd": "Close and add notes to message",
         "captureFailed": "Couldn’t capture this frame. Pin again to retry.",
@@ -25903,7 +25926,7 @@
         "shellEnvSearchProxy": "proxy",
         "linkPreviewsToggleLabel": "Toggle link previews",
         "linkPreviewsTitle": "Link previews",
-        "linkPreviewsCopy": "Hover to preview a link. The site can see Orca’s request.",
+        "linkPreviewsCopy": "Hover over web links in chat or the terminal to preview them. The site can see Orca’s request.",
         "linkPreviewsSearchUnfurl": "unfurl",
         "linkPreviewsSearchHover": "hover card",
         "composerSpellcheckTitle": "Spellcheck and autocorrect",
@@ -26213,7 +26236,8 @@
         "keywordApprove": "approve",
         "keywordApproval": "approval",
         "keywordTrust": "trust",
-        "keywordRevoke": "revoke"
+        "keywordRevoke": "revoke",
+        "orcaYamlPartiallyApproved": "Partially approved"
       },
       "workspaceCleanup": {
         "title": "Workspace Cleanup",
@@ -26957,10 +26981,11 @@
       "pane": {
         "CloseTerminalDialog": {
           "stopChatAgentTitle": "Stop the agent in this chat?",
+          "stopNamedChatAgentTitle": "Stop {{agent}} in this chat?",
           "stopAgentInWorkspaceTitle": "Stop the agent in “{{name}}”?",
+          "stopNamedAgentInWorkspaceTitle": "Stop {{agent}} in “{{name}}”?",
           "stopRunningCommandTitle": "Stop the running command?",
-          "agentWorkStops": "Its current work stops and won’t resume.",
-          "stopAgentSentence": "Stop agent",
+          "stop": "Stop",
           "stopAndClose": "Stop and close"
         }
       }
@@ -28121,7 +28146,6 @@
     "inputAriaLabel": "Terminal input",
     "close": {
       "queuedTitle": "Stop work in these tabs?",
-      "queuedWarning": "Turning off confirmations applies to every pending close request.",
       "stopAll": "Stop all {{total}} tabs",
       "chat": "Chat"
     },
@@ -28681,7 +28705,9 @@
       "deletedApproveTitle": "Approve archive script from {{repo}}?",
       "deletedApproveBody": "The workspace was deleted without running it. Approve to run it when future workspaces are removed. Only approve if you trust <repo/>.",
       "inspectionFailed": "Couldn't load orca.yaml for approval.",
-      "inspectionFailedDescription": "Check that the repository host is reachable and orca.yaml is valid, then try again."
+      "inspectionFailedDescription": "Check that the repository host is reachable and orca.yaml is valid, then try again.",
+      "saveFailed": "Couldn't save orca.yaml approval.",
+      "saveFailedDescription": "Check that the repository host is reachable, then try again."
     },
     "archiveWarning": {
       "failedExited": "Archive script failed (exit {{exitCode}}) before deletion.",
@@ -28872,6 +28898,9 @@
     "updateFailed": "Failed to update project field"
   },
   "mediaPreview": {
+    "frameLimit": "Up to 8 frames. Remove notes from a frame to mark another.",
+    "notesCount": "Edit notes ({{count}})",
+    "saveAndSend": "Save & send notes",
     "unavailable": "Unable to play this media file. The file may be unavailable or use an unsupported codec."
   },
   "workspace": {
@@ -29550,21 +29579,30 @@
     },
     "offline": {
       "title": "Offline: opened from Windows in {{distro}}",
+      "driveTitle": "Offline: opened through {{distro}}",
       "why": "Orca no longer opens WSL projects from Windows. Move this project to the {{distro}} host to keep using it, or remove it from Orca. Your files stay where they are.",
+      "driveWhy": "Orca no longer opens Windows-drive projects through WSL. Open this project at {{drivePath}} to keep using it, or remove it from Orca. Your files stay where they are.",
       "folderWhy": "Orca no longer opens WSL folders from Windows. Move these folder workspaces to the {{distro}} host to keep using them, or remove them from Orca. Your files stay where they are.",
+      "folderDriveWhy": "Orca no longer opens Windows-drive folders through WSL. Open these folder workspaces at {{drivePath}} to keep using them, or remove them from Orca. Your files stay where they are.",
       "wsl1": "{{distro}} uses WSL 1, which can’t run an Orca host. Convert it with {{command}}, then move this project to its host, or remove it from Orca.",
       "copyCommand": "Copy {{command}}",
       "move": "Move to {{distro}} host…",
+      "openOnDrive": "Open at {{drivePath}}…",
       "remove": "Remove from Orca…",
       "refusal": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca.",
-      "folderTurnOnWhy": "Orca no longer opens WSL folders from Windows. Turn on WSL hosts, then move these folder workspaces to the {{distro}} host to keep using them, or remove them from Orca. Your files stay where they are.",
-      "turnOnWhy": "Orca no longer opens WSL projects from Windows. Turn on WSL hosts, then move this project to the {{distro}} host to keep using it, or remove it from Orca. Your files stay where they are.",
+      "driveRefusal": "Windows-drive projects opened through {{distro}} are offline. Open them at their Windows drive path, or remove them from Orca.",
+      "folderRestartWhy": "WSL hosts are off. Restart Orca to open these folder workspaces from Windows again, or remove them from Orca. Your files stay where they are.",
+      "restartWhy": "WSL hosts are off. Restart Orca to open this project from Windows again, or remove it from Orca. Your files stay where they are.",
       "folderWsl1": "{{distro}} uses WSL 1, which can’t run an Orca host. Convert it with {{command}}, then move these folder workspaces to its host, or remove them from Orca.",
       "folderPausedWhy": "Orca no longer opens WSL folders from Windows, and moves to WSL hosts are paused for now. You can remove these folder workspaces from Orca. Your files stay where they are.",
-      "pausedWhy": "Orca no longer opens WSL projects from Windows, and moves to WSL hosts are paused for now. You can remove this project from Orca. Your files stay where they are."
-    },
-    "undo": {
-      "spawnFenced": "This project is moving back to this computer; its terminals start here."
+      "folderDrivePausedWhy": "Orca no longer opens Windows-drive folders through WSL, and opening them at their drive path is paused for now. You can remove these folder workspaces from Orca. Your files stay where they are.",
+      "pausedWhy": "Orca no longer opens WSL projects from Windows, and moves to WSL hosts are paused for now. You can remove this project from Orca. Your files stay where they are.",
+      "drivePausedWhy": "Orca no longer opens Windows-drive projects through WSL, and opening them at their drive path is paused for now. You can remove this project from Orca. Your files stay where they are.",
+      "wayBack": "To open WSL projects from Windows for now, turn off WSL hosts in Settings, then restart Orca.",
+      "restart": "Restart Orca",
+      "openSettings": "Open WSL hosts settings",
+      "driveNoPathWhy": "Orca no longer opens Windows-drive projects through WSL, and this one has no Windows drive path Orca can open. You can remove it from Orca. Your files stay where they are.",
+      "folderDriveNoPathWhy": "Orca no longer opens Windows-drive folders through WSL, and these have no Windows drive path Orca can open. You can remove these folder workspaces from Orca. Your files stay where they are."
     }
   },
   "onboarding": {
@@ -30141,8 +30179,21 @@
       "notConvertible": "This project isn’t on a Windows drive on this computer.",
       "differingState": "Orca saved different details for this folder under both its WSL path and {{drivePath}}, so nothing changed.",
       "projectSplit": "This project also holds a repository that isn’t converting, so nothing changed.",
-      "wslWorktrees": "WSL Git created these workspaces, and Git for Windows cannot read them: {{paths}}. Remove them, or keep opening this project through WSL."
-    }
+      "wslWorktrees": "WSL Git created these workspaces, and Git for Windows cannot read them: {{paths}}. Remove them, or keep opening this project through WSL.",
+      "mountsUnreadable": "Orca couldn’t read the drives {{distro}} mounts, so nothing changed. Try again."
+    },
+    "offline": {
+      "wslWorktrees": "WSL Git created these workspaces outside a Windows drive, so Git for Windows can’t use them: {{paths}}. You can remove this project from Orca. Your files stay where they are.",
+      "projectSplit": "This project also holds a repository that isn’t on a Windows drive, so Orca can’t open it at {{drivePath}}. You can remove it from Orca. Your files stay where they are.",
+      "mixed": "Some of this project’s folders are inside WSL, not on a Windows drive, so Orca can’t open it at {{drivePath}}. You can remove it from Orca. Your files stay where they are.",
+      "notDriveMount": "In {{distro}}, this folder isn’t mounted from {{drivePath}}, so Orca can’t open it there. You can remove it from Orca. Your files stay where they are."
+    },
+    "worktreeLinks": "WSL Git created these workspaces: {{paths}}. Converting points them at Windows paths, so git in WSL terminals then can’t use them, as with workspaces Git for Windows creates, and may prune them.",
+    "worktrees": {
+      "unreadable": "Orca couldn’t read these workspace folders: {{paths}}. Check that their drive is available, then try again.",
+      "otherRepo": "These workspace folders now belong to another repository: {{paths}}. Fix or remove them with git in a WSL terminal, then try again."
+    },
+    "reviewWorktreeLinks": "Orca pauses this project’s terminals, restarts, and reopens it at {{drivePath}}. Tabs, terminals with their history, chats and settings come along."
   },
   "runtime": {
     "health": {
@@ -30390,15 +30441,13 @@
     "fewerModels": "Fewer models",
     "moreModelsWithCount": "More models ({{total}})",
     "select": "Select agent",
-    "promptPlaceholder": "Add a prompt (optional): / for skills, @ for files",
-    "promptPlaceholderFilesOnly": "Add a prompt (optional): @ for files",
+    "launchPromptPlaceholder": "What should {{agent}} do? / for skills, @ for files",
+    "launchPromptPlaceholderFilesOnly": "What should {{agent}} do? @ for files",
     "agentNotInstalled": "{{agent}} isn't installed on this machine.",
     "agentNotInstalledOnHost": "{{agent}} isn't installed on this host.",
     "installAgent": "Install {{agent}}",
     "chatTag": "(Chat)",
     "agents": "Agents",
-    "openAsChat": "Open as chat",
-    "openAsTerminal": "Open as terminal",
     "openIn": "Open in",
     "surfaceChat": "Chat",
     "surfaceTerminal": "Terminal"
@@ -30438,6 +30487,7 @@
       "watchTimedOut": "Orca stopped watching this run after 6h without a completion signal.",
       "wslDistroStopped": "The WSL distro {{distro}} is stopped, so this scheduled run did not start it. Start the distro or use Run now; later runs go ahead while it runs.",
       "wslBridgeOffline": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca.",
+      "wslBridgeOfflineDrive": "Windows-drive projects opened through {{distro}} are offline. Open them at their Windows drive path, or remove them from Orca.",
       "projectSetupState": {
         "notSetUp": "The project is not set up on the selected automation host.",
         "settingUp": "The project is still being set up on the selected automation host.",
@@ -35452,6 +35502,57 @@
         "noticed": "Noticed ({{count}})",
         "settings": "Settings"
       }
+    },
+    "folders": {
+      "none": "No folder",
+      "invalid": "Invalid bot folder",
+      "new": "New folder",
+      "rename": "Rename folder",
+      "icon": "Change icon",
+      "add": "Add bots or group chats",
+      "delete": "Delete folder",
+      "keep": "Delete “{{name}}”? Bots and group chats return to the top level. All conversations are kept.",
+      "destination": "Move into",
+      "moveInto": "Move the selected entries into “{{name}}”.",
+      "moveCount": "Move selection into a new folder ({{count}}).",
+      "explain": "Keep related bots and group chats together in your sidebar.",
+      "name": "Folder name",
+      "conflict": "This name is already in use.",
+      "stale": "Could not apply the change. Reopen the folder and try again.",
+      "moveSelected": "Move ({{count}})",
+      "moveEmpty": "Move",
+      "create": "Create folder",
+      "noColor": "No color",
+      "missing": "The destination folder no longer exists.",
+      "useColor": "Use {{color}} folder color",
+      "chooseColor": "Choose custom folder color",
+      "customColor": "Custom folder color {{color}}",
+      "dropReplace": "Drop or click to replace image",
+      "dropImage": "Drop an image or click to choose",
+      "imageError": "Could not load this image. Try a different file.",
+      "formats": "PNG, JPEG or WebP, up to 10 MB",
+      "local": "This computer",
+      "find": "Search bots and group chats",
+      "noMore": "No other bots or group chats available.",
+      "move": "Move to folder",
+      "up": "Move up",
+      "down": "Move down",
+      "one": "1 needs you",
+      "many": "{{count}} need you",
+      "size_one": "{{count}} bot",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "size_other": "{{count}} bots",
+      "options": "Options for {{name}}",
+      "newChat": "New group chat",
+      "createMenu": "New bot, group chat or folder",
+      "saveFailed": "Could not save bot folders on this device.",
+      "incomplete": "Some pending decisions could not be loaded.",
+      "openFailed": "Could not open this decision.",
+      "last": "Last decision in this folder",
+      "unavailable": "No pending decisions available.",
+      "activity": "View activity",
+      "loadFailed": "Could not load pending decisions."
     }
   },
   "plugins": {
@@ -35876,7 +35977,8 @@
     "updateFailedFallback": "Update failed.",
     "machinesCount": "{{count}} machines",
     "retryFailedCount": "Retry failed ({{count}})",
-    "updateAllCount": "Update all ({{count}})"
+    "updateAllCount": "Update all ({{count}})",
+    "updateAvailable": "Update available"
   },
   "backgroundWorkerPaused": {
     "title": "Some background work paused after crashing repeatedly",

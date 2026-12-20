@@ -4,13 +4,36 @@ process.on('unhandledRejection', (e) => { if (/No dialog is showing/.test(String
 // (owner steering route) and checks the page itself, not just what the tool says.
 const { chromium } = require('playwright')
 const fs = require('fs')
+// Always test the extension as it is now, never a stale copy.
+require('child_process').execFileSync('sh', ['prepare.sh', 'ext'], { cwd: __dirname, stdio: 'inherit' })
 const J = fs.readFileSync('jwt.txt', 'utf8')
 const B = 'http://127.0.0.1:8787/v1/meetings'
 const api = (method, path, body) => fetch(B + path, { method, headers: { authorization: 'Bearer ' + J, 'content-type': 'application/json' }, body: body && JSON.stringify(body) }).then(async r => { const t = await r.text(); try { return JSON.parse(t) } catch { return t } })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const S = 'http://127.0.0.1:8791'
 const results = []
+// Starts the worker and test sites itself when they aren't running yet, and stops what it started.
+const kids = []
+// Each runs in its own process group, so wrangler's workerd child stops with it.
+process.on('exit', () => kids.forEach(c => { try { process.kill(-c.pid, 'SIGTERM') } catch {} }))
+const alive = async url => { try { return (await fetch(url)).status < 500 } catch { return false } }
+async function servers() {
+  const path = require('path'); const { spawn } = require('child_process'); const H = __dirname
+  const run = (cmd, args, opts) => kids.push(spawn(cmd, args, { stdio: 'ignore', detached: true, ...opts }))
+  if (!(await alive('http://127.0.0.1:8790/demo-extension-e2e/jwks.json'))) run('node', [path.join(H, 'static.cjs'), '8790', path.join(H, '..'), '/demo-extension-e2e/jwks.json', '/demo-extension-e2e/site/suite/inner.html'])
+  if (!(await alive(S + '/lesson-app.html'))) run('node', [path.join(H, 'static.cjs'), '8791', path.join(H, 'site')])
+  if (!(await alive('http://127.0.0.1:8792/'))) run('node', ['slow.cjs'], { cwd: H })
+  if (!(await alive('http://127.0.0.1:8787/v1/health'))) {
+    const state = fs.mkdtempSync('/tmp/suite-state-')
+    run('npx', ['wrangler', 'dev', '-c', '../demo-extension-e2e/wrangler.dev.jsonc', '--port', '8787', '--persist-to', state], { cwd: path.join(H, '..', 'meetings'), env: { ...process.env, CI: '1' } })
+  }
+  for (const url of ['http://127.0.0.1:8787/v1/health', S + '/lesson-app.html']) {
+    const until = Date.now() + 120000
+    while (!(await alive(url))) { if (Date.now() > until) throw new Error('not up: ' + url); await sleep(500) }
+  }
+}
 ;(async () => {
+  await servers()
   const ext = __dirname + '/ext'
   const ctx = await chromium.launchPersistentContext('/tmp/e2e-profile-' + Date.now(), { headless: false, channel: 'chromium', viewport: null, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--force-device-scale-factor=${process.env.DSF || 1}`] })
@@ -42,7 +65,8 @@ const results = []
     const tall = r.height > bottom - top
     return { ok: (tall ? r.top >= top - 1 && r.top <= top + 60 : r.top >= top - 1 && r.bottom <= bottom + 1) && r.left >= left - 1 && r.right <= right + 1, tall, r: [r.left, r.top, r.right, r.bottom].map(Math.round), v: [left, top, right, bottom].map(Math.round) }
   }, sel)
-  const text = (sel) => demo().evaluate((sel) => document.querySelector(sel)?.textContent || '', sel)
+  // Every open demo page is read: an earlier check can leave a second tab of the same site open.
+  const text = async (sel) => (await Promise.all(ctx.pages().filter(p => p.url().startsWith(S) && !p.url().includes('connect')).map(p => p.evaluate((sel) => document.querySelector(sel)?.textContent || '', sel).catch(() => '')))).join(' | ')
 
   // 1. Cut-off at the bottom (Mabast's lesson page): showing the video brings all of it into view.
   await check('show cut-off video brings it fully into view', async () => {
@@ -139,10 +163,12 @@ const results = []
     const rep = id(look, /(e\d+) clickable "Reports ▾"/) || id(look, /(e\d+) [a-z]+ "Reports ▾"/)
     expect(rep, 'Reports not listed')
     const h = await step({ action: 'hover', element: rep })
-    expect(/opened/.test(h), 'hover did not open: ' + h.slice(0, 160))
+    expect(/rests on/.test(h), 'hover failed: ' + h.slice(0, 160))
     const item = id(h, /(e\d+) link "Orders report"/); expect(item, 'submenu item not listed after hover')
+    if (process.env.DBG) await demo().evaluate(() => { window.__log = []; for (const t of ['mousemove','mousedown','click','mouseleave']) document.addEventListener(t, (e) => { if (t !== 'mousemove' || window.__log.length < 400) window.__log.push(t + ' ' + e.clientX + ',' + e.clientY + ' ' + (e.target.textContent || '').slice(0, 20) + ' sub=' + getComputedStyle(document.querySelector('.sub')).display) }, true); const a = [...document.querySelectorAll('.sub a')][0].getBoundingClientRect(); window.__log.push('rect ' + JSON.stringify(a)) })
     const r = await step({ action: 'click', element: item })
-    expect(/Orders report/.test(await text('#h')), 'item not clicked: ' + r.slice(0, 160))
+    if (process.env.DBG) console.log((await demo().evaluate(() => window.__log.filter((l) => !l.startsWith('mousemove')).concat(window.__log.filter((l) => l.startsWith('mousemove')).slice(-6)))).join('\n'))
+    const hh = await text('#h'); expect(/Orders report/.test(hh), 'item not clicked: #h=' + hh + ' ' + r.slice(0, 120))
   })
   await check('list box choose', async () => {
     const look = await step({ action: 'look' })
@@ -201,7 +227,7 @@ const results = []
   await check('STEAM: search icon, typed search, card opens', async () => {
     await open('/steam.html')
     let look = await step({ action: 'look' })
-    const icon = id(look, /(e\d+) clickable "search icon"/); expect(icon, 'search icon not listed')
+    const icon = id(look, /(e\d+) clickable \(search icon/); expect(icon, 'search icon not listed')
     await step({ action: 'click', element: icon })
     look = await step({ action: 'look' })
     const q = id(look, /(e\d+) field "Search Lessons/)
@@ -224,9 +250,82 @@ const results = []
     const r = await step({ action: 'click', element: row })
     expect(/page changed/.test(r), r.slice(0, 150))
   })
+  // 9. A lesson page with a custom video player (live-call failures): the see-through layer over
+  // the video and the floating corner buttons are not covers; play/pause go through the media;
+  // controls faded out while it plays are not listed as if people could see them.
+  const vid = () => demo().evaluate(() => { const v = document.getElementById('v'); return { paused: v.paused, t: v.currentTime } })
+  await check('lesson app: no false covers on tabs, buttons, video', async () => {
+    await open('/lesson-app.html')
+    let look = await step({ action: 'look' })
+    const share = id(look, /(e\d+) button "\+ Create Student link"/); expect(share, 'share button not listed')
+    let r = await step({ action: 'click', element: share })
+    expect(!/covered/.test(r) && /Student link created/.test(await text('#out')), r.slice(0, 200))
+    const v = id(look, /(e\d+) video "video/); expect(v, 'video not listed')
+    r = await step({ action: 'click', element: v })
+    expect(!/covered/.test(r), 'video reported covered: ' + r.slice(0, 200))
+    expect(!(await vid()).paused, 'click on video did not play it')
+    await demo().evaluate(() => document.getElementById('v').pause())
+    for (let i = 0; i < 3; i++) await step({ action: 'scroll', direction: 'down', amount: 'page' })
+    look = await step({ action: 'look' })
+    const pdf = id(look, /(e\d+) button "PDF"/)
+    const fb = id(look, /(e\d+) clickable "Feedback/) || id(look, /(e\d+) [a-z]+ "Feedback/)
+    expect(fb, 'Feedback section not listed: ' + look.slice(0, 300))
+    r = await step({ action: 'click', element: fb })
+    expect(!/covered/.test(r), 'accordion row near floating buttons reported covered: ' + r.slice(0, 200))
+    return pdf ? 'pdf listed' : ''
+  })
+  await check('lesson app: media play, pause, seek through the player', async () => {
+    await open('/lesson-app.html')
+    let r = await step({ action: 'media', control: 'play' })
+    expect(/playing/.test(r) && !(await vid()).paused, 'not playing: ' + r.slice(0, 160))
+    await sleep(1200)
+    r = await step({ action: 'media', control: 'pause' })
+    expect(/paused/.test(r) && (await vid()).paused, 'not paused: ' + r.slice(0, 160))
+    r = await step({ action: 'media', control: 'seek', seconds: 12 })
+    const t = (await vid()).t; expect(Math.abs(t - 12) < 1, 'seek landed at ' + t + ': ' + r.slice(0, 120))
+    return r.split('\n')[0]
+  })
+  await check('lesson app: faded player controls are not listed while playing', async () => {
+    await step({ action: 'media', control: 'play' })
+    await demo().mouse.move(5, 5); await sleep(700)
+    const look = await step({ action: 'look' })
+    await step({ action: 'media', control: 'pause' })
+    expect(!/Chapter: Meet Scrappy/.test(look), 'hidden chapter dots listed as visible')
+  })
+  await check('players: a form frame is never a player; the most visible player is played', async () => {
+    await open('/suite/players.html')
+    const r = await step({ action: 'media', control: 'play' })
+    const st = await demo().evaluate(() => ({ small: !document.getElementById('small').paused, big: !document.getElementById('big').paused, form: document.activeElement && document.activeElement.id === 'form' }))
+    await step({ action: 'media', control: 'pause' })
+    const after = await demo().evaluate(() => document.activeElement && document.activeElement.id === 'form')
+    expect(!st.form && !after, 'clicked into the form frame: ' + r.slice(0, 160))
+    expect(st.small && !st.big, 'played the wrong player: ' + JSON.stringify(st) + ' ' + r.slice(0, 160))
+    return r.split('\n')[0]
+  })
+  await check('covers: a same-size panel over a button in the same section is a cover', async () => {
+    await open('/suite/covered.html')
+    const look = await step({ action: 'look' })
+    const go = id(look, /(e\d+) button "Go now/)
+    let r = 'button not listed (hidden under the panel)'
+    if (go) r = await step({ action: 'click', element: go })
+    const st = await demo().evaluate(() => ({ panel: window.panelHits || 0, title: document.title }))
+    expect(st.panel === 0, 'click landed on the covering panel: ' + r.slice(0, 160))
+    expect(st.title !== 'go' || !go, 'pressed a button that was hidden')
+    return r.split('\n')[0]
+  })
+  await check('players: with no media, play and pause never click into a form frame', async () => {
+    await open('/suite/form-only.html')
+    const focused = () => demo().evaluate(() => document.activeElement && document.activeElement.id === 'form')
+    const r1 = await step({ action: 'media', control: 'play' })
+    expect(!(await focused()), 'play clicked into the form: ' + r1.slice(0, 160))
+    const r2 = await step({ action: 'media', control: 'pause' })
+    expect(!(await focused()), 'pause clicked into the form: ' + r2.slice(0, 160))
+    return r1.split('\n')[0]
+  })
   await ctx.close()
   const pad = (s, n) => (s + ' '.repeat(n)).slice(0, n)
   console.log('\nRESULTS')
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${pad(r.name, 62)} ${String(r.ms).padStart(6)}ms  ${r.detail}`)
   console.log(`\n${results.filter(r => r.ok).length}/${results.length} passed`)
+  process.exit(results.every(r => r.ok) ? 0 : 1)
 })().catch(e => { console.error(e); process.exit(1) })

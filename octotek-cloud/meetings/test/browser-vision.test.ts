@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { shotToStage } from '../src/browser-demos'
 import { browserMessage, describePage, parseBrowserAction, parsePage } from '../src/browser-link'
 import { withoutPartIds } from '../src/stage-cues'
-import { dropScreenshots } from '../src/voice-speech'
 
 const JPEG = `/9j/${'A'.repeat(200)}`
 
@@ -56,25 +55,6 @@ describe('seeing and clicking the browser tab', () => {
       'Parts visible: nav-button, button at top left.'
     )
     expect(withoutPartIds('The e-mail form is here.')).toBe('The e-mail form is here.')
-  })
-
-  it('sends only the newest screenshot', () => {
-    const messages = [
-      {
-        role: 'user',
-        content: [
-          {
-            type: 'tool_result',
-            content: [
-              { type: 'text', text: 'Done' },
-              { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: JPEG } }
-            ]
-          }
-        ]
-      }
-    ]
-    dropScreenshots(messages)
-    expect(JSON.stringify(messages)).not.toContain('"image"')
   })
 })
 
