@@ -826,6 +826,8 @@ async function step(message) {
       const value = await evaluate('value', { id: message.el }).catch(() => null)
       const landed = value === null || value.includes(text)
       const before = await evaluate('mark').catch(() => null)
+      // A newer step took over while the last letters went in: never press Enter for this one.
+      if (seq !== stepSeq) return { ok: false, text: 'Typing was stopped by a newer step.' }
       if (message.submit) {
         await sleep(150)
         await key('Enter')
