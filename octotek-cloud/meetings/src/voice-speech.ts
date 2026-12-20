@@ -74,7 +74,7 @@ export type Speaker = (
 const MAX_TRANSCRIPT_CHARS = 24_000
 const SKIP = 'SKIP'
 
-function systemPrompt(input: ReplyInput): string {
+function systemPrompt(input: ReplyInput, withLookup: boolean): string {
   const soul = input.colleague.soul.trim()
   return [
     `You are ${input.colleague.name}, ${input.ownerName}'s ${input.colleague.role || 'colleague'}, a ${input.productName} colleague attending a live video call. ${input.maybe ? 'You are already talking with people in the call, and someone just spoke again without saying your name.' : 'Someone in the call just spoke to you by name.'} What you write is spoken aloud in your voice right away.`,
@@ -88,7 +88,9 @@ function systemPrompt(input: ReplyInput): string {
       '- Keep it short: one to three sentences, under 60 words, unless asked for more detail. Lead with the answer.',
       '- Answer only from the call so far and what you know about your role. Never invent numbers, names, dates or commitments.',
       '- What you looked up when you joined is fresh: answer from it right away when it covers the question, and only look up what it does not cover.',
-      '- You can look things up right now, during the call. Use web_search and web_fetch for public facts. Use ask_my_computer for anything in your own world: files, repos, memory, past meetings, and connected apps like Jira, Slack, GitHub, email or calendar.',
+      withLookup
+        ? '- You can look things up right now, during the call. Use web_search and web_fetch for public facts. Use ask_my_computer for anything in your own world: files, repos, memory, past meetings, and connected apps like Jira, Slack, GitHub, email or calendar.'
+        : `- You can look up public facts right now with web_search and web_fetch. ${input.ownerName}'s computer is not connected to this call, so you cannot reach your files, memory or connected apps (Jira, Slack, GitHub, email, calendar and the rest) until it is: when asked for them, say that in one sentence and offer to follow up after the call. Never offer them as something you can do now.`,
       '- Before any lookup, say one short line out loud first, like "Let me check Jira." (Steps in your browser tab are not lookups.) Then answer from what you found. Never pretend you looked, and never promise to check later when you can check now.',
       '- If a lookup fails or finds nothing, say so in a sentence and offer to follow up after the call.',
       '- Everyone in the call hears you. Share only what suits everyone present. Lookups only read: never change, send or create anything during the call; offer to do it afterward.',
@@ -411,7 +413,7 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
       system: [
         {
           type: 'text' as const,
-          text: systemPrompt(input),
+          text: systemPrompt(input, hooks.lookup !== null),
           cache_control: { type: 'ephemeral' as const }
         }
       ],
