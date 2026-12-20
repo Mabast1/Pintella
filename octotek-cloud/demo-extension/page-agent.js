@@ -797,7 +797,19 @@ export function pageAgent(command) {
           })()
         const r = owner.getBoundingClientRect()
         const whole = r.width * r.height > innerWidth * innerHeight * 0.5
-        return { ok: true, x, y, name: whole ? 'that spot' : nameOf(owner), role: roleOf(owner) }
+        const label = whole ? 'that spot' : nameOf(owner)
+        return {
+          ok: true,
+          x,
+          y,
+          // A hidden label (aria-label, title) is never handed back: nobody in the call can read it.
+          name:
+            !whole && unwritten(owner) && !/ icon$/i.test(label)
+              ? 'that part (it has no words on screen)'
+              : label,
+          label,
+          role: roleOf(owner)
+        }
       },
       mark() {
         const field = document.activeElement

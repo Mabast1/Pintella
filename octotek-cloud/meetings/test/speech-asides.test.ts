@@ -126,3 +126,12 @@ describe('round 9 lines', () => {
     expect(isAside('Earlier lessons in this unit build up to this one.')).toBe(false)
   })
 })
+
+describe('round 10 lines', () => {
+  it('says how-to lines that describe what appears', () => {
+    expect(
+      isAside('Hover any task and this little red X shows up, which deletes just that one task.')
+    ).toBe(false)
+    expect(isAside('Click the video.')).toBe(true)
+  })
+})

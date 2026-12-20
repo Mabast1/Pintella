@@ -150,7 +150,7 @@ const ASIDES = [
   /\b(?:shows|brings up|did|does) nothing,? so i'?ll\b/i,
   // An order with no reason for the room ("Click the video.") is a note to itself; "Click All to
   // see everything again" tells people how, and is said.
-  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|if you|here|there|up top|below|above)\b)/i,
+  /^(?:click|try|retry|press|tap|hover|scroll|re-?click|trying|attempting)\b(?!.*\b(?:to|so|and you|and it|and this|and that|and the|if you|here|there|up top|below|above|shows?|appears?)\b)/i,
   /^(?:try|retry|trying|attempting)\b/i,
   /^(?:(?:i'?ll|let me|i will|i'?m going to|i need to|need to|now)\s+)(?:try|retry|click|press|scroll|hover|re-?try)\b/i,
   /\b(?:didn'?t work|did not work|that failed|nothing changed)\b.*\b(?:try|again|instead)\b/i
