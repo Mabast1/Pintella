@@ -288,7 +288,15 @@ export class BrowserDemos {
         action.el ??
         (await this.page(meetingId, botId))?.elements
           .filter((entry) => entry.role === 'video')
-          .sort((a, b) => b.w * b.h - a.w * a.h)[0]?.id
+          // Fully shown players first, then by the area on screen (never parts off the top/left).
+          .map((entry) => ({
+            entry,
+            area:
+              Math.max(0, entry.w + Math.min(0, entry.x)) *
+              Math.max(0, entry.h + Math.min(0, entry.y)) *
+              (entry.cut ? 0.5 : 1)
+          }))
+          .sort((a, b) => b.area - a.area)[0]?.entry.id
       // The extension plays the same player the pointer goes to.
       if (player && !action.el) action = { ...action, el: player }
       if (player) {
