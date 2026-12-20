@@ -763,8 +763,13 @@ export function pageAgent(command) {
       const page = !near || near === document.body || near === document.documentElement
       const a = el.getBoundingClientRect()
       const b = hit.getBoundingClientRect()
-      const snug = b.width * b.height <= 3 * Math.max(1, a.width * a.height)
-      return { hit: null, shown: !page && near.contains(hit) && snug }
+      const area = (r) => Math.max(1, r.width * r.height)
+      const snug = area(b) <= 3 * area(a)
+      // It must lie over the part itself, not merely beside it in the same section.
+      const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+      const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+      const over = ox * oy >= 0.6 * Math.min(area(a), area(b))
+      return { hit: null, shown: !page && near.contains(hit) && snug && over }
     }
     const spot = (el) => {
       const r = el.getBoundingClientRect()
