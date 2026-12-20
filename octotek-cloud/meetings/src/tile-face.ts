@@ -1,5 +1,6 @@
 // A colleague's face, brought to life on its tile: the picture is read once to find its face screen,
-// eyes and mouth, then the mouth opens with the voice and the eyes blink now and then. Every built-in
+// eyes and mouth, then the mouth opens with the voice, the eyes blink now and then, and the head (the
+// part above the tentacles) tilts and nods a little while the tentacles stay planted. Every built-in
 // octopus (and the generated ones, which follow the same style) has a dark face screen with light
 // eyes and a light mouth line; a picture without one keeps still, and only the voice bars move.
 // Plain ES5-style script: it runs in the bot's browser with nothing loaded around it.
@@ -50,7 +51,7 @@ function findFace(data,w,h){
   return k?'rgb('+Math.round(r/k)+','+Math.round(g/k)+','+Math.round(b/k)+')':null}
  function ring(c){return{x0:Math.max(sc.x0,c.x0-5),y0:Math.max(sc.y0,c.y0-5),x1:Math.min(sc.x1,c.x1+5),y1:Math.min(sc.y1,c.y1+5)}}
  var ink=avg(eyes[0],2)||'rgb(246,240,226)';
- return{ink:ink,mouthInk:avg(mouth,mouth.kind)||ink,mouth:box(mouth),mouthScreen:avg(ring(mouth),1)||'rgb(16,16,22)',
+ return{screen:box(sc),ink:ink,mouthInk:avg(mouth,mouth.kind)||ink,mouth:box(mouth),mouthScreen:avg(ring(mouth),1)||'rgb(16,16,22)',
   eyes:[box(eyes[0]),box(eyes[1])],eyeScreens:[avg(ring(eyes[0]),1)||'rgb(16,16,22)',avg(ring(eyes[1]),1)||'rgb(16,16,22)']};
 }
 function rounded(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -58,7 +59,7 @@ function patch(ctx,b,k,pad,color){ctx.save();ctx.filter='blur('+(3.5*k).toFixed(
  rounded(ctx,(b.x-pad)*k,(b.y-pad)*k,(b.w+pad*2)*k,(b.h+pad*2)*k,(Math.min(b.w,b.h)/2+pad)*k);ctx.fill();ctx.restore()}
 function mouthShape(ctx,cx,top,w,h){ctx.beginPath();ctx.moveTo(cx-w/2,top);
  ctx.quadraticCurveTo(cx,top+h*.1,cx+w/2,top);ctx.ellipse(cx,top,w/2,h,0,0,Math.PI);ctx.closePath()}
-function drawFace(ctx,img,face,open,blink){
+function drawFeatures(ctx,img,face,open,blink){
  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
  ctx.drawImage(img,0,0,ctx.canvas.width,ctx.canvas.height);
  if(!face)return;
@@ -78,5 +79,26 @@ function drawFace(ctx,img,face,open,blink){
    ctx.strokeStyle=face.ink;ctx.lineWidth=Math.max(3,b.h*k*.14);ctx.lineCap='round';ctx.beginPath();
    var ly=(b.y+b.h*.6)*k;ctx.moveTo((b.x+b.w*.12)*k,ly);ctx.quadraticCurveTo((b.x+b.w/2)*k,ly+b.h*k*.16,(b.x+b.w*.88)*k,ly);ctx.stroke()}
  }
+}
+// Where the head meets the tentacles: from the bottom of the face screen to a little below it. The head
+// above turns as one piece; through the neck the turn fades out row by row, so the tentacles below stay
+// planted and every row of the picture is drawn once (no seam, no doubled edge).
+function rigLayers(art,face,size){
+ var k=size/face.size,s=face.screen,c=document.createElement('canvas');c.width=c.height=size;
+ return{face:c,x:(s.x+s.w/2)*k,top:Math.round((s.y+s.h*1.02)*k),bottom:Math.round((s.y+s.h*1.6)*k)};
+}
+// The picture with its face drawn on, and the head turned by pose {rot (degrees), y (picture pixels)}
+// about the neck. Without a face (or a rig) the picture is drawn as it is.
+function drawFace(ctx,img,face,open,blink,pose,rig){
+ if(!face||!rig||!pose){drawFeatures(ctx,img,face,open,blink);return}
+ var W=ctx.canvas.width,k=W/face.size,src=rig.face,top=rig.top,bot=rig.bottom;
+ drawFeatures(src.getContext('2d'),img,face,open,blink);
+ ctx.clearRect(0,0,W,W);ctx.imageSmoothingQuality='high';
+ function turned(w,y0,h){ctx.save();ctx.translate(rig.x,bot+pose.y*k*w);ctx.rotate(pose.rot*w*Math.PI/180);ctx.translate(-rig.x,-bot);
+  ctx.drawImage(src,0,y0,W,h,0,y0,W,h);ctx.restore()}
+ ctx.drawImage(src,0,bot,W,W-bot,0,bot,W,W-bot);
+ // Bottom up, each strip a little taller than its step, so its soft edges land on rows already drawn.
+ for(var y=bot-2;y>=top;y-=2){var f=(y+1-top)/(bot-top),w=1-f*f*(3-2*f);turned(w,y,5)}
+ turned(1,0,top+4);
 }
 `

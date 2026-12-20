@@ -1,8 +1,9 @@
 // The page a colleague's bot shows as its camera (1280x720 at 15 fps, which the call then compresses):
-// its picture, alive. The mouth moves with its voice and the eyes blink; the whole body breathes,
-// sways, leans in to listen, tilts to think and bounces with its words. The status shows when people
-// talk and when it is thinking or checking something, and a caption shows what it says. Drawn for
-// video: one flat background, and only slow, small body motion, which the call's encoder keeps sharp.
+// its picture, alive. The mouth moves with its voice and the eyes blink; only the head moves, a little:
+// it nods and tilts with its words, cocks to listen and to think, and looks down at the keyboard while
+// it checks something. The tentacles stay planted and the picture never bounces or stretches. The status
+// shows when people talk and when it is thinking or checking something, and a caption shows what it
+// says. Drawn for video: one flat background, the picture pixel-aligned, small smooth head motion.
 import { CUTOUT_SCRIPT } from './tile-cutout'
 import { FACE_SCRIPT } from './tile-face'
 
@@ -26,10 +27,10 @@ const STYLE = `
 *{box-sizing:border-box;margin:0}
 html,body{width:1280px;height:720px;overflow:hidden;font-family:Outfit,system-ui,sans-serif;color:#f6f4fa}
 body{background:radial-gradient(ellipse 760px 600px at 50% 44%,color-mix(in srgb,var(--c) 30%,#181822) 0%,color-mix(in srgb,var(--c) 16%,#12121a) 70%)}
-.shadow{position:absolute;left:50%;top:560px;width:300px;height:44px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0));opacity:0;will-change:transform}
+.shadow{position:absolute;left:50%;top:560px;width:300px;height:44px;margin-left:-150px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0));opacity:0}
 body.cut .shadow{opacity:1}
-.avatar{position:absolute;left:50%;top:50%;width:600px;height:600px;margin:-318px 0 0 -300px;transition:margin .3s ease}
-.avatar canvas,.avatar .initial{display:block;width:600px;height:600px;transform-origin:50% 88%;will-change:transform}
+.avatar{position:absolute;left:50%;top:50%;width:600px;height:600px;margin:-330px 0 0 -300px}
+.avatar canvas,.avatar .initial{display:block;width:600px;height:600px}
 .initial{border-radius:50%;display:grid;place-items:center;font-size:240px;font-weight:700;background:var(--c)}
 .pill{position:absolute;top:32px;right:36px;display:flex;align-items:center;gap:12px;padding:12px 24px 12px 20px;
  border-radius:999px;background:#1d1d27;border:2px solid rgba(255,255,255,.12);font-size:26px;font-weight:600}
@@ -50,7 +51,6 @@ body.thinking .think i,body.checking .think i{animation:think 1.2s ease-in-out i
 .caption{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:max-content;max-width:500px;padding:12px 24px;border-radius:20px;
  background:#1d1d27;border:2px solid rgba(255,255,255,.1);font-size:25px;line-height:1.3;font-weight:500;text-align:center;opacity:0}
 body.captioned .caption{opacity:1}
-body.captioned .avatar{margin-top:-350px}
 body.away .avatar{opacity:.55;filter:saturate(.4)}
 .desk{position:absolute;left:50%;bottom:28px;width:520px;margin-left:-260px;perspective:700px;opacity:0;transform:translateY(60px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.4,.4,1)}
 body.checking .desk{opacity:1;transform:translateY(0)}
@@ -68,19 +68,19 @@ var body=document.body,canvas=document.querySelector('.avatar canvas'),bars=[].s
 var statusEl=document.getElementById('status'),captionEl=document.querySelector('.caption');
 var quiet=null,speakers={},tries=0,inCall=false,thinking=false,voice='idle';
 var audio=null,analyser=null,levels=null,wave=null,peak=.05,playing=[],endsAt=0,captionTimer=null;
-var face=null,picture=null,art=null,shadowEl=document.querySelector('.shadow'),shownOpen=-1,shownBlink=-1,blinkAt=Date.now()+2500,mouthOpen=0;
+var face=null,picture=null,art=null,rig=null,shadowEl=document.querySelector('.shadow'),shown='',drawnAt=0,blinkAt=Date.now()+2500,mouthOpen=0;
 var keys=[].slice.call(document.querySelectorAll('.keyboard i')),typedAt=0;
-var pose={lean:0,tilt:0,lift:0,hop:0,type:0},joinedAt=0,bodyEl=document.querySelector('.avatar canvas,.avatar .initial');
+var pose={lean:0,tilt:0,talk:0,nod:0,type:0},head={rot:0,y:0};
 function label(){statusEl.textContent=!inCall?statusEl.dataset.away:body.classList.contains('speaking')?'Speaking':body.classList.contains('checking')?'Checking':thinking?'Thinking':body.classList.contains('listening')?'Listening':'Taking notes'}
 // The character drawn on its own layer, its picture's background taken out; the face is found on the
 // picture as it was, and its shadow put where it stands.
 if(canvas){picture=new Image();picture.onload=function(){
  try{var layer=layers(picture,512);art=layer.canvas;
-  face=findFace(layer.original,512,512);if(face)face.size=512;
+  face=findFace(layer.original,512,512);if(face){face.size=512;if(layer.mode!=='whole')rig=rigLayers(art,face,canvas.width)}
   var b=layer.box;if(shadowEl&&layer.mode!=='whole'){shadowEl.style.top=Math.round((b.y+b.h)*600-22)+'px';
    var sw=Math.round(Math.max(.3,b.w*.62)*600);shadowEl.style.width=sw+'px';shadowEl.style.marginLeft=Math.round((b.x+b.w/2)*600-300-sw/2)+'px';body.classList.add('cut')}
- }catch(_){art=picture;face=null}
- shownOpen=-1};picture.src=canvas.dataset.src}
+ }catch(_){art=picture;face=null;rig=null}
+ shown=''};picture.src=canvas.dataset.src}
 function listening(on){clearTimeout(quiet);if(on){body.classList.add('listening');label()}else{quiet=setTimeout(function(){body.classList.remove('listening');label()},1400)}}
 function ensureAudio(){
  if(audio)return audio;
@@ -105,6 +105,8 @@ function say(e){
 function caption(text,seconds){clearTimeout(captionTimer);captionEl.textContent=text;body.classList.add('captioned')}
 function hush(){voice='idle';playing.forEach(function(p){try{p.stop()}catch(_){}});playing=[];endsAt=0;speaking(false);body.classList.remove('captioned')}
 function frame(){
+ requestAnimationFrame(frame);
+ var now=Date.now();if(now-drawnAt<30)return;drawnAt=now;
  var target=0;
  if(analyser&&playing.length){
   analyser.getByteFrequencyData(levels);analyser.getFloatTimeDomainData(wave);
@@ -115,36 +117,32 @@ function frame(){
  }
  // Opens fast and closes a little slower, like a mouth; the video only changes when the face does.
  mouthOpen+=(target-mouthOpen)*(target>mouthOpen?.6:.35);if(mouthOpen<.03)mouthOpen=0;
- var now=Date.now(),blink=0;
+ var blink=0;
  if(inCall&&now>=blinkAt){blink=1;if(now>=blinkAt+140){blinkAt=now+2800+Math.random()*3600;blink=0}}
- moveBody(now);
- var open=Math.round(mouthOpen*12)/12;
- if(canvas&&art&&(open!==shownOpen||blink!==shownBlink)){
-  drawFace(canvas.getContext('2d'),art,face,open,blink);shownOpen=open;shownBlink=blink}
- requestAnimationFrame(frame);
+ moveHead(now);
+ // The video only changes when the face or the head does.
+ var open=Math.round(mouthOpen*12)/12,key=open+'|'+blink+'|'+head.rot.toFixed(2)+'|'+head.y.toFixed(1);
+ if(canvas&&art&&key!==shown){drawFace(canvas.getContext('2d'),art,face,open,blink,rig?head:null,rig);shown=key}
 }
 requestAnimationFrame(frame);
-// The whole body: slow breathing and sway always, leaning in while people talk, a head tilt while it
-// thinks, a little bounce on its words, and a happy hop when it gets into the call. Small and slow,
-// so the call's video stays crisp.
-function moveBody(now){
- if(!bodyEl)return;
+// Only the head moves, about where it meets the tentacles, and only a little: a slow drift while idle,
+// small nods on its stressed words and an easy side to side tilt while it talks, cocked to one side
+// while it listens, to the other while it thinks, and down at the keyboard while it checks something.
+function moveHead(now){
  var t=now/1000,ease=function(k,to,rate){pose[k]+=(to-pose[k])*rate};
  var talking=playing.length>0,checkingNow=body.classList.contains('checking'),hearing=body.classList.contains('listening');
  var typing=checkingNow&&!talking;
- ease('lean',hearing&&!talking?1:0,.06);
+ ease('lean',hearing&&!talking?1:0,.05);
  ease('tilt',thinking&&!talking?1:0,.05);
- ease('type',typing?1:0,.08);
+ ease('type',typing?1:0,.07);
+ ease('talk',talking?1:0,.06);
+ ease('nod',mouthOpen,.22);
  typeKeys(now,typing);
- ease('lift',talking?mouthOpen:0,.35);
- var hopT=joinedAt?(now-joinedAt)/1000:9,hop=hopT<1.4?Math.abs(Math.sin(hopT*Math.PI*2.1))*(1-hopT/1.4):0;
- var breathe=Math.sin(t*2*Math.PI/3.8),sway=Math.sin(t*2*Math.PI/6.4);
- var tap=pose.type*(Math.abs(Math.sin(t*13))*4+Math.sin(t*21)*1.5);
- var y=tap+pose.type*10+breathe*5-pose.lift*14-hop*36+pose.lean*6;
- var rot=sway*1.6-pose.tilt*5+pose.lift*Math.sin(t*9)*1.2+pose.type*Math.sin(t*5.5)*1.4;
- var sy=1+breathe*.012+pose.lift*.025+hop*.03,sx=1-breathe*.006+pose.lean*.02-hop*.015;
- bodyEl.style.transform='translate3d(0,'+y.toFixed(1)+'px,0) rotate('+rot.toFixed(2)+'deg) scale('+sx.toFixed(4)+','+(sy+pose.lean*.02).toFixed(4)+')';
- if(shadowEl){var rise=Math.max(0,-y)/60;shadowEl.style.transform='scale('+(1-rise*.35+breathe*.01).toFixed(3)+')';shadowEl.style.opacity=body.classList.contains('cut')?(1-rise*.5).toFixed(2):'0'}
+ var drift=Math.sin(t*2*Math.PI/7.3)*.45+Math.sin(t*2*Math.PI/4.1)*.2,float=Math.sin(t*2*Math.PI/4.6)*.8;
+ var chat=Math.sin(t*1.9)*1.1+Math.sin(t*3.1+1.3)*.5;
+ var rot=drift*(1-pose.talk*.5)+pose.talk*chat+pose.lean*2.2-pose.tilt*2.6;
+ var y=float*(1-pose.type)-pose.nod*pose.talk*3.2+pose.type*(4+Math.abs(Math.sin(t*6))*1.2)+pose.tilt*-1.5;
+ head.rot=Math.max(-2.8,Math.min(2.8,rot));head.y=Math.max(-5,Math.min(6,y));
 }
 // Hands busy on the keyboard while it looks something up: a few keys at a time, fast, like typing.
 function typeKeys(now,on){
@@ -160,7 +158,7 @@ function onEvent(e){
  else if(e.type==='voice'){voice=e.state;mood()}
  else if(e.type==='say'&&e.audio){say(e)}
  else if(e.type==='hush'){hush()}
- else if(e.type==='meeting'&&e.meeting){var s=e.meeting.state;if(s==='in_call'&&!inCall)joinedAt=Date.now();inCall=s==='in_call';statusEl.dataset.away=s==='waiting_room'?'Waiting to be let in':'Joining';body.classList.toggle('away',!inCall);label()}
+ else if(e.type==='meeting'&&e.meeting){var s=e.meeting.state;inCall=s==='in_call';statusEl.dataset.away=s==='waiting_room'?'Waiting to be let in':'Joining';body.classList.toggle('away',!inCall);label()}
 }
 function connect(){
  var ws;try{ws=new WebSocket(CONFIG.live)}catch(_){return retry()}
