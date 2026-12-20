@@ -12,7 +12,27 @@ const api = (method, path, body) => fetch(B + path, { method, headers: { authori
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const S = 'http://127.0.0.1:8791'
 const results = []
+// Starts the worker and test sites itself when they aren't running yet, and stops what it started.
+const kids = []
+process.on('exit', () => kids.forEach(c => { try { c.kill('SIGTERM') } catch {} }))
+const alive = async url => { try { return (await fetch(url)).status < 500 } catch { return false } }
+async function servers() {
+  const path = require('path'); const { spawn } = require('child_process'); const H = __dirname
+  const run = (cmd, args, opts) => kids.push(spawn(cmd, args, { stdio: 'ignore', ...opts }))
+  if (!(await alive('http://127.0.0.1:8790/demo-extension-e2e/jwks.json'))) run('node', [path.join(H, 'static.cjs'), '8790', path.join(H, '..'), '/demo-extension-e2e/jwks.json', '/demo-extension-e2e/site/suite/inner.html'])
+  if (!(await alive(S + '/lesson-app.html'))) run('node', [path.join(H, 'static.cjs'), '8791', path.join(H, 'site')])
+  if (!(await alive('http://127.0.0.1:8792/'))) run('node', ['slow.cjs'], { cwd: H })
+  if (!(await alive('http://127.0.0.1:8787/v1/health'))) {
+    const state = fs.mkdtempSync('/tmp/suite-state-')
+    run('npx', ['wrangler', 'dev', '-c', '../demo-extension-e2e/wrangler.dev.jsonc', '--port', '8787', '--persist-to', state], { cwd: path.join(H, '..', 'meetings'), env: { ...process.env, CI: '1' } })
+  }
+  for (const url of ['http://127.0.0.1:8787/v1/health', S + '/lesson-app.html']) {
+    const until = Date.now() + 120000
+    while (!(await alive(url))) { if (Date.now() > until) throw new Error('not up: ' + url); await sleep(500) }
+  }
+}
 ;(async () => {
+  await servers()
   const ext = __dirname + '/ext'
   const ctx = await chromium.launchPersistentContext('/tmp/e2e-profile-' + Date.now(), { headless: false, channel: 'chromium', viewport: null, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--force-device-scale-factor=${process.env.DSF || 1}`] })

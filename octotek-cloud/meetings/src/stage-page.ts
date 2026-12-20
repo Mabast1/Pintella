@@ -242,6 +242,9 @@ function aimTab(b,onIt){
  // A long line of words: touched at its start from the left, the arrow over the margin, so it
  // never hides the words being read.
  if(b.w>240){if(b.x>70)return{x:b.x-3,y:b.y+Math.min(b.h*.62,22),flip:true};return{x:b.x+Math.min(150,b.w*.4),y:y,flip:false}}
+ // A checkbox, dot or icon usually has its label or count on its right: touch it from the left,
+ // so the arrow never sits on the words beside it.
+ if(b.w<=36&&b.h<=36&&b.x>70)return{x:b.x-2,y:b.y+b.h*.6,flip:true};
  // Just past its last letter, low on the line: touching it without hiding a word of it.
  y=b.y+b.h*.62;
  if(b.x+b.w+60<CARD.x+CARD.w)return{x:b.x+b.w+3,y:y,flip:false};
