@@ -115,3 +115,14 @@ describe('round 8 lines', () => {
     expect(isAside("Before the real demo, it's worth checking the timeline dots.")).toBe(true)
   })
 })
+
+describe('round 9 lines', () => {
+  it('keeps self-corrections and rehearsal notes quiet', () => {
+    expect(isAside("So I'd want to check where feedback goes before a real demo.")).toBe(true)
+    expect(
+      isAside('Earlier I mentioned a Send feedback button here, but I cannot see one now.')
+    ).toBe(true)
+    expect(isAside("Hovering shows nothing, so I'll click one of those dots.")).toBe(true)
+    expect(isAside('Earlier lessons in this unit build up to this one.')).toBe(false)
+  })
+})

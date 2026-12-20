@@ -306,7 +306,8 @@ function frame(){
  // read; the caption moves to the top while the pointer works in the lower part of the page.
  var tab=!!browserEl();ptr.classList.toggle('rest',tab&&!move&&t-restAt>900);
  // The side is picked while no caption shows, so it stays put through a run of lines.
- if(!captionEl.classList.contains('on'))captionEl.classList.toggle('top',tab&&shown&&pos.y>400);
+ // Only a clear move to the other half switches it, so it doesn't dodge back and forth.
+ if(!captionEl.classList.contains('on')){if(!tab||!shown||pos.y<300)captionEl.classList.remove('top');else if(pos.y>470)captionEl.classList.add('top')}
  // Two faint copies trail a fast move, so it reads as one smooth sweep at 15 frames a second.
  [50,100].forEach(function(lag,i){var g=ghosts[i],p=null;for(var j=trail.length-1;j>=0;j--){if(trail[j].t<=t-lag){p=trail[j];break}}
   var d=p?Math.abs(p.x-pos.x)+Math.abs(p.y-pos.y):0;g.style.opacity=shown&&d>14?(i?.12:.24):0;if(p)g.style.transform='translate('+p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px)'});

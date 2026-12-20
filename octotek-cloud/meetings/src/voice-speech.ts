@@ -630,6 +630,13 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
               text: `The browser step failed: ${error instanceof Error ? error.message : 'unknown error'}.`
             }
           }
+          console.log(
+            '[meetings] browse',
+            // What was typed stays out of the logs.
+            JSON.stringify({ ...(use.input as object), text: undefined }).slice(0, 200),
+            '->',
+            (answer.text.split('\n')[0] ?? '').slice(0, 160)
+          )
           const seen = tabParts(answer.text)
           if (seen.length) {
             parts = seen
