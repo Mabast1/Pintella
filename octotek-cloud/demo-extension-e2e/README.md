@@ -9,7 +9,7 @@ list), a cross-origin embedded frame, and the STEAM On Demand and member-portal 
 Run (from this folder, with Chromium + Playwright and ffmpeg installed):
 
     ./prepare.sh
-    node static.cjs 8790 .. &                         # serves jwks.json and the frame page
+    node static.cjs 8790 .. /demo-extension-e2e/jwks.json /demo-extension-e2e/site/suite/inner.html &                         # serves jwks.json and the frame page
     node static.cjs 8791 site &                       # the demo sites (answers Range, so videos seek)
     node slow.cjs &                                   # a slow server for "waits for the answer"
     (cd ../meetings && npx wrangler dev -c ../demo-extension-e2e/wrangler.dev.jsonc --port 8787 &)

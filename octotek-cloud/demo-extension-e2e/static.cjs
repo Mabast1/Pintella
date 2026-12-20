@@ -1,9 +1,10 @@
 // A small static server for the demo sites that answers Range requests (206), so videos can seek
-// the way they do on a real site. Usage: node static.cjs <port> <folder>
+// the way they do on a real site. Usage: node static.cjs <port> <folder> [only these paths...]
 const http = require('http')
 const fs = require('fs')
 const path = require('path')
 const [port, folder] = [Number(process.argv[2]), path.resolve(process.argv[3] || '.')]
+const only = process.argv.slice(4)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webm': 'video/webm', '.mp4': 'video/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }
 http.createServer((req, res) => {
   let pathname
@@ -12,6 +13,7 @@ http.createServer((req, res) => {
   } catch {
     return res.writeHead(400).end()
   }
+  if (only.length && !only.includes(pathname)) return res.writeHead(404).end('not found')
   let file = path.resolve(folder, '.' + pathname)
   const rel = path.relative(folder, file)
   // Stay inside the folder, and never serve dotfiles (.dev.vars holds a key) or recorded runs.

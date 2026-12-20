@@ -204,7 +204,7 @@ async function judge(client, turn, framesForJudge) {
     })
 
   // Range-capable, so videos seek like on a real site (python's http.server can't).
-  start('node', [path.join(HERE, 'static.cjs'), '8790', path.join(HERE, '..')])
+  start('node', [path.join(HERE, 'static.cjs'), '8790', path.join(HERE, '..'), '/demo-extension-e2e/jwks.json', '/demo-extension-e2e/site/suite/inner.html'])
   start('node', [path.join(HERE, 'static.cjs'), '8791', path.join(HERE, 'site')])
   start('node', ['slow.cjs'], { cwd: HERE })
   const worker = start(

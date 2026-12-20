@@ -787,8 +787,15 @@ async function step(message) {
       // A watchable pace: people in the call see the words appear, like someone typing. Long
       // text types faster so the whole step stays well inside the 15 second step deadline.
       const pace = Math.min(100, Math.max(15, 9000 / Math.max(1, text.length)))
-      for (const char of text) {
-        await command('Input.insertText', { text: char })
+      // A slow page never lets typing run past the step: after 10 seconds the rest goes in at once.
+      const typingFrom = Date.now()
+      const chars = [...text]
+      for (let i = 0; i < chars.length; i++) {
+        if (Date.now() - typingFrom > 10_000) {
+          await command('Input.insertText', { text: chars.slice(i).join('') })
+          break
+        }
+        await command('Input.insertText', { text: chars[i] })
         await sleep(pace * (0.7 + Math.random() * 0.6))
       }
       const value = await evaluate('value', { id: message.el }).catch(() => null)

@@ -61,6 +61,15 @@ export function pageAgent(command) {
       if (!seen(el)) return null
       return r
     }
+    /** Whether text in this element can be seen. A display: contents element has no box, so its
+     * own visibility counts (it can override a hidden parent) with the drawn parent's opacity. */
+    function textSeen(el) {
+      if (getComputedStyle(el).display !== 'contents') return seen(el)
+      if (getComputedStyle(el).visibility !== 'visible') return false
+      const box = boxed(el)
+      if (box.checkVisibility) return box.checkVisibility({ opacityProperty: true })
+      return seen(box)
+    }
     /** The nearest element that draws a box (display: contents elements have none). */
     function boxed(el) {
       let at = el
@@ -89,7 +98,7 @@ export function pageAgent(command) {
               !parent ||
               !node.nodeValue.trim() ||
               parent.closest('script,style,noscript,template') ||
-              !seen(boxed(parent))
+              !textSeen(parent)
             ) {
               return NodeFilter.FILTER_REJECT
             }
@@ -720,7 +729,8 @@ export function pageAgent(command) {
     const floating = (hit, el) => {
       let near = el
       for (let i = 0; near && i < 3; i++) near = near.parentElement
-      if (near && near.contains(hit)) return null
+      const page = near === document.body || near === document.documentElement
+      if (near && !page && near.contains(hit)) return null
       for (let at = hit; at && at !== document.body; at = at.parentElement) {
         if (at.contains(el)) return null
         if (getComputedStyle(at).position === 'absolute') return at
@@ -1020,11 +1030,12 @@ export function pageAgent(command) {
         if (!pick) {
           // A player from another site (an embedded frame): the frame most in view, to click.
           // Only frames that look like players, never an ad or a sign-in box.
-          const PLAYER = /youtube|vimeo|player|video|wistia|loom|embed/i
+          const PLAYER =
+            /(youtube(-nocookie)?\.com\/embed|player\.vimeo\.com|fast\.wistia|loom\.com\/embed|jwplayer|players\.brightcove|vidyard\.com\/embed|dailymotion\.com\/embed|player\.twitch|w\.soundcloud|open\.spotify\.com\/embed)/i
           const frames = [...document.querySelectorAll('iframe')]
             .map((f) => ({ f, r: visible(f) }))
             .filter((x) => x.r && x.r.width > 160 && x.r.height > 90)
-            .filter(({ f }) => PLAYER.test(f.src || '') || /autoplay/.test(f.allow || ''))
+            .filter(({ f }) => PLAYER.test(f.src || ''))
             .sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)
           if (frames.length) {
             const r = frames[0].r
