@@ -14,11 +14,12 @@ const S = 'http://127.0.0.1:8791'
 const results = []
 // Starts the worker and test sites itself when they aren't running yet, and stops what it started.
 const kids = []
-process.on('exit', () => kids.forEach(c => { try { c.kill('SIGTERM') } catch {} }))
+// Each runs in its own process group, so wrangler's workerd child stops with it.
+process.on('exit', () => kids.forEach(c => { try { process.kill(-c.pid, 'SIGTERM') } catch {} }))
 const alive = async url => { try { return (await fetch(url)).status < 500 } catch { return false } }
 async function servers() {
   const path = require('path'); const { spawn } = require('child_process'); const H = __dirname
-  const run = (cmd, args, opts) => kids.push(spawn(cmd, args, { stdio: 'ignore', ...opts }))
+  const run = (cmd, args, opts) => kids.push(spawn(cmd, args, { stdio: 'ignore', detached: true, ...opts }))
   if (!(await alive('http://127.0.0.1:8790/demo-extension-e2e/jwks.json'))) run('node', [path.join(H, 'static.cjs'), '8790', path.join(H, '..'), '/demo-extension-e2e/jwks.json', '/demo-extension-e2e/site/suite/inner.html'])
   if (!(await alive(S + '/lesson-app.html'))) run('node', [path.join(H, 'static.cjs'), '8791', path.join(H, 'site')])
   if (!(await alive('http://127.0.0.1:8792/'))) run('node', ['slow.cjs'], { cwd: H })
@@ -291,9 +292,19 @@ async function servers() {
     await step({ action: 'media', control: 'pause' })
     expect(!/Chapter: Meet Scrappy/.test(look), 'hidden chapter dots listed as visible')
   })
+  await check('players: a form frame is never a player; the most visible player is played', async () => {
+    await open('/suite/players.html')
+    const r = await step({ action: 'media', control: 'play' })
+    const st = await demo().evaluate(() => ({ small: !document.getElementById('small').paused, big: !document.getElementById('big').paused, form: document.activeElement && document.activeElement.id === 'form' }))
+    await step({ action: 'media', control: 'pause' })
+    expect(!st.form, 'clicked into the form frame: ' + r.slice(0, 160))
+    expect(st.small && !st.big, 'played the wrong player: ' + JSON.stringify(st) + ' ' + r.slice(0, 160))
+    return r.split('\n')[0]
+  })
   await ctx.close()
   const pad = (s, n) => (s + ' '.repeat(n)).slice(0, n)
   console.log('\nRESULTS')
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${pad(r.name, 62)} ${String(r.ms).padStart(6)}ms  ${r.detail}`)
   console.log(`\n${results.filter(r => r.ok).length}/${results.length} passed`)
+  process.exit(results.every(r => r.ok) ? 0 : 1)
 })().catch(e => { console.error(e); process.exit(1) })

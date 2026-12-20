@@ -288,13 +288,14 @@ export class BrowserDemos {
         action.el ??
         (await this.page(meetingId, botId))?.elements
           .filter((entry) => entry.role === 'video')
-          // Fully shown players first, then by the area on screen (never parts off the top/left).
+          // The player people can see most of: its area really in sight (window, panels and bars
+          // cut away). Older extensions don't report that: clip to the 1280x720 Stage instead.
           .map((entry) => ({
             entry,
             area:
-              Math.max(0, entry.w + Math.min(0, entry.x)) *
-              Math.max(0, entry.h + Math.min(0, entry.y)) *
-              (entry.cut ? 0.5 : 1)
+              entry.seen ??
+              Math.max(0, Math.min(1280, entry.x + entry.w) - Math.max(0, entry.x)) *
+                Math.max(0, Math.min(720, entry.y + entry.h) - Math.max(0, entry.y))
           }))
           .sort((a, b) => b.area - a.area)[0]?.entry.id
       // The extension plays the same player the pointer goes to.

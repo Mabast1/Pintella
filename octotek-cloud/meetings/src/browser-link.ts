@@ -14,6 +14,8 @@ export type BrowserElement = {
   h: number
   /** Partly out of sight (cut by the window edge, a panel or a sticky bar). */
   cut?: boolean
+  /** For players: the area really in sight, in Stage pixels. */
+  seen?: number
   /** Its name is a hidden label (for screen readers or a tooltip), not words printed on screen. */
   unlabeled?: boolean
 }
@@ -309,6 +311,9 @@ export function parsePage(raw: unknown, now: number): BrowserPage | null {
         w,
         h,
         ...(item?.cut === true ? { cut: true } : {}),
+        ...(typeof item?.seen === 'number' && Number.isFinite(item.seen) && item.seen >= 0
+          ? { seen: Math.round(item.seen) }
+          : {}),
         ...(item?.unlabeled === true ? { unlabeled: true } : {})
       })
     }

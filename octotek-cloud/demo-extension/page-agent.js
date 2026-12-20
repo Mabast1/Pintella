@@ -388,6 +388,18 @@ export function pageAgent(command) {
           name: nameOf(el),
           ...(cutOff(el) ? { cut: true } : {}),
           ...(unwritten(el) ? { unlabeled: true } : {}),
+          // For players: how much of it is really in sight (window, panels and bars cut away), so
+          // "the player on screen" means the one people can see most of.
+          ...(/^(VIDEO|AUDIO|IFRAME)$/.test(el.tagName)
+            ? {
+                seen: Math.round(
+                  Math.max(0, Math.min(r.right, v.right) - Math.max(r.left, v.left)) *
+                    Math.max(0, Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top)) *
+                    fit.s *
+                    fit.s
+                )
+              }
+            : {}),
           // In the Stage's 1280x720 picture, where the view is fitted whole and centered.
           x: Math.round(fit.x + r.left * fit.s),
           y: Math.round(fit.y + r.top * fit.s),
