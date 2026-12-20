@@ -140,7 +140,7 @@ const ASIDES = [
   /\b\d{2,5}\s*(?:px|pixels?)\b/i,
   /\b\d(?:\.\d)?x\b(?!\s*(?:faster|slower|speed))/i,
   /→|->/,
-  /\b(?:screenshot|click_at|use_browser|coordinates?|selector|the dom|part ids?|element ids?)\b/i,
+  /\b(?:screenshot|click_at|use_browser|coordinates?|css selectors?|selector (?:for|of)|the dom|part ids?|element ids?)\b/i,
   /\b(?:display scaling|scaling problem|the share\b|screen ?share\b|the stream\b|the extension\b|tab description|the parts list)/i,
   // A semicolon only when it joins a plan for the next move ("Still playing; try space").
   /;\s*(?:try|retry|click|press|scroll|hover|use|then|now|again|maybe)\b/i,

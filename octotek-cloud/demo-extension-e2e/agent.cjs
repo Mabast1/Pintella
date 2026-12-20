@@ -233,7 +233,10 @@ async function judge(client, turn, framesForJudge) {
   })
   if (process.env.LOGIN === '1') {
     // Sign in to the real demo sites once; the profile keeps the session for later runs.
-    for (const s of scenarios) if (s.start && !s.start.startsWith(SITE)) await (await ctx.newPage()).goto(s.start)
+    for (const s of scenarios) {
+      const start = s.start && s.start.replace('$SITE', SITE)
+      if (start && !start.startsWith(SITE)) await (await ctx.newPage()).goto(start)
+    }
     console.log('Sign in to each site in the window, then close the browser window.')
     await new Promise((r) => ctx.on('close', r))
     process.exit(0)
@@ -384,7 +387,8 @@ async function judge(client, turn, framesForJudge) {
         goal: spec.goal || '',
         ms: done,
         firstWordsMs: spoken.length ? spoken[0].t : null,
-        longestQuietMs: Math.max(longestQuiet, lastCaption ? 0 : done),
+        // The trailing stretch counts too, less the settle wait that ends every turn.
+        longestQuietMs: Math.max(longestQuiet, done - (spec.settleMs || 3000) - quietFrom, 0),
         endedAsking: spoken.length ? /\?\s*$/.test(spoken[spoken.length - 1].text) : false,
         zoomedForMs: zoomedFor,
         spoken,

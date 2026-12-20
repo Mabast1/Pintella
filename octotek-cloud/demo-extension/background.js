@@ -228,6 +228,7 @@ async function stopDemo(reason) {
   demo = null
   clearTimeout(stallTimer)
   clearTimeout(pageTimer)
+  clearTimeout(heldTimer)
   if (attached) {
     attached = false
     await chrome.debugger.detach({ tabId: ending.tabId }).catch(() => undefined)
@@ -425,14 +426,18 @@ function sendFrame(base64) {
   clearTimeout(heldTimer)
   const wait = FRAME_GAP_MS - (lastFrameAt - lastSentAt)
   if (wait > 0 || socket.bufferedAmount > MAX_BUFFERED) {
-    heldTimer = setTimeout(
-      () => {
-        if (!socket || socket.readyState !== 1 || !demo || Date.now() < veiledFrom) return
-        lastSentAt = Date.now()
-        socket.send(frameBytes(base64))
-      },
-      Math.max(wait, 40)
-    )
+    const owner = demo
+    const retry = () => {
+      if (!socket || socket.readyState !== 1 || demo !== owner || Date.now() < veiledFrom) return
+      // Still backed up: keep only this (newest) frame and try again shortly.
+      if (socket.bufferedAmount > MAX_BUFFERED) {
+        heldTimer = setTimeout(retry, 80)
+        return
+      }
+      lastSentAt = Date.now()
+      socket.send(frameBytes(base64))
+    }
+    heldTimer = setTimeout(retry, Math.max(wait, 40))
     return
   }
   lastSentAt = lastFrameAt
@@ -779,10 +784,12 @@ async function step(message) {
         modifiers: MOD_SELECT_ALL
       }).catch(() => undefined)
       const text = String(message.text).slice(0, 300)
+      // A watchable pace: people in the call see the words appear, like someone typing. Long
+      // text types faster so the whole step stays well inside the 15 second step deadline.
+      const pace = Math.min(100, Math.max(15, 9000 / Math.max(1, text.length)))
       for (const char of text) {
         await command('Input.insertText', { text: char })
-        // A watchable pace: people in the call see the words appear, like someone typing.
-        await sleep(70 + Math.random() * 60)
+        await sleep(pace * (0.7 + Math.random() * 0.6))
       }
       const value = await evaluate('value', { id: message.el }).catch(() => null)
       const landed = value === null || value.includes(text)

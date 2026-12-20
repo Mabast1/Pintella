@@ -15,7 +15,7 @@
     {
       "ask": "Now mark the first one as done.",
       "goal": "First task is checked off and shown as done.",
-      "check": "!!document.querySelector('.todo-list li.completed')"
+      "check": "!!document.querySelector('.todo-list li:first-child.completed')"
     },
     {
       "ask": "How do I see only the ones still left?",

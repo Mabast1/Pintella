@@ -456,6 +456,8 @@ export function claudeReplyWriter(apiKey: string, model = 'claude-opus-5-5'): Re
     // A long silence while it works through steps reads as a frozen call: a few words now and then.
     const filler = () => {
       const now = Date.now()
+      // A "maybe" turn that has not shown it is for this colleague stays silent.
+      if (reply.gate !== 'open') return
       if (now - lastSaid < FILLER_AFTER_MS || now - lastFiller < FILLER_EVERY_MS) {
         return
       }

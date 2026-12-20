@@ -283,9 +283,12 @@ export class BrowserDemos {
       }
     } else if (action.action === 'media') {
       // The pointer goes to the player being played or paused, so people look at it.
+      // With no part named, the biggest player on screen: the one the extension plays.
       const player =
         action.el ??
-        (await this.page(meetingId, botId))?.elements.find((entry) => entry.role === 'video')?.id
+        (await this.page(meetingId, botId))?.elements
+          .filter((entry) => entry.role === 'video')
+          .sort((a, b) => b.w * b.h - a.w * a.h)[0]?.id
       if (player) {
         this.deps.sendStage(meetingId, botId, {
           type: 'cue',

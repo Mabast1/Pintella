@@ -41,7 +41,7 @@
     {
       "ask": "Go back to the overview and open the Materials section.",
       "goal": "Overview shows and the Materials section is expanded and readable.",
-      "check": "[...document.querySelectorAll('.sec.open')].some(s => /Materials/.test(s.textContent))"
+      "check": "document.getElementById('t-over').classList.contains('on') && [...document.querySelectorAll('.sec.open')].some(s => /Materials/.test(s.textContent) && s.nextElementSibling && s.nextElementSibling.offsetHeight > 0)"
     },
     {
       "ask": "Where would a teacher go to send feedback about the platform?",

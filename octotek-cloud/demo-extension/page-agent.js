@@ -61,6 +61,14 @@ export function pageAgent(command) {
       if (!seen(el)) return null
       return r
     }
+    /** The nearest element that draws a box (display: contents elements have none). */
+    function boxed(el) {
+      let at = el
+      while (at && at.parentElement && getComputedStyle(at).display === 'contents')
+        at = at.parentElement
+      return at || el
+    }
+
     function seen(el) {
       if (el.checkVisibility)
         return el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
@@ -81,7 +89,7 @@ export function pageAgent(command) {
               !parent ||
               !node.nodeValue.trim() ||
               parent.closest('script,style,noscript,template') ||
-              !seen(parent)
+              !seen(boxed(parent))
             ) {
               return NodeFilter.FILTER_REJECT
             }
@@ -707,10 +715,22 @@ export function pageAgent(command) {
     // takes the click for the part, the way it does for a person.
     const LAYER =
       '[role=dialog],[aria-modal=true],dialog,[role=alertdialog],[role=menu],[role=listbox],[role=tooltip]'
+    // A panel laid over the page with absolute position (a custom menu or popover with no role)
+    // covers a part unless the two sit in the same small widget (a close shared parent).
+    const floating = (hit, el) => {
+      let near = el
+      for (let i = 0; near && i < 3; i++) near = near.parentElement
+      if (near && near.contains(hit)) return null
+      for (let at = hit; at && at !== document.body; at = at.parentElement) {
+        if (at.contains(el)) return null
+        if (getComputedStyle(at).position === 'absolute') return at
+      }
+      return null
+    }
     const covering = (hit, el) => {
       if (!hit || hit === el || el.contains(hit) || hit.contains(el) || veil.contains(hit))
         return null
-      const layer = hit.closest(LAYER) || pinned(hit)
+      const layer = hit.closest(LAYER) || pinned(hit) || floating(hit, el)
       if (!layer || layer.contains(el)) return null
       // A pinned part of the same pinned bar (a sticky header's own buttons) is not a cover.
       const own = pinned(el)
@@ -953,11 +973,13 @@ export function pageAgent(command) {
           }
         }
         collect(document, 0, 0, 0)
+        // Area on screen; a hidden or faded-out player counts as not in view.
         const inView = ({ m, dx, dy }) => {
+          if (m.ownerDocument === document && !seen(m)) return 0
           const r = m.getBoundingClientRect()
           const w = Math.max(0, Math.min(r.right + dx, innerWidth) - Math.max(r.left + dx, 0))
           const h = Math.max(0, Math.min(r.bottom + dy, innerHeight) - Math.max(r.top + dy, 0))
-          return w * h + (m.paused ? 0 : 1)
+          return w * h
         }
         const named = id ? find(id) : null
         let pick = null
@@ -973,13 +995,26 @@ export function pageAgent(command) {
               return false
             })
         }
-        if (!pick)
-          pick = found.filter((f) => inView(f) > 0).sort((a, b) => inView(b) - inView(a))[0]
+        if (!pick) {
+          // The biggest player on screen; between equals, the one already playing.
+          const eligible = found.filter((f) => inView(f) > 0)
+          pick = eligible.sort(
+            (a, b) => inView(b) - inView(a) || Number(!b.m.paused) - Number(!a.m.paused)
+          )[0]
+        }
+        // A lone audio player (no picture to see) is still the one to play.
+        if (!pick) {
+          const audio = found.filter(({ m }) => m.tagName === 'AUDIO')
+          if (audio.length === 1) pick = audio[0]
+        }
         if (!pick) {
           // A player from another site (an embedded frame): the frame most in view, to click.
+          // Only frames that look like players, never an ad or a sign-in box.
+          const PLAYER = /youtube|vimeo|player|video|wistia|loom|embed/i
           const frames = [...document.querySelectorAll('iframe')]
             .map((f) => ({ f, r: visible(f) }))
             .filter((x) => x.r && x.r.width > 160 && x.r.height > 90)
+            .filter(({ f }) => PLAYER.test(f.src || '') || /autoplay/.test(f.allow || ''))
             .sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height)
           if (frames.length) {
             const r = frames[0].r
