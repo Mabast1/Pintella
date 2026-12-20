@@ -55,7 +55,7 @@ export class DesktopLookups {
     const id = this.randomId()
     return new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => {
-        this.cancel(id, request.botId)
+        this.cancel(id, socket)
         resolve('The lookup is taking too long. Say you will finish it after the call.')
       }, LOOKUP_LIMIT_MS)
       const done = () => {
@@ -65,7 +65,7 @@ export class DesktopLookups {
       }
       const onAbort = () => {
         done()
-        this.cancel(id, request.botId)
+        this.cancel(id, socket)
         reject(new Error('aborted'))
       }
       signal.addEventListener('abort', onAbort)
@@ -88,10 +88,11 @@ export class DesktopLookups {
     })
   }
 
-  private cancel(id: string, botId: string): void {
+  /** Stops a lookup on the desktop that took it, even if another now takes new ones. */
+  private cancel(id: string, socket: DesktopSocket): void {
     this.waiting.delete(id)
     try {
-      this.socketFor(botId)?.send(JSON.stringify({ type: 'lookup-cancel', id }))
+      socket.send(JSON.stringify({ type: 'lookup-cancel', id }))
     } catch {
       // Gone already; its answer is ignored.
     }

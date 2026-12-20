@@ -756,6 +756,7 @@ export class VoiceDirector {
       const lines = (await this.deps.transcript(meetingId)).slice(-CONTEXT_LINES)
       const ownerName = settings?.ownerName || 'my owner'
       const desktop = this.deps.desktop(pending.botId)
+      const asOwner = await this.isOwner(meeting, pending.speaker)
       const lookup = desktop
         ? async (request: string, signal: AbortSignal): Promise<string> => {
             const still = setTimeout(() => {
@@ -769,7 +770,7 @@ export class VoiceDirector {
                 botId: pending.botId,
                 request,
                 speaker: pending.speaker,
-                asOwner: await this.isOwner(meeting, pending.speaker),
+                asOwner,
                 title: meeting.title,
                 people: meeting.people,
                 recent: transcriptText(lines.slice(-RECENT_LINES))
@@ -793,6 +794,7 @@ export class VoiceDirector {
           people: meeting.people,
           transcript: transcriptText(lines),
           speaker: pending.speaker,
+          asOwner,
           question: pending.text,
           maybe: pending.maybe,
           resume: pending.resume

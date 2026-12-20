@@ -18,6 +18,8 @@ let background = false
 let socket: WebSocket | null = null
 let socketTimer: ReturnType<typeof setTimeout> | null = null
 let reconnectDelay = 2_000
+/** The colleagues the service was last told about on this socket; sent again only when it changes. */
+let announced = ''
 
 /** Keeps the socket open in the background while signed in with a colleague that has gone to calls
  *  from this computer; checked at start, on focus and when a colleague's settings are sent. */
@@ -32,6 +34,11 @@ export async function keepMeetingsLive(): Promise<void> {
   if (next !== background) {
     background = next
     follow()
+  }
+  // A colleague added or synced here after the socket opened: the service learns of it now, not at
+  // the next reconnect, or its lookups in a call have nowhere to go.
+  if (account && socket?.readyState === WebSocket.OPEN) {
+    hello(socket)
   }
 }
 
@@ -95,6 +102,7 @@ async function openSocket(): Promise<void> {
   socket = live
   live.addEventListener('open', () => {
     reconnectDelay = 2_000
+    announced = ''
     hello(live)
     ping()
   })
@@ -137,8 +145,13 @@ function hello(live: WebSocket): void {
   const ids = bots()
     .filter((bot) => !bot.shareViewer)
     .map((bot) => bot.id)
+  const frame = JSON.stringify({ type: 'hello', bots: ids })
+  if (frame === announced) {
+    return
+  }
   try {
-    live.send(JSON.stringify({ type: 'hello', bots: ids }))
+    live.send(frame)
+    announced = frame
   } catch {
     // The close handler reconnects and says hello again.
   }

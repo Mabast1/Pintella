@@ -139,7 +139,7 @@ export function CliSection({
   const productCommand = getProductCommand(status, commandName, currentPlatform)
   const shownCommandName = productCommand?.name ?? commandName
   const shownCommandPath = productCommand?.path ?? status?.commandPath
-  const { busyAction, installFailure, clearInstallFailure, install, remove } =
+  const { busyAction, statusRegion, installFailure, clearInstallFailure, install, remove } =
     useCliRegistrationActions({
       commandName: shownCommandName,
       mountedRef,
@@ -224,6 +224,7 @@ export function CliSection({
                           'Orca’s own terminals already have it.'
                         )}
               </p>
+              {statusRegion}
             </div>
             <div className="flex items-center gap-2">
               <TooltipProvider>

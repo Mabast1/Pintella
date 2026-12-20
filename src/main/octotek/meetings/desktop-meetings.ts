@@ -23,6 +23,7 @@ import { pushColleague, type ColleagueMeetingSettings } from './meetings-colleag
 export { setColleagueCharacter } from './meetings-colleague-profile'
 import { sweepNotesSoon } from './meetings-notes'
 import { keepMeetingsLive, setMeetingsWatched } from './meetings-live'
+import { mainProcessState as state } from '../../startup/main-process-state'
 
 // ---- what the app asks -------------------------------------------------------------------------
 
@@ -232,6 +233,18 @@ export function startMeetingsInBackground(): void {
   }
   started = true
   app.on('browser-window-focus', () => sweepMeetingNotes())
-  const timer = setTimeout(() => void keepMeetingsLive().catch(() => undefined), 15_000)
+  const timer = setTimeout(() => {
+    void keepMeetingsLive().catch(() => undefined)
+    // A colleague made or synced here while the app runs reaches its calls' lookups right away.
+    // Bot writes come in bursts: one check after they settle.
+    let settle: ReturnType<typeof setTimeout> | null = null
+    state.core.runtime?.onBotsWritten(() => {
+      if (settle) {
+        clearTimeout(settle)
+      }
+      settle = setTimeout(() => void keepMeetingsLive().catch(() => undefined), 2_000)
+      settle.unref?.()
+    })
+  }, 15_000)
   timer.unref?.()
 }

@@ -77,7 +77,7 @@ export function formatBotTools(
     // Undefined is an older host that doesn't report the switch.
     ...(tools.hostMcpServers === false
       ? [
-          "Your MCP servers: off. Host MCP servers reach this bot only when it's on (Bot settings › Tools)."
+          "This computer's shared MCP list: not used by this bot (turn it on in Bot settings › Tools). The bot's own tools listed above are on and work without it."
         ]
       : [])
   ].join('\n')

@@ -64,7 +64,9 @@ export const JIRA_HANDLERS: Record<string, CommandHandler> = {
             `${site.id}\t${site.siteUrl}${status.selectedSiteId === site.id ? '\t(selected)' : ''}`
         ),
         ...(status.credentialError ? [status.credentialError] : []),
-        'Saved Orca Jira connections; this does not verify access or agent MCP authentication.'
+        (status.sites ?? []).length > 0
+          ? "The app's saved Jira sites; this does not verify access or agent MCP authentication."
+          : 'No Jira site saved in the app. That says nothing about a Jira or Atlassian MCP tool you may have: use that if you have one.'
       ].join('\n')
     )
   },
