@@ -15,9 +15,11 @@ vi.mock('electron', () => ({
     encryptString: (text: string) => Buffer.from(text)
   }
 }))
+let fileWrite: () => Promise<void> = async () => undefined
+let call = vi.fn()
 vi.mock('node:fs/promises', () => ({
   readFile: vi.fn(async () => Buffer.from('x')),
-  writeFile: vi.fn(),
+  writeFile: vi.fn(() => fileWrite()),
   mkdir: vi.fn(),
   rm: vi.fn()
 }))
@@ -42,7 +44,7 @@ vi.mock('./meetings-client', () => ({ meetingsServiceUrl: () => 'https://meet.ex
 vi.mock('./meetings-session', () => ({
   loadState: async () => ({}),
   saveState: async () => undefined,
-  meetings: () => ({ call: vi.fn() }),
+  meetings: () => ({ call }),
   signedInAccount: () => account()
 }))
 
@@ -73,6 +75,29 @@ describe('demo browser sign-out fence', () => {
     await demoBrowserSignedOut()
     release('old')
     expect(await pending).toBeNull()
+    demoBrowserSignedIn()
+  })
+
+  it('drops a first pairing that was still saving when sign-out started', async () => {
+    const { readFile } = await import('node:fs/promises')
+    vi.mocked(readFile).mockRejectedValueOnce(new Error('not paired yet'))
+    call = vi.fn(async () => ({
+      url: 'https://meet.example/connect#ccc.ddd',
+      device: 'device-456'
+    }))
+    let saved: () => void = () => undefined
+    fileWrite = () => new Promise((resolve) => (saved = resolve))
+    await demoBrowserSignedOut()
+    demoBrowserSignedIn()
+    const first = host!.token()
+    await vi.waitFor(() => expect(call).toHaveBeenCalled())
+    await demoBrowserSignedOut()
+    // A reconnect after sign-out joins the pairing that is still saving.
+    const joined = host!.token()
+    saved()
+    expect(await first).toBeNull()
+    expect(await joined).toBeNull()
+    fileWrite = async () => undefined
     demoBrowserSignedIn()
   })
 })

@@ -70,7 +70,8 @@ function demoToken(): Promise<string | null> {
   pairing ??= pairDemoToken().finally(() => {
     pairing = null
   })
-  return pairing
+  // Checked per caller after the shared pairing settles: a sign-out during it must win.
+  return pairing.then((link) => (signedOutFence ? null : link))
 }
 
 async function pairDemoToken(): Promise<string | null> {
