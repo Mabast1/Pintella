@@ -506,6 +506,7 @@ export class AccountObject extends DurableObject<Env> {
       socket.serializeAttachment({
         ...attachment,
         name: message.name,
+        ...(message.app ? { app: true } : {}),
         at: Date.now()
       } satisfies BrowserAttachment)
       const devices = (await this.kv.get<BrowserDevice[]>('browser-devices')) ?? []
