@@ -28,6 +28,10 @@ export function createDesktopOrcaAccountService(
       },
       onSignedIn: () => {
         mainProcessConnectorCloud()?.signedIn()
+        // OctoTEK: the demo browser may connect again, now for the new account.
+        void import('../octotek/meetings/meetings-demo-browser')
+          .then(({ demoBrowserSignedIn }) => demoBrowserSignedIn())
+          .catch(() => undefined)
         // OctoTEK: bring this account's saved settings over right after sign-in.
         void import('../octotek/settings-sync/desktop-settings-sync')
           .then(({ requestOctotekSettingsSync }) => requestOctotekSettingsSync())

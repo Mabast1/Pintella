@@ -61,6 +61,8 @@ async function readLink(account: string): Promise<Link | null> {
 }
 
 let pairing: Promise<string | null> | null = null
+// Set from sign-out start until the next sign-in, so no retry reloads the old account's link.
+let signedOutFence = false
 
 /** The link this app connects with; paired once per account and kept encrypted. */
 function demoToken(): Promise<string | null> {
@@ -72,23 +74,23 @@ function demoToken(): Promise<string | null> {
 }
 
 async function pairDemoToken(): Promise<string | null> {
-  if (!wanted || (await loadState()).demoBrowserOff) {
+  if (signedOutFence || !wanted || (await loadState()).demoBrowserOff) {
     return null
   }
   const account = await signedInAccount().catch(() => null)
-  if (!account) {
+  if (!account || signedOutFence) {
     return null
   }
   const known = await readLink(account)
   if (known) {
-    return known.token
+    return signedOutFence ? null : known.token
   }
   const answer = await meetings().call<{ url: string; device: string }>(
     'POST',
     '/v1/meetings/browsers'
   )
   const fresh = answer.url.split('#')[1] ?? ''
-  if (!/^[\w-]+\.[\w-]+$/.test(fresh)) {
+  if (signedOutFence || !/^[\w-]+\.[\w-]+$/.test(fresh)) {
     return null
   }
   token = { account, token: fresh, device: answer.device }
@@ -306,6 +308,18 @@ export async function appDemoBrowser(on?: boolean): Promise<AppDemoBrowser> {
 
 /** Signed out (or into another account): the old account's link must not keep driving this profile. */
 export async function demoBrowserSignedOut(): Promise<void> {
+  signedOutFence = true
   token = null
   await core?.pause()
+}
+
+/** Signed in again: lifts the sign-out fence and reconnects if calls still want the browser. */
+export function demoBrowserSignedIn(): void {
+  if (!signedOutFence) {
+    return
+  }
+  signedOutFence = false
+  if (wanted) {
+    demoCore().reconnect()
+  }
 }

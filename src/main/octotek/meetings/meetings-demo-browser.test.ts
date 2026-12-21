@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const link = { account: 'old', token: 'aaa.bbb', device: 'device-123' }
+let host: { token: () => Promise<string | null> } | null = null
+const core = { reconnect: vi.fn(), pause: vi.fn(async () => undefined), allows: () => false }
+let account: () => Promise<string | null> = async () => 'old'
+
+vi.mock('electron', () => ({
+  app: { getPath: () => '/tmp/pintella-demo-browser-test' },
+  BrowserWindow: class {},
+  nativeImage: {},
+  safeStorage: {
+    isEncryptionAvailable: () => true,
+    decryptString: () => JSON.stringify(link),
+    encryptString: (text: string) => Buffer.from(text)
+  }
+}))
+vi.mock('node:fs/promises', () => ({
+  readFile: vi.fn(async () => Buffer.from('x')),
+  writeFile: vi.fn(),
+  mkdir: vi.fn(),
+  rm: vi.fn()
+}))
+vi.mock('../../../../octotek-cloud/demo-extension/demo-core.js', () => ({
+  WIDTH: 1280,
+  HEIGHT: 720,
+  createDemoCore: (h: typeof host) => {
+    host = h
+    return core
+  }
+}))
+vi.mock('../../../shared/browser/guest-lifecycle/browser-guest-web-preferences', () => ({
+  ORCA_BROWSER_GUEST_WEB_PREFERENCES: {}
+}))
+vi.mock('../../browser/sessions/profiles/browser-session-registry', () => ({
+  browserSessionRegistry: { getDefaultNewTabProfile: () => ({ id: 'default' }) }
+}))
+vi.mock('../../browser/backends/offscreen-page-window-lifecycle', () => ({
+  endDebuggerSessions: vi.fn()
+}))
+vi.mock('./meetings-client', () => ({ meetingsServiceUrl: () => 'https://meet.example' }))
+vi.mock('./meetings-session', () => ({
+  loadState: async () => ({}),
+  saveState: async () => undefined,
+  meetings: () => ({ call: vi.fn() }),
+  signedInAccount: () => account()
+}))
+
+const { keepDemoBrowser, demoBrowserSignedOut, demoBrowserSignedIn } =
+  await import('./meetings-demo-browser')
+
+describe('demo browser sign-out fence', () => {
+  beforeEach(() => {
+    account = async () => 'old'
+    keepDemoBrowser(true)
+  })
+
+  it('reconnects nothing while revocation lags, until the next sign-in', async () => {
+    expect(await host!.token()).toBe('aaa.bbb')
+    await demoBrowserSignedOut()
+    // Revocation is slow: the session still reports the old account.
+    expect(await host!.token()).toBeNull()
+    core.reconnect.mockClear()
+    demoBrowserSignedIn()
+    expect(core.reconnect).toHaveBeenCalled()
+    expect(await host!.token()).toBe('aaa.bbb')
+  })
+
+  it('drops a token lookup that was already running when sign-out started', async () => {
+    let release: (value: string) => void = () => undefined
+    account = () => new Promise((resolve) => (release = resolve))
+    const pending = host!.token()
+    await demoBrowserSignedOut()
+    release('old')
+    expect(await pending).toBeNull()
+    demoBrowserSignedIn()
+  })
+})
