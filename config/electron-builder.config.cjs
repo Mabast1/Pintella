@@ -1126,7 +1126,16 @@ module.exports = {
   dmg: {
     artifactName: brandArtifactPrefix('orca-macos-${arch}.${ext}'),
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
-    format: 'ULFO'
+    format: 'ULFO',
+    // Branded install window. dmg-builder picks up dmg-background@2x.png next to this file
+    // for Retina and sizes the window from the 660x400 image.
+    background: 'resources/build/dmg-background.png',
+    iconSize: 128,
+    // Icon centers line up with the arrow drawn in the background.
+    contents: [
+      { x: 170, y: 174, type: 'file' },
+      { x: 490, y: 174, type: 'link', path: '/Applications' }
+    ]
   },
   linux: {
     // No document MIME types: registering a handler for a subtype no other app claims (like text/markdown on stock GNOME)
