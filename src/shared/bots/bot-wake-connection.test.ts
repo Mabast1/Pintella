@@ -61,6 +61,8 @@ const BOT_FIELD_WAKE_CLASSIFICATION: Record<keyof Bot, 'wake' | 'other'> = {
   itemActivityMarks: 'other',
   firstRun: 'other',
   remoteOfferKickoff: 'other',
+  role: 'other',
+  roleColor: 'other',
   acceptedOffers: 'other',
   offerAnswers: 'other',
   handedPairedWorkspaces: 'other',
