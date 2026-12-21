@@ -100,4 +100,33 @@ describe('demo browser sign-out fence', () => {
     fileWrite = async () => undefined
     demoBrowserSignedIn()
   })
+
+  it('never gives a pairing from before sign-out to the next account', async () => {
+    const { readFile } = await import('node:fs/promises')
+    vi.mocked(readFile).mockRejectedValue(new Error('not paired yet'))
+    call = vi.fn(async () => ({
+      url: 'https://meet.example/connect#eee.fff',
+      device: 'device-789'
+    }))
+    let saved: () => void = () => undefined
+    fileWrite = () => new Promise((resolve) => (saved = resolve))
+    await demoBrowserSignedOut()
+    demoBrowserSignedIn()
+    const old = host!.token()
+    await vi.waitFor(() => expect(call).toHaveBeenCalled())
+    await demoBrowserSignedOut()
+    account = async () => 'new'
+    demoBrowserSignedIn()
+    // The new account's lookup must not join the old pairing still saving its link.
+    call = vi.fn(async () => ({
+      url: 'https://meet.example/connect#ggg.hhh',
+      device: 'device-999'
+    }))
+    fileWrite = async () => undefined
+    const fresh = host!.token()
+    saved()
+    expect(await old).toBeNull()
+    expect(await fresh).toBe('ggg.hhh')
+    vi.mocked(readFile).mockReset()
+  })
 })

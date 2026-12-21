@@ -60,47 +60,63 @@ async function readLink(account: string): Promise<Link | null> {
   return null
 }
 
-let pairing: Promise<string | null> | null = null
 // Set from sign-out start until the next sign-in, so no retry reloads the old account's link.
 let signedOutFence = false
+// Bumped at every sign-out: a lookup begun under an older session never hands out its link.
+let session = 0
+let pairing: { session: number; link: Promise<string | null> } | null = null
 
 /** The link this app connects with; paired once per account and kept encrypted. */
 function demoToken(): Promise<string | null> {
-  // Overlapping first connects share one pairing, so only one device is created.
-  pairing ??= pairDemoToken().finally(() => {
-    pairing = null
-  })
+  // Overlapping first connects in one session share one pairing, so only one device is created.
+  if (!pairing || pairing.session !== session) {
+    const mine = {
+      session,
+      link: pairDemoToken(session).finally(() => {
+        if (pairing === mine) {
+          pairing = null
+        }
+      })
+    }
+    pairing = mine
+  }
+  const { session: began, link } = pairing
   // Checked per caller after the shared pairing settles: a sign-out during it must win.
-  return pairing.then((link) => (signedOutFence ? null : link))
+  return link.then((found) => (signedOutFence || began !== session ? null : found))
 }
 
-async function pairDemoToken(): Promise<string | null> {
-  if (signedOutFence || !wanted || (await loadState()).demoBrowserOff) {
+async function pairDemoToken(began: number): Promise<string | null> {
+  const stale = (): boolean => signedOutFence || began !== session
+  if (stale() || !wanted || (await loadState()).demoBrowserOff) {
     return null
   }
   const account = await signedInAccount().catch(() => null)
-  if (!account || signedOutFence) {
+  if (!account || stale()) {
     return null
   }
   const known = await readLink(account)
   if (known) {
-    return signedOutFence ? null : known.token
+    return stale() ? null : known.token
   }
   const answer = await meetings().call<{ url: string; device: string }>(
     'POST',
     '/v1/meetings/browsers'
   )
   const fresh = answer.url.split('#')[1] ?? ''
-  if (signedOutFence || !/^[\w-]+\.[\w-]+$/.test(fresh)) {
+  if (stale() || !/^[\w-]+\.[\w-]+$/.test(fresh)) {
     return null
   }
   token = { account, token: fresh, device: answer.device }
   // Without OS encryption the link lives only until quit, rather than as plain text on disk.
   if (safeStorage.isEncryptionAvailable()) {
+    const saving = token
     await mkdir(dirname(tokenPath()), { recursive: true })
-    await writeFile(tokenPath(), safeStorage.encryptString(JSON.stringify(token)))
+    if (stale()) {
+      return null
+    }
+    await writeFile(tokenPath(), safeStorage.encryptString(JSON.stringify(saving)))
   }
-  return fresh
+  return stale() ? null : fresh
 }
 
 /** Forgets this computer's link, so the next connect pairs a new device. */
@@ -310,6 +326,7 @@ export async function appDemoBrowser(on?: boolean): Promise<AppDemoBrowser> {
 /** Signed out (or into another account): the old account's link must not keep driving this profile. */
 export async function demoBrowserSignedOut(): Promise<void> {
   signedOutFence = true
+  session++
   token = null
   await core?.pause()
 }
