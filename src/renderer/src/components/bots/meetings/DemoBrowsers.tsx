@@ -102,9 +102,8 @@ export function BrowserList({
                 className={`size-1.5 shrink-0 rounded-full ${browser.online ? 'bg-status-success' : 'bg-muted-foreground/40'}`}
               />
               <Button
-                variant={browser.preferred ? 'secondary' : 'ghost'}
+                variant={browser.preferred ? 'secondary' : 'ghost-muted'}
                 size="xs"
-                className={browser.preferred ? undefined : 'text-muted-foreground'}
                 aria-pressed={!!browser.preferred}
                 onClick={() => prefer(browser)}
               >
