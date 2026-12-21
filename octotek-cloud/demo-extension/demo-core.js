@@ -400,7 +400,8 @@ export function createDemoCore(host) {
 
   async function evaluate(kind, extra = {}) {
     const result = await command('Runtime.evaluate', {
-      expression: `(${pageAgent.toString()})(${JSON.stringify({ kind, ...extra })})`,
+      // A bundler can wrap named functions in a __name helper that the page lacks.
+      expression: `((__name) => (${pageAgent.toString()}))((f) => f)(${JSON.stringify({ kind, ...extra })})`,
       returnByValue: true,
       awaitPromise: true,
       // Starting a video counts as the person's own press, as it would from the player's button.
@@ -893,6 +894,15 @@ export function createDemoCore(host) {
     void connect()
   }
 
+  /** Ends the demo and closes the connection but keeps the link; host.token() decides when it opens again. */
+  async function pause() {
+    await stopDemo('This browser went offline')
+    const open = socket
+    socket = null
+    open?.close()
+    setStatus()
+  }
+
   /** Stops the demo and drops the connection; the host forgets the link. */
   async function disconnect() {
     await stopDemo('This browser was disconnected')
@@ -904,6 +914,7 @@ export function createDemoCore(host) {
 
   return {
     reconnect,
+    pause,
     disconnect,
     stopDemo,
     demo: () => demo,

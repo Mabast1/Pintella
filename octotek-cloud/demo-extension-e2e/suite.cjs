@@ -34,14 +34,31 @@ async function servers() {
 }
 ;(async () => {
   await servers()
+  // HOST=app runs the Pintella™ app's own demo browser (the real module, in Electron) instead of the extension.
+  const APP = process.env.HOST === 'app'
+  let ctx
+  if (APP) {
+    await api('PUT', '/account', { ownerName: 'Demo Owner', ownerEmails: ['owner@example.com'], timeZone: 'UTC', handle: 'demo' })
+    await api('PUT', '/colleagues/bot-nova', { name: 'Nova', role: 'Guide', color: '#f24e6e', invitePolicy: 'owner' })
+    require('child_process').execFileSync('node', ['app-host/build.mjs', '/tmp/pintella-app-host/main.cjs'], { cwd: __dirname, stdio: 'inherit' })
+    const electron = require('path').join(__dirname, '..', '..', 'node_modules', 'electron', 'dist', 'electron')
+    kids.push(require('child_process').spawn(electron, ['--no-sandbox', '--remote-debugging-port=9333', `--force-device-scale-factor=${process.env.DSF || 1}`, '/tmp/pintella-app-host/main.cjs'], { stdio: process.env.V ? 'inherit' : 'ignore', detached: true, env: { ...process.env, NODE_OPTIONS: '', JWT_FILE: __dirname + '/jwt.txt', ORCA_BACKGROUND_LAUNCH: '1' } }))
+    const until = Date.now() + 30000
+    while (!(await api('GET', '/browsers')).browsers?.some(b => b.online && /Pintella/.test(b.name))) { if (Date.now() > until) throw new Error('app browser never connected'); await sleep(500) }
+    const app = await chromium.connectOverCDP('http://127.0.0.1:9333')
+    const viewer = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) })
+    const stageCtx = await viewer.newContext()
+    ctx = { pages: () => app.contexts().flatMap(c => c.pages()), newPage: () => stageCtx.newPage(), close: async () => { await viewer.close(); await app.close().catch(() => {}) } }
+  } else {
   const ext = __dirname + '/ext'
-  const ctx = await chromium.launchPersistentContext('/tmp/e2e-profile-' + Date.now(), { headless: false, channel: 'chromium', viewport: null, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
+  ctx = await chromium.launchPersistentContext('/tmp/e2e-profile-' + Date.now(), { headless: false, channel: 'chromium', viewport: null, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--force-device-scale-factor=${process.env.DSF || 1}`] })
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 10000 })
   sw.on('console', m => { if (process.env.V) console.log('[ext]', m.text()) })
   await api('PUT', '/account', { ownerName: 'Demo Owner', ownerEmails: ['owner@example.com'], timeZone: 'UTC', handle: 'demo' })
   await api('PUT', '/colleagues/bot-nova', { name: 'Nova', role: 'Guide', color: '#f24e6e', invitePolicy: 'owner' })
   const pair = await api('POST', '/browsers'); const connect = await ctx.newPage(); await connect.goto(pair.url); await sleep(2500)
+  }
   const meeting = 'preview-demo-0001'
   const shown = await api('PUT', `/${meeting}/stage/bot-nova`, { scenes: [{ kind: 'browser', title: 'Suite', url: S + '/suite/lesson.html', allow: ['127.0.0.1:8790'] }] })
   const stage = await ctx.newPage(); await stage.setViewportSize({ width: 1280, height: 720 }); await stage.goto(shown.previewUrl); await sleep(4000)

@@ -10,6 +10,7 @@ import {
   signedInAccount
 } from './meetings-session'
 import { sweepNotesSoon } from './meetings-notes'
+import { keepDemoBrowser } from './meetings-demo-browser'
 import type { LookupAnswer } from './meetings-lookups'
 
 const LIVE_PING_MS = 30_000
@@ -53,6 +54,7 @@ function wanted(): boolean {
 }
 
 function follow(): void {
+  keepDemoBrowser(wanted())
   if (wanted()) {
     void openSocket().catch((error: unknown) =>
       console.warn('[pintella-meetings] live failed', error)
