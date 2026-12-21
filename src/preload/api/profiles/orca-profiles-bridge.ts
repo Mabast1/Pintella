@@ -110,6 +110,8 @@ export const orcaProfilesApi = {
   meetingBrowsers: () => ipcRenderer.invoke('octotekMeetings:browsers'),
   connectMeetingBrowser: () => ipcRenderer.invoke('octotekMeetings:connectBrowser'),
   removeMeetingBrowser: (device) => ipcRenderer.invoke('octotekMeetings:removeBrowser', device),
+  preferMeetingBrowser: (device) => ipcRenderer.invoke('octotekMeetings:preferBrowser', device),
+  appMeetingBrowser: (on) => ipcRenderer.invoke('octotekMeetings:appBrowser', on),
   demoPlans: (botId) => ipcRenderer.invoke('octotekMeetings:demoPlans', botId),
   saveDemoPlan: (botId, planId, input) =>
     ipcRenderer.invoke('octotekMeetings:saveDemoPlan', botId, planId, input),

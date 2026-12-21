@@ -27,3 +27,6 @@ export function endDebuggerSessions(win: {
 }) {
   if (win.webContents.debugger.isAttached()) win.webContents.debugger.detach()
 }
+const state: { demoBrowserOff?: boolean } = {}
+export const loadState = async () => state
+export const saveState = async () => undefined

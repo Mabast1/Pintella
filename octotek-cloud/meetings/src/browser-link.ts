@@ -94,6 +94,8 @@ export type BrowserAttachment = {
   name?: string
   /** The Pintella™ app's own browser rather than the Chrome extension. */
   app?: boolean
+  /** The owner picked this browser for demos. */
+  preferred?: boolean
   at?: number
 }
 
@@ -130,8 +132,8 @@ export class BrowserLink {
   private readonly running = new Map<string, string>()
 
   /**
-   * Where a demo runs: the one it started in while that is still connected; otherwise the app's
-   * own browser (sharp, fixed size, the user's Chrome left alone), then the newest extension.
+   * Where a demo runs: the one it started in while that is still connected; otherwise the one the
+   * owner picked, then the app's own browser (sharp, fixed size, Chrome left alone), then the newest.
    */
   socket(meetingId?: string, botId?: string): BrowserSocket | null {
     const sockets = this.sockets()
@@ -142,7 +144,11 @@ export class BrowserLink {
     }
     let best: BrowserSocket | null = null
     const rank = (socket: BrowserSocket | null) =>
-      socket ? (socket.attachment?.app ? 1 : 0) * 1e15 + (socket.attachment?.at ?? 0) : -1
+      socket
+        ? (socket.attachment?.preferred ? 2e15 : 0) +
+          (socket.attachment?.app ? 1e15 : 0) +
+          (socket.attachment?.at ?? 0)
+        : -1
     for (const socket of sockets) {
       if (rank(socket) >= rank(best)) {
         best = socket

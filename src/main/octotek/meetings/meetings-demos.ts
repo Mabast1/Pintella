@@ -12,6 +12,7 @@ import {
   type StageView
 } from '../../../shared/octotek/meeting-demos'
 import { meetingsServiceUrl } from './meetings-client'
+import { appDemoBrowser, thisAppDevice } from './meetings-demo-browser'
 import { failure, meetings } from './meetings-session'
 
 async function attempt<T>(work: () => Promise<T>): Promise<MeetingsActionResult<T>> {
@@ -25,11 +26,15 @@ async function attempt<T>(work: () => Promise<T>): Promise<MeetingsActionResult<
 const part = encodeURIComponent
 
 export const connectedBrowsers = () =>
-  attempt(
-    async () =>
-      (await meetings().call<{ browsers: ConnectedBrowser[] }>('GET', '/v1/meetings/browsers'))
-        .browsers
-  )
+  attempt(async () => {
+    const [{ browsers }, here] = await Promise.all([
+      meetings().call<{ browsers: ConnectedBrowser[] }>('GET', '/v1/meetings/browsers'),
+      thisAppDevice()
+    ])
+    return browsers.map((browser) =>
+      browser.device === here ? { ...browser, here: true } : browser
+    )
+  })
 
 /** Opens the connect page in the default browser, where the Pintella™ demo extension picks it up. */
 export const connectBrowser = () =>
@@ -41,9 +46,21 @@ export const connectBrowser = () =>
 
 export const removeBrowser = (device: string) =>
   attempt(async () => {
+    // Disconnecting this app's own browser turns it off here, or it would pair again right away.
+    if (device === (await thisAppDevice())) {
+      await appDemoBrowser(false)
+    }
     await meetings().call('DELETE', `/v1/meetings/browsers/${part(device)}`)
     return true as const
   })
+
+export const preferBrowser = (device: string | null) =>
+  attempt(async () => {
+    await meetings().call('PUT', '/v1/meetings/browsers/preferred', { device })
+    return true as const
+  })
+
+export const setAppBrowser = (on?: boolean) => attempt(() => appDemoBrowser(on))
 
 export const demoPlans = (botId: string) =>
   attempt(() => meetings().call<DemoPlan[]>('GET', `/v1/meetings/colleagues/${part(botId)}/demos`))

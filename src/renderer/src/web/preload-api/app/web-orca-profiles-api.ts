@@ -100,6 +100,8 @@ export function createWebOrcaProfilesApi(): Partial<PreloadApi> {
       meetingBrowsers: async () => ({ ok: false, error: MEETINGS_OFF }),
       connectMeetingBrowser: async () => ({ ok: false, error: MEETINGS_OFF }),
       removeMeetingBrowser: async () => ({ ok: false, error: MEETINGS_OFF }),
+      preferMeetingBrowser: async () => ({ ok: false, error: MEETINGS_OFF }),
+      appMeetingBrowser: async () => ({ ok: false, error: MEETINGS_OFF }),
       demoPlans: async () => ({ ok: false, error: MEETINGS_OFF }),
       saveDemoPlan: async () => ({ ok: false, error: MEETINGS_OFF }),
       removeDemoPlan: async () => ({ ok: false, error: MEETINGS_OFF }),

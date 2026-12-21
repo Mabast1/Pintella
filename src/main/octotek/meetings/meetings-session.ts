@@ -42,6 +42,8 @@ export type SavedState = {
   pictures: Record<string, string>
   /** `meetingId:botId` of notes already filed. */
   filed: string[]
+  /** The owner turned off presenting from this app's own browser. */
+  demoBrowserOff?: boolean
 }
 
 export const MAX_FILED = 500
@@ -70,7 +72,8 @@ export async function loadState(): Promise<SavedState> {
       account: typeof parsed.account === 'string' ? parsed.account : null,
       profiles: parsed.profiles ?? {},
       pictures: parsed.pictures ?? {},
-      filed: Array.isArray(parsed.filed) ? parsed.filed.slice(-MAX_FILED) : []
+      filed: Array.isArray(parsed.filed) ? parsed.filed.slice(-MAX_FILED) : [],
+      ...(parsed.demoBrowserOff === true ? { demoBrowserOff: true } : {})
     }
   } catch {
     saved = { account: null, profiles: {}, pictures: {}, filed: [] }

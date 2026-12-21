@@ -84,7 +84,7 @@ export function MeetingDemos({
       <p className="text-xs text-muted-foreground">
         {t(
           'bots.meetings.demos.help',
-          '{{name}} can share its screen in a call and walk people through things, using a browser tab you connect or slides it makes on the spot.',
+          '{{name}} can share its screen in a call and walk people through things, in Pintella™’s own browser, a browser you connect, or slides it makes on the spot.',
           { name: bot.name }
         )}
       </p>

@@ -175,4 +175,24 @@ describe('the owner browser link', () => {
     link.start(demo)
     expect(sent.at(-1)).toBe('chrome')
   })
+
+  it('starts new demos in the browser the owner picked, over the app browser', () => {
+    const sent: string[] = []
+    const sockets = [
+      {
+        attachment: { kind: 'browser' as const, device: 'app', app: true, at: 9 },
+        send: () => sent.push('app')
+      },
+      {
+        attachment: { kind: 'browser' as const, device: 'chrome', preferred: true, at: 1 },
+        send: () => sent.push('chrome')
+      }
+    ]
+    const link = new BrowserLink(
+      () => sockets,
+      () => 'id'
+    )
+    link.start({ meetingId: 'm', botId: 'b', url: '', allow: [], name: 'N', color: '#f24e6e' })
+    expect(sent).toEqual(['chrome'])
+  })
 })

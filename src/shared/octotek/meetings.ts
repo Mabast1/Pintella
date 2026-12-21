@@ -23,6 +23,8 @@ export const OCTOTEK_MEETINGS_IPC_CHANNELS = [
   'octotekMeetings:browsers',
   'octotekMeetings:connectBrowser',
   'octotekMeetings:removeBrowser',
+  'octotekMeetings:preferBrowser',
+  'octotekMeetings:appBrowser',
   'octotekMeetings:demoPlans',
   'octotekMeetings:saveDemoPlan',
   'octotekMeetings:removeDemoPlan',

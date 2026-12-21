@@ -11,26 +11,28 @@ import {
   type DemoCore,
   type DemoPage
 } from '../../../../octotek-cloud/demo-extension/demo-core.js'
+import type { AppDemoBrowser } from '../../../shared/octotek/meeting-demos'
 import { ORCA_BROWSER_GUEST_WEB_PREFERENCES } from '../../../shared/browser/guest-lifecycle/browser-guest-web-preferences'
 import { browserSessionRegistry } from '../../browser/sessions/profiles/browser-session-registry'
 import { endDebuggerSessions } from '../../browser/backends/offscreen-page-window-lifecycle'
 import { meetingsServiceUrl } from './meetings-client'
-import { meetings, signedInAccount } from './meetings-session'
+import { loadState, meetings, saveState, signedInAccount } from './meetings-session'
 
 const FRAME_RATE = 30
 
 let wanted = false
 let core: DemoCore | null = null
-let token: { account: string; token: string } | null = null
+type Link = { account: string; token: string; device: string }
+let token: Link | null = null
 const pages = new Map<number, BrowserWindow>()
 
 function tokenPath(): string {
   return join(app.getPath('userData'), 'pintella-demo-browser.bin')
 }
 
-async function readToken(account: string): Promise<string | null> {
+async function readLink(account: string): Promise<Link | null> {
   if (token?.account === account) {
-    return token.token
+    return token
   }
   try {
     const saved: unknown = JSON.parse(safeStorage.decryptString(await readFile(tokenPath())))
@@ -39,11 +41,13 @@ async function readToken(account: string): Promise<string | null> {
       typeof saved === 'object' &&
       'account' in saved &&
       'token' in saved &&
+      'device' in saved &&
       saved.account === account &&
-      typeof saved.token === 'string'
+      typeof saved.token === 'string' &&
+      typeof saved.device === 'string'
     ) {
-      token = { account, token: saved.token }
-      return saved.token
+      token = { account, token: saved.token, device: saved.device }
+      return token
     }
   } catch {
     // Not paired yet on this computer, or for this account.
@@ -53,23 +57,26 @@ async function readToken(account: string): Promise<string | null> {
 
 /** The link this app connects with; paired once per account and kept encrypted. */
 async function demoToken(): Promise<string | null> {
-  if (!wanted) {
+  if (!wanted || (await loadState()).demoBrowserOff) {
     return null
   }
   const account = await signedInAccount().catch(() => null)
   if (!account) {
     return null
   }
-  const known = await readToken(account)
+  const known = await readLink(account)
   if (known) {
-    return known
+    return known.token
   }
-  const answer = await meetings().call<{ url: string }>('POST', '/v1/meetings/browsers')
+  const answer = await meetings().call<{ url: string; device: string }>(
+    'POST',
+    '/v1/meetings/browsers'
+  )
   const fresh = answer.url.split('#')[1] ?? ''
   if (!/^[\w-]+\.[\w-]+$/.test(fresh)) {
     return null
   }
-  token = { account, token: fresh }
+  token = { account, token: fresh, device: answer.device }
   // Without OS encryption the link lives only until quit, rather than as plain text on disk.
   if (safeStorage.isEncryptionAvailable()) {
     await mkdir(dirname(tokenPath()), { recursive: true })
@@ -185,7 +192,7 @@ function demoCore(): DemoCore {
     service: `${meetingsServiceUrl().replace(/^http/, 'ws')}/v1/browser/live`,
     mac: process.platform === 'darwin',
     app: true,
-    name: () => `Pintella™ app on ${platformName()}`,
+    name: () => `Pintella™ on ${platformName()}`,
     token: () => demoToken().catch(() => null),
     forgetToken,
     openDemo,
@@ -221,5 +228,33 @@ export function keepDemoBrowser(on: boolean): void {
     demoCore().reconnect()
   } else {
     void core?.pause()
+  }
+}
+
+/** This computer's own browser in the account's list, once it has connected. */
+export async function thisAppDevice(): Promise<string | null> {
+  const account = await signedInAccount().catch(() => null)
+  return account ? ((await readLink(account))?.device ?? null) : null
+}
+
+/** Reads, or turns on or off, presenting from this app's browser. */
+export async function appDemoBrowser(on?: boolean): Promise<AppDemoBrowser> {
+  const state = await loadState()
+  if (on !== undefined && on === !!state.demoBrowserOff) {
+    if (on) {
+      delete state.demoBrowserOff
+    } else {
+      state.demoBrowserOff = true
+    }
+    await saveState()
+    if (on && wanted) {
+      demoCore().reconnect(true)
+    } else if (!on) {
+      await core?.pause()
+    }
+  }
+  return {
+    on: !state.demoBrowserOff,
+    profileId: browserSessionRegistry.getDefaultNewTabProfile().id
   }
 }
