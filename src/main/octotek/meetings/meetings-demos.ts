@@ -12,7 +12,7 @@ import {
   type StageView
 } from '../../../shared/octotek/meeting-demos'
 import { meetingsServiceUrl } from './meetings-client'
-import { appDemoBrowser, thisAppDevice } from './meetings-demo-browser'
+import { appDemoBrowser, forgetToken, thisAppDevice } from './meetings-demo-browser'
 import { failure, meetings } from './meetings-session'
 
 async function attempt<T>(work: () => Promise<T>): Promise<MeetingsActionResult<T>> {
@@ -47,10 +47,14 @@ export const connectBrowser = () =>
 export const removeBrowser = (device: string) =>
   attempt(async () => {
     // Disconnecting this app's own browser turns it off here, or it would pair again right away.
-    if (device === (await thisAppDevice())) {
+    const here = device === (await thisAppDevice())
+    if (here) {
       await appDemoBrowser(false)
     }
     await meetings().call('DELETE', `/v1/meetings/browsers/${part(device)}`)
+    if (here) {
+      await forgetToken()
+    }
     return true as const
   })
 

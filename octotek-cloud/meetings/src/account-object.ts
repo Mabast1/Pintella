@@ -80,7 +80,8 @@ export class AccountObject extends DurableObject<Env> {
     () =>
       this.ctx.getWebSockets('browser').map((socket) => ({
         attachment: socket.deserializeAttachment() as BrowserAttachment | null,
-        send: (frame: string) => socket.send(frame)
+        send: (frame: string) => socket.send(frame),
+        keep: (attachment: BrowserAttachment) => socket.serializeAttachment(attachment)
       })),
     () => crypto.randomUUID()
   )

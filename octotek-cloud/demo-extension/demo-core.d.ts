@@ -25,6 +25,8 @@ export type DemoCoreHost = {
   joined: (demo: DemoPage, tabId: number) => Promise<unknown> | unknown
   alive: (tabId: number) => Promise<boolean> | boolean
   attach: (tabId: number) => Promise<unknown> | unknown
+  /** Called once a page is attached and its sites are enforced. */
+  attached?: (tabId: number) => Promise<unknown> | unknown
   detach: (tabId: number) => Promise<unknown> | unknown
   send: (tabId: number, method: string, params?: object) => Promise<unknown>
   fitPicture: (base64: string, width: number, height: number) => Promise<string> | string
@@ -37,6 +39,8 @@ export type DemoCore = {
   disconnect: () => Promise<void>
   stopDemo: (reason: string | null) => Promise<void>
   demo: () => DemoPage | null
+  /** Whether the running demo may open this address. */
+  allows: (url: string) => boolean
   connected: () => boolean
   onEvent: (tabId: number | undefined, method: string, params: unknown) => void
   onDetach: (tabId: number | undefined, reason: string) => void

@@ -25,6 +25,8 @@ let core: DemoCore | null = null
 type Link = { account: string; token: string; device: string }
 let token: Link | null = null
 const pages = new Map<number, BrowserWindow>()
+/** The page a demo opens with, loaded only once the core enforces the demo's sites. */
+const firstUrl = new Map<number, string>()
 
 function tokenPath(): string {
   return join(app.getPath('userData'), 'pintella-demo-browser.bin')
@@ -55,8 +57,18 @@ async function readLink(account: string): Promise<Link | null> {
   return null
 }
 
+let pairing: Promise<string | null> | null = null
+
 /** The link this app connects with; paired once per account and kept encrypted. */
-async function demoToken(): Promise<string | null> {
+function demoToken(): Promise<string | null> {
+  // Overlapping first connects share one pairing, so only one device is created.
+  pairing ??= pairDemoToken().finally(() => {
+    pairing = null
+  })
+  return pairing
+}
+
+async function pairDemoToken(): Promise<string | null> {
   if (!wanted || (await loadState()).demoBrowserOff) {
     return null
   }
@@ -85,7 +97,8 @@ async function demoToken(): Promise<string | null> {
   return fresh
 }
 
-async function forgetToken(): Promise<void> {
+/** Forgets this computer's link, so the next connect pairs a new device. */
+export async function forgetToken(): Promise<void> {
   token = null
   await rm(tokenPath(), { force: true })
 }
@@ -135,16 +148,19 @@ function adopt(win: BrowserWindow, partition: string): number {
   wc.debugger.on('detach', (_event, reason) =>
     core?.onDetach(id, /target.?closed/i.test(reason) ? 'target_closed' : reason)
   )
-  wc.setWindowOpenHandler(() => ({
-    action: 'allow',
-    overrideBrowserWindowOptions: offscreenOptions(partition)
-  }))
+  // A popup off the demo's sites is never opened; its first request would precede the core's checks.
+  wc.setWindowOpenHandler(({ url }) =>
+    core?.allows(url)
+      ? { action: 'allow', overrideBrowserWindowOptions: offscreenOptions(partition) }
+      : { action: 'deny' }
+  )
   wc.on('did-create-window', (child) => {
     const childId = adopt(child, partition)
     core?.onTabCreated(childId, id)
   })
   win.once('closed', () => {
     pages.delete(id)
+    firstUrl.delete(id)
     void core?.onTabRemoved(id)
   })
   return id
@@ -160,8 +176,21 @@ async function openDemo(demo: DemoPage): Promise<{ tabId: number }> {
   }
   const win = new BrowserWindow(offscreenOptions(profile.partition))
   const tabId = adopt(win, profile.partition)
-  void win.webContents.loadURL(demo.url || 'about:blank').catch(() => undefined)
+  if (demo.url) {
+    firstUrl.set(tabId, demo.url)
+  }
+  void win.webContents.loadURL('about:blank').catch(() => undefined)
   return { tabId }
+}
+
+function loadFirstPage(tabId: number): void {
+  const url = firstUrl.get(tabId)
+  firstUrl.delete(tabId)
+  if (url) {
+    void page(tabId)
+      ?.webContents.loadURL(url)
+      .catch(() => undefined)
+  }
 }
 
 function closeAll(): void {
@@ -172,6 +201,7 @@ function closeAll(): void {
     }
   }
   pages.clear()
+  firstUrl.clear()
 }
 
 function fitPicture(base64: string, width: number, height: number): string {
@@ -202,6 +232,7 @@ function demoCore(): DemoCore {
     joined: () => undefined,
     alive: (tabId) => page(tabId) !== null,
     attach: (tabId) => contents(tabId).debugger.attach('1.3'),
+    attached: loadFirstPage,
     detach: (tabId) => {
       const dbg = page(tabId)?.webContents.debugger
       if (dbg?.isAttached()) {
@@ -246,7 +277,17 @@ export async function appDemoBrowser(on?: boolean): Promise<AppDemoBrowser> {
     } else {
       state.demoBrowserOff = true
     }
-    await saveState()
+    try {
+      await saveState()
+    } catch (error) {
+      // Not saved: the next call must still see the old setting and act again.
+      if (on) {
+        state.demoBrowserOff = true
+      } else {
+        delete state.demoBrowserOff
+      }
+      throw error
+    }
     if (on && wanted) {
       demoCore().reconnect(true)
     } else if (!on) {
@@ -257,4 +298,10 @@ export async function appDemoBrowser(on?: boolean): Promise<AppDemoBrowser> {
     on: !state.demoBrowserOff,
     profileId: browserSessionRegistry.getDefaultNewTabProfile().id
   }
+}
+
+/** Signed out (or into another account): the old account's link must not keep driving this profile. */
+export async function demoBrowserSignedOut(): Promise<void> {
+  token = null
+  await core?.pause()
 }

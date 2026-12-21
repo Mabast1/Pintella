@@ -6,7 +6,8 @@ import {
   isRiskyLabel,
   parseBrowserAction,
   parsePage,
-  BrowserLink
+  BrowserLink,
+  type BrowserSocket
 } from '../src/browser-link'
 
 function frame(header: unknown, image: number[]): ArrayBuffer {
@@ -178,7 +179,7 @@ describe('the owner browser link', () => {
 
   it('starts new demos in the browser the owner picked, over the app browser', () => {
     const sent: string[] = []
-    const sockets = [
+    const sockets: BrowserSocket[] = [
       {
         attachment: { kind: 'browser' as const, device: 'app', app: true, at: 9 },
         send: () => sent.push('app')
@@ -194,5 +195,17 @@ describe('the owner browser link', () => {
     )
     link.start({ meetingId: 'm', botId: 'b', url: '', allow: [], name: 'N', color: '#f24e6e' })
     expect(sent).toEqual(['chrome'])
+    // After hibernation the link is rebuilt from the sockets alone: steps still go where it runs.
+    sockets[0]!.attachment = { ...sockets[0]!.attachment!, preferred: true }
+    sockets[1]!.attachment = { ...sockets[1]!.attachment!, preferred: false }
+    void new BrowserLink(
+      () => sockets,
+      () => 'id'
+    ).act('m', 'b', { action: 'look' })
+    expect(sent).toEqual(['chrome', 'chrome'])
+    // Once the tab reports the demo ended, the next start picks a browser afresh.
+    link.release('m', 'b')
+    link.start({ meetingId: 'm', botId: 'b', url: '', allow: [], name: 'N', color: '#f24e6e' })
+    expect(sent.at(-1)).toBe('app')
   })
 })

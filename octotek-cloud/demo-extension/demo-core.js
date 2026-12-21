@@ -71,9 +71,13 @@ export function createDemoCore(host) {
 
   // ---- the connection --------------------------------------------------------------------------
 
+  // Bumped by pause and disconnect, so a token that arrives after them opens nothing.
+  let generation = 0
+
   async function connect() {
+    const attempt = generation
     const token = await host.token()
-    if (!token || (socket && socket.readyState <= 1)) {
+    if (!token || attempt !== generation || (socket && socket.readyState <= 1)) {
       return
     }
     const ws = new WebSocket(`${host.service}?token=${encodeURIComponent(token)}`)
@@ -212,6 +216,8 @@ export function createDemoCore(host) {
     watchStall()
     void snapshot()
     schedulePage(300)
+    // A host that opened a blank page loads the demo's own page now that its sites are enforced.
+    await Promise.resolve(host.attached?.(tabId)).catch(() => undefined)
   }
 
   function allowed(url) {
@@ -896,6 +902,7 @@ export function createDemoCore(host) {
 
   /** Ends the demo and closes the connection but keeps the link; host.token() decides when it opens again. */
   async function pause() {
+    generation++
     await stopDemo('This browser went offline')
     const open = socket
     socket = null
@@ -905,6 +912,7 @@ export function createDemoCore(host) {
 
   /** Stops the demo and drops the connection; the host forgets the link. */
   async function disconnect() {
+    generation++
     await stopDemo('This browser was disconnected')
     await host.forgetToken()
     socket?.close()
@@ -918,6 +926,7 @@ export function createDemoCore(host) {
     disconnect,
     stopDemo,
     demo: () => demo,
+    allows: (url) => allowed(url),
     connected: () => socket?.readyState === 1,
     onEvent,
     onDetach,

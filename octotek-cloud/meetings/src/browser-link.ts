@@ -96,12 +96,16 @@ export type BrowserAttachment = {
   app?: boolean
   /** The owner picked this browser for demos. */
   preferred?: boolean
+  /** `meetingId:botId` of demos running here; kept on the socket so it survives hibernation. */
+  demos?: string[]
   at?: number
 }
 
 export type BrowserSocket = {
   attachment: BrowserAttachment | null
   send: (frame: string) => void
+  /** Saves a changed attachment on the socket. */
+  keep?: (attachment: BrowserAttachment) => void
 }
 
 /** A JPEG of the tab's view (secrets blurred), base64, with its size in pixels. */
@@ -128,17 +132,14 @@ export class BrowserLink {
     private readonly randomId: () => string
   ) {}
 
-  /** The browser each running demo started in, so its steps never land in another one. */
-  private readonly running = new Map<string, string>()
-
   /**
    * Where a demo runs: the one it started in while that is still connected; otherwise the one the
    * owner picked, then the app's own browser (sharp, fixed size, Chrome left alone), then the newest.
    */
   socket(meetingId?: string, botId?: string): BrowserSocket | null {
     const sockets = this.sockets()
-    const started = meetingId && botId ? this.running.get(`${meetingId}:${botId}`) : undefined
-    const same = started && sockets.find((socket) => socket.attachment?.device === started)
+    const key = meetingId && botId ? `${meetingId}:${botId}` : null
+    const same = key && sockets.find((socket) => socket.attachment?.demos?.includes(key))
     if (same) {
       return same
     }
@@ -165,15 +166,32 @@ export class BrowserLink {
     const key = `${demo.meetingId}:${demo.botId}`
     const socket = this.socket(demo.meetingId, demo.botId)
     const sent = this.post(socket, { type: 'demo-start', ...demo })
-    if (sent && socket?.attachment?.device) {
-      this.running.set(key, socket.attachment.device)
+    if (sent && socket?.attachment) {
+      this.release(demo.meetingId, demo.botId, socket)
+      socket.attachment = {
+        ...socket.attachment,
+        demos: [...(socket.attachment.demos ?? []), key].slice(-20)
+      }
+      socket.keep?.(socket.attachment)
     }
     return sent
   }
 
   stop(meetingId: string, botId: string): void {
     this.post(this.socket(meetingId, botId), { type: 'demo-stop', meetingId, botId })
-    this.running.delete(`${meetingId}:${botId}`)
+    this.release(meetingId, botId)
+  }
+
+  /** The demo ended (stopped, or its tab closed): its next start picks a browser afresh. */
+  release(meetingId: string, botId: string, except?: BrowserSocket): void {
+    const key = `${meetingId}:${botId}`
+    for (const socket of this.sockets()) {
+      const demos = socket.attachment?.demos
+      if (socket !== except && socket.attachment && demos?.includes(key)) {
+        socket.attachment = { ...socket.attachment, demos: demos.filter((entry) => entry !== key) }
+        socket.keep?.(socket.attachment)
+      }
+    }
   }
 
   private post(socket: BrowserSocket | null, frame: Record<string, unknown>): boolean {

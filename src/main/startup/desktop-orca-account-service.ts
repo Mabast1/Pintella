@@ -37,6 +37,10 @@ export function createDesktopOrcaAccountService(
       onBeforeSignOut: () => {
         state.core.relayHost?.signOutStarted()
         mainProcessConnectorCloud()?.signOutStarted()
+        // OctoTEK: this profile's demo pages stop taking steps from the signed-out account.
+        void import('../octotek/meetings/meetings-demo-browser')
+          .then(({ demoBrowserSignedOut }) => demoBrowserSignedOut())
+          .catch(() => undefined)
         // Sharing hides now, not once the logout request returns.
         refreshSharedBotHosts()
       },
