@@ -22,11 +22,7 @@ export const browserSessionRegistry = {
   needsSessionInitialization: () => false,
   ensureSessionInitialized: async () => undefined
 }
-export function endDebuggerSessions(win: {
-  webContents: { debugger: { isAttached(): boolean; detach(): void } }
-}) {
-  if (win.webContents.debugger.isAttached()) win.webContents.debugger.detach()
-}
+export const loadBrowserHub = async () => ({ browserSessionRegistry })
 const state: { demoBrowserOff?: boolean } = {}
 export const loadState = async () => state
 export const saveState = async () => undefined

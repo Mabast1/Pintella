@@ -34,11 +34,10 @@ vi.mock('../../../../octotek-cloud/demo-extension/demo-core.js', () => ({
 vi.mock('../../../shared/browser/guest-lifecycle/browser-guest-web-preferences', () => ({
   ORCA_BROWSER_GUEST_WEB_PREFERENCES: {}
 }))
-vi.mock('../../browser/sessions/profiles/browser-session-registry', () => ({
-  browserSessionRegistry: { getDefaultNewTabProfile: () => ({ id: 'default' }) }
-}))
-vi.mock('../../browser/backends/offscreen-page-window-lifecycle', () => ({
-  endDebuggerSessions: vi.fn()
+vi.mock('../../browser/hub/browser-hub-loader', () => ({
+  loadBrowserHub: async () => ({
+    browserSessionRegistry: { getDefaultNewTabProfile: () => ({ id: 'default' }) }
+  })
 }))
 vi.mock('./meetings-client', () => ({ meetingsServiceUrl: () => 'https://meet.example' }))
 vi.mock('./meetings-session', () => ({
