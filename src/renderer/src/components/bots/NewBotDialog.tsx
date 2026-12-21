@@ -117,7 +117,10 @@ export function NewBotDialogBody({
   const shownName = prefill.shownName
   const menu = useNewBotAgentMenu(hostId, open)
   // A bot from someone else's link starts on Ask, whatever the owner's chats do.
-  const runnable = agentAskedBy ? botAgentChoices(menu.model, undefined, true) : undefined
+  const runnable =
+    agentAskedBy || (offerAcceptance && initialSetup)
+      ? botAgentChoices(menu.model, undefined, true)
+      : undefined
   const agentSetup = useBotAgentSetup(menu, hostId, initialSetup, fromShare && 'ask', runnable)
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
