@@ -13,8 +13,8 @@ import {
 } from '../../../../octotek-cloud/demo-extension/demo-core.js'
 import type { AppDemoBrowser } from '../../../shared/octotek/meeting-demos'
 import { ORCA_BROWSER_GUEST_WEB_PREFERENCES } from '../../../shared/browser/guest-lifecycle/browser-guest-web-preferences'
-import { browserSessionRegistry } from '../../browser/sessions/profiles/browser-session-registry'
-import { endDebuggerSessions } from '../../browser/backends/offscreen-page-window-lifecycle'
+// The browser code loads on demand through the hub, never at app startup.
+import { loadBrowserHub } from '../../browser/hub/browser-hub-loader'
 import { meetingsServiceUrl } from './meetings-client'
 import { loadState, meetings, saveState, signedInAccount } from './meetings-session'
 
@@ -191,6 +191,7 @@ function adopt(win: BrowserWindow, partition: string, group: number): number {
 }
 
 async function openDemo(demo: DemoPage): Promise<{ tabId: number; group: number }> {
+  const { browserSessionRegistry } = await loadBrowserHub()
   const profile = browserSessionRegistry.getDefaultNewTabProfile()
   if (browserSessionRegistry.needsSessionInitialization(profile.partition)) {
     await browserSessionRegistry.ensureSessionInitialized(profile.partition, {
@@ -218,10 +219,20 @@ function loadFirstPage(tabId: number): void {
   }
 }
 
+function detachDebugger(win: BrowserWindow | null): void {
+  try {
+    if (win?.webContents.debugger.isAttached()) {
+      win.webContents.debugger.detach()
+    }
+  } catch {
+    // A page being closed must not stay alive over a failed detach.
+  }
+}
+
 function closeDemo(demo: DemoPage): void {
   for (const [id, win] of pages) {
     if (groups.get(id) === demo.group && !win.isDestroyed()) {
-      endDebuggerSessions(win)
+      detachDebugger(win)
       win.destroy()
     }
   }
@@ -256,12 +267,7 @@ function demoCore(): DemoCore {
     alive: (tabId) => page(tabId) !== null,
     attach: (tabId) => contents(tabId).debugger.attach('1.3'),
     attached: loadFirstPage,
-    detach: (tabId) => {
-      const dbg = page(tabId)?.webContents.debugger
-      if (dbg?.isAttached()) {
-        dbg.detach()
-      }
-    },
+    detach: (tabId) => detachDebugger(page(tabId)),
     send: (tabId, method, params) => contents(tabId).debugger.sendCommand(method, params),
     fitPicture,
     status: () => undefined
@@ -319,7 +325,7 @@ export async function appDemoBrowser(on?: boolean): Promise<AppDemoBrowser> {
   }
   return {
     on: !state.demoBrowserOff,
-    profileId: browserSessionRegistry.getDefaultNewTabProfile().id
+    profileId: (await loadBrowserHub()).browserSessionRegistry.getDefaultNewTabProfile().id
   }
 }
 

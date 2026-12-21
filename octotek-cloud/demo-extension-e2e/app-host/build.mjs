@@ -4,8 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const stubbed =
-  /(meetings-session|meetings-client|browser-session-registry|offscreen-page-window-lifecycle)$/
+const stubbed = /(meetings-session|meetings-client|browser-hub-loader)$/
 await build({
   entryPoints: [join(here, 'main.ts')],
   outfile: process.argv[2] || '/tmp/pintella-app-host/main.cjs',

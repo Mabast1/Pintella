@@ -12,7 +12,8 @@ import {
   type StageView
 } from '../../../shared/octotek/meeting-demos'
 import { meetingsServiceUrl } from './meetings-client'
-import { appDemoBrowser, forgetToken, thisAppDevice } from './meetings-demo-browser'
+// Loaded on demand: the demo browser pulls in the browser code, which startup must not load.
+const demoBrowser = () => import('./meetings-demo-browser')
 import { failure, meetings } from './meetings-session'
 
 async function attempt<T>(work: () => Promise<T>): Promise<MeetingsActionResult<T>> {
@@ -29,7 +30,7 @@ export const connectedBrowsers = () =>
   attempt(async () => {
     const [{ browsers }, here] = await Promise.all([
       meetings().call<{ browsers: ConnectedBrowser[] }>('GET', '/v1/meetings/browsers'),
-      thisAppDevice()
+      demoBrowser().then((browser) => browser.thisAppDevice())
     ])
     return browsers.map((browser) =>
       browser.device === here ? { ...browser, here: true } : browser
@@ -47,13 +48,13 @@ export const connectBrowser = () =>
 export const removeBrowser = (device: string) =>
   attempt(async () => {
     // Disconnecting this app's own browser turns it off here, or it would pair again right away.
-    const here = device === (await thisAppDevice())
+    const here = device === (await (await demoBrowser()).thisAppDevice())
     if (here) {
-      await appDemoBrowser(false)
+      await (await demoBrowser()).appDemoBrowser(false)
     }
     await meetings().call('DELETE', `/v1/meetings/browsers/${part(device)}`)
     if (here) {
-      await forgetToken()
+      await (await demoBrowser()).forgetToken()
     }
     return true as const
   })
@@ -64,7 +65,8 @@ export const preferBrowser = (device: string | null) =>
     return true as const
   })
 
-export const setAppBrowser = (on?: boolean) => attempt(() => appDemoBrowser(on))
+export const setAppBrowser = (on?: boolean) =>
+  attempt(async () => (await demoBrowser()).appDemoBrowser(on))
 
 export const demoPlans = (botId: string) =>
   attempt(() => meetings().call<DemoPlan[]>('GET', `/v1/meetings/colleagues/${part(botId)}/demos`))
