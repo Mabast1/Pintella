@@ -27,6 +27,9 @@ let token: Link | null = null
 const pages = new Map<number, BrowserWindow>()
 /** The page a demo opens with, loaded only once the core enforces the demo's sites. */
 const firstUrl = new Map<number, string>()
+/** Which demo each page belongs to (popups join their opener's), so ending one closes only its own. */
+const groups = new Map<number, number>()
+let lastGroup = 0
 
 function tokenPath(): string {
   return join(app.getPath('userData'), 'pintella-demo-browser.bin')
@@ -135,9 +138,10 @@ function offscreenOptions(partition: string): Electron.BrowserWindowConstructorO
 }
 
 /** Follows one page: its protocol traffic goes to the core, and pages it opens become demo pages. */
-function adopt(win: BrowserWindow, partition: string): number {
+function adopt(win: BrowserWindow, partition: string, group: number): number {
   const id = win.webContents.id
   pages.set(id, win)
+  groups.set(id, group)
   const wc = win.webContents
   // CDP screencasts copy from the compositor; paint events to main are not needed.
   wc.stopPainting()
@@ -155,18 +159,19 @@ function adopt(win: BrowserWindow, partition: string): number {
       : { action: 'deny' }
   )
   wc.on('did-create-window', (child) => {
-    const childId = adopt(child, partition)
+    const childId = adopt(child, partition, group)
     core?.onTabCreated(childId, id)
   })
   win.once('closed', () => {
     pages.delete(id)
     firstUrl.delete(id)
+    groups.delete(id)
     void core?.onTabRemoved(id)
   })
   return id
 }
 
-async function openDemo(demo: DemoPage): Promise<{ tabId: number }> {
+async function openDemo(demo: DemoPage): Promise<{ tabId: number; group: number }> {
   const profile = browserSessionRegistry.getDefaultNewTabProfile()
   if (browserSessionRegistry.needsSessionInitialization(profile.partition)) {
     await browserSessionRegistry.ensureSessionInitialized(profile.partition, {
@@ -175,12 +180,13 @@ async function openDemo(demo: DemoPage): Promise<{ tabId: number }> {
     })
   }
   const win = new BrowserWindow(offscreenOptions(profile.partition))
-  const tabId = adopt(win, profile.partition)
+  const group = ++lastGroup
+  const tabId = adopt(win, profile.partition, group)
   if (demo.url) {
     firstUrl.set(tabId, demo.url)
   }
   void win.webContents.loadURL('about:blank').catch(() => undefined)
-  return { tabId }
+  return { tabId, group }
 }
 
 function loadFirstPage(tabId: number): void {
@@ -193,15 +199,13 @@ function loadFirstPage(tabId: number): void {
   }
 }
 
-function closeAll(): void {
-  for (const win of pages.values()) {
-    if (!win.isDestroyed()) {
+function closeDemo(demo: DemoPage): void {
+  for (const [id, win] of pages) {
+    if (groups.get(id) === demo.group && !win.isDestroyed()) {
       endDebuggerSessions(win)
       win.destroy()
     }
   }
-  pages.clear()
-  firstUrl.clear()
 }
 
 function fitPicture(base64: string, width: number, height: number): string {
@@ -228,7 +232,7 @@ function demoCore(): DemoCore {
     openDemo,
     prepare: () => undefined,
     navigated: () => undefined,
-    ended: closeAll,
+    ended: closeDemo,
     joined: () => undefined,
     alive: (tabId) => page(tabId) !== null,
     attach: (tabId) => contents(tabId).debugger.attach('1.3'),

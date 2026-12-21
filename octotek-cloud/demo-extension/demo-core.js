@@ -147,7 +147,13 @@ export function createDemoCore(host) {
     demo = { ...next }
     const opening = demo
     try {
-      Object.assign(demo, await host.openDemo(demo))
+      const opened = await host.openDemo(opening)
+      Object.assign(opening, opened)
+      // Stopped or paused while the page was opening: close it instead of keeping it around.
+      if (demo !== opening) {
+        await Promise.resolve(host.ended(opening)).catch(() => undefined)
+        return
+      }
       await attach()
     } catch (error) {
       send({

@@ -9,6 +9,8 @@ export type DemoPage = {
   url?: string
   tabId?: number
   earlier?: number[]
+  /** Host-defined: which of the host's pages belong to this demo. */
+  group?: number
 }
 
 export type DemoCoreHost = {
@@ -18,7 +20,7 @@ export type DemoCoreHost = {
   name: () => string
   token: () => Promise<string | null | undefined>
   forgetToken: () => Promise<unknown> | unknown
-  openDemo: (demo: DemoPage) => Promise<{ tabId: number }>
+  openDemo: (demo: DemoPage) => Promise<{ tabId: number; group?: number }>
   prepare: (demo: DemoPage) => Promise<unknown> | unknown
   navigated: (demo: DemoPage) => Promise<unknown> | unknown
   ended: (demo: DemoPage) => Promise<unknown> | unknown
