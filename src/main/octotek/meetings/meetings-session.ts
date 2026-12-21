@@ -42,6 +42,8 @@ export type SavedState = {
   pictures: Record<string, string>
   /** `meetingId:botId` of notes already filed. */
   filed: string[]
+  /** Presenting from this computer's own browser is off (kept across accounts on this computer). */
+  demoBrowserOff?: boolean
 }
 
 export const MAX_FILED = 500
@@ -70,7 +72,8 @@ export async function loadState(): Promise<SavedState> {
       account: typeof parsed.account === 'string' ? parsed.account : null,
       profiles: parsed.profiles ?? {},
       pictures: parsed.pictures ?? {},
-      filed: Array.isArray(parsed.filed) ? parsed.filed.slice(-MAX_FILED) : []
+      filed: Array.isArray(parsed.filed) ? parsed.filed.slice(-MAX_FILED) : [],
+      ...(parsed.demoBrowserOff === true ? { demoBrowserOff: true } : {})
     }
   } catch {
     saved = { account: null, profiles: {}, pictures: {}, filed: [] }
@@ -153,7 +156,14 @@ export function hash(value: unknown): string {
 export async function stateFor(account: string): Promise<SavedState> {
   const current = await loadState()
   if (current.account !== account) {
-    saved = { account, profiles: {}, pictures: {}, filed: [] }
+    // Turning off this computer's own demo browser holds for whoever signs in here.
+    saved = {
+      account,
+      profiles: {},
+      pictures: {},
+      filed: [],
+      ...(current.demoBrowserOff ? { demoBrowserOff: true } : {})
+    }
     accountReady = null
   }
   return saved!

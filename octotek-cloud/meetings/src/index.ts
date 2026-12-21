@@ -182,6 +182,15 @@ async function desktopRoute(
   if (path === '/browsers' && method === 'POST') {
     return json(200, await stub.browserPair(context))
   }
+  if (path === '/browsers/preferred' && method === 'PUT') {
+    const body = (await readJson(request)) as { device?: unknown } | null
+    const device = body?.device ?? null
+    if (device !== null && (typeof device !== 'string' || !/^[\w-]{8,64}$/.test(device))) {
+      return json(400, { error: 'invalid_browser' })
+    }
+    await stub.browserPrefer(context, device)
+    return json(204)
+  }
   const browser = /^\/browsers\/([\w-]{8,64})$/.exec(path)
   if (browser && method === 'DELETE') {
     return (await stub.browserRemove(context, browser[1]!)) ? json(204) : notFound()

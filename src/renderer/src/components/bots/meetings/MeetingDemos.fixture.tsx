@@ -1,4 +1,4 @@
-// The Live demos section: one connected browser, two prepared demos; and one demo being edited.
+// The Live demos section: the app's own browser and Chrome, two prepared demos; and one demo being edited.
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
 import { mascotAvatar } from '../../../../../shared/bot-avatar'
@@ -39,8 +39,19 @@ function setup(): void {
     ...window.api.orcaProfiles,
     meetingBrowsers: async () => ({
       ok: true,
-      value: [{ device: 'd1', name: 'Chrome on MacBook Pro', addedAt: now, online: true }]
+      value: [
+        {
+          device: 'd0',
+          name: 'Pintella™ on Mac',
+          addedAt: now,
+          online: true,
+          app: true,
+          here: true
+        },
+        { device: 'd1', name: 'Chrome on Mac', addedAt: now, online: false }
+      ]
     }),
+    appMeetingBrowser: async () => ({ ok: true, value: { on: true, profileId: 'default' } }),
     demoPlans: async () => ({ ok: true, value: plans })
   })
 }

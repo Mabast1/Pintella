@@ -204,6 +204,14 @@ export function registerOctotekMeetingsHandlers(ipc: IpcHandleRegistrar): void {
   ipc.handle('octotekMeetings:removeBrowser', (_event, device: unknown) =>
     typeof device === 'string' && DEVICE.test(device) ? demos.removeBrowser(device) : bad
   )
+  ipc.handle('octotekMeetings:preferBrowser', (_event, device: unknown) =>
+    device === null || (typeof device === 'string' && DEVICE.test(device))
+      ? demos.preferBrowser(device)
+      : bad
+  )
+  ipc.handle('octotekMeetings:appBrowser', (_event, on: unknown) =>
+    demos.setAppBrowser(typeof on === 'boolean' ? on : undefined)
+  )
   ipc.handle('octotekMeetings:demoPlans', (_event, botId: unknown) => {
     const bot = id(botId)
     return bot ? demos.demoPlans(bot) : bad

@@ -34,7 +34,13 @@ type DesktopAttachment = DesktopSocketAttachment
 type SocketAttachment = DesktopAttachment | TileAttachment | StageAttachment | BrowserAttachment
 
 /** A browser the owner connected, as the desktop lists it. */
-export type BrowserDevice = { device: string; name: string; addedAt: number; seenAt?: number }
+export type BrowserDevice = {
+  device: string
+  name: string
+  addedAt: number
+  seenAt?: number
+  app?: boolean
+}
 const BROWSER_TOKEN_MS = 180 * 24 * 3600_000
 
 export type Answer<T> = { ok: true; value: T } | { ok: false; status: number; error: string }
@@ -74,7 +80,8 @@ export class AccountObject extends DurableObject<Env> {
     () =>
       this.ctx.getWebSockets('browser').map((socket) => ({
         attachment: socket.deserializeAttachment() as BrowserAttachment | null,
-        send: (frame: string) => socket.send(frame)
+        send: (frame: string) => socket.send(frame),
+        keep: (attachment: BrowserAttachment) => socket.serializeAttachment(attachment)
       })),
     () => crypto.randomUUID()
   )
@@ -503,9 +510,12 @@ export class AccountObject extends DurableObject<Env> {
     }
     const message = browserMessage(raw, Date.now())
     if (message?.type === 'hello') {
+      const preferred = (await this.kv.get<string>('browser-preferred')) === attachment.device
       socket.serializeAttachment({
         ...attachment,
         name: message.name,
+        ...(message.app ? { app: true } : {}),
+        ...(preferred ? { preferred: true } : {}),
         at: Date.now()
       } satisfies BrowserAttachment)
       const devices = (await this.kv.get<BrowserDevice[]>('browser-devices')) ?? []
@@ -513,6 +523,9 @@ export class AccountObject extends DurableObject<Env> {
       if (device) {
         device.name = message.name
         device.seenAt = Date.now()
+        if (message.app) {
+          device.app = true
+        }
         await this.kv.put('browser-devices', devices)
       }
     } else if (message?.type === 'page') {
@@ -953,8 +966,11 @@ export class AccountObject extends DurableObject<Env> {
     return { url: `${context.config.publicUrl}/connect#${token}`, device }
   }
 
-  async browserDevices(context: AccountContext): Promise<(BrowserDevice & { online: boolean })[]> {
+  async browserDevices(
+    context: AccountContext
+  ): Promise<(BrowserDevice & { online: boolean; preferred: boolean })[]> {
     await this.remember(context)
+    const preferred = await this.kv.get<string>('browser-preferred')
     const online = new Set(
       this.ctx
         .getWebSockets('browser')
@@ -962,8 +978,28 @@ export class AccountObject extends DurableObject<Env> {
     )
     return ((await this.kv.get<BrowserDevice[]>('browser-devices')) ?? []).map((entry) => ({
       ...entry,
-      online: online.has(entry.device)
+      online: online.has(entry.device),
+      preferred: entry.device === preferred
     }))
+  }
+
+  /** The browser demos start in when it is open (null: the app's browser first, then the newest). */
+  async browserPrefer(context: AccountContext, device: string | null): Promise<void> {
+    await this.remember(context)
+    if (device) {
+      await this.kv.put('browser-preferred', device)
+    } else {
+      await this.kv.delete('browser-preferred')
+    }
+    for (const socket of this.ctx.getWebSockets('browser')) {
+      const attachment = socket.deserializeAttachment() as BrowserAttachment | null
+      if (attachment) {
+        const { preferred: _, ...rest } = attachment
+        socket.serializeAttachment(
+          attachment.device === device ? { ...rest, preferred: true } : rest
+        )
+      }
+    }
   }
 
   /** Forgets a browser and closes its connection now; its token stops working. */
@@ -972,6 +1008,9 @@ export class AccountObject extends DurableObject<Env> {
     const devices = (await this.kv.get<BrowserDevice[]>('browser-devices')) ?? []
     const left = devices.filter((entry) => entry.device !== device)
     await this.kv.put('browser-devices', left)
+    if ((await this.kv.get<string>('browser-preferred')) === device) {
+      await this.kv.delete('browser-preferred')
+    }
     for (const socket of this.ctx.getWebSockets(`b:${device}`)) {
       try {
         socket.close(4001, 'removed')

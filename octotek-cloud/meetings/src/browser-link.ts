@@ -92,12 +92,20 @@ export type BrowserAttachment = {
   device: string
   /** "Chrome on Mac": what the extension calls itself, shown to the owner. */
   name?: string
+  /** The Pintella™ app's own browser rather than the Chrome extension. */
+  app?: boolean
+  /** The owner picked this browser for demos. */
+  preferred?: boolean
+  /** `meetingId:botId` of demos running here; kept on the socket so it survives hibernation. */
+  demos?: string[]
   at?: number
 }
 
 export type BrowserSocket = {
   attachment: BrowserAttachment | null
   send: (frame: string) => void
+  /** Saves a changed attachment on the socket. */
+  keep?: (attachment: BrowserAttachment) => void
 }
 
 /** A JPEG of the tab's view (secrets blurred), base64, with its size in pixels. */
@@ -124,11 +132,26 @@ export class BrowserLink {
     private readonly randomId: () => string
   ) {}
 
-  /** The newest connected browser, or null. */
-  socket(): BrowserSocket | null {
+  /**
+   * Where a demo runs: the one it started in while that is still connected; otherwise the one the
+   * owner picked, then the app's own browser (sharp, fixed size, Chrome left alone), then the newest.
+   */
+  socket(meetingId?: string, botId?: string): BrowserSocket | null {
+    const sockets = this.sockets()
+    const key = meetingId && botId ? `${meetingId}:${botId}` : null
+    const same = key && sockets.find((socket) => socket.attachment?.demos?.includes(key))
+    if (same) {
+      return same
+    }
     let best: BrowserSocket | null = null
-    for (const socket of this.sockets()) {
-      if ((socket.attachment?.at ?? 0) >= (best?.attachment?.at ?? -1)) {
+    const rank = (socket: BrowserSocket | null) =>
+      socket
+        ? (socket.attachment?.preferred ? 2e15 : 0) +
+          (socket.attachment?.app ? 1e15 : 0) +
+          (socket.attachment?.at ?? 0)
+        : -1
+    for (const socket of sockets) {
+      if (rank(socket) >= rank(best)) {
         best = socket
       }
     }
@@ -140,15 +163,38 @@ export class BrowserLink {
   }
 
   start(demo: BrowserDemo): boolean {
-    return this.post({ type: 'demo-start', ...demo })
+    const key = `${demo.meetingId}:${demo.botId}`
+    const socket = this.socket(demo.meetingId, demo.botId)
+    const sent = this.post(socket, { type: 'demo-start', ...demo })
+    if (sent && socket?.attachment) {
+      this.release(demo.meetingId, demo.botId, socket)
+      socket.attachment = {
+        ...socket.attachment,
+        demos: [...(socket.attachment.demos ?? []), key].slice(-20)
+      }
+      socket.keep?.(socket.attachment)
+    }
+    return sent
   }
 
   stop(meetingId: string, botId: string): void {
-    this.post({ type: 'demo-stop', meetingId, botId })
+    this.post(this.socket(meetingId, botId), { type: 'demo-stop', meetingId, botId })
+    this.release(meetingId, botId)
   }
 
-  private post(frame: Record<string, unknown>): boolean {
-    const socket = this.socket()
+  /** The demo ended (stopped, or its tab closed): its next start picks a browser afresh. */
+  release(meetingId: string, botId: string, except?: BrowserSocket): void {
+    const key = `${meetingId}:${botId}`
+    for (const socket of this.sockets()) {
+      const demos = socket.attachment?.demos
+      if (socket !== except && socket.attachment && demos?.includes(key)) {
+        socket.attachment = { ...socket.attachment, demos: demos.filter((entry) => entry !== key) }
+        socket.keep?.(socket.attachment)
+      }
+    }
+  }
+
+  private post(socket: BrowserSocket | null, frame: Record<string, unknown>): boolean {
     if (!socket) {
       return false
     }
@@ -162,7 +208,7 @@ export class BrowserLink {
 
   /** Asks the tab to do one thing; resolves with what happened, never throws. */
   act(meetingId: string, botId: string, action: BrowserAction): Promise<BrowserResult> {
-    const socket = this.socket()
+    const socket = this.socket(meetingId, botId)
     if (!socket) {
       return Promise.resolve({ ok: false, text: NOT_CONNECTED })
     }
@@ -439,7 +485,7 @@ export function browserMessage(
   raw: string,
   now: number
 ):
-  | { type: 'hello'; name: string }
+  | { type: 'hello'; name: string; app: boolean }
   | { type: 'page'; meetingId: string; botId: string; page: BrowserPage }
   | {
       type: 'act-result'
@@ -468,7 +514,11 @@ export function browserMessage(
   const botId = typeof message.botId === 'string' ? message.botId.slice(0, 128) : ''
   switch (message.type) {
     case 'hello':
-      return { type: 'hello', name: shortText(message.name, 60) || 'Browser' }
+      return {
+        type: 'hello',
+        name: shortText(message.name, 60) || 'Browser',
+        app: message.app === true
+      }
     case 'page': {
       const page = parsePage(message.page, now)
       return page && meetingId && botId ? { type: 'page', meetingId, botId, page } : null

@@ -50,7 +50,16 @@ export type ConnectedBrowser = {
   addedAt: number
   seenAt?: number
   online: boolean
+  /** Pintella™'s own browser rather than the Chrome extension. */
+  app?: boolean
+  /** Demos start here first while it is open. */
+  preferred?: boolean
+  /** This computer's own Pintella™ browser. */
+  here?: boolean
 }
+
+/** Whether this computer's Pintella™ browser presents, and the browser profile it uses. */
+export type AppDemoBrowser = { on: boolean; profileId: string }
 
 export type StageAction =
   | { action: 'go'; index: number }

@@ -5,7 +5,9 @@ import {
   hostAllowed,
   isRiskyLabel,
   parseBrowserAction,
-  parsePage
+  parsePage,
+  BrowserLink,
+  type BrowserSocket
 } from '../src/browser-link'
 
 function frame(header: unknown, image: number[]): ArrayBuffer {
@@ -70,9 +72,12 @@ describe('the owner browser link', () => {
     })
     expect(typeof parseBrowserAction({ action: 'click', element: 'e1"><script>' })).toBe('string')
     expect(typeof parseBrowserAction({ action: 'open', url: 'javascript:alert(1)' })).toBe('string')
-    expect(typeof parseBrowserAction({ action: 'open', url: 'https://u:p@acme.com/' })).toBe(
-      'string'
-    )
+    expect(
+      typeof parseBrowserAction({
+        action: 'open',
+        url: 'https://u:p@acme.com/'
+      })
+    ).toBe('string')
     expect(typeof parseBrowserAction({ action: 'press', key: 'F12' })).toBe('string')
   })
 
@@ -111,11 +116,96 @@ describe('the owner browser link', () => {
             cut: true,
             seen: 48000
           },
-          { id: 'e2', role: 'video', name: '', x: 10, y: 10, w: 300, h: 300, seen: 'lots' }
+          {
+            id: 'e2',
+            role: 'video',
+            name: '',
+            x: 10,
+            y: 10,
+            w: 300,
+            h: 300,
+            seen: 'lots'
+          }
         ]
       },
       1
     )
     expect(page?.elements.map((element) => element.seen)).toEqual([48000, undefined])
+  })
+
+  it('keeps a demo in the browser it started in, and prefers the app browser for new ones', () => {
+    const sent: string[] = []
+    const sockets = [
+      {
+        attachment: { kind: 'browser' as const, device: 'chrome', at: 5 },
+        send: () => sent.push('chrome')
+      },
+      {
+        attachment: {
+          kind: 'browser' as const,
+          device: 'app',
+          app: true,
+          at: 1
+        },
+        send: () => sent.push('app')
+      }
+    ]
+    const link = new BrowserLink(
+      () => sockets,
+      () => 'id'
+    )
+    const demo = {
+      meetingId: 'm',
+      botId: 'b',
+      url: 'https://a.com',
+      allow: ['a.com'],
+      name: 'N',
+      color: '#f24e6e'
+    }
+    link.start(demo)
+    expect(sent).toEqual(['app'])
+    // The app reconnects as a newer extension appears: the running demo stays where it started.
+    sockets.reverse()
+    void link.act('m', 'b', { action: 'look' })
+    expect(sent).toEqual(['app', 'app'])
+    link.stop('m', 'b')
+    sockets.splice(
+      sockets.findIndex((socket) => socket.attachment.device === 'app'),
+      1
+    )
+    link.start(demo)
+    expect(sent.at(-1)).toBe('chrome')
+  })
+
+  it('starts new demos in the browser the owner picked, over the app browser', () => {
+    const sent: string[] = []
+    const sockets: BrowserSocket[] = [
+      {
+        attachment: { kind: 'browser' as const, device: 'app', app: true, at: 9 },
+        send: () => sent.push('app')
+      },
+      {
+        attachment: { kind: 'browser' as const, device: 'chrome', preferred: true, at: 1 },
+        send: () => sent.push('chrome')
+      }
+    ]
+    const link = new BrowserLink(
+      () => sockets,
+      () => 'id'
+    )
+    link.start({ meetingId: 'm', botId: 'b', url: '', allow: [], name: 'N', color: '#f24e6e' })
+    expect(sent).toEqual(['chrome'])
+    // After hibernation the link is rebuilt from the sockets alone: steps still go where it runs.
+    sockets[0]!.attachment = { ...sockets[0]!.attachment!, preferred: true }
+    sockets[1]!.attachment = { ...sockets[1]!.attachment!, preferred: false }
+    void new BrowserLink(
+      () => sockets,
+      () => 'id'
+    ).act('m', 'b', { action: 'look' })
+    expect(sent).toEqual(['chrome', 'chrome'])
+    // Once the tab reports the demo ended, the next start picks a browser afresh.
+    link.release('m', 'b')
+    link.start({ meetingId: 'm', botId: 'b', url: '', allow: [], name: 'N', color: '#f24e6e' })
+    expect(sent.at(-1)).toBe('app')
   })
 })

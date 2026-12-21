@@ -28,6 +28,10 @@ export function createDesktopOrcaAccountService(
       },
       onSignedIn: () => {
         mainProcessConnectorCloud()?.signedIn()
+        // OctoTEK: the demo browser may connect again, now for the new account.
+        void import('../octotek/meetings/meetings-demo-browser')
+          .then(({ demoBrowserSignedIn }) => demoBrowserSignedIn())
+          .catch(() => undefined)
         // OctoTEK: bring this account's saved settings over right after sign-in.
         void import('../octotek/settings-sync/desktop-settings-sync')
           .then(({ requestOctotekSettingsSync }) => requestOctotekSettingsSync())
@@ -37,6 +41,10 @@ export function createDesktopOrcaAccountService(
       onBeforeSignOut: () => {
         state.core.relayHost?.signOutStarted()
         mainProcessConnectorCloud()?.signOutStarted()
+        // OctoTEK: this profile's demo pages stop taking steps from the signed-out account.
+        void import('../octotek/meetings/meetings-demo-browser')
+          .then(({ demoBrowserSignedOut }) => demoBrowserSignedOut())
+          .catch(() => undefined)
         // Sharing hides now, not once the logout request returns.
         refreshSharedBotHosts()
       },

@@ -9,6 +9,7 @@ import type {
   AnswersMode
 } from '../../../shared/octotek/meetings'
 import type {
+  AppDemoBrowser,
   ConnectedBrowser,
   DemoPlan,
   DemoPlanInput,
@@ -133,6 +134,8 @@ export type OrcaProfileApi = {
   meetingBrowsers: () => Promise<MeetingsActionResult<ConnectedBrowser[]>>
   connectMeetingBrowser: () => Promise<MeetingsActionResult<true>>
   removeMeetingBrowser: (device: string) => Promise<MeetingsActionResult<true>>
+  preferMeetingBrowser: (device: string | null) => Promise<MeetingsActionResult<true>>
+  appMeetingBrowser: (on?: boolean) => Promise<MeetingsActionResult<AppDemoBrowser>>
   demoPlans: (botId: string) => Promise<MeetingsActionResult<DemoPlan[]>>
   saveDemoPlan: (
     botId: string,

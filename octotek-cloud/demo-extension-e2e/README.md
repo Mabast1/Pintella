@@ -11,6 +11,7 @@ Run (from this folder, with Chromium + Playwright and ffmpeg installed):
     ./prepare.sh
     DSF=2 xvfb-run -a -s "-screen 0 2880x1800x24" node suite.cjs   # Retina-size screen
     DSF=1 xvfb-run -a -s "-screen 0 1920x1080x24" node suite.cjs   # 1080p screen
+    HOST=app DSF=2 xvfb-run -a -s "-screen 0 2880x1800x24" node suite.cjs   # the Pintella™ app's own browser (app-host/, real module in Electron)
 
 The suite starts the worker (8787), the sites (8790, 8791) and the slow server (8792) itself
 when they aren't running, and stops them when it ends.

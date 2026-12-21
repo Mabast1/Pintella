@@ -183,6 +183,7 @@ export class BrowserDemos {
   }
 
   async ended(meetingId: string, botId: string, reason: string): Promise<void> {
+    this.deps.link.release(meetingId, botId)
     if (!(await this.streaming(meetingId, botId))) {
       return
     }

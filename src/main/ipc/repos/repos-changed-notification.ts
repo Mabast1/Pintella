@@ -1,6 +1,8 @@
-import type { BrowserWindow } from 'electron'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { broadcastToFullWindowsOrFallback } from '../../host/full-window-broadcast-port'
+import {
+  broadcastToFullWindowsOrFallback,
+  type BroadcastableWindow
+} from '../../host/full-window-broadcast-port'
 import { wakeFolderRepoGitUpgradeWatch } from '../worktrees/listing/folder-repo-git-upgrade-wake'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
 
@@ -25,7 +27,7 @@ export function onReposChangedInMain(listener: () => void): () => void {
   return () => reposChangedListeners.delete(listener)
 }
 
-export function notifyReposChanged(mainWindow: BrowserWindow | null): void {
+export function notifyReposChanged(mainWindow: BroadcastableWindow | null): void {
   wakeFolderRepoGitUpgradeWatch()
   for (const listener of reposChangedListeners) {
     broadcast('octotek-project-sync', listener)
