@@ -33,16 +33,24 @@ export function alwaysOnPrompt(input: {
   /** The expert brief this bot wrote for itself; empty before its first review. */
   brief: string
   history: ReturnType<typeof lookHistory>
+  /** A quick check of a small change, on a lighter model. */
+  quick?: boolean
 }): string {
   const cli = BOT_ORCA_CLI
   const { findingsPerReview, ideasPerDay } = ALWAYS_ON_LIMITS
   return [
     `${ALWAYS_ON_PROMPT_OPENING} on the project you are bound to, and list what is worth their attention under Insights.`,
+    ...(input.quick
+      ? [
+          '',
+          `This is a quick check of a small change. Look only at what changed and the files it touches, do passes 1 and 2 only, and list only what you can prove. If the change touches something that deserves a careful look (security, money, data that could be lost, something other people depend on), or you cannot judge it, ask for a full review with \`${cli} bot review full\` and stop there.`
+        ]
+      : []),
     '',
     `This is a background run and it only reads. Read with Read, Grep and Glob, and with read-only commands (\`gh pr view|list|checks|diff -R owner/repo\`, \`gh issue|run view|list -R owner/repo\`, \`${cli} bot item list|show\`, \`${cli} bot list\`). Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
     ...(process.platform === 'win32'
       ? [
-          `${windowsSandboxCliEscalationRule(cli, `\`${cli} bot suggest\`, \`${cli} bot brief\` and \`${cli} bot insight close\``)} Escalation is approved only for these reads and those three commands.`
+          `${windowsSandboxCliEscalationRule(cli, `\`${cli} bot suggest\`, \`${cli} bot brief\`, \`${cli} bot insight close\` and \`${cli} bot review full\``)} Escalation is approved only for these reads and those four commands.`
         ]
       : []),
     '',

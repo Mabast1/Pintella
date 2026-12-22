@@ -2,6 +2,8 @@
 // changed in them, and the bot's expert brief.
 import type { Bot } from '../../shared/bot-types'
 import { alwaysOnActive } from '../../shared/bots/bot-always-on'
+import { quickCheck, quickCheckLaunch } from '../../shared/bots/bot-always-on-tier'
+import { withAlwaysOn } from './bot-always-on-state'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { projectChanges } from './bot-always-on-changes'
 import { alwaysOnPrompt } from './bot-always-on-prompt'
@@ -18,19 +20,26 @@ function projectFolders(runtime: OrcaRuntimeService): Folders {
 
 export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunnerDeps['review'] {
   const folders = projectFolders(runtime)
-  return async (bot, { history, scheduled }) => {
+  return async (bot, { history, by }) => {
     const local = folders(bot)
     if (local.length === 0) {
       return null
     }
-    const record = runtime.lookAround.get(bot.id).alwaysOn
-    const changes = await projectChanges(local, record?.fingerprint)
+    const state = runtime.lookAround.get(bot.id)
+    const record = state.alwaysOn
+    const lastAt = state.runs.findLast((run) => run.endedAt !== undefined && !run.error)?.startedAt
+    const changes = await projectChanges(local, record?.fingerprint, lastAt)
     // Only a scheduled slot is passed over; Review now always reviews.
-    if (scheduled && record?.fingerprint === changes.fingerprint) {
+    if (by === 'schedule' && record?.fingerprint === changes.fingerprint) {
       return 'unchanged'
     }
+    const launch = quickCheck(by, record?.fingerprint === undefined, changes.size)
+      ? quickCheckLaunch(bot)
+      : undefined
     return {
+      ...(launch ? { launch } : {}),
       text: alwaysOnPrompt({
+        quick: launch !== undefined,
         folders: local,
         changes: changes.summary,
         files: changes.files,
@@ -47,7 +56,7 @@ const changeTicks = new WeakMap<object, () => Promise<void>>()
 /** On the scheduler's tick: starts a review for each bot whose project changed and went quiet. */
 export function alwaysOnChangeTick(
   runtime: OrcaRuntimeService,
-  lookNow: (botId: string) => unknown
+  lookNow: (botId: string) => { started: true } | { refused: string }
 ): Promise<void> {
   let tick = changeTicks.get(runtime)
   if (!tick) {
@@ -70,7 +79,18 @@ export function alwaysOnChangeTick(
           power.settled() &&
           (await power.checkFullWake())
         ) {
-          lookNow(bot.id)
+          // Told apart from the owner's Review now, which is always a full review.
+          const pend = (from: 'change' | undefined, to: 'change' | undefined): void => {
+            runtime.lookAround.update(bot.id, (state) => ({
+              state:
+                state.alwaysOn?.pending === from ? withAlwaysOn(state, { pending: to }) : state,
+              result: null
+            }))
+          }
+          pend(undefined, 'change')
+          if ('refused' in lookNow(bot.id)) {
+            pend('change', undefined)
+          }
         }
       }
     }

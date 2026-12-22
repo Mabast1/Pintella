@@ -31,7 +31,8 @@ export function dueReviewSlot(
   )
 }
 
-export type LookOpening = { text: string; fingerprint?: string }
+/** `as`: the bot as this run launches it, where a quick check runs on a lighter model. */
+export type LookOpening = { text: string; fingerprint?: string; as?: Bot }
 
 /** A scheduled slot as the runner may take it. With Always on off it is the look's own, untouched.
  *  With it on, a slot is dropped when its review was passed over as unchanged, when a late
@@ -62,8 +63,10 @@ export async function lookOpening(
   now: number
 ): Promise<LookOpening | null> {
   const history = lookHistory(deps.store.get(bot.id), now)
+  const pending = deps.store.get(bot.id).alwaysOn?.pending
+  const by = pending === 'full' ? 'full' : slot !== undefined ? 'schedule' : (pending ?? 'manual')
   const review = alwaysOnActive(bot)
-    ? await deps.review?.(bot, { history, scheduled: slot !== undefined }).catch(() => null)
+    ? await deps.review?.(bot, { history, by }).catch(() => null)
     : null
   // Always on alone keeps this bot running: with nothing to review here (no project folder on this
   // host), it starts nothing, never a plain look its owner did not turn on.
@@ -77,11 +80,13 @@ export async function lookOpening(
   }
   if (review) {
     deps.store.update(bot.id, (state) => ({
-      state: withAlwaysOn(state, { reviewSession: sessionId }),
+      state: withAlwaysOn(state, { reviewSession: sessionId, pending: undefined }),
       result: null
     }))
+    const { launch, ...opening } = review
+    return launch ? { ...opening, as: { ...bot, launch } } : opening
   }
-  return review ?? { text: lookAroundPrompt({ focus: botLookAround(bot).focus, history }) }
+  return { text: lookAroundPrompt({ focus: botLookAround(bot).focus, history }) }
 }
 
 /** A review that finished records the project as it saw it, so the next one reads what changed. */

@@ -274,7 +274,7 @@ export class BotLookAroundRunner {
           setup: () => this.deps.watchTurns(),
           start: async () => {
             await gate.beforeFirstMessage()
-            const send = await this.deps.sessions.startConversation(bot, {
+            const send = await this.deps.sessions.startConversation(opening.as ?? bot, {
               text: opening.text,
               title: 'Look around',
               sessionId,

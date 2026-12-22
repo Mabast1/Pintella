@@ -38,6 +38,10 @@ export class BotAlwaysOnTriggers {
     if (!alwaysOnWithinHours(setting, now)) {
       return false
     }
+    // A quick check asked for a full review: it follows at once, inside the day's budget.
+    if (state.alwaysOn?.pending === 'full') {
+      return !reviewBudgetSpent(state, now)
+    }
     const watch = this.watches.get(bot.id)
     const quietCheckDue = watch !== undefined && watch.fingerprint !== reviewed
     if (

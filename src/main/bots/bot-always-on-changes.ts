@@ -6,6 +6,7 @@ import path from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
+import type { ChangeSize } from '../../shared/bots/bot-always-on-tier'
 import type { AlwaysOnFolder } from './bot-always-on-prompt'
 
 const MAX_CHANGE_CHARS = 6000
@@ -32,6 +33,8 @@ export type ProjectChanges = {
   summary: string
   /** The project's files by path, capped: a review cannot list a folder itself. */
   files: string
+  /** How much changed since the last review, to choose between a quick check and a full review. */
+  size: ChangeSize
 }
 
 async function git(cwd: string, args: string[]): Promise<string | null> {
@@ -47,7 +50,17 @@ async function git(cwd: string, args: string[]): Promise<string | null> {
   }
 }
 
-type FolderState = { mark: string; lines: string[]; files: string[] }
+type FolderState = { mark: string; lines: string[]; files: string[]; size: ChangeSize }
+
+/** Files and changed lines from `git diff --numstat`; a binary file counts as a file only. */
+function numstatSize(numstat: string, untracked: number): ChangeSize {
+  const rows = numstat.split('\n').filter(Boolean)
+  const lines = rows.reduce((sum, row) => {
+    const [added, removed] = row.split('\t')
+    return sum + (Number(added) || 0) + (Number(removed) || 0)
+  }, 0)
+  return { files: rows.length + untracked, lines }
+}
 
 const MAX_LISTED_FILES = 300
 
@@ -68,8 +81,12 @@ async function gitState(
     : null
   const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`, ...HERE]) : null
   const tracked = (await git(folder.path, ['ls-files', ...HERE])) ?? ''
+  // From the last reviewed commit to the files as they are now, committed or not.
+  const numstat = (await git(folder.path, ['diff', '--numstat', from ?? 'HEAD', ...HERE])) ?? ''
+  const untracked = status.split('\n').filter((row) => row.startsWith('??')).length
   return {
     files: tracked.split('\n').filter(Boolean).slice(0, MAX_LISTED_FILES),
+    size: numstatSize(numstat, untracked),
     mark: `${head}\n${status}\n${dirty}`,
     lines: [
       ...(log ? ['New commits:', log] : []),
@@ -79,7 +96,7 @@ async function gitState(
   }
 }
 
-async function plainState(folder: AlwaysOnFolder): Promise<FolderState> {
+async function plainState(folder: AlwaysOnFolder, lastAt: number): Promise<FolderState> {
   const files: { file: string; mtime: number }[] = []
   const pending = [folder.path]
   let seen = 0
@@ -111,6 +128,8 @@ async function plainState(folder: AlwaysOnFolder): Promise<FolderState> {
   files.sort((a, b) => b.mtime - a.mtime)
   return {
     files: files.slice(0, MAX_LISTED_FILES).map((entry) => entry.file),
+    // A plain folder has no line counts, so only the number of files touched since then counts.
+    size: { files: files.filter((entry) => entry.mtime > lastAt).length, lines: 0 },
     mark: files.map((entry) => `${entry.file}:${entry.mtime}`).join('\n'),
     lines: ['Most recently changed files:', ...files.slice(0, 20).map((entry) => entry.file)]
   }
@@ -131,14 +150,18 @@ function sinceOf(fingerprint: string | undefined, folderPath: string): string | 
 export async function projectChanges(
   folders: readonly AlwaysOnFolder[],
   /** The fingerprint the last finished review saw. */
-  last?: string
+  last?: string,
+  /** When that review started; a plain folder's files changed since then are what is new. */
+  lastAt = 0
 ): Promise<ProjectChanges> {
   const heads: Record<string, string> = {}
   const hash = createHash('sha256')
   const sections: string[] = []
   const files: string[] = []
+  const size = { files: 0, lines: 0 }
   for (const folder of folders) {
-    const state = (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder))
+    const state =
+      (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder, lastAt))
     const [head] = state.mark.split('\n', 1)
     // Only a git folder's first line is a commit; a plain folder has nothing to diff from.
     if (COMMIT.test(head ?? '')) {
@@ -146,6 +169,8 @@ export async function projectChanges(
     }
     hash.update(`${folder.path}\n${state.mark}\n`)
     files.push(...state.files.map((file) => path.join(folder.path, file)))
+    size.files += state.size.files
+    size.lines += state.size.lines
     if (state.lines.length > 0) {
       sections.push(`${folder.name} (${folder.path})`, ...state.lines, '')
     }
@@ -154,6 +179,7 @@ export async function projectChanges(
   return {
     fingerprint: JSON.stringify({ digest: hash.digest('hex'), heads }),
     summary,
+    size,
     files: files.slice(0, MAX_LISTED_FILES).join('\n').slice(0, MAX_CHANGE_CHARS)
   }
 }

@@ -74,7 +74,8 @@ const BotLookSchema = lazyZodSchema(() =>
         brief: z.string().optional(),
         fingerprint: z.string().optional(),
         skippedSlot: z.number().optional(),
-        reviewSession: z.string().optional()
+        reviewSession: z.string().optional(),
+        pending: z.enum(['change', 'full']).optional().catch(undefined)
       })
       .optional()
       .catch(undefined),

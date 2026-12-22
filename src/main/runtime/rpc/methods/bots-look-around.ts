@@ -3,6 +3,7 @@
 import {
   BotBriefSet,
   BotInsightClose,
+  BotReviewFull,
   BotLookAroundSet,
   BotLookNow,
   BotSuggest,
@@ -184,6 +185,25 @@ export const BOT_LOOK_AROUND_METHODS = [
         throw new InvalidArgumentError(INSIGHT_REFUSALS.notListed)
       }
       return { closed: true }
+    }
+  }),
+  defineMethod({
+    name: 'bots.review.full',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotReviewFull,
+    handler: (params, context) => {
+      const { runtime } = context
+      const caller = callerOf(params.callerSessionId, context)
+      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      if (!caller || !botId || !reviewRunning(context, botId, caller)) {
+        throw new InvalidArgumentError('Only an Always on review can ask for a full review.')
+      }
+      runtime.lookAround.update(botId, (state) => ({
+        state: withAlwaysOn(state, { pending: 'full' }),
+        result: null
+      }))
+      return { asked: true }
     }
   }),
   defineMethod({

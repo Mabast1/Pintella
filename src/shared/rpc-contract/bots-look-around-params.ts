@@ -40,6 +40,11 @@ export const BotInsightClose = lazyZodSchema(() =>
   })
 )
 
+/** `orca bot review full`, from a quick check: the change deserves a full review. */
+export const BotReviewFull = lazyZodSchema(() =>
+  z.object({ callerSessionId: requiredString('Run this from an Always on review.') })
+)
+
 /** `orca bot brief`, from an Always on review: the bot saves the expert brief it reviews by. */
 export const BotBriefSet = lazyZodSchema(() =>
   z.object({

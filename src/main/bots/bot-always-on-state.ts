@@ -15,6 +15,8 @@ export type BotAlwaysOnState = {
   skippedSlot?: number
   /** The newest run that was given a review's prompt: it lists insights and replaces nothing. */
   reviewSession?: string
+  /** What the next unscheduled run is: one a change started, or a full review a quick check asked for. */
+  pending?: 'change' | 'full'
 }
 
 export const INSIGHT_REFUSALS = {

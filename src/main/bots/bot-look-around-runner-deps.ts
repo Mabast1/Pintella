@@ -1,4 +1,6 @@
 import type { Bot } from '../../shared/bot-types'
+import type { ReviewStartedBy } from '../../shared/bots/bot-always-on-tier'
+import type { BotLaunch } from '../../shared/bots/bot-launch'
 import type { BotAutomationSessions } from '../automations/bot-automation-launch'
 import type { BackgroundRunPower, BackgroundRunStop } from './bot-background-run'
 import type { LookUsageLimit } from './bot-background-run-history'
@@ -33,8 +35,8 @@ export type BotLookAroundRunnerDeps = {
    *  scheduled slot over; null (no project folder here) leaves a plain look. */
   review?: (
     bot: Bot,
-    input: { history: ReturnType<typeof lookHistory>; scheduled: boolean }
-  ) => Promise<{ text: string; fingerprint: string } | 'unchanged' | null>
+    input: { history: ReturnType<typeof lookHistory>; by: ReviewStartedBy }
+  ) => Promise<{ text: string; fingerprint: string; launch?: BotLaunch } | 'unchanged' | null>
   power: BackgroundRunPower
   now: () => number
   unsettled?: UnsettledBotSessions
