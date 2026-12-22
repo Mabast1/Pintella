@@ -2,6 +2,7 @@
 // changing its own Look around when its owner asks in chat.
 import {
   BotBriefSet,
+  BotInsightClose,
   BotLookAroundSet,
   BotLookNow,
   BotSuggest,
@@ -18,7 +19,12 @@ import {
 import type { Bot } from '../../../../shared/bot-types'
 import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
 import { resolve, suggest } from '../../../bots/bot-look-around-state'
-import { insightRefusal, withAlwaysOn } from '../../../bots/bot-always-on-state'
+import {
+  closeInsight,
+  INSIGHT_REFUSALS,
+  insightRefusal,
+  withAlwaysOn
+} from '../../../bots/bot-always-on-state'
 import { containsSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
 import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/bot-look-around-seen'
 import { botOfSession } from '../../../bots/bot-session-tabs'
@@ -40,6 +46,17 @@ function botById(context: RpcContext, botId: string): Bot {
     throw new InvalidArgumentError('bot_not_found')
   }
   return bot
+}
+
+/** The caller is this bot's Always on review and it is still running: only that may write what
+ *  later reviews read, or close an insight. */
+function reviewRunning(context: RpcContext, botId: string, caller: string): boolean {
+  const state = context.runtime.lookAround.get(botId)
+  return (
+    state.alwaysOn?.reviewSession === caller &&
+    state.runs.some((run) => run.sessionId === caller && run.endedAt === undefined) &&
+    alwaysOnActive(botById(context, botId))
+  )
 }
 
 /** What changed, in the words the chat line shows. */
@@ -104,9 +121,9 @@ export const BOT_LOOK_AROUND_METHODS = [
         throw new InvalidArgumentError('Only a look-around run can suggest next steps.')
       }
       const { callerSessionId: _caller, ...input } = params
-      const review = alwaysOnActive(botById(context, botId))
       const outcome = runtime.lookAround.update(botId, (state) => {
         const now = Date.now()
+        const review = state.alwaysOn?.reviewSession === caller
         const refusal = insightRefusal(state, input, now, review)
         if (refusal) {
           return { state, result: { ok: false as const, refusal } }
@@ -132,11 +149,7 @@ export const BOT_LOOK_AROUND_METHODS = [
       if (!caller || !botId) {
         throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
       }
-      // Only the review still running, so no other session can rewrite what later reviews read.
-      const running = runtime.lookAround
-        .get(botId)
-        .runs.some((run) => run.sessionId === caller && run.endedAt === undefined)
-      if (!running || !alwaysOnActive(botById(context, botId))) {
+      if (!reviewRunning(context, botId, caller)) {
         throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
       }
       if (containsSecretLike(params.text)) {
@@ -149,6 +162,28 @@ export const BOT_LOOK_AROUND_METHODS = [
         result: null
       }))
       return { saved: true }
+    }
+  }),
+  defineMethod({
+    name: 'bots.insight.close',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotInsightClose,
+    handler: (params, context) => {
+      const { runtime } = context
+      const caller = callerOf(params.callerSessionId, context)
+      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      if (!caller || !botId || !reviewRunning(context, botId, caller)) {
+        throw new InvalidArgumentError('Only an Always on review can close an insight.')
+      }
+      const closed = runtime.lookAround.update(botId, (state) => {
+        const next = closeInsight(state, params.title, Date.now())
+        return { state: next ?? state, result: next !== null }
+      })
+      if (!closed) {
+        throw new InvalidArgumentError(INSIGHT_REFUSALS.notListed)
+      }
+      return { closed: true }
     }
   }),
   defineMethod({

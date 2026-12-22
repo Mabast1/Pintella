@@ -9,3 +9,12 @@ export const BOT_BRIEF_SPEC: CommandSpec = {
   allowedFlags: [...GLOBAL_FLAGS, 'text'],
   notes: ['Run it from an Always on review; one line, at most 1500 characters.']
 }
+
+export const BOT_INSIGHT_CLOSE_SPEC: CommandSpec = {
+  path: ['bot', 'insight', 'close'],
+  hidden: true,
+  summary: 'From an Always on review: close a listed insight that is no longer true',
+  usage: 'orca bot insight close --title <title> [--json]',
+  allowedFlags: [...GLOBAL_FLAGS, 'title'],
+  notes: ['Run it from an Always on review, with the insight’s exact title.']
+}

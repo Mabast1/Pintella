@@ -848,6 +848,7 @@
     "bots.slack.forgetGrant",
     "bots.slack.saveGrant",
     "bots.brief.set",
+    "bots.insight.close",
     "bots.suggest",
     "bots.suggestions.dismiss",
     "bots.suggestions.start",

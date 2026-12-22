@@ -3,7 +3,7 @@
 import { startOfLocalDay } from '../../shared/automations/scheduling/automation-cron-occurrence'
 import { ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
 import { insightList } from '../../shared/bots/bot-insight'
-import { suggestionKey } from '../../shared/bots/bot-look-around'
+import { suggestionKey, suggestionTitleKey } from '../../shared/bots/bot-look-around'
 import type { BotLookState, SuggestInput } from './bot-look-around-state'
 
 export type BotAlwaysOnState = {
@@ -13,6 +13,8 @@ export type BotAlwaysOnState = {
   fingerprint?: string
   /** A scheduled slot passed over because nothing had changed. */
   skippedSlot?: number
+  /** The newest run that was given a review's prompt: it lists insights and replaces nothing. */
+  reviewSession?: string
 }
 
 export const INSIGHT_REFUSALS = {
@@ -20,7 +22,10 @@ export const INSIGHT_REFUSALS = {
     'A finding needs --proof: where it is and how you showed it is true. Without proof, list it as a question or a risk.',
   ideas: `You already listed ${ALWAYS_ON_LIMITS.ideasPerDay} ideas and open questions today. Stop listing those; proven findings are still welcome.`,
   open: `Their list already holds ${ALWAYS_ON_LIMITS.openCards} open items. Stop here until they act on some.`,
-  kind: 'This is an Always on review: give every insight a --kind (finding, question, risk or idea).'
+  kind: 'This is an Always on review: give every insight a --kind (finding, question, risk or idea).',
+  listed:
+    'That one is already listed and stays there. Do not list it again; close it only if it is no longer true.',
+  notListed: 'No open insight has that title. Copy the title exactly from the list you were given.'
 } as const
 
 /** Why this insight is refused, or null. A suggestion with no kind is a plain look's and passes,
@@ -38,6 +43,10 @@ export function insightRefusal(
   const again = state.suggestions.some(
     (entry) => entry.status === 'open' && suggestionKey(entry) === key
   )
+  // An open insight stays listed by itself, so a repeat must not use up the review's few slots.
+  if (review && again) {
+    return INSIGHT_REFUSALS.listed
+  }
   if (input.kind === 'finding') {
     if (!input.proof?.trim()) {
       return INSIGHT_REFUSALS.proof
@@ -69,4 +78,21 @@ export function reviewBudgetSpent(state: BotLookState, now: number): boolean {
 /** A scheduled slot that was passed over because the project had not changed. */
 export function reviewSlotSkipped(state: BotLookState, slot: number | null): boolean {
   return slot !== null && (state.alwaysOn?.skippedSlot ?? -1) >= slot
+}
+
+/** A review closes an insight that is no longer true (fixed, or it was wrong). Null: none open. */
+export function closeInsight(state: BotLookState, title: string, now: number): BotLookState | null {
+  const key = suggestionTitleKey(title)
+  const target = state.suggestions.find(
+    (entry) =>
+      entry.status === 'open' && entry.kind !== undefined && suggestionTitleKey(entry.title) === key
+  )
+  return target
+    ? {
+        ...state,
+        suggestions: state.suggestions.map((entry) =>
+          entry === target ? { ...entry, status: 'replaced' as const, resolvedAt: now } : entry
+        )
+      }
+    : null
 }

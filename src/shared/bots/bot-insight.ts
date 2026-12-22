@@ -30,3 +30,14 @@ export function insightFields(from: InsightFields): InsightFields {
     ...(from.proof ? { proof: from.proof } : {})
   }
 }
+
+/** An open insight stays listed two weeks; a plain suggestion only as long as a look keeps it. */
+const INSIGHT_OPEN_FOR_MS = 14 * 24 * 60 * 60 * 1000
+
+export function staysOpen(
+  entry: { kind?: InsightKind; createdAt: number },
+  now: number,
+  plainForMs: number
+): boolean {
+  return now - entry.createdAt <= (entry.kind ? INSIGHT_OPEN_FOR_MS : plainForMs)
+}

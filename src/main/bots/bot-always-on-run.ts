@@ -57,6 +57,7 @@ export function reviewSlot(
 export async function lookOpening(
   deps: Pick<BotLookAroundRunnerDeps, 'store' | 'review'>,
   bot: Bot,
+  sessionId: string,
   slot: number | undefined,
   now: number
 ): Promise<LookOpening | null> {
@@ -73,6 +74,12 @@ export async function lookOpening(
       result: null
     }))
     return null
+  }
+  if (review) {
+    deps.store.update(bot.id, (state) => ({
+      state: withAlwaysOn(state, { reviewSession: sessionId }),
+      result: null
+    }))
   }
   return review ?? { text: lookAroundPrompt({ focus: botLookAround(bot).focus, history }) }
 }

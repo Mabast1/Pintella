@@ -1,5 +1,6 @@
 // The Always on row in a bot's settings; without a project it says so and its switch stays off.
 import { Sparkles } from 'lucide-react'
+import { setAlwaysOn } from '@/components/bots/bot-always-on-actions'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -43,7 +44,7 @@ export function BotAlwaysOnRow({
           className="after:absolute after:-inset-2"
           aria-label={title}
           disabled={!bot.projectId && !setting.on}
-          onCheckedChange={() => void update({ alwaysOn: { on: !setting.on } })}
+          onCheckedChange={() => void setAlwaysOn(update, !setting.on)}
         />
       }
     />

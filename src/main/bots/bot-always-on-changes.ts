@@ -30,6 +30,8 @@ export type ProjectChanges = {
   fingerprint: string
   /** For the prompt; empty when there is no earlier review to compare with. */
   summary: string
+  /** The project's files by path, capped: a review cannot list a folder itself. */
+  files: string
 }
 
 async function git(cwd: string, args: string[]): Promise<string | null> {
@@ -45,7 +47,9 @@ async function git(cwd: string, args: string[]): Promise<string | null> {
   }
 }
 
-type FolderState = { mark: string; lines: string[] }
+type FolderState = { mark: string; lines: string[]; files: string[] }
+
+const MAX_LISTED_FILES = 300
 
 async function gitState(
   folder: AlwaysOnFolder,
@@ -63,7 +67,9 @@ async function gitState(
     ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`, ...HERE])
     : null
   const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`, ...HERE]) : null
+  const tracked = (await git(folder.path, ['ls-files', ...HERE])) ?? ''
   return {
+    files: tracked.split('\n').filter(Boolean).slice(0, MAX_LISTED_FILES),
     mark: `${head}\n${status}\n${dirty}`,
     lines: [
       ...(log ? ['New commits:', log] : []),
@@ -104,6 +110,7 @@ async function plainState(folder: AlwaysOnFolder): Promise<FolderState> {
   }
   files.sort((a, b) => b.mtime - a.mtime)
   return {
+    files: files.slice(0, MAX_LISTED_FILES).map((entry) => entry.file),
     mark: files.map((entry) => `${entry.file}:${entry.mtime}`).join('\n'),
     lines: ['Most recently changed files:', ...files.slice(0, 20).map((entry) => entry.file)]
   }
@@ -129,6 +136,7 @@ export async function projectChanges(
   const heads: Record<string, string> = {}
   const hash = createHash('sha256')
   const sections: string[] = []
+  const files: string[] = []
   for (const folder of folders) {
     const state = (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder))
     const [head] = state.mark.split('\n', 1)
@@ -137,10 +145,15 @@ export async function projectChanges(
       heads[folder.path] = head
     }
     hash.update(`${folder.path}\n${state.mark}\n`)
+    files.push(...state.files.map((file) => path.join(folder.path, file)))
     if (state.lines.length > 0) {
       sections.push(`${folder.name} (${folder.path})`, ...state.lines, '')
     }
   }
   const summary = last ? sections.join('\n').trim().slice(0, MAX_CHANGE_CHARS) : ''
-  return { fingerprint: JSON.stringify({ digest: hash.digest('hex'), heads }), summary }
+  return {
+    fingerprint: JSON.stringify({ digest: hash.digest('hex'), heads }),
+    summary,
+    files: files.slice(0, MAX_LISTED_FILES).join('\n').slice(0, MAX_CHANGE_CHARS)
+  }
 }

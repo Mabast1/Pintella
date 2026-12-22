@@ -33,6 +33,7 @@ export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunner
       text: alwaysOnPrompt({
         folders: local,
         changes: changes.summary,
+        files: changes.files,
         brief: record?.brief ?? '',
         history
       }),

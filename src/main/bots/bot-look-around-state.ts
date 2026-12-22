@@ -10,7 +10,7 @@ import {
   linkCarriesCredential,
   type Suggestion
 } from '../../shared/bots/bot-look-around'
-import { insightFields, type InsightFields } from '../../shared/bots/bot-insight'
+import { insightFields, staysOpen, type InsightFields } from '../../shared/bots/bot-insight'
 import type { BotAlwaysOnState } from './bot-always-on-state'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -123,7 +123,7 @@ function keepOnTrim(entry: StoredSuggestion, now: number): boolean {
 export function expired(state: BotLookState, now: number): BotLookState {
   const retained = state.suggestions
     .map((entry) =>
-      entry.status === 'open' && now - entry.createdAt > OPEN_FOR_MS
+      entry.status === 'open' && !staysOpen(entry, now, OPEN_FOR_MS)
         ? { ...entry, status: 'replaced' as const, resolvedAt: now }
         : entry
     )
@@ -173,13 +173,14 @@ export function endRun(
       ? { ...run, endedAt: now, ...failure }
       : run
   )
-  const suggestions = error
-    ? state.suggestions
-    : state.suggestions.map((entry) =>
-        entry.status === 'open' && entry.runSessionId !== sessionId && !entry.kind
-          ? { ...entry, status: 'replaced' as const, resolvedAt: now }
-          : entry
-      )
+  const suggestions =
+    error || state.alwaysOn?.reviewSession === sessionId
+      ? state.suggestions
+      : state.suggestions.map((entry) =>
+          entry.status === 'open' && entry.runSessionId !== sessionId && !entry.kind
+            ? { ...entry, status: 'replaced' as const, resolvedAt: now }
+            : entry
+        )
   return expired({ ...state, runs, suggestions }, now)
 }
 

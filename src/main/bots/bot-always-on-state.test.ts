@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { INSIGHT_REFUSALS, insightRefusal } from './bot-always-on-state'
+import { closeInsight, INSIGHT_REFUSALS, insightRefusal } from './bot-always-on-state'
 import {
   beginRun,
   EMPTY_BOT_LOOK,
   endRun,
+  expired,
   suggest,
   type BotLookState
 } from './bot-look-around-state'
@@ -89,5 +90,37 @@ describe('insight rules', () => {
       confidence: 'high',
       proof: 'a.ts:1'
     })
+  })
+
+  it('in a review, refuses a repeat without using a slot, and closes what is no longer true', () => {
+    let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    const bug = { ...base, title: 'A bug', kind: 'finding' as const, proof: 'a.ts:1' }
+    state = suggest(state, 'run-1', bug, NOW).state
+    expect(insightRefusal(state, bug, NOW, true)).toBe(INSIGHT_REFUSALS.listed)
+    expect(closeInsight(state, 'Another title', NOW)).toBeNull()
+    const closed = closeInsight(state, ' a BUG ', NOW)
+    expect(closed?.suggestions.map((entry) => entry.status)).toEqual(['replaced'])
+  })
+
+  it('keeps an insight for two weeks, and a review leaves plain suggestions listed', () => {
+    let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    state = suggest(state, 'run-1', { ...base, title: 'Plain' }, NOW).state
+    state = suggest(
+      state,
+      'run-1',
+      { ...base, title: 'A bug', kind: 'finding', proof: 'a.ts:1' },
+      NOW
+    ).state
+    state = endRun(state, 'run-1', NOW + 1)
+    const review = { ...beginRun(state, 'run-2', NOW + 2), alwaysOn: { reviewSession: 'run-2' } }
+    state = endRun(review, 'run-2', NOW + 3)
+    expect(state.suggestions.map((entry) => entry.status)).toEqual(['open', 'open'])
+    const day = 24 * 60 * 60 * 1000
+    const later = endRun(beginRun(state, 'run-3', NOW + 5 * day), 'run-3', NOW + 5 * day + 1)
+    expect(later.suggestions.map((entry) => [entry.title, entry.status])).toEqual([
+      ['Plain', 'replaced'],
+      ['A bug', 'open']
+    ])
+    expect(expired(later, NOW + 15 * day).suggestions.every((e) => e.status !== 'open')).toBe(true)
   })
 })

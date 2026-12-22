@@ -1,5 +1,6 @@
 // Always on in a bot's settings: the switch, the days and hours reviews may run, and Review now.
 import { useBotActivity } from '@/components/bots/use-bot-activity'
+import { setAlwaysOn } from '@/components/bots/bot-always-on-actions'
 import { lookNow } from '@/components/bots/bot-up-next-actions'
 import { formatAutomationDateTime } from '@/components/automations/automation-page-parts'
 import { Button } from '@/components/ui/button'
@@ -101,7 +102,7 @@ export function BotAlwaysOnSection({
           <Switch
             checked={setting.on}
             disabled={!bound && !setting.on}
-            onCheckedChange={() => change({ on: !setting.on })}
+            onCheckedChange={() => void setAlwaysOn(update, !setting.on)}
             aria-label={title}
           />
         }
@@ -123,7 +124,7 @@ export function BotAlwaysOnSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.bots.alwaysOn.cost',
-            'Each review uses your {{agent}} plan, like a short chat. Up to {{count}} a day. The project’s folder must be on {{name}}’s computer.',
+            'The first review starts when you turn this on. Each review uses your {{agent}} plan, like a short chat. Up to {{count}} a day. The project’s folder must be on {{name}}’s computer.',
             {
               agent: botAgentLabel(bot.agent),
               count: ALWAYS_ON_LIMITS.reviewsPerDay,

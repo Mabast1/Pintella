@@ -52,6 +52,13 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, () => 'Brief saved.')
   },
+  'bot insight close': async ({ flags, client, json }) => {
+    const result = await callBots<{ closed: boolean }>(client, 'bots.insight.close', {
+      ...callerChat(),
+      title: getRequiredStringFlag(flags, 'title')
+    })
+    printResult(result, json, () => 'Insight closed.')
+  },
   'bot look-around set': async ({ flags, client, json }) => {
     const selector = getPresentStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined

@@ -32,6 +32,14 @@ export const BotSuggest = lazyZodSchema(() =>
   })
 )
 
+/** `orca bot insight close`, from an Always on review: an open insight is no longer true. */
+export const BotInsightClose = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: requiredString('Run this from an Always on review.'),
+    title: requiredString('Missing title')
+  })
+)
+
 /** `orca bot brief`, from an Always on review: the bot saves the expert brief it reviews by. */
 export const BotBriefSet = lazyZodSchema(() =>
   z.object({

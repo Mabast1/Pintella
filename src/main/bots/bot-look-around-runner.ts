@@ -248,7 +248,7 @@ export class BotLookAroundRunner {
 
   private async runRegistered(bot: Bot, sessionId: string, slot?: number): Promise<boolean> {
     const startedAt = this.deps.now()
-    const opening = await lookOpening(this.deps, bot, slot, startedAt)
+    const opening = await lookOpening(this.deps, bot, sessionId, slot, startedAt)
     if (!opening) {
       return false
     }
