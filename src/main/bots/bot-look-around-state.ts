@@ -10,6 +10,7 @@ import {
   linkCarriesCredential,
   type Suggestion
 } from '../../shared/bots/bot-look-around'
+import type { InsightFields } from '../../shared/bots/bot-insight'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** A dismissed title is refused this long. */
@@ -57,6 +58,17 @@ export type BotLookState = BackgroundRuns & {
   /** When the owner last saw Up next; suggestions made after it count as new. */
   seenAt?: number
   tidyUp?: BotTidyUpState
+  /** Always on's own record; absent until its first review. */
+  alwaysOn?: BotAlwaysOnState
+}
+
+export type BotAlwaysOnState = {
+  /** The expert brief the bot wrote for itself. */
+  brief?: string
+  /** The project as its last finished review saw it. */
+  fingerprint?: string
+  /** A scheduled slot passed over because nothing had changed. */
+  skippedSlot?: number
 }
 
 /** `key` is the suggestion's key (see `suggestionKey`); absent in a record from before links keyed it. */
@@ -79,7 +91,7 @@ function matchesSuggestion(
 
 export const EMPTY_BOT_LOOK: BotLookState = { runs: [], suggestions: [], dismissals: [] }
 
-export type SuggestInput = { title: string; why: string; ask: string; link?: string }
+export type SuggestInput = { title: string; why: string; ask: string; link?: string } & InsightFields
 
 export type SuggestOutcome =
   | { ok: true; suggestion: StoredSuggestion }
@@ -219,7 +231,7 @@ export function suggest(
     return refuse(SUGGEST_REFUSALS.started)
   }
   if (
-    containsSecretLike(`${input.title}\n${input.why}\n${input.ask}`) ||
+    containsSecretLike(`${input.title}\n${input.why}\n${input.ask}\n${input.proof ?? ''}`) ||
     (input.link !== undefined && linkCarriesCredential(input.link))
   ) {
     return refuse(SUGGEST_REFUSALS.secret)
@@ -231,6 +243,9 @@ export function suggest(
     ask: input.ask,
     ...(input.link ? { link: input.link } : {}),
     ...(source ? { source } : {}),
+    ...(input.kind ? { kind: input.kind } : {}),
+    ...(input.confidence ? { confidence: input.confidence } : {}),
+    ...(input.proof ? { proof: input.proof } : {}),
     runSessionId: sessionId
   }
   // Suggested again: it keeps its id and age, so on screen it neither moves nor reads as new.

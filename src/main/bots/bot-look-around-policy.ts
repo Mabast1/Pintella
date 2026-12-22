@@ -52,6 +52,7 @@ const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
     ['linear', 'search'],
     ['linear', 'list-issues'],
     ['bot', 'suggest'],
+    ['bot', 'brief'],
     ['automations', 'list'],
     ['automations', 'show'],
     ['repo', 'list'],

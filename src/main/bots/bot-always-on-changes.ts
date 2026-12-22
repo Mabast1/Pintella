@@ -1,0 +1,123 @@
+// What an Always on review is told changed: gathered by the app, because a review's own shell
+// only reads its home folder. Git folders by commit and status; plain folders by newest files.
+import { createHash } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
+import type { AlwaysOnFolder } from './bot-always-on-prompt'
+
+const MAX_CHANGE_CHARS = 6000
+const MAX_FOLDER_ENTRIES = 4000
+const SKIPPED_DIRS: ReadonlySet<string> = new Set([
+  '.git',
+  'node_modules',
+  'dist',
+  'build',
+  'out',
+  '.next',
+  '.venv',
+  'target'
+])
+
+export type ProjectChanges = {
+  /** Changes whenever the project's content does. */
+  fingerprint: string
+  /** For the prompt; empty when there is no earlier review to compare with. */
+  summary: string
+}
+
+async function git(cwd: string, args: string[]): Promise<string | null> {
+  try {
+    const { stdout } = await gitExecFileAsync(args, { cwd, timeout: 15_000 })
+    return stdout.trim()
+  } catch {
+    return null
+  }
+}
+
+type FolderState = { mark: string; lines: string[] }
+
+async function gitState(folder: AlwaysOnFolder, since: string | undefined): Promise<FolderState | null> {
+  const head = await git(folder.path, ['rev-parse', 'HEAD'])
+  if (head === null) {
+    return null
+  }
+  const status = (await git(folder.path, ['status', '--porcelain'])) ?? ''
+  // Uncommitted edits move no commit, so their content counts too.
+  const dirty = status ? ((await git(folder.path, ['diff', 'HEAD', '--stat'])) ?? '') : ''
+  const from = since && since !== head ? since : null
+  const log = from ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`]) : null
+  const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`]) : null
+  return {
+    mark: `${head}\n${status}\n${dirty}`,
+    lines: [
+      ...(log ? ['New commits:', log] : []),
+      ...(stat ? ['Files those commits changed:', stat] : []),
+      ...(status ? ['Not committed yet:', status] : [])
+    ]
+  }
+}
+
+async function plainState(folder: AlwaysOnFolder): Promise<FolderState> {
+  const files: { file: string; mtime: number }[] = []
+  const pending = [folder.path]
+  let seen = 0
+  while (pending.length > 0 && seen < MAX_FOLDER_ENTRIES) {
+    const dir = pending.shift()!
+    const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      seen += 1
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) {
+          pending.push(full)
+        }
+      } else if (entry.isFile()) {
+        const stat = await fs.stat(full).catch(() => null)
+        if (stat) {
+          files.push({ file: path.relative(folder.path, full), mtime: Math.floor(stat.mtimeMs) })
+        }
+      }
+    }
+  }
+  files.sort((a, b) => b.mtime - a.mtime)
+  return {
+    mark: files.map((entry) => `${entry.file}:${entry.mtime}`).join('\n'),
+    lines: ['Most recently changed files:', ...files.slice(0, 20).map((entry) => entry.file)]
+  }
+}
+
+/** Each folder's own mark, kept in the fingerprint so the next review can diff from its commit. */
+function sinceOf(fingerprint: string | undefined, folderPath: string): string | undefined {
+  try {
+    const marks = JSON.parse(fingerprint ?? '') as { heads?: Record<string, string> }
+    return marks.heads?.[folderPath]
+  } catch {
+    return undefined
+  }
+}
+
+export async function projectChanges(
+  folders: readonly AlwaysOnFolder[],
+  /** The fingerprint the last finished review saw. */
+  last?: string
+): Promise<ProjectChanges> {
+  const heads: Record<string, string> = {}
+  const hash = createHash('sha256')
+  const sections: string[] = []
+  for (const folder of folders) {
+    const state =
+      (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder))
+    const [head] = state.mark.split('\n', 1)
+    // Only a git folder's first line is a commit; a plain folder has nothing to diff from.
+    if (/^[0-9a-f]{40,64}$/.test(head ?? '')) {
+      heads[folder.path] = head
+    }
+    hash.update(`${folder.path}\n${state.mark}\n`)
+    if (state.lines.length > 0) {
+      sections.push(`${folder.name} (${folder.path})`, ...state.lines, '')
+    }
+  }
+  const summary = last ? sections.join('\n').trim().slice(0, MAX_CHANGE_CHARS) : ''
+  return { fingerprint: JSON.stringify({ digest: hash.digest('hex'), heads }), summary }
+}

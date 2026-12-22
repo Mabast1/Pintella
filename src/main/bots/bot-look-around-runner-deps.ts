@@ -3,6 +3,7 @@ import type { BotAutomationSessions } from '../automations/bot-automation-launch
 import type { BackgroundRunPower, BackgroundRunStop } from './bot-background-run'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundStore } from './bot-look-around-store'
+import type { BotLookState, lookHistory } from './bot-look-around-state'
 import type { BotTurnWatch } from './bot-run-turn-watch'
 import type { UnsettledBotSessions } from './bot-unsettled-sessions'
 
@@ -28,6 +29,14 @@ export type BotLookAroundRunnerDeps = {
   closeSupersededLooks: (sessionIds: readonly string[]) => Promise<void>
   /** Turns the bot's Look around off, after too many failed looks in a row. */
   turnOff: (bot: Bot) => Promise<void>
+  /** With Always on on: the review's prompt and the project as it reads now; 'unchanged' passes a
+   *  scheduled slot over; null (no project folder here) leaves a plain look. */
+  review?: (
+    bot: Bot,
+    input: { history: ReturnType<typeof lookHistory>; scheduled: boolean }
+  ) => Promise<{ text: string; fingerprint: string } | 'unchanged' | null>
+  /** With Always on on: a change in the project is due a review between slots. */
+  changeDue?: (bot: Bot, state: BotLookState, now: number) => Promise<boolean>
   power: BackgroundRunPower
   now: () => number
   unsettled?: UnsettledBotSessions

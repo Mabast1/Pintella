@@ -1,6 +1,7 @@
 // Look around over RPC: a look's `orca bot suggest`, the owner's Start and Dismiss, and the bot
 // changing its own Look around when its owner asks in chat.
 import {
+  BotBriefSet,
   BotLookAroundSet,
   BotLookNow,
   BotSuggest,
@@ -16,6 +17,8 @@ import {
 } from '../../../../shared/bots/bot-look-around'
 import type { Bot } from '../../../../shared/bot-types'
 import { resolve, suggest } from '../../../bots/bot-look-around-state'
+import { insightRefusal, withAlwaysOn } from '../../../bots/bot-always-on-state'
+import { containsSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
 import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/bot-look-around-seen'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { runtimeLookAroundRunner } from '../../../bots/bot-look-around-runtime'
@@ -101,13 +104,40 @@ export const BOT_LOOK_AROUND_METHODS = [
       }
       const { callerSessionId: _caller, ...input } = params
       const outcome = runtime.lookAround.update(botId, (state) => {
-        const next = suggest(state, caller, input, Date.now())
+        const now = Date.now()
+        const refusal = insightRefusal(state, input, now)
+        if (refusal) {
+          return { state, result: { ok: false as const, refusal } }
+        }
+        const next = suggest(state, caller, input, now)
         return { state: next.state, result: next.outcome }
       })
       if (!outcome.ok) {
         throw new InvalidArgumentError(outcome.refusal)
       }
       return { suggestion: { id: outcome.suggestion.id, title: outcome.suggestion.title } }
+    }
+  }),
+  defineMethod({
+    name: 'bots.brief.set',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotBriefSet,
+    handler: (params, context) => {
+      const { runtime } = context
+      const caller = callerOf(params.callerSessionId, context)
+      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      if (!caller || !botId) {
+        throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
+      }
+      if (containsSecretLike(params.text)) {
+        throw new InvalidArgumentError('The brief looks like it contains a credential. Leave secrets out.')
+      }
+      runtime.lookAround.update(botId, (state) => ({
+        state: withAlwaysOn(state, { brief: params.text }),
+        result: null
+      }))
+      return { saved: true }
     }
   }),
   defineMethod({

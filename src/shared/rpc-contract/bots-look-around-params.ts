@@ -5,6 +5,8 @@ import {
   LOOK_AROUND_FOCUS_MAX_LENGTH,
   SUGGESTION_LIMITS
 } from '../bots/bot-look-around'
+import { ALWAYS_ON_LIMITS } from '../bots/bot-always-on'
+import { INSIGHT_CONFIDENCE, INSIGHT_KINDS } from '../bots/bot-insight'
 import { OFFER_SOURCES } from '../bots/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
@@ -22,7 +24,19 @@ export const BotSuggest = lazyZodSchema(() =>
       .trim()
       .max(2048)
       .refine((value) => /^https?:\/\//i.test(value), 'The link must be an http(s) URL')
-      .optional()
+      .optional(),
+    /** From an Always on review; absent on a plain look's suggestion. */
+    kind: z.enum(INSIGHT_KINDS).optional(),
+    confidence: z.enum(INSIGHT_CONFIDENCE).optional(),
+    proof: z.string().trim().min(1).max(ALWAYS_ON_LIMITS.proof).optional()
+  })
+)
+
+/** `orca bot brief`, from an Always on review: the bot saves the expert brief it reviews by. */
+export const BotBriefSet = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: requiredString('Run this from an Always on review.'),
+    text: text(ALWAYS_ON_LIMITS.brief, 'Missing text')
   })
 )
 

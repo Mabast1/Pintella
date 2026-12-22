@@ -24,7 +24,8 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { BotUpNext } from '../../shared/bots/bot-look-around'
 import { lookAroundUpNext } from './bot-look-around-up-next'
 import { lookAroundDueAt, lookAroundNextAt } from './bot-look-around-schedule'
-import { botLookAround } from '../../shared/bots/bot-look-around'
+import { effectiveLookAround } from '../../shared/bots/bot-always-on'
+import { reviewSlotSkipped } from './bot-always-on-state'
 import { createSharedBotBuilds } from './shared-bot-builds'
 import type { BotActivityRead } from '../../shared/bots/bot-activity-schema'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
@@ -270,11 +271,12 @@ export function runtimeBotActivityHost(runtime: OrcaRuntimeService): BotActivity
     workspaceOriginChats: (bot, ids) => readLocalWorkspaceOriginChats(runtime, bot, ids),
     upNext: (bot) => {
       const now = Date.now()
-      const setting = botLookAround(bot)
+      const setting = effectiveLookAround(bot)
       const state = runtime.lookAround.get(bot.id)
       const selected = selectedSavedAccount(bot.agent)
       const nextAt = lookAroundNextAt(setting, state, now, selected)
-      const dueNow = !bot.paused && lookAroundDueAt(setting, state, now, false, selected) !== null
+      const slot = bot.paused ? null : lookAroundDueAt(setting, state, now, false, selected)
+      const dueNow = slot !== null && !reviewSlotSkipped(state, slot)
       return lookAroundUpNext(runtime.lookAround, bot, now, nextAt, dueNow)
     },
     automations: () => runtime.listAutomationsForScope().automations,

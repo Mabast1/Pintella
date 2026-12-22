@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto'
 import { yieldToEventLoop } from '../../shared/concurrency/event-loop-yield'
 import type { Bot } from '../../shared/bot-types'
 import { botLookAround, lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { alwaysOnActive, effectiveLookAround } from '../../shared/bots/bot-always-on'
+import { reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
 import type { BotTurnEnd } from './bot-run-turn-watch'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
@@ -109,10 +111,10 @@ export class BotLookAroundRunner {
       this.closeAbandoned(bots, now)
       // Read every tick while a bot looks around, so the awake clock keeps sampling and sees a
       // sleep even on a host with no power events.
-      const settled = bots.some((bot) => botLookAround(bot).on) && this.deps.power.settled()
-      const due: { bot: Bot; slot: number }[] = []
+      const settled = bots.some((bot) => effectiveLookAround(bot).on) && this.deps.power.settled()
+      const due: { bot: Bot; slot?: number }[] = []
       for (const bot of bots) {
-        const setting = botLookAround(bot)
+        const setting = effectiveLookAround(bot)
         if (
           !setting.on ||
           bot.paused ||
@@ -140,7 +142,15 @@ export class BotLookAroundRunner {
             (await this.deps.usageLimitContinues(limited.sessionId).catch(() => false))
           )
         ) {
-          due.push({ bot, slot })
+          if (!reviewSlotSkipped(state, slot)) {
+            due.push({ bot, slot })
+          }
+        } else if (
+          slot === null &&
+          alwaysOnActive(bot) &&
+          (await this.deps.changeDue?.(bot, state, now).catch(() => false))
+        ) {
+          due.push({ bot })
         }
       }
       // Never in a dark wake, where the host sleeps again within seconds and the look is cut off.
@@ -167,7 +177,7 @@ export class BotLookAroundRunner {
       ? 'not_found'
       : !lookAroundSupported(bot.agent)
         ? 'unsupported'
-        : !botLookAround(bot).on
+        : !effectiveLookAround(bot).on
           ? 'off'
           : bot.paused
             ? 'paused'
@@ -204,13 +214,13 @@ export class BotLookAroundRunner {
    *  slot, judged without the look being admitted. */
   private mayStart(botId: string, sessionId: string, slot: number): boolean {
     const bot = this.deps.bots().find((entry) => entry.id === botId)
-    if (!bot || !botLookAround(bot).on || bot.paused || !lookAroundSupported(bot.agent)) {
+    if (!bot || !effectiveLookAround(bot).on || bot.paused || !lookAroundSupported(bot.agent)) {
       return false
     }
     const state = withoutBackgroundRun(this.deps.store.get(botId), sessionId)
     return (
       lookAroundDueAt(
-        botLookAround(bot),
+        effectiveLookAround(bot),
         state,
         this.deps.now(),
         true,
@@ -249,10 +259,15 @@ export class BotLookAroundRunner {
 
   private async runRegistered(bot: Bot, sessionId: string, slot?: number): Promise<boolean> {
     const startedAt = this.deps.now()
-    const text = lookAroundPrompt({
-      focus: botLookAround(bot).focus,
-      history: lookHistory(this.deps.store.get(bot.id), startedAt)
-    })
+    const history = lookHistory(this.deps.store.get(bot.id), startedAt)
+    const review = alwaysOnActive(bot)
+      ? await this.deps.review?.(bot, { history, scheduled: slot !== undefined }).catch(() => null)
+      : null
+    if (review === 'unchanged') {
+      this.change(bot.id, (state) => withAlwaysOn(state, { skippedSlot: slot ?? startedAt }))
+      return false
+    }
+    const text = review?.text ?? lookAroundPrompt({ focus: botLookAround(bot).focus, history })
     // Recorded before the session exists, so its launch already knows it only reads.
     let before: BotLookState | undefined
     this.change(bot.id, (state) => beginRun((before = state), sessionId, startedAt))
@@ -330,6 +345,9 @@ export class BotLookAroundRunner {
               usageLimited
             )
       )
+      if (review && failure === undefined && !deferred) {
+        this.change(bot.id, (state) => withAlwaysOn(state, { fingerprint: review.fingerprint }))
+      }
     }
     return failure !== undefined && !gate.deferred()
   }

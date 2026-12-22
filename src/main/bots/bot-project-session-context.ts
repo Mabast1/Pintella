@@ -213,6 +213,27 @@ async function readBoundedProjectInstructions(
   }
 }
 
+/** The bound project's folders on this host, as an Always on review reads them. */
+export function botProjectLocalFolders(
+  bot: Pick<Bot, 'projectId'>,
+  store: BotProjectRuntimeEnvStore | undefined
+): { name: string; path: string }[] {
+  const project = findBoundProject(bot, store)
+  if (!project) {
+    return []
+  }
+  const folders = new Map<string, string>()
+  for (const repo of collectProjectLocalRepos(project, store)) {
+    folders.set(repo.path, repo.displayName)
+  }
+  for (const member of project.members ?? []) {
+    if (isLocalMemberSource(member) && member.sourcePath && !folders.has(member.sourcePath)) {
+      folders.set(member.sourcePath, member.displayName)
+    }
+  }
+  return [...folders].map(([folderPath, name]) => ({ name, path: folderPath }))
+}
+
 /** Builds a concise Bound Project section (+ optional fenced instructionsPath content) for a bot session's instructions. */
 export async function buildBotBoundProjectInstructions(
   bot: Pick<Bot, 'projectId'>,

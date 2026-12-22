@@ -126,11 +126,20 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'suggest'],
     hidden: true,
     summary: 'From a look-around run: add one next step to the owner’s Suggestions',
-    usage: 'orca bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link'],
+    usage:
+      'orca bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--kind finding|question|risk|idea] [--confidence high|medium|low] [--proof <text>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link', 'kind', 'confidence', 'proof'],
     notes: [
       'Run it from a look-around run; at most 5 a run. --ask is the exact message Start puts in the bot’s message box.'
     ]
+  },
+  {
+    path: ['bot', 'brief'],
+    hidden: true,
+    summary: 'From an Always on review: save the expert brief the bot reviews by',
+    usage: 'orca bot brief --text <text> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'text'],
+    notes: ['Run it from an Always on review; one line, at most 1500 characters.']
   },
   {
     path: ['bot', 'reply'],

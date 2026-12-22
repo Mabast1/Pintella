@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { INSIGHT_REFUSALS, insightRefusal } from './bot-always-on-state'
+import { beginRun, EMPTY_BOT_LOOK, suggest, type BotLookState } from './bot-look-around-state'
+
+const NOW = new Date(2026, 11, 22, 10, 0).getTime()
+const base = { why: 'because', ask: 'please look' }
+
+function listed(state: BotLookState, run: string, title: string, kind: 'idea' | 'question') {
+  const input = { ...base, title, kind }
+  expect(insightRefusal(state, input, NOW)).toBeNull()
+  return suggest(state, run, input, NOW).state
+}
+
+describe('insight rules', () => {
+  it('leaves a plain suggestion alone', () => {
+    expect(insightRefusal(EMPTY_BOT_LOOK, { ...base, title: 'Review PR 12' }, NOW)).toBeNull()
+  })
+
+  it('refuses a finding with no proof and accepts one with it', () => {
+    const finding = { ...base, title: 'Totals skip refunds', kind: 'finding' as const }
+    expect(insightRefusal(EMPTY_BOT_LOOK, finding, NOW)).toBe(INSIGHT_REFUSALS.proof)
+    expect(insightRefusal(EMPTY_BOT_LOOK, { ...finding, proof: '  ' }, NOW)).toBe(
+      INSIGHT_REFUSALS.proof
+    )
+    expect(
+      insightRefusal(EMPTY_BOT_LOOK, { ...finding, proof: 'totals.ts:41 sums only sales' }, NOW)
+    ).toBeNull()
+  })
+
+  it('caps ideas and questions per day across reviews, but not findings', () => {
+    let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    state = listed(state, 'run-1', 'Idea one', 'idea')
+    state = listed(state, 'run-1', 'Question two', 'question')
+    state = beginRun(state, 'run-2', NOW + 1)
+    state = listed(state, 'run-2', 'Idea three', 'idea')
+    expect(insightRefusal(state, { ...base, title: 'Idea four', kind: 'idea' }, NOW)).toBe(
+      INSIGHT_REFUSALS.ideas
+    )
+    // Listing one again is not a new idea.
+    expect(insightRefusal(state, { ...base, title: 'Idea three', kind: 'idea' }, NOW)).toBeNull()
+    expect(
+      insightRefusal(
+        state,
+        { ...base, title: 'A bug', kind: 'finding', proof: 'a.ts:1 divides by zero' },
+        NOW
+      )
+    ).toBeNull()
+    const tomorrow = NOW + 24 * 60 * 60 * 1000
+    expect(insightRefusal(state, { ...base, title: 'Idea four', kind: 'idea' }, tomorrow)).toBeNull()
+  })
+
+  it('stores the insight fields on the suggestion', () => {
+    const state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    const { outcome } = suggest(
+      state,
+      'run-1',
+      { ...base, title: 'A bug', kind: 'finding', confidence: 'high', proof: 'a.ts:1' },
+      NOW
+    )
+    expect(outcome.ok && outcome.suggestion).toMatchObject({
+      kind: 'finding',
+      confidence: 'high',
+      proof: 'a.ts:1'
+    })
+  })
+})
