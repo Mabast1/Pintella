@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { INSIGHT_REFUSALS, insightRefusal } from './bot-always-on-state'
-import { beginRun, EMPTY_BOT_LOOK, suggest, type BotLookState } from './bot-look-around-state'
+import {
+  beginRun,
+  EMPTY_BOT_LOOK,
+  endRun,
+  suggest,
+  type BotLookState
+} from './bot-look-around-state'
 
 const NOW = new Date(2026, 11, 22, 10, 0).getTime()
 const base = { why: 'because', ask: 'please look' }
@@ -12,8 +18,27 @@ function listed(state: BotLookState, run: string, title: string, kind: 'idea' | 
 }
 
 describe('insight rules', () => {
-  it('leaves a plain suggestion alone', () => {
-    expect(insightRefusal(EMPTY_BOT_LOOK, { ...base, title: 'Review PR 12' }, NOW)).toBeNull()
+  it('leaves a plain suggestion alone, except in a review, where it needs a kind', () => {
+    const plain = { ...base, title: 'Review PR 12' }
+    expect(insightRefusal(EMPTY_BOT_LOOK, plain, NOW)).toBeNull()
+    expect(insightRefusal(EMPTY_BOT_LOOK, plain, NOW, true)).toBe(INSIGHT_REFUSALS.kind)
+  })
+
+  it('keeps an insight open when a later review does not list it again', () => {
+    let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    state = suggest(state, 'run-1', { ...base, title: 'Plain' }, NOW).state
+    state = suggest(
+      state,
+      'run-1',
+      { ...base, title: 'A bug', kind: 'finding', proof: 'a.ts:1' },
+      NOW
+    ).state
+    state = endRun(state, 'run-1', NOW + 1)
+    state = endRun(beginRun(state, 'run-2', NOW + 2), 'run-2', NOW + 3)
+    expect(state.suggestions.map((entry) => [entry.title, entry.status])).toEqual([
+      ['Plain', 'replaced'],
+      ['A bug', 'open']
+    ])
   })
 
   it('refuses a finding with no proof and accepts one with it', () => {

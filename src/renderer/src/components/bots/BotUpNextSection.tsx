@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, LoaderCircle, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -23,7 +23,8 @@ import { BotRowHoverCard } from './BotPanelRow'
 import { useBotPanelFold } from './use-bot-panel-fold'
 import { dismissSuggestion, lookNow, startSuggestion } from './bot-up-next-actions'
 import { BotLookSteps } from './BotLookSteps'
-import { InsightMeta } from './BotInsightMeta'
+import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
+import { InsightKindTag, InsightMeta } from './BotInsightMeta'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNativeChatComposerGlow } from '@/components/native-chat/native-chat-composer-glow'
@@ -246,8 +247,14 @@ export function UpNextRow({
               </span>
             ) : null}
           </span>
+          {item.kind === 'risk' || item.kind === 'question' ? (
+            <InsightKindTag kind={item.kind} />
+          ) : null}
           {unseen ? (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
+            <>
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
+              <span className="sr-only">{t('bots.insights.new', 'New')}</span>
+            </>
           ) : null}
         </button>
       </BotRowHoverCard>
@@ -283,7 +290,10 @@ export function BotUpNextSection({
   const t = useTranslate()
   const { state } = upNext
   // A review's insights are listed under Insights.
-  const items = upNext.items.filter((item) => item.kind === undefined)
+  const items = useMemo(
+    () => upNext.items.filter((item) => item.kind === undefined),
+    [upNext.items]
+  )
   const { looking, lookNowClicked } = useLooking(bot, state)
   const [stepsOpen, setStepsOpen] = useState(false)
   const runSessionId = state.running ? state.runSessionId : undefined
@@ -300,7 +310,8 @@ export function BotUpNextSection({
       sectionRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     }
   }, [glowing, hasItems])
-  if (!hasItems && !looking) {
+  // A review's progress shows under Insights, so an empty Suggestions stays away during one.
+  if (!hasItems && (!looking || alwaysOnActive(bot))) {
     return null
   }
   const lookButton = (

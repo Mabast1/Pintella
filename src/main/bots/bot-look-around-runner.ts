@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { yieldToEventLoop } from '../../shared/concurrency/event-loop-yield'
 import type { Bot } from '../../shared/bot-types'
 import { lookAroundSupported } from '../../shared/bots/bot-look-around'
-import { effectiveLookAround, lookOpening, noteReviewed, reviewSlot } from './bot-always-on-run'
+import { dueReviewSlot, effectiveLookAround, lookOpening, noteReviewed } from './bot-always-on-run'
 import type { BotTurnEnd } from './bot-run-turn-watch'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
@@ -128,7 +128,7 @@ export class BotLookAroundRunner {
           continue
         }
         const account = this.deps.selectedAccount?.(bot.agent)
-        const slot = reviewSlot(state, lookAroundDueAt(setting, state, now, true, account))
+        const slot = dueReviewSlot(bot, state, now, account)
         const limited = state.runs.findLast((run) => run.endedAt !== undefined)
         // Only the slot the limited look took finishes in its chat; later slots are their own.
         if (

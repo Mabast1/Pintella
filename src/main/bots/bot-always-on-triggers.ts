@@ -1,12 +1,12 @@
 // When a change in the bound project starts a review between scheduled slots: after the project
 // has been quiet for a few minutes, inside the owner's hours, and within the day's budget.
-import { startOfLocalDay } from '../../shared/automations/scheduling/automation-cron-occurrence'
-import { ALWAYS_ON_LIMITS, alwaysOnWithinHours, botAlwaysOn } from '../../shared/bots/bot-always-on'
+import { alwaysOnWithinHours, botAlwaysOn } from '../../shared/bots/bot-always-on'
 import type { Bot } from '../../shared/bot-types'
+import { reviewBudgetSpent } from './bot-always-on-state'
+import type { BotLookState } from './bot-look-around-state'
 
 /** The parts of a bot a change trigger reads. */
 export type TriggerBot = Pick<Bot, 'id' | 'projectId' | 'alwaysOn'>
-import type { BotLookState } from './bot-look-around-state'
 
 /** How often the project is checked for changes. */
 export const CHANGE_CHECK_EVERY_MS = 5 * 60 * 1000
@@ -14,6 +14,8 @@ export const CHANGE_CHECK_EVERY_MS = 5 * 60 * 1000
 export const CHANGE_QUIET_MS = 3 * 60 * 1000
 /** Reviews started by changes keep at least this far apart. */
 export const CHANGE_REVIEW_GAP_MS = 30 * 60 * 1000
+/** After a review that failed or hit a usage limit, the next change waits this long. */
+export const CHANGE_RETRY_GAP_MS = 2 * 60 * 60 * 1000
 
 type Watch = { checkedAt: number; fingerprint: string; changedAt: number }
 
@@ -44,12 +46,14 @@ export class BotAlwaysOnTriggers {
     ) {
       return false
     }
-    const today = startOfLocalDay(now)
-    const runs = state.runs.filter((run) => run.startedAt >= today)
     const last = state.runs.at(-1)
+    const limitedUntil = last?.usageLimited?.resetsAt ?? 0
+    const troubled = last?.error !== undefined || last?.usageLimited !== undefined
+    const gap = troubled ? CHANGE_RETRY_GAP_MS : CHANGE_REVIEW_GAP_MS
     if (
-      runs.length >= ALWAYS_ON_LIMITS.reviewsPerDay ||
-      (last !== undefined && now - last.startedAt < CHANGE_REVIEW_GAP_MS)
+      reviewBudgetSpent(state, now) ||
+      now < limitedUntil ||
+      (last !== undefined && now - last.startedAt < gap)
     ) {
       return false
     }

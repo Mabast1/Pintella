@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { alwaysOnActive } from '../../../../../shared/bots/bot-always-on'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   botLookAround,
@@ -110,6 +111,15 @@ export function BotLookAroundSection({
           />
         }
       />
+      {alwaysOnActive(bot) && bot.projectId ? (
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'settings.bots.alwaysOn.lookAroundPaused',
+            'Paused while Always on is on. {{name}} reviews its project instead, on the Always on days and hours.',
+            { name: bot.name }
+          )}
+        </p>
+      ) : null}
       {setting.on ? null : (
         <p className="text-xs text-muted-foreground">
           {t(

@@ -1,20 +1,55 @@
 // The Always on side of a background run: what it opens with, which scheduled slots are passed
 // over, and what a finished review leaves on record. Kept out of the runner, which stays a look's.
 import type { Bot } from '../../shared/bot-types'
-import { alwaysOnActive } from '../../shared/bots/bot-always-on'
+import {
+  alwaysOnActive,
+  alwaysOnWithinHours,
+  botAlwaysOn,
+  effectiveLookAround
+} from '../../shared/bots/bot-always-on'
 import { botLookAround } from '../../shared/bots/bot-look-around'
-import { reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
+import { reviewBudgetSpent, reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import { lookAroundPrompt } from './bot-look-around-prompt'
+import { lookAroundDueAt } from './bot-look-around-schedule'
 import { lookHistory, type BotLookState } from './bot-look-around-state'
 
-export { effectiveLookAround } from '../../shared/bots/bot-always-on'
+export { effectiveLookAround }
+
+/** The slot a bot's next background run is owed now, as the scheduler's tick takes it. */
+export function dueReviewSlot(
+  bot: Bot,
+  state: BotLookState,
+  now: number,
+  account: string | undefined
+): number | null {
+  return reviewSlot(
+    bot,
+    state,
+    lookAroundDueAt(effectiveLookAround(bot), state, now, true, account),
+    now
+  )
+}
 
 export type LookOpening = { text: string; fingerprint?: string }
 
-/** A scheduled slot, unless its review was passed over because nothing had changed. */
-export function reviewSlot(state: BotLookState, slot: number | null): number | null {
-  return reviewSlotSkipped(state, slot) ? null : slot
+/** A scheduled slot as the runner may take it. With Always on off it is the look's own, untouched.
+ *  With it on, a slot is dropped when its review was passed over as unchanged, when a late
+ *  catch-up would start outside the owner's hours, or when the day's budget is spent. */
+export function reviewSlot(
+  bot: Pick<Bot, 'agent' | 'alwaysOn'>,
+  state: BotLookState,
+  slot: number | null,
+  now: number
+): number | null {
+  if (slot === null || !alwaysOnActive(bot)) {
+    return slot
+  }
+  const held =
+    reviewSlotSkipped(state, slot) ||
+    !alwaysOnWithinHours(botAlwaysOn(bot), now) ||
+    reviewBudgetSpent(state, now)
+  return held ? null : slot
 }
 
 /** The run's first message: a review's prompt with Always on on, else a plain look's. Null passes
@@ -29,7 +64,10 @@ export async function lookOpening(
   const review = alwaysOnActive(bot)
     ? await deps.review?.(bot, { history, scheduled: slot !== undefined }).catch(() => null)
     : null
-  if (review === 'unchanged') {
+  // Always on alone keeps this bot running: with nothing to review here (no project folder on this
+  // host), it starts nothing, never a plain look its owner did not turn on.
+  const idle = alwaysOnActive(bot) && !review && !botLookAround(bot).on
+  if (review === 'unchanged' || idle) {
     deps.store.update(bot.id, (state) => ({
       state: withAlwaysOn(state, { skippedSlot: slot ?? now }),
       result: null

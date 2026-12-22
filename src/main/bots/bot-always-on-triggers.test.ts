@@ -4,6 +4,8 @@ import {
   BotAlwaysOnTriggers,
   CHANGE_CHECK_EVERY_MS,
   CHANGE_QUIET_MS,
+  CHANGE_RETRY_GAP_MS,
+  CHANGE_REVIEW_GAP_MS,
   type TriggerBot
 } from './bot-always-on-triggers'
 import { EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
@@ -49,5 +51,29 @@ describe('change-started reviews', () => {
     const state = { ...reviewed, runs: [{ sessionId: 's', startedAt: NOW - 60_000, endedAt: NOW }] }
     expect(await triggers.due(bot, state, NOW)).toBe(false)
     expect(await triggers.due(bot, state, NOW + CHANGE_QUIET_MS)).toBe(false)
+  })
+
+  it('waits longer after a failed review and through a usage limit', async () => {
+    const triggers = new BotAlwaysOnTriggers(async () => 'B')
+    const failed: BotLookState = {
+      ...reviewed,
+      runs: [{ sessionId: 'r1', startedAt: NOW, endedAt: NOW + 1, error: 'failed' }]
+    }
+    const afterGap = NOW + CHANGE_REVIEW_GAP_MS + 1
+    expect(await triggers.due(bot, failed, afterGap)).toBe(false)
+    expect(await triggers.due(bot, failed, afterGap + CHANGE_QUIET_MS)).toBe(false)
+    const limited: BotLookState = {
+      ...reviewed,
+      runs: [
+        {
+          sessionId: 'r1',
+          startedAt: NOW - CHANGE_RETRY_GAP_MS,
+          endedAt: NOW - CHANGE_RETRY_GAP_MS + 1,
+          usageLimited: { resetsAt: NOW + 60 * 60 * 1000 }
+        }
+      ]
+    }
+    expect(await triggers.due(bot, limited, NOW + 1)).toBe(false)
+    expect(await triggers.due(bot, limited, NOW + 1 + CHANGE_QUIET_MS)).toBe(false)
   })
 })

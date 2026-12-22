@@ -1,4 +1,4 @@
-// The Always on row in a bot's settings: shown once the bot has a project, or while it is on.
+// The Always on row in a bot's settings; without a project it says so and its switch stays off.
 import { Sparkles } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
@@ -20,7 +20,7 @@ export function BotAlwaysOnRow({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const setting = botAlwaysOn(bot)
-  if (!lookAroundSupported(bot.agent) || !(bot.projectId || setting.on)) {
+  if (!lookAroundSupported(bot.agent)) {
     return null
   }
   const title = t('settings.bots.alwaysOn.title', 'Always on')
@@ -30,8 +30,10 @@ export function BotAlwaysOnRow({
       title={title}
       value={
         setting.on
-          ? t('settings.bots.alwaysOn.rowOn', 'Reviewing its project')
-          : t('settings.bots.alwaysOn.rowOff', 'Reviews its project as it changes')
+          ? t('settings.bots.alwaysOn.rowOn', 'On')
+          : bot.projectId
+            ? t('settings.bots.alwaysOn.rowOff', 'Off')
+            : t('settings.bots.alwaysOn.rowNeedsProject', 'Needs a project')
       }
       onOpen={() => open('look-around')}
       end={
@@ -40,6 +42,7 @@ export function BotAlwaysOnRow({
           size="compact"
           className="after:absolute after:-inset-2"
           aria-label={title}
+          disabled={!bot.projectId && !setting.on}
           onCheckedChange={() => void update({ alwaysOn: { on: !setting.on } })}
         />
       }

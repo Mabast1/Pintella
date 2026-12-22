@@ -25,7 +25,7 @@ import type { BotUpNext } from '../../shared/bots/bot-look-around'
 import { lookAroundUpNext } from './bot-look-around-up-next'
 import { lookAroundDueAt, lookAroundNextAt } from './bot-look-around-schedule'
 import { effectiveLookAround } from '../../shared/bots/bot-always-on'
-import { reviewSlotSkipped } from './bot-always-on-state'
+import { reviewSlot } from './bot-always-on-run'
 import { createSharedBotBuilds } from './shared-bot-builds'
 import type { BotActivityRead } from '../../shared/bots/bot-activity-schema'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
@@ -276,7 +276,7 @@ export function runtimeBotActivityHost(runtime: OrcaRuntimeService): BotActivity
       const selected = selectedSavedAccount(bot.agent)
       const nextAt = lookAroundNextAt(setting, state, now, selected)
       const slot = bot.paused ? null : lookAroundDueAt(setting, state, now, false, selected)
-      const dueNow = slot !== null && !reviewSlotSkipped(state, slot)
+      const dueNow = reviewSlot(bot, state, slot, now) !== null
       return lookAroundUpNext(runtime.lookAround, bot, now, nextAt, dueNow)
     },
     automations: () => runtime.listAutomationsForScope().automations,

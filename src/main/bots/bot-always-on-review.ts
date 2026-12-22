@@ -7,6 +7,7 @@ import { projectChanges } from './bot-always-on-changes'
 import { alwaysOnPrompt } from './bot-always-on-prompt'
 import { BotAlwaysOnTriggers } from './bot-always-on-triggers'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
+import { systemBackgroundRunPower } from './bot-background-run-power'
 import { botProjectLocalFolders } from './bot-project-session-context'
 
 type Folders = (bot: Pick<Bot, 'projectId'>) => { name: string; path: string }[]
@@ -54,13 +55,19 @@ export function alwaysOnChangeTick(
       const local = folders(bot)
       return local.length === 0 ? null : (await projectChanges(local)).fingerprint
     })
+    const power = systemBackgroundRunPower()
     tick = async () => {
       const now = Date.now()
       for (const bot of runtime.bots.enabled() ? runtime.bots.list() : []) {
+        if (!alwaysOnActive(bot) || bot.paused) {
+          triggers.forget(bot.id)
+          continue
+        }
+        // Like a scheduled look: never in a dark wake, where the host sleeps again in seconds.
         if (
-          alwaysOnActive(bot) &&
-          !bot.paused &&
-          (await triggers.due(bot, runtime.lookAround.get(bot.id), now))
+          (await triggers.due(bot, runtime.lookAround.get(bot.id), now)) &&
+          power.settled() &&
+          (await power.checkFullWake())
         ) {
           lookNow(bot.id)
         }

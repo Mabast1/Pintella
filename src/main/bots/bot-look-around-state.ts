@@ -176,7 +176,7 @@ export function endRun(
   const suggestions = error
     ? state.suggestions
     : state.suggestions.map((entry) =>
-        entry.status === 'open' && entry.runSessionId !== sessionId
+        entry.status === 'open' && entry.runSessionId !== sessionId && !entry.kind
           ? { ...entry, status: 'replaced' as const, resolvedAt: now }
           : entry
       )

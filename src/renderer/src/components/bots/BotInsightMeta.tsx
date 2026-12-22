@@ -2,6 +2,21 @@
 import { useTranslate } from '@/i18n/use-translate'
 import type { InsightConfidence, InsightKind } from '../../../../shared/bots/bot-insight'
 
+function useKindLabels(): Record<InsightKind, string> {
+  const t = useTranslate()
+  return {
+    finding: t('bots.insights.kind.finding', 'Finding'),
+    question: t('bots.insights.kind.question', 'Open question'),
+    risk: t('bots.insights.kind.risk', 'Risk'),
+    idea: t('bots.insights.kind.idea', 'Idea')
+  }
+}
+
+/** The kind beside a row's title, where the group label alone does not say it. */
+export function InsightKindTag({ kind }: { kind: InsightKind }): React.JSX.Element {
+  return <span className="shrink-0 text-2xs text-muted-foreground">{useKindLabels()[kind]}</span>
+}
+
 export function InsightMeta({
   kind,
   confidence
@@ -10,12 +25,7 @@ export function InsightMeta({
   confidence?: InsightConfidence
 }): React.JSX.Element {
   const t = useTranslate()
-  const kinds: Record<InsightKind, string> = {
-    finding: t('bots.insights.kind.finding', 'Finding'),
-    question: t('bots.insights.kind.question', 'Open question'),
-    risk: t('bots.insights.kind.risk', 'Risk'),
-    idea: t('bots.insights.kind.idea', 'Idea')
-  }
+  const kinds = useKindLabels()
   const sure: Record<InsightConfidence, string> = {
     high: t('bots.insights.confidence.high', 'High confidence'),
     medium: t('bots.insights.confidence.medium', 'Medium confidence'),

@@ -16,6 +16,7 @@ import {
   type BotLookAround
 } from '../../../../shared/bots/bot-look-around'
 import type { Bot } from '../../../../shared/bot-types'
+import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
 import { resolve, suggest } from '../../../bots/bot-look-around-state'
 import { insightRefusal, withAlwaysOn } from '../../../bots/bot-always-on-state'
 import { containsSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
@@ -103,9 +104,10 @@ export const BOT_LOOK_AROUND_METHODS = [
         throw new InvalidArgumentError('Only a look-around run can suggest next steps.')
       }
       const { callerSessionId: _caller, ...input } = params
+      const review = alwaysOnActive(botById(context, botId))
       const outcome = runtime.lookAround.update(botId, (state) => {
         const now = Date.now()
-        const refusal = insightRefusal(state, input, now)
+        const refusal = insightRefusal(state, input, now, review)
         if (refusal) {
           return { state, result: { ok: false as const, refusal } }
         }
@@ -128,6 +130,13 @@ export const BOT_LOOK_AROUND_METHODS = [
       const caller = callerOf(params.callerSessionId, context)
       const botId = caller ? runtime.lookAround.botOfLook(caller) : null
       if (!caller || !botId) {
+        throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
+      }
+      // Only the review still running, so no other session can rewrite what later reviews read.
+      const running = runtime.lookAround
+        .get(botId)
+        .runs.some((run) => run.sessionId === caller && run.endedAt === undefined)
+      if (!running || !alwaysOnActive(botById(context, botId))) {
         throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
       }
       if (containsSecretLike(params.text)) {

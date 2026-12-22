@@ -16,10 +16,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   ALWAYS_ON_DAYS,
+  ALWAYS_ON_LIMITS,
   botAlwaysOn,
   type AlwaysOnDays,
   type BotAlwaysOn
 } from '../../../../../shared/bots/bot-always-on'
+import { botAgentLabel } from '@/components/bots/bot-presentation'
 import { lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
@@ -108,7 +110,7 @@ export function BotAlwaysOnSection({
         {bound
           ? t(
               'settings.bots.alwaysOn.description',
-              '{{name}} reviews its project when it changes and lists what it finds under Insights: proven findings, open questions and new ideas. It only reads. Nothing is changed or sent without you.',
+              '{{name}} reviews its project when it changes and lists what it finds under Insights: problems it can prove, plus risks, questions and ideas. It only reads. It never changes files or sends anything.',
               { name: bot.name }
             )
           : t(
@@ -117,6 +119,19 @@ export function BotAlwaysOnSection({
               { name: bot.name }
             )}
       </p>
+      {bound ? (
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'settings.bots.alwaysOn.cost',
+            'Each review uses your {{agent}} plan, like a short chat. Up to {{count}} a day. The project’s folder must be on {{name}}’s computer.',
+            {
+              agent: botAgentLabel(bot.agent),
+              count: ALWAYS_ON_LIMITS.reviewsPerDay,
+              name: bot.name
+            }
+          )}
+        </p>
+      ) : null}
       {setting.on ? (
         <>
           <SettingsRow
@@ -150,21 +165,38 @@ export function BotAlwaysOnSection({
           />
           <SettingsRow
             label={t('settings.bots.alwaysOn.hours', 'Hours')}
-            description={t(
-              'settings.bots.alwaysOn.hoursDescription',
-              'Reviews start only between these hours, on this computer’s clock.'
-            )}
+            description={[
+              t(
+                'settings.bots.alwaysOn.hoursDescription',
+                'Reviews start only between these hours, on the clock of {{name}}’s computer.',
+                { name: bot.name }
+              ),
+              setting.toHour % 24 === setting.fromHour
+                ? t('settings.bots.alwaysOn.hoursAllDay', 'All day.')
+                : setting.toHour < setting.fromHour
+                  ? t(
+                      'settings.bots.alwaysOn.hoursOvernight',
+                      'Runs overnight, until {{to}} the next day.',
+                      { to: hourLabel(setting.toHour) }
+                    )
+                  : ''
+            ]
+              .filter(Boolean)
+              .join(' ')}
             control={
               <span className="flex items-center gap-2">
                 <HourSelect
                   value={setting.fromHour}
-                  label={t('settings.bots.alwaysOn.from', 'From')}
+                  label={t('settings.bots.alwaysOn.from', 'Reviews start from')}
                   hours={HOURS}
                   onChange={(fromHour) => change({ fromHour })}
                 />
+                <span className="text-xs text-muted-foreground">
+                  {t('settings.bots.alwaysOn.between', 'to')}
+                </span>
                 <HourSelect
                   value={setting.toHour}
-                  label={t('settings.bots.alwaysOn.to', 'To')}
+                  label={t('settings.bots.alwaysOn.to', 'Reviews stop at')}
                   hours={HOURS.map((hour) => hour + 1)}
                   onChange={(toHour) => change({ toHour })}
                 />
@@ -178,7 +210,8 @@ export function BotAlwaysOnSection({
                 ? formatAutomationDateTime(state.lastLookedAt)
                 : t(
                     'settings.bots.alwaysOn.notYet',
-                    'Not yet. The first review writes its expert brief for this project.'
+                    'Not yet. The first review takes longer while {{name}} gets to know the project.',
+                    { name: bot.name }
                   )
             }
             control={

@@ -21,6 +21,10 @@ const SKIPPED_DIRS: ReadonlySet<string> = new Set([
   'target'
 ])
 
+/** Only the project folder, where it sits inside a larger repository. */
+const HERE = ['--', '.']
+const COMMIT = /^[0-9a-f]{40,64}$/
+
 export type ProjectChanges = {
   /** Changes whenever the project's content does. */
   fingerprint: string
@@ -30,7 +34,11 @@ export type ProjectChanges = {
 
 async function git(cwd: string, args: string[]): Promise<string | null> {
   try {
-    const { stdout } = await gitExecFileAsync(args, { cwd, timeout: 15_000 })
+    // Unattended, so nothing the folder's own git config names is run for these reads.
+    const { stdout } = await gitExecFileAsync(['-c', 'core.fsmonitor=false', ...args], {
+      cwd,
+      timeout: 15_000
+    })
     return stdout.trim()
   } catch {
     return null
@@ -47,14 +55,14 @@ async function gitState(
   if (head === null) {
     return null
   }
-  const status = (await git(folder.path, ['status', '--porcelain'])) ?? ''
+  const status = (await git(folder.path, ['status', '--porcelain', ...HERE])) ?? ''
   // Uncommitted edits move no commit, so their content counts too.
-  const dirty = status ? ((await git(folder.path, ['diff', 'HEAD', '--stat'])) ?? '') : ''
+  const dirty = status ? ((await git(folder.path, ['diff', 'HEAD', '--stat', ...HERE])) ?? '') : ''
   const from = since && since !== head ? since : null
   const log = from
-    ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`])
+    ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`, ...HERE])
     : null
-  const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`]) : null
+  const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`, ...HERE]) : null
   return {
     mark: `${head}\n${status}\n${dirty}`,
     lines: [
@@ -73,10 +81,17 @@ async function plainState(folder: AlwaysOnFolder): Promise<FolderState> {
     const dir = pending.shift()!
     const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
     for (const entry of entries) {
+      if (seen >= MAX_FOLDER_ENTRIES) {
+        break
+      }
       seen += 1
+      // Dot files and folders (.DS_Store, .git) change without the project's work changing.
+      if (entry.name.startsWith('.')) {
+        continue
+      }
       const full = path.join(dir, entry.name)
       if (entry.isDirectory()) {
-        if (!SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) {
+        if (!SKIPPED_DIRS.has(entry.name)) {
           pending.push(full)
         }
       } else if (entry.isFile()) {
@@ -99,7 +114,8 @@ const FingerprintSchema = lazyZodSchema(() => z.object({ heads: z.record(z.strin
 /** The commit a folder was at in the last review, kept in the fingerprint so the next can diff from it. */
 function sinceOf(fingerprint: string | undefined, folderPath: string): string | undefined {
   try {
-    return FingerprintSchema.parse(JSON.parse(fingerprint ?? '')).heads[folderPath]
+    const head = FingerprintSchema.parse(JSON.parse(fingerprint ?? '')).heads[folderPath]
+    return head !== undefined && COMMIT.test(head) ? head : undefined
   } catch {
     return undefined
   }
@@ -117,7 +133,7 @@ export async function projectChanges(
     const state = (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder))
     const [head] = state.mark.split('\n', 1)
     // Only a git folder's first line is a commit; a plain folder has nothing to diff from.
-    if (/^[0-9a-f]{40,64}$/.test(head ?? '')) {
+    if (COMMIT.test(head ?? '')) {
       heads[folder.path] = head
     }
     hash.update(`${folder.path}\n${state.mark}\n`)

@@ -19,17 +19,20 @@ export const INSIGHT_REFUSALS = {
   proof:
     'A finding needs --proof: where it is and how you showed it is true. Without proof, list it as a question or a risk.',
   ideas: `You already listed ${ALWAYS_ON_LIMITS.ideasPerDay} ideas and open questions today. Stop listing those; proven findings are still welcome.`,
-  open: `Their list already holds ${ALWAYS_ON_LIMITS.openCards} open insights. Stop here until they act on some.`
+  open: `Their list already holds ${ALWAYS_ON_LIMITS.openCards} open items. Stop here until they act on some.`,
+  kind: 'This is an Always on review: give every insight a --kind (finding, question, risk or idea).'
 } as const
 
-/** Why this insight is refused, or null; a suggestion with no kind is a plain look's and passes. */
+/** Why this insight is refused, or null. A suggestion with no kind is a plain look's and passes,
+ *  except in a review, where leaving the kind out would step around the limits. */
 export function insightRefusal(
   state: BotLookState,
   input: SuggestInput,
-  now: number
+  now: number,
+  review = false
 ): string | null {
   if (!input.kind) {
-    return null
+    return review ? INSIGHT_REFUSALS.kind : null
   }
   const key = suggestionKey(input)
   const again = state.suggestions.some(
@@ -55,6 +58,12 @@ export function insightRefusal(
 
 export function withAlwaysOn(state: BotLookState, patch: BotAlwaysOnState): BotLookState {
   return { ...state, alwaysOn: { ...state.alwaysOn, ...patch } }
+}
+
+/** Background runs started today, on the host's clock; reviews stop at the day's budget. */
+export function reviewBudgetSpent(state: BotLookState, now: number): boolean {
+  const today = startOfLocalDay(now)
+  return state.runs.filter((run) => run.startedAt >= today).length >= ALWAYS_ON_LIMITS.reviewsPerDay
 }
 
 /** A scheduled slot that was passed over because the project had not changed. */

@@ -1,8 +1,9 @@
 // Insights in a bot's Activity list: what its Always on reviews found, as two short lists.
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import type { Bot } from '../../../../shared/bot-types'
+import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
 import { insightList, type InsightKind } from '../../../../shared/bots/bot-insight'
 import type { BotUpNext, Suggestion } from '../../../../shared/bots/bot-look-around'
 import { BotPanelSection } from './BotPanelSection'
@@ -31,7 +32,7 @@ function InsightGroup({
   }
   return (
     <div role="group" aria-label={label}>
-      <p className="px-2 pt-1 pb-0.5 text-[11px] font-medium text-muted-foreground select-none">
+      <p className="px-2 pt-1 pb-0.5 text-2xs font-medium text-muted-foreground select-none">
         {label}
       </p>
       {items.map((item) => (
@@ -41,7 +42,7 @@ function InsightGroup({
   )
 }
 
-/** Shown while the bot has insights; its plain suggestions stay under Suggestions. */
+/** Shown while Always on is on or the bot still has insights; plain suggestions stay under Suggestions. */
 export function BotInsightsSection({
   bot,
   upNext
@@ -51,7 +52,9 @@ export function BotInsightsSection({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const fold = useBotPanelFold(bot.id, 'insights')
-  const insights = upNext.items.filter(isInsight)
+  const insights = useMemo(() => upNext.items.filter(isInsight), [upNext.items])
+  // What was new when the panel opened keeps its dot while it is being read.
+  const [seenWhenOpened] = useState(upNext.state.seenAt)
   const unseen = fold.open && insights.some((item) => item.createdAt > upNext.state.seenAt)
   const { hostId, id } = bot
   useEffect(() => {
@@ -59,29 +62,57 @@ export function BotInsightsSection({
       void markBotUpNextSeen({ hostId, id })
     }
   }, [hostId, id, unseen])
-  if (insights.length === 0) {
+  const active = alwaysOnActive(bot)
+  if (insights.length === 0 && !active) {
     return null
   }
   const findings = insights.filter((item) => insightList(item.kind) === 'findings')
   const ideas = insights.filter((item) => insightList(item.kind) === 'ideas')
+  const newCount = insights.filter((item) => item.createdAt > seenWhenOpened).length
+  const reviewing = active && upNext.state.running
   return (
     <BotPanelSection
       className="rounded-lg"
       title={t('bots.insights.title', 'Insights')}
       fold={fold}
-      summary={fold.open ? null : insights.length}
+      summary={
+        fold.open ? null : (
+          <>
+            {insights.length}
+            {newCount > 0 ? (
+              <span className="text-foreground">
+                {' · '}
+                {t('bots.insights.newCount', '{{count}} new', { count: newCount })}
+              </span>
+            ) : null}
+          </>
+        )
+      }
     >
+      {reviewing || insights.length === 0 ? (
+        <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+          {reviewing
+            ? t('bots.insights.reviewing', 'Reviewing the project…')
+            : t(
+                'bots.insights.empty',
+                'Nothing to flag yet. {{name}} reviews when the project changes.',
+                {
+                  name: bot.name
+                }
+              )}
+        </p>
+      ) : null}
       <InsightGroup
         bot={bot}
         label={t('bots.insights.findings', 'Findings')}
         items={findings}
-        seenAt={upNext.state.seenAt}
+        seenAt={seenWhenOpened}
       />
       <InsightGroup
         bot={bot}
         label={t('bots.insights.ideas', 'Ideas and open questions')}
         items={ideas}
-        seenAt={upNext.state.seenAt}
+        seenAt={seenWhenOpened}
       />
     </BotPanelSection>
   )
