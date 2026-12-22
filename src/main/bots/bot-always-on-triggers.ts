@@ -1,12 +1,11 @@
 // When a change in the bound project starts a review between scheduled slots: after the project
 // has been quiet for a few minutes, inside the owner's hours, and within the day's budget.
 import { startOfLocalDay } from '../../shared/automations/scheduling/automation-cron-occurrence'
-import {
-  ALWAYS_ON_LIMITS,
-  alwaysOnWithinHours,
-  botAlwaysOn
-} from '../../shared/bots/bot-always-on'
+import { ALWAYS_ON_LIMITS, alwaysOnWithinHours, botAlwaysOn } from '../../shared/bots/bot-always-on'
 import type { Bot } from '../../shared/bot-types'
+
+/** The parts of a bot a change trigger reads. */
+export type TriggerBot = Pick<Bot, 'id' | 'projectId' | 'alwaysOn'>
 import type { BotLookState } from './bot-look-around-state'
 
 /** How often the project is checked for changes. */
@@ -23,11 +22,11 @@ export class BotAlwaysOnTriggers {
 
   constructor(
     /** The project's fingerprint now, or null when it has no folder on this host. */
-    private readonly fingerprint: (bot: Bot) => Promise<string | null>
+    private readonly fingerprint: (bot: TriggerBot) => Promise<string | null>
   ) {}
 
   /** Whether a change-started review is due now. */
-  async due(bot: Bot, state: BotLookState, now: number): Promise<boolean> {
+  async due(bot: TriggerBot, state: BotLookState, now: number): Promise<boolean> {
     const setting = botAlwaysOn(bot)
     const reviewed = state.alwaysOn?.fingerprint
     // The first review comes from the schedule or Review now, never from a change.

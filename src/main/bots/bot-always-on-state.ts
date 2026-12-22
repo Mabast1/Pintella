@@ -4,7 +4,16 @@ import { startOfLocalDay } from '../../shared/automations/scheduling/automation-
 import { ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
 import { insightList } from '../../shared/bots/bot-insight'
 import { suggestionKey } from '../../shared/bots/bot-look-around'
-import type { BotAlwaysOnState, BotLookState, SuggestInput } from './bot-look-around-state'
+import type { BotLookState, SuggestInput } from './bot-look-around-state'
+
+export type BotAlwaysOnState = {
+  /** The expert brief the bot wrote for itself. */
+  brief?: string
+  /** The project as its last finished review saw it. */
+  fingerprint?: string
+  /** A scheduled slot passed over because nothing had changed. */
+  skippedSlot?: number
+}
 
 export const INSIGHT_REFUSALS = {
   proof:
@@ -14,7 +23,11 @@ export const INSIGHT_REFUSALS = {
 } as const
 
 /** Why this insight is refused, or null; a suggestion with no kind is a plain look's and passes. */
-export function insightRefusal(state: BotLookState, input: SuggestInput, now: number): string | null {
+export function insightRefusal(
+  state: BotLookState,
+  input: SuggestInput,
+  now: number
+): string | null {
   if (!input.kind) {
     return null
   }

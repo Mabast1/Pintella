@@ -6,6 +6,7 @@ import {
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
+import { BOT_BRIEF_SPEC } from './bot-always-on'
 
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
 
@@ -133,14 +134,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       'Run it from a look-around run; at most 5 a run. --ask is the exact message Start puts in the bot’s message box.'
     ]
   },
-  {
-    path: ['bot', 'brief'],
-    hidden: true,
-    summary: 'From an Always on review: save the expert brief the bot reviews by',
-    usage: 'orca bot brief --text <text> [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'text'],
-    notes: ['Run it from an Always on review; one line, at most 1500 characters.']
-  },
+  BOT_BRIEF_SPEC,
   {
     path: ['bot', 'reply'],
     summary: 'Answer, as this bot, in the issue, pull request or thread that woke this run',

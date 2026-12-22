@@ -27,6 +27,7 @@ import { useBotPermissionRowValue } from '../../settings/bots/BotGeneralSettings
 import { unlistedModelLabel } from '../../../../../shared/agent-session/options/model-catalog/model-id-label'
 import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
 import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
+import { BotAlwaysOnRow } from './BotAlwaysOnRow'
 import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
@@ -98,6 +99,7 @@ function ScheduleGroup({
   const tidyUpTitle = t('settings.bots.tidyUp.title', 'Memory upkeep')
   return (
     <SettingsInsetGroup title={t('bots.settingsView.schedule', 'Schedule')}>
+      <BotAlwaysOnRow bot={bot} update={update} open={open} />
       {lookAroundSupported(bot.agent) ? (
         <SettingsInsetRow
           icon={<Eye />}

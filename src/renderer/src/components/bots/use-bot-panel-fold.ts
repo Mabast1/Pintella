@@ -5,6 +5,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 export type BotPanelFoldId =
   | 'automations'
   | 'suggestions'
+  | 'insights'
   | 'items-needs_you'
   | 'items-working'
   | 'items-waiting'

@@ -1,21 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import type { Bot } from '../../shared/bot-types'
 import { ALWAYS_ON_DEFAULTS } from '../../shared/bots/bot-always-on'
 import {
   BotAlwaysOnTriggers,
   CHANGE_CHECK_EVERY_MS,
-  CHANGE_QUIET_MS
+  CHANGE_QUIET_MS,
+  type TriggerBot
 } from './bot-always-on-triggers'
 import { EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 
 // A Tuesday at 10 AM, inside the default hours.
 const NOW = new Date(2026, 11, 22, 10, 0).getTime()
-const bot = {
+const bot: TriggerBot = {
   id: 'b1',
-  agent: 'claude',
   projectId: 'p1',
   alwaysOn: { ...ALWAYS_ON_DEFAULTS, on: true }
-} as unknown as Bot
+}
 const reviewed: BotLookState = { ...EMPTY_BOT_LOOK, alwaysOn: { fingerprint: 'A' } }
 
 describe('change-started reviews', () => {
@@ -40,7 +39,7 @@ describe('change-started reviews', () => {
     const night = new Date(2026, 11, 22, 23, 0).getTime()
     expect(await triggers.due(bot, reviewed, night)).toBe(false)
     expect(await triggers.due(bot, reviewed, night + CHANGE_QUIET_MS)).toBe(false)
-    const off = { ...bot, alwaysOn: ALWAYS_ON_DEFAULTS } as Bot
+    const off: TriggerBot = { ...bot, alwaysOn: ALWAYS_ON_DEFAULTS }
     expect(await triggers.due(off, reviewed, NOW)).toBe(false)
     expect(await triggers.due(off, reviewed, later)).toBe(false)
   })

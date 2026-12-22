@@ -53,7 +53,9 @@ describe('Always on setting', () => {
   it('stays out of weekends on weekdays', () => {
     const saturdayNoon = new Date(2026, 11, 26, 12, 0).getTime()
     expect(alwaysOnWithinHours(ALWAYS_ON_DEFAULTS, saturdayNoon)).toBe(false)
-    expect(alwaysOnWithinHours({ ...ALWAYS_ON_DEFAULTS, days: 'every-day' }, saturdayNoon)).toBe(true)
+    expect(alwaysOnWithinHours({ ...ALWAYS_ON_DEFAULTS, days: 'every-day' }, saturdayNoon)).toBe(
+      true
+    )
   })
 
   it('stamps when it was turned on and keeps unnamed fields', () => {

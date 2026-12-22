@@ -7,6 +7,7 @@ import { BotAgentSettings, BotPermissionSettings } from '../../settings/bots/Bot
 import type { BotHome } from '../../settings/bots/bot-home-files'
 import { openBotHomeFileTab } from '../../settings/bots/bot-home-file-open'
 import { BotLookAroundSection } from '../../settings/bots/BotLookAroundSection'
+import { BotAlwaysOnSection } from '../../settings/bots/BotAlwaysOnSection'
 import { BotSkillsSection } from '../../settings/bots/BotSkillsSection'
 import { BotMemoryBody, BotSoulBody } from '../../settings/bots/BotSoulAndMemoryBodies'
 import { BotTidyUpSection } from '../../settings/bots/BotTidyUpSection'
@@ -57,7 +58,12 @@ export function BotSettingsSubpage({
     case 'computer':
       return <BotComputerPage bot={bot} folderPath={home?.folderPath ?? null} />
     case 'look-around':
-      return <BotLookAroundSection bot={bot} update={update} />
+      return (
+        <div className="space-y-6">
+          <BotAlwaysOnSection bot={bot} update={update} />
+          <BotLookAroundSection bot={bot} update={update} />
+        </div>
+      )
     case 'tidy-up':
       return <BotTidyUpSection bot={bot} update={update} />
     case 'soul':

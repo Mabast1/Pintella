@@ -3,6 +3,8 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import type { AlwaysOnFolder } from './bot-always-on-prompt'
 
@@ -37,7 +39,10 @@ async function git(cwd: string, args: string[]): Promise<string | null> {
 
 type FolderState = { mark: string; lines: string[] }
 
-async function gitState(folder: AlwaysOnFolder, since: string | undefined): Promise<FolderState | null> {
+async function gitState(
+  folder: AlwaysOnFolder,
+  since: string | undefined
+): Promise<FolderState | null> {
   const head = await git(folder.path, ['rev-parse', 'HEAD'])
   if (head === null) {
     return null
@@ -46,7 +51,9 @@ async function gitState(folder: AlwaysOnFolder, since: string | undefined): Prom
   // Uncommitted edits move no commit, so their content counts too.
   const dirty = status ? ((await git(folder.path, ['diff', 'HEAD', '--stat'])) ?? '') : ''
   const from = since && since !== head ? since : null
-  const log = from ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`]) : null
+  const log = from
+    ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`])
+    : null
   const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`]) : null
   return {
     mark: `${head}\n${status}\n${dirty}`,
@@ -87,11 +94,12 @@ async function plainState(folder: AlwaysOnFolder): Promise<FolderState> {
   }
 }
 
-/** Each folder's own mark, kept in the fingerprint so the next review can diff from its commit. */
+const FingerprintSchema = lazyZodSchema(() => z.object({ heads: z.record(z.string(), z.string()) }))
+
+/** The commit a folder was at in the last review, kept in the fingerprint so the next can diff from it. */
 function sinceOf(fingerprint: string | undefined, folderPath: string): string | undefined {
   try {
-    const marks = JSON.parse(fingerprint ?? '') as { heads?: Record<string, string> }
-    return marks.heads?.[folderPath]
+    return FingerprintSchema.parse(JSON.parse(fingerprint ?? '')).heads[folderPath]
   } catch {
     return undefined
   }
@@ -106,8 +114,7 @@ export async function projectChanges(
   const hash = createHash('sha256')
   const sections: string[] = []
   for (const folder of folders) {
-    const state =
-      (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder))
+    const state = (await gitState(folder, sinceOf(last, folder.path))) ?? (await plainState(folder))
     const [head] = state.mark.split('\n', 1)
     // Only a git folder's first line is a commit; a plain folder has nothing to diff from.
     if (/^[0-9a-f]{40,64}$/.test(head ?? '')) {

@@ -10,7 +10,8 @@ import {
   linkCarriesCredential,
   type Suggestion
 } from '../../shared/bots/bot-look-around'
-import type { InsightFields } from '../../shared/bots/bot-insight'
+import { insightFields, type InsightFields } from '../../shared/bots/bot-insight'
+import type { BotAlwaysOnState } from './bot-always-on-state'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** A dismissed title is refused this long. */
@@ -62,15 +63,6 @@ export type BotLookState = BackgroundRuns & {
   alwaysOn?: BotAlwaysOnState
 }
 
-export type BotAlwaysOnState = {
-  /** The expert brief the bot wrote for itself. */
-  brief?: string
-  /** The project as its last finished review saw it. */
-  fingerprint?: string
-  /** A scheduled slot passed over because nothing had changed. */
-  skippedSlot?: number
-}
-
 /** `key` is the suggestion's key (see `suggestionKey`); absent in a record from before links keyed it. */
 export type Dismissal = { title: string; key?: string; link?: string; at: number }
 
@@ -91,7 +83,7 @@ function matchesSuggestion(
 
 export const EMPTY_BOT_LOOK: BotLookState = { runs: [], suggestions: [], dismissals: [] }
 
-export type SuggestInput = { title: string; why: string; ask: string; link?: string } & InsightFields
+export type SuggestInput = Pick<Suggestion, 'title' | 'why' | 'ask' | 'link'> & InsightFields
 
 export type SuggestOutcome =
   | { ok: true; suggestion: StoredSuggestion }
@@ -243,9 +235,7 @@ export function suggest(
     ask: input.ask,
     ...(input.link ? { link: input.link } : {}),
     ...(source ? { source } : {}),
-    ...(input.kind ? { kind: input.kind } : {}),
-    ...(input.confidence ? { confidence: input.confidence } : {}),
-    ...(input.proof ? { proof: input.proof } : {}),
+    ...insightFields(input),
     runSessionId: sessionId
   }
   // Suggested again: it keeps its id and age, so on screen it neither moves nor reads as new.

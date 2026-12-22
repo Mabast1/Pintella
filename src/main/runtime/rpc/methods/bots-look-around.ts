@@ -131,7 +131,9 @@ export const BOT_LOOK_AROUND_METHODS = [
         throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
       }
       if (containsSecretLike(params.text)) {
-        throw new InvalidArgumentError('The brief looks like it contains a credential. Leave secrets out.')
+        throw new InvalidArgumentError(
+          'The brief looks like it contains a credential. Leave secrets out.'
+        )
       }
       runtime.lookAround.update(botId, (state) => ({
         state: withAlwaysOn(state, { brief: params.text }),

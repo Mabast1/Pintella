@@ -4,6 +4,7 @@ import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
 import { SUGGESTION_LIMITS } from '../../shared/bots/bot-look-around'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
+import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
 import { BOT_ORCA_CLI } from './bot-preamble'
 import type { lookHistory, LookHistoryEntry } from './bot-look-around-state'
 
@@ -37,6 +38,11 @@ export function alwaysOnPrompt(input: {
     `${ALWAYS_ON_PROMPT_OPENING} on the project you are bound to, and list what is worth their attention under Insights.`,
     '',
     `This is a background run and it only reads. Read with Read, Grep and Glob, and with read-only commands (\`gh pr view|list|checks|diff\`, \`gh issue|run view|list\`, \`${cli} bot item list|show\`, \`${cli} bot list\`). Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
+    ...(process.platform === 'win32'
+      ? [
+          `${windowsSandboxCliEscalationRule(cli, `\`${cli} bot suggest\` and \`${cli} bot brief\``)} Escalation is approved only for these reads and those two commands.`
+        ]
+      : []),
     '',
     'Project folders:',
     ...input.folders.map((folder) => `- ${folder.name}: ${folder.path}`),

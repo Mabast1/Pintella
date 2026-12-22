@@ -9,6 +9,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
+import { BotInsightsSection } from './BotInsightsSection'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
 import { useBotAutomationDelete } from './use-bot-automation-delete'
 import { hiddenAutomationCardKeys, withoutHiddenAutomations } from './bot-automation-delete-hides'
@@ -370,7 +371,10 @@ function BotActivityTab({
               now={clock}
             />
             {activity.upNext ? (
-              <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+              <>
+                <BotInsightsSection key={`insights-${bot.id}`} bot={bot} upNext={activity.upNext} />
+                <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+              </>
             ) : null}
           </>
         ) : null}

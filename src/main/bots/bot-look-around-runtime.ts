@@ -21,7 +21,7 @@ import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
-import { alwaysOnReviewDeps } from './bot-always-on-review'
+import { alwaysOnChangeTick, alwaysOnReview } from './bot-always-on-review'
 
 const runners = new WeakMap<object, BotLookAroundRunner>()
 const continuedLookWatches = new WeakSet<object>()
@@ -82,7 +82,7 @@ export function runtimeLookAroundRunner(runtime: OrcaRuntimeService): BotLookAro
       }
     },
     watchTurns: async () => watchBotTurnEnds(await requireStructuredHost(runtime)),
-    ...alwaysOnReviewDeps(runtime),
+    review: alwaysOnReview(runtime),
     turnOff: async (bot) => {
       // Whichever of the two kept it running goes off; the other setting is left as it was.
       if (alwaysOnActive(bot)) {
@@ -146,6 +146,9 @@ export function bindLookAroundToAutomations(
     if (runners.has(runtime) || hasEnabledBots()) {
       void Promise.resolve()
         .then(() => runtimeLookAroundRunner(runtime).tick())
+        .then(() =>
+          alwaysOnChangeTick(runtime, (id) => runtimeLookAroundRunner(runtime).lookNow(id))
+        )
         .catch((error: unknown) => console.warn('[bots] look-around tick failed', error))
     }
     if (tidyUpLoaded || hasEnabledBots()) {

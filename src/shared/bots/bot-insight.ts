@@ -21,3 +21,12 @@ export type InsightFields = {
   /** Where and how it was shown to be true: the place, the failing input, the quoted source. */
   proof?: string
 }
+
+/** Only the insight fields that are set, so a plain suggestion's record gains nothing. */
+export function insightFields(from: InsightFields): InsightFields {
+  return {
+    ...(from.kind ? { kind: from.kind } : {}),
+    ...(from.confidence ? { confidence: from.confidence } : {}),
+    ...(from.proof ? { proof: from.proof } : {})
+  }
+}

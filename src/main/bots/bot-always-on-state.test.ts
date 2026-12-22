@@ -46,7 +46,9 @@ describe('insight rules', () => {
       )
     ).toBeNull()
     const tomorrow = NOW + 24 * 60 * 60 * 1000
-    expect(insightRefusal(state, { ...base, title: 'Idea four', kind: 'idea' }, tomorrow)).toBeNull()
+    expect(
+      insightRefusal(state, { ...base, title: 'Idea four', kind: 'idea' }, tomorrow)
+    ).toBeNull()
   })
 
   it('stores the insight fields on the suggestion', () => {

@@ -2226,6 +2226,26 @@
       "connectorRequests_other": "{{count}} requests",
       "connectorOnlyYou": "Only you",
       "memorySource": "From {{source}}",
+      "alwaysOn": {
+        "title": "Always on",
+        "weekdays": "Weekdays",
+        "everyDay": "Every day",
+        "onLine": "{{days}}, {{from}} to {{to}}",
+        "offLine": "Off",
+        "description": "{{name}} reviews its project when it changes and lists what it finds under Insights: proven findings, open questions and new ideas. It only reads. Nothing is changed or sent without you.",
+        "needsProject": "Add {{name}} to a project to turn this on. It then reviews that project as it changes.",
+        "days": "Days",
+        "hours": "Hours",
+        "hoursDescription": "Reviews start only between these hours, on this computer’s clock.",
+        "from": "From",
+        "to": "To",
+        "lastReviewed": "Last reviewed",
+        "notYet": "Not yet. The first review writes its expert brief for this project.",
+        "reviewing": "Reviewing…",
+        "reviewNow": "Review now",
+        "rowOn": "Reviewing its project",
+        "rowOff": "Reviews its project as it changes"
+      },
       "lookAround": {
         "firstLook": "First look: {{time}}",
         "notArmed": "The first look comes a few hours after your first conversation.",
@@ -32227,6 +32247,22 @@
       "copiedNoClear": "Clear your clipboard when you’re done; this browser can’t promise to clear it for you.",
       "pausedSignedOut": "{{hooks}} · paused while signed out",
       "copied": "Copied"
+    },
+    "insights": {
+      "title": "Insights",
+      "findings": "Findings",
+      "ideas": "Ideas and open questions",
+      "kind": {
+        "finding": "Finding",
+        "question": "Open question",
+        "risk": "Risk",
+        "idea": "Idea"
+      },
+      "confidence": {
+        "high": "High confidence",
+        "medium": "Medium confidence",
+        "low": "Low confidence"
+      }
     },
     "upNext": {
       "looked": "Looked {{time}}",

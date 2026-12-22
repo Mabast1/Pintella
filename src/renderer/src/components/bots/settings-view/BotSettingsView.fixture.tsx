@@ -345,6 +345,10 @@ export const density480 = at('panel', null, 480 + 32)
 export const density240 = at('panel', null, 240 + 32)
 // A long bound project name: stacked under the text, the picker can use the row's width.
 export const boundProject353 = at('panel', null, 353 + 32, { ...builder, projectId: payments.id })
+// Always on, on: its days and hours above Look around's own settings.
+const reviewing = { on: true, days: 'weekdays', fromHour: 8, toHour: 20 } as const
+const bound = { ...builder, projectId: payments.id }
+export const alwaysOn = at('panel', 'look-around', 380, { ...bound, alwaysOn: reviewing })
 
 const studio: PublicKnownRuntimeEnvironment = {
   id: 'studio',

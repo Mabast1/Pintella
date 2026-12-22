@@ -6,9 +6,8 @@ import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { randomUUID } from 'node:crypto'
 import { yieldToEventLoop } from '../../shared/concurrency/event-loop-yield'
 import type { Bot } from '../../shared/bot-types'
-import { botLookAround, lookAroundSupported } from '../../shared/bots/bot-look-around'
-import { alwaysOnActive, effectiveLookAround } from '../../shared/bots/bot-always-on'
-import { reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
+import { lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { effectiveLookAround, lookOpening, noteReviewed, reviewSlot } from './bot-always-on-run'
 import type { BotTurnEnd } from './bot-run-turn-watch'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
@@ -16,7 +15,6 @@ import {
   beginRun,
   continuable,
   endRun,
-  lookHistory,
   withoutBackgroundRun,
   type BotLookState
 } from './bot-look-around-state'
@@ -27,7 +25,6 @@ import {
   supersededLimitedLooks,
   usageLimitAlreadyNoted
 } from './bot-look-around-failures'
-import { lookAroundPrompt } from './bot-look-around-prompt'
 import { lookAroundDueAt } from './bot-look-around-schedule'
 import {
   BACKGROUND_RUN_STOP_GRACE_MS,
@@ -112,7 +109,7 @@ export class BotLookAroundRunner {
       // Read every tick while a bot looks around, so the awake clock keeps sampling and sees a
       // sleep even on a host with no power events.
       const settled = bots.some((bot) => effectiveLookAround(bot).on) && this.deps.power.settled()
-      const due: { bot: Bot; slot?: number }[] = []
+      const due: { bot: Bot; slot: number }[] = []
       for (const bot of bots) {
         const setting = effectiveLookAround(bot)
         if (
@@ -131,7 +128,7 @@ export class BotLookAroundRunner {
           continue
         }
         const account = this.deps.selectedAccount?.(bot.agent)
-        const slot = lookAroundDueAt(setting, state, now, true, account)
+        const slot = reviewSlot(state, lookAroundDueAt(setting, state, now, true, account))
         const limited = state.runs.findLast((run) => run.endedAt !== undefined)
         // Only the slot the limited look took finishes in its chat; later slots are their own.
         if (
@@ -142,15 +139,7 @@ export class BotLookAroundRunner {
             (await this.deps.usageLimitContinues(limited.sessionId).catch(() => false))
           )
         ) {
-          if (!reviewSlotSkipped(state, slot)) {
-            due.push({ bot, slot })
-          }
-        } else if (
-          slot === null &&
-          alwaysOnActive(bot) &&
-          (await this.deps.changeDue?.(bot, state, now).catch(() => false))
-        ) {
-          due.push({ bot })
+          due.push({ bot, slot })
         }
       }
       // Never in a dark wake, where the host sleeps again within seconds and the look is cut off.
@@ -259,15 +248,10 @@ export class BotLookAroundRunner {
 
   private async runRegistered(bot: Bot, sessionId: string, slot?: number): Promise<boolean> {
     const startedAt = this.deps.now()
-    const history = lookHistory(this.deps.store.get(bot.id), startedAt)
-    const review = alwaysOnActive(bot)
-      ? await this.deps.review?.(bot, { history, scheduled: slot !== undefined }).catch(() => null)
-      : null
-    if (review === 'unchanged') {
-      this.change(bot.id, (state) => withAlwaysOn(state, { skippedSlot: slot ?? startedAt }))
+    const opening = await lookOpening(this.deps, bot, slot, startedAt)
+    if (!opening) {
       return false
     }
-    const text = review?.text ?? lookAroundPrompt({ focus: botLookAround(bot).focus, history })
     // Recorded before the session exists, so its launch already knows it only reads.
     let before: BotLookState | undefined
     this.change(bot.id, (state) => beginRun((before = state), sessionId, startedAt))
@@ -291,7 +275,7 @@ export class BotLookAroundRunner {
           start: async () => {
             await gate.beforeFirstMessage()
             const send = await this.deps.sessions.startConversation(bot, {
-              text,
+              text: opening.text,
               title: 'Look around',
               sessionId,
               run: { messageId: clientMessageId },
@@ -345,9 +329,7 @@ export class BotLookAroundRunner {
               usageLimited
             )
       )
-      if (review && failure === undefined && !deferred) {
-        this.change(bot.id, (state) => withAlwaysOn(state, { fingerprint: review.fingerprint }))
-      }
+      noteReviewed(this.deps.store, bot.id, opening, failure === undefined && !deferred)
     }
     return failure !== undefined && !gate.deferred()
   }

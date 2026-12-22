@@ -7,6 +7,7 @@ import {
   type UpNextState
 } from '../../shared/bots/bot-look-around'
 import { effectiveLookAround } from '../../shared/bots/bot-always-on'
+import { insightFields } from '../../shared/bots/bot-insight'
 import { botRunFailure } from './bot-run-failure-code'
 import { expired, type BotLookState, type StoredSuggestion } from './bot-look-around-state'
 
@@ -18,9 +19,7 @@ function visible(entry: StoredSuggestion): Suggestion {
     ask: entry.ask,
     ...(entry.link ? { link: entry.link } : {}),
     ...(entry.source ? { source: entry.source } : {}),
-    ...(entry.kind ? { kind: entry.kind } : {}),
-    ...(entry.confidence ? { confidence: entry.confidence } : {}),
-    ...(entry.proof ? { proof: entry.proof } : {}),
+    ...insightFields(entry),
     createdAt: entry.createdAt
   }
 }
