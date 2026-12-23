@@ -21,6 +21,7 @@ import {
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import type { RegisterOrcaProfileHandlersOptions } from './orca-profile-action-handlers'
 import { OCTOTEK_SYNC_IPC_CHANNELS } from '../../../shared/octotek/octotek-sync-status'
+import { OCTOTEK_WORKSPACES_IPC_CHANNELS } from '../../../shared/octotek/workspaces'
 import { OCTOTEK_MEETINGS_IPC_CHANNELS } from '../../../shared/octotek/meetings'
 import { OCTOTEK_LOGIN_ACTIVE } from '../../../shared/branding/cloud-sign-in'
 
@@ -82,6 +83,12 @@ export function registerOrcaProfileHandlers(
     ipc.handle('octotekSync:dismissProject', (_event, key: unknown) =>
       typeof key === 'string' ? sync.dismissOctotekProject(key) : sync.getOctotekSyncStatus()
     )
+  })
+
+  // OctoTEK: which workspace (Personal or a company) the person is working in.
+  registerLazyIpcHandleGroup(OCTOTEK_WORKSPACES_IPC_CHANNELS, async (ipc) => {
+    const { registerOctotekWorkspacesHandlers } = await import('../octotek/workspaces-handlers')
+    registerOctotekWorkspacesHandlers(ipc)
   })
 
   // Pintella: a colleague's Meetings tab (calls it joins, live transcript, notes).

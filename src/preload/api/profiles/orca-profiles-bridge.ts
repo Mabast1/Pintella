@@ -15,6 +15,7 @@ import {
   OCTOTEK_SYNC_STATUS_CHANGED_CHANNEL,
   type OctotekSyncStatus
 } from '../../../shared/octotek/octotek-sync-status'
+import { octotekWorkspacesBridge } from './octotek-workspaces-bridge'
 import {
   OCTOTEK_MEETINGS_EVENT_CHANNEL,
   type MeetingLiveEvent
@@ -82,6 +83,7 @@ export const orcaProfilesApi = {
     ipcRenderer.on(OCTOTEK_SYNC_STATUS_CHANGED_CHANNEL, listener)
     return () => ipcRenderer.removeListener(OCTOTEK_SYNC_STATUS_CHANGED_CHANNEL, listener)
   },
+  ...octotekWorkspacesBridge,
   meetingsStatus: (botId) => ipcRenderer.invoke('octotekMeetings:status', botId),
   meetingDetail: (meetingId) => ipcRenderer.invoke('octotekMeetings:detail', meetingId),
   joinMeeting: (input) => ipcRenderer.invoke('octotekMeetings:join', input),

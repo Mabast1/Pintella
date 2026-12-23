@@ -17,6 +17,7 @@ import {
   type SetupMilestones
 } from '@/components/sidebar/chrome/help-menu-controller'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
+import { OctotekWorkspaceAccountSubmenu } from '@/components/octotek-workspaces/OctotekWorkspaceAccountSubmenu'
 import type { AppRailAccount } from './AppRailAccountMenu'
 
 export type AppRailAccountMenuContentProps = {
@@ -116,6 +117,7 @@ export function AppRailAccountMenuContent({
         </DropdownMenuItem>
       ) : null}
       {account || canSignIn ? <DropdownMenuSeparator /> : null}
+      {account ? <OctotekWorkspaceAccountSubmenu /> : null}
       {milestones ? <MilestonesMenuItem milestones={milestones} progress="badge" /> : null}
       <DropdownMenuItem
         onSelect={onOpenSettings}

@@ -5,6 +5,7 @@ import {
 } from '../../../../../shared/orca-profiles/orca-profiles'
 import { noopUnsubscribe } from '../web-storage'
 import type { OctotekSyncStatus } from '../../../../../shared/octotek/octotek-sync-status'
+import type { OctotekWorkspacesStatus } from '../../../../../shared/octotek/workspaces'
 
 const MEETINGS_OFF = 'unsupported'
 
@@ -80,6 +81,11 @@ export function createWebOrcaProfilesApi(): Partial<PreloadApi> {
       octotekSyncSetEnabled: async () => webOctotekSyncStatus,
       octotekSyncDismissProject: async () => webOctotekSyncStatus,
       onOctotekSyncStatusChanged: () => noopUnsubscribe,
+      octotekWorkspacesStatus: async () => webOctotekWorkspacesStatus,
+      octotekWorkspacesRefresh: async () => webOctotekWorkspacesStatus,
+      octotekWorkspacesSelect: async () => webOctotekWorkspacesStatus,
+      octotekWorkspacesOpenConsole: async () => false,
+      onOctotekWorkspacesStatusChanged: () => noopUnsubscribe,
       // Meetings run in the desktop app only.
       meetingsStatus: async () => ({ available: false, reason: MEETINGS_OFF }),
       meetingDetail: async () => ({ ok: false, error: MEETINGS_OFF }),
@@ -122,4 +128,16 @@ const webOctotekSyncStatus: OctotekSyncStatus = {
   settings: { outcome: null, lastSyncedAt: null, keys: 0 },
   colleagues: { outcome: null, lastSyncedAt: null, count: 0, problems: [] },
   projects: { count: 0, missing: [] }
+}
+
+// Workspaces are chosen in the desktop app only; the browser fallback hides the switcher.
+const webOctotekWorkspacesStatus: OctotekWorkspacesStatus = {
+  available: false,
+  signedIn: false,
+  loading: false,
+  outcome: null,
+  workspaces: [],
+  activeWorkspaceId: null,
+  activeWorkspace: null,
+  lastLoadedAt: null
 }
