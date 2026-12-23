@@ -131,8 +131,18 @@ export const BOT_STANDING_METHODS = [
         return {
           id: proposal.id,
           botId: bot.id,
-          message:
-            'Your owner now sees a card with exactly these steps. Nothing runs until they press Turn on. Say in one short line that the card is ready; do not repeat its steps.'
+          message: [
+            'Your owner now sees a card with exactly these steps.',
+            changes
+              ? 'Nothing changes until they press Save change.'
+              : 'Nothing runs until they press Turn on.',
+            ...(changes && context.runtime.standing.store.get(changes)?.enabled === false
+              ? [
+                  'It is paused, and saving does not start it: say that they turn it on in Activity.'
+                ]
+              : []),
+            'Say in one short line that the card is ready; do not repeat its steps.'
+          ].join(' ')
         }
       })
   }),
@@ -149,6 +159,8 @@ export const BOT_STANDING_METHODS = [
         return { view: null }
       }
       const desk = standingDeskOf(runtime)
+      const instructionId = proposal.instructionId ?? proposal.changes
+      const instruction = instructionId ? runtime.standing.store.get(instructionId) : undefined
       const hookId = proposal.instructionId
         ? standingListOf(runtime, proposal.botId).instructions.find(
             (entry) => entry.id === proposal.instructionId
@@ -159,9 +171,8 @@ export const BOT_STANDING_METHODS = [
           proposal,
           keys: proposal.status === 'open' ? await desk.keysToType(proposal.terms) : [],
           ...(hookId ? { hookId } : {}),
-          ...(proposal.instructionId && !runtime.standing.store.get(proposal.instructionId)
-            ? { removed: true }
-            : {})
+          ...(proposal.instructionId && !instruction ? { removed: true } : {}),
+          ...(instruction && !instruction.enabled ? { paused: true } : {})
         }
       }
     }

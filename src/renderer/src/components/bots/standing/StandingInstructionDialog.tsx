@@ -30,9 +30,11 @@ import { useStandingDrafts } from './use-standing-drafts'
 function Recent({
   entries,
   steps,
+  hasRun,
   onOpenLink
 }: {
   entries: readonly StandingLogEntry[]
+  hasRun: boolean
   steps: readonly StandingStep[]
   onOpenLink: (url: string) => void
 }): React.JSX.Element {
@@ -44,7 +46,9 @@ function Recent({
       </h4>
       {entries.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {t('bots.standing.detail.none', 'Nothing yet.')}
+          {hasRun
+            ? t('bots.standing.detail.nothingNeeded', 'Nothing needed doing.')
+            : t('bots.standing.detail.none', 'Nothing yet.')}
         </p>
       ) : null}
       {entries
@@ -55,7 +59,11 @@ function Recent({
               <p className="text-foreground">{label}</p>
               {filled ? <p className="text-foreground select-text">{filled}</p> : null}
               <p className="text-muted-foreground">
-                {[resultLabel(result), cause, formatAutomationDateTime(at)]
+                {[
+                  resultLabel(result) === label ? null : resultLabel(result),
+                  cause,
+                  formatAutomationDateTime(at)
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </p>
@@ -179,7 +187,12 @@ export function StandingInstructionDialog({
               })}
             </p>
           ) : null}
-          <Recent entries={recent} steps={instruction.steps} onOpenLink={onOpenLink} />
+          <Recent
+            hasRun={lastRun !== undefined && !lastRun.error}
+            entries={recent}
+            steps={instruction.steps}
+            onOpenLink={onOpenLink}
+          />
           {note ? (
             <p
               role={note.failed ? 'alert' : 'status'}

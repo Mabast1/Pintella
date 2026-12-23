@@ -2284,7 +2284,6 @@
         "reviewNow": "Review now",
         "rowOn": "On",
         "rowOff": "Off",
-        "rowNeedsProject": "Needs a project",
         "lookAroundPaused": "Paused while Always on is on. {{name}} reviews its project instead, and your Look around settings come back when you turn Always on off."
       },
       "lookAround": {
@@ -35793,7 +35792,9 @@
         "removed": "Removed",
         "trialFirst": "The first {{count}} actions ask you, whatever you pick above.",
         "messages": "What it has to tell you shows in Activity and stays in {{name}}’s Home chat.",
-        "runs": "It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits."
+        "runs": "It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits.",
+        "staysPaused": "It is paused. Saving keeps it paused until you turn it on in Activity.",
+        "paused": "It is paused. Turn it on in Activity."
       },
       "detail": {
         "recent": "Lately",
@@ -35808,7 +35809,8 @@
         "remove": "Remove",
         "tried": "Started. What it does shows here in a minute or so. If nothing needs doing, only the time of its last run changes.",
         "try": "Try it now",
-        "lastRun": "Last ran {{time}}."
+        "lastRun": "Last ran {{time}}.",
+        "nothingNeeded": "Nothing needed doing."
       },
       "list": {
         "pause": "Pause {{name}}",

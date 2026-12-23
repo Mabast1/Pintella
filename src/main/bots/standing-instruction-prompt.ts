@@ -148,6 +148,7 @@ export function standingRunOpening({
     '- Fill in only the fields listed. Take facts from what you were shown; never make up a name, amount, date or address. Never put passwords, codes or keys anywhere.',
     '- Write each value ready to use, in the language your owner would want, with no notes about this run in it.',
     `- "item" names the one thing a step or a line is about, by its own id: an email's reference, a row's id or number, a link. Never a person's or company's name, which can come up again for something else. Always spell it the same way. ${event ? 'Leave it out unless this covers several things.' : 'Always give it, so the same thing is never handled twice.'}`,
+    '- Your owner sees only what this answers. Something you mentioned in a chat was not told here: tell it, unless an earlier run already did.',
     '- "tell" is for what your owner would want to hear and no step covers, in one or two plain sentences. Do not report what a step did, or that nothing matched.',
     `- At most ${STANDING_LIMITS.readsPerRun} reads and ${STANDING_LIMITS.stepsPerRun} steps in the whole run.`,
     '',

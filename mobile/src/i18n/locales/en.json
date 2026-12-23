@@ -5215,7 +5215,8 @@
         "retry": "Try again",
         "removed": "Removed",
         "trialFirst": "The first {{count}} actions ask you, whatever you pick above.",
-        "runs": "It runs while the computer is on and the app is open, and each run counts toward your plan limits."
+        "runs": "It runs while the computer is on and the app is open, and each run counts toward your plan limits.",
+        "staysPaused": "It is paused. Saving keeps it paused until you turn it on in Activity."
       }
     },
     "eventRow": {

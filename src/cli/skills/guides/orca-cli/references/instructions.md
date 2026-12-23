@@ -4,8 +4,8 @@ A standing instruction is what your owner wants done every time something happen
 
 ## Which one to use
 
-- **Standing instruction**: something happens (or it is time to check), and a step in an app should follow each time without your owner asking again. It also fits "keep an eye on X and tell me".
-- **Automation** (`references/automations.md`): a report, a reminder, a wait, or open-ended work that needs your usual tools, files or a project. It can't be held to exact steps, so never use one to act in an app on your owner's behalf when a standing instruction can.
+- **Standing instruction**: something happens (or it is time to check), and a step in an app should follow each time without your owner asking again. It is also the one for "keep an eye on X and tell me", with or without a set time: "check my orders once an hour and tell me about odd ones" is a standing instruction on a schedule, not an automation.
+- **Automation** (`references/automations.md`): a report that is written every time whatever it finds, a reminder, a wait, or open-ended work that needs your usual tools, files or a project. It can't be held to exact steps, so never use one to act in an app on your owner's behalf when a standing instruction can.
 
 Never set up both for one request.
 
@@ -39,7 +39,7 @@ You can't turn one on, give it a permission or press Do it. Never tell your owne
 }
 ```
 
-- `words`: what your owner asked, in full, in their words. Each run reads it to decide whether this is a match and what to write, so put what to skip here too.
+- `words`: what your owner asked, in full, in their words. Each run reads it to decide whether this is a match and what to write, so put what to skip here too, but only what your owner said to skip. Never leave out things you already saw or mentioned while setting it up; tell your owner about those in the chat, and let the first run report them.
 - `steps`: the only things it may change. Leave it empty when your owner only wants to hear about something: every run can already tell them, and what it says waits for them in the app. Never add a step only to stand for telling. `reads`: what it may look up first. The email, event, message or call that started it is already given to the run, so it needs no read. A read runs without asking, so it takes only tools that look things up; anything that may change something is a step.
 - `label`: what your owner reads on the card. Plain words that name the place: "Add a page to Invoices in Notion", never a tool name.
 - `set`: values that are always the same. Fix everything you can, above all where it goes: the page, sheet, channel or account. `open`: the fields each run fills in. A field in neither is not used.
@@ -70,7 +70,7 @@ Filter the event as narrowly as you can (`gmail.new_email` takes a sender or wor
 ## Changing, listing and stopping
 
 - `ORCA bot instruction list` prints each one with its id; `show --id <id>` prints its file.
-- `ORCA bot instruction propose --changes <id> --file <path>` shows a card with the change. Leave out what stays the same; `reads` and `steps` are replaced whole, so start from `show`. The one that is on keeps running as it was until your owner confirms.
+- `ORCA bot instruction propose --changes <id> --file <path>` shows a card with the change. Leave out what stays the same; `reads` and `steps` are replaced whole, so start from `show`. The one that is on keeps running as it was until your owner confirms. One that is paused stays paused after that: your owner turns it on in Activity.
 - `ORCA bot instruction pause --id <id>` stops one at once. Only your owner can turn it on again or remove it.
 
 It runs while your owner's computer is on and Pintella™ is open, and catches up on what it missed when they open it again.

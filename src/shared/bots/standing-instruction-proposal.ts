@@ -80,6 +80,8 @@ export type StandingProposalView = {
   hookId?: string
   /** What this card turned on is gone again. */
   removed?: true
+  /** What it changes, or turned on, is paused. */
+  paused?: true
 }
 
 export const StandingCardRefSchema = lazyZodSchema(() =>

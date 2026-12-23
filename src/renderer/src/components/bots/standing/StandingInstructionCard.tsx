@@ -183,6 +183,14 @@ function OpenCard({
         ) : null}
         <p className="text-xs text-muted-foreground">
           {[
+            ...(view.paused
+              ? [
+                  t(
+                    'bots.standing.card.staysPaused',
+                    'It is paused. Saving keeps it paused until you turn it on in Activity.'
+                  )
+                ]
+              : []),
             ...(mayAct(proposal.terms.steps, choice.drafts)
               ? [
                   t(
@@ -216,7 +224,7 @@ function OpenCard({
 
 function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): React.JSX.Element {
   const t = useTranslate()
-  const { proposal, hookId, removed } = view
+  const { proposal, hookId, removed, paused } = view
   const confirmed = proposal.status === 'confirmed' && !removed
   return (
     <NativeChatCardFrame
@@ -236,11 +244,13 @@ function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): 
     >
       {confirmed ? (
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {t(
-            'bots.standing.card.where',
-            'What it has to tell you shows in Activity and stays in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.',
-            { name: bot.name }
-          )}
+          {paused
+            ? t('bots.standing.card.paused', 'It is paused. Turn it on in Activity.')
+            : t(
+                'bots.standing.card.where',
+                'What it has to tell you shows in Activity and stays in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.',
+                { name: bot.name }
+              )}
         </p>
       ) : null}
       {hookId ? (

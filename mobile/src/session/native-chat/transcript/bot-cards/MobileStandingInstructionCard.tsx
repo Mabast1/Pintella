@@ -86,6 +86,14 @@ function OpenCard({
       />
       <MobileGoogleSetupMuted
         text={[
+          ...(view.paused
+            ? [
+                t(
+                  'chat.botCards.standing.staysPaused',
+                  'It is paused. Saving keeps it paused until you turn it on in Activity.'
+                )
+              ]
+            : []),
           ...(steps.some(({ id }) => drafts[id].permission !== 'tell')
             ? [
                 t(

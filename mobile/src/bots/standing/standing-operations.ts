@@ -23,7 +23,8 @@ export const standingProposalRead = bindDeferredRpcOperation(
           .looseObject({
             proposal: StandingProposalSchema,
             keys: z.array(z.looseObject({ ref: z.string(), host: z.string() })),
-            hookId: z.string().optional()
+            hookId: z.string().optional(),
+            paused: z.literal(true).optional()
           })
           .nullable()
       })

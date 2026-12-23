@@ -2,6 +2,8 @@
 
 An automation is a scheduled Pintella™ prompt run by a chosen provider against either a repo-created worktree or an existing workspace.
 
+In a colleague's chat, a request to watch something and tell your owner or do something about it is not an automation, even at a set time: read `instructions` first.
+
 ```text
 ORCA automations list --json
 ORCA automations show <automationId> --json

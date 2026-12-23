@@ -1528,6 +1528,7 @@
     "bots.standing.detail.lastError",
     "bots.standing.detail.lastRun",
     "bots.standing.detail.none",
+    "bots.standing.detail.nothingNeeded",
     "bots.standing.detail.open",
     "bots.standing.detail.recent",
     "bots.standing.detail.remove",
