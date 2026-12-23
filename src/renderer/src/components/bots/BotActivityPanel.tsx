@@ -12,6 +12,7 @@ import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
 import { BotInsightsSection } from './BotInsightsSection'
 import { StandingSection } from './standing/StandingSection'
+import { StandingWaitingSection } from './standing/StandingWaitingSection'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
 import { useBotAutomationDelete } from './use-bot-automation-delete'
 import { hiddenAutomationCardKeys, withoutHiddenAutomations } from './bot-automation-delete-hides'
@@ -358,6 +359,7 @@ function BotActivityTab({
         {list.read && shownRead.refreshFailed ? (
           <BotItemsReadFailed stale onRetry={shownRead.retry} />
         ) : null}
+        {readOnly || search.searching ? null : <StandingWaitingSection bot={bot} />}
         {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
         <BotItemsSection
           bot={bot}

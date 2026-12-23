@@ -1,4 +1,5 @@
 // What one `botsChanged` is about, so each reader re-reads only for its own bot and its own kind of change.
+import { type BotWaitingActions, readBotWaitingActions } from './bot-waiting-actions'
 
 /** What changed:
  *  - `bot`: a bot itself (created, edited, removed);
@@ -29,6 +30,8 @@ export type BotNeedsYouCounts = {
   staleInMs?: number
   /** Each counted bot's newest event by anyone but the owner among those items; absent from an older host. */
   othersLast?: Readonly<Record<string, number>>
+  /** What of `counts` is standing instructions' actions waiting for the owner. */
+  waitingActions?: BotWaitingActions
 }
 
 /** A notice's scope. No `botIds`: every bot (an older host says nothing more). No `kinds`: anything.
@@ -347,11 +350,14 @@ function readBotNeedsYouCounts(value: unknown): BotNeedsYouCounts | undefined {
   const staleInMs =
     'staleInMs' in value && typeof value.staleInMs === 'number' ? value.staleInMs : undefined
   const othersLast = 'othersLast' in value ? readNumbers(value.othersLast) : undefined
+  const waitingActions =
+    'waitingActions' in value ? readBotWaitingActions(value.waitingActions) : undefined
   return {
     counts,
     at: value.at,
     ...(staleInMs !== undefined ? { staleInMs } : {}),
-    ...(othersLast ? { othersLast } : {})
+    ...(othersLast ? { othersLast } : {}),
+    ...(waitingActions ? { waitingActions } : {})
   }
 }
 

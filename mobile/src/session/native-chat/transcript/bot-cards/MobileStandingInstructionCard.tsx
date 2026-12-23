@@ -166,13 +166,15 @@ function LoadedCard({
   const state =
     status === 'open'
       ? t('chat.botCards.standing.open', 'Needs your OK')
-      : status === 'confirmed'
-        ? t('chat.botCards.standing.confirmed', 'Confirmed')
-        : status === 'declined'
-          ? t('chat.botCards.standing.declined', 'Not turned on')
-          : status === 'replaced'
-            ? t('chat.botCards.standing.replaced', 'Replaced by a newer card')
-            : null
+      : view?.removed
+        ? t('chat.botCards.standing.removed', 'Removed')
+        : status === 'confirmed'
+          ? t('chat.botCards.standing.confirmed', 'Confirmed')
+          : status === 'declined'
+            ? t('chat.botCards.standing.declined', 'Not turned on')
+            : status === 'replaced'
+              ? t('chat.botCards.standing.replaced', 'Replaced by a newer card')
+              : null
   return (
     <MobileGoogleSetupFrame
       avatar={<Eye size={14} color={colors.textMuted} />}

@@ -22,6 +22,21 @@ export type HttpTargetDeps = {
 
 type Answer = { status: number; body: unknown }
 
+/** Errors from before a connection stood: Node's codes, and Chromium's on the desktop. */
+const NEVER_SENT =
+  /^(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT|CERT_\w+|\w*_CERT\w*|UNABLE_TO_\w+|ERR_TLS_CERT_ALTNAME_INVALID)$|net::ERR_(?:NAME_NOT_RESOLVED|CONNECTION_REFUSED|ADDRESS_UNREACHABLE|INTERNET_DISCONNECTED|CERT_\w+)/
+
+function neverSent(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false
+  }
+  return (
+    ('code' in error && NEVER_SENT.test(String(error.code))) ||
+    ('message' in error && NEVER_SENT.test(String(error.message))) ||
+    ('cause' in error && neverSent(error.cause))
+  )
+}
+
 /** GET and DELETE fields go in the address, any other method's in a JSON body. */
 async function call(
   deps: HttpTargetDeps,
@@ -64,7 +79,10 @@ async function call(
     })
     return { status: response.status, body: await boundedBody(response, key) }
   }
-  return answer().catch(() => {
+  return answer().catch((error: unknown) => {
+    if (neverSent(error)) {
+      throw new StandingTargetRefused(`Couldn't reach ${url.host}, so nothing was sent.`)
+    }
     // The error itself can quote the header, and so the key.
     throw new Error(`${url.host} gave no answer.`)
   })

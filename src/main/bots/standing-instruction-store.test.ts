@@ -96,11 +96,11 @@ describe('StandingInstructionLog', () => {
     result
   })
 
-  it('knows after a restart which actions already started', () => {
+  it('knows after a restart which actions were cut off, and that they may have worked', () => {
     const log = new StandingInstructionLog(path, () => 100 * DAY)
     log.append(entry(100 * DAY, 'started'))
     const again = new StandingInstructionLog(path, () => 100 * DAY)
-    expect(again.last(`event:s1:${100 * DAY}`)?.result).toBe('started')
+    expect(again.last(`event:s1:${100 * DAY}`)?.result).toBe('unknown')
     expect(again.last('event:s1:other')).toBeNull()
   })
 

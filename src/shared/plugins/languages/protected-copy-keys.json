@@ -1589,6 +1589,8 @@
     "bots.standing.terms.reads",
     "bots.standing.terms.steps",
     "bots.standing.terms.when",
+    "bots.standing.when.hours",
+    "bots.standing.when.minutes",
     "bots.teamShare.accessWarning",
     "bots.teamShare.addLabel",
     "bots.teamShare.addPlaceholderOrca",

@@ -18,16 +18,22 @@ import type { StandingLogEntry } from '../../../../../shared/bots/standing-instr
 import type { StandingInstructionView } from '../../../../../shared/bots/standing-instruction-view'
 import { botToolErrorMessage } from '../bot-tools-client'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
-import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
+import {
+  standingFilledText,
+  type StandingStepChoice
+} from '../../../../../shared/bots/standing-instruction-words'
+import type { StandingStep } from '../../../../../shared/bots/standing-instruction'
 import { resultLabel } from './standing-copy'
 import { StandingTermsView } from './StandingTerms'
 import { useStandingDrafts } from './use-standing-drafts'
 
 function Recent({
   entries,
+  steps,
   onOpenLink
 }: {
   entries: readonly StandingLogEntry[]
+  steps: readonly StandingStep[]
   onOpenLink: (url: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -41,27 +47,34 @@ function Recent({
           {t('bots.standing.detail.none', 'Nothing yet.')}
         </p>
       ) : null}
-      {entries.map(({ key, at, label, result, summary, link }) => (
-        <div key={`${key}-${at}`} className="flex items-start gap-2 text-xs">
-          <div className="min-w-0 flex-1 wrap-anywhere">
-            <p className="text-foreground">{label}</p>
-            <p className="text-muted-foreground">
-              {[resultLabel(result), formatAutomationDateTime(at)].join(' · ')}
-            </p>
-            {summary ? <p className="text-muted-foreground select-text">{summary}</p> : null}
+      {entries
+        .map((entry) => ({ ...entry, filled: standingFilledText(entry, steps) }))
+        .map(({ key, at, label, result, summary, link, cause, filled }) => (
+          <div key={`${key}-${at}`} className="flex items-start gap-2 text-xs">
+            <div className="min-w-0 flex-1 wrap-anywhere">
+              <p className="text-foreground">{label}</p>
+              {filled ? <p className="text-foreground select-text">{filled}</p> : null}
+              <p className="text-muted-foreground">
+                {[resultLabel(result), cause, formatAutomationDateTime(at)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {summary && summary !== label ? (
+                <p className="text-muted-foreground select-text">{summary}</p>
+              ) : null}
+            </div>
+            {link ? (
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={t('bots.standing.detail.open', 'Open: {{label}}', { label })}
+                onClick={() => onOpenLink(link)}
+              >
+                <ExternalLink />
+              </Button>
+            ) : null}
           </div>
-          {link ? (
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label={t('bots.standing.detail.open', 'Open: {{label}}', { label })}
-              onClick={() => onOpenLink(link)}
-            >
-              <ExternalLink />
-            </Button>
-          ) : null}
-        </div>
-      ))}
+        ))}
     </section>
   )
 }
@@ -159,7 +172,7 @@ export function StandingInstructionDialog({
               })}
             </p>
           ) : null}
-          <Recent entries={recent} onOpenLink={onOpenLink} />
+          <Recent entries={recent} steps={instruction.steps} onOpenLink={onOpenLink} />
           {note ? (
             <p
               role={note.failed ? 'alert' : 'status'}

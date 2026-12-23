@@ -5,13 +5,37 @@ import type {
   StandingWatch
 } from '../../../../../shared/bots/standing-instruction'
 import type { StandingResult } from '../../../../../shared/bots/standing-instruction-log-entry'
-import type { StandingOperation } from '../../../../../shared/bots/standing-instruction-words'
+import {
+  standingInterval,
+  type StandingOperation
+} from '../../../../../shared/bots/standing-instruction-words'
+import { describeAutomationSchedule } from '../../../../../shared/automations/scheduling/automation-schedules'
 import { eventTriggerLine } from '../../automations/authoring/AutomationBotEventsField'
 import { formatUiAutomationSchedule } from '../../automations/details/automation-schedule-label'
 
+function scheduleText(rule: string): string {
+  const interval = standingInterval(rule)
+  if (interval) {
+    const { every: count, unit } = interval
+    return unit === 'minute'
+      ? translate('bots.standing.when.minutes', 'Every {{count}} minutes', {
+          count,
+          defaultValue_one: 'Every minute'
+        })
+      : translate('bots.standing.when.hours', 'Every {{count}} hours', {
+          count,
+          defaultValue_one: 'Every hour'
+        })
+  }
+  const { kind } = describeAutomationSchedule(rule)
+  const text = formatUiAutomationSchedule(rule)
+  // Only the rule itself says when.
+  return kind === 'custom' && text !== rule ? `${text} (${rule})` : text
+}
+
 export function standingWhen(watch: StandingWatch): string {
   return watch.kind === 'schedule'
-    ? formatUiAutomationSchedule(watch.rrule)
+    ? scheduleText(watch.rrule)
     : watch.triggers
         .map((trigger) =>
           [

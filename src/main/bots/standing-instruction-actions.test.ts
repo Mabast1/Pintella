@@ -191,7 +191,7 @@ describe('a run asking for a step', () => {
   it('tells nothing once the owner switched it off', () => {
     add()
     store.setPaused(true)
-    expect(actions.tell(run(), 'An invoice came')).toBe(false)
+    expect(actions.tell(run(), 'An invoice came').status).toBe('stopped')
     expect(log.read('i1', 5)).toEqual([])
   })
 
@@ -316,5 +316,32 @@ describe('asking the owner', () => {
     expect((await actions.approve(key)).status).toBe('refused')
     expect(log.last(key)?.result).toBe('expired')
     expect(performed).toEqual([])
+  })
+
+  it('says what was already done for an item, so a second thing named alike is not dropped', async () => {
+    add()
+    const schedule = { occasion: null }
+    await actions.act(run(schedule), 'page', { title: 'Order 1' }, 'Ada')
+    const again = await actions.act(
+      run({ ...schedule, runId: 'r2' }),
+      'page',
+      { title: 'Order 2' },
+      'Ada'
+    )
+    expect(again.status).toBe('refused')
+    expect(again.summary).toContain('Order 1')
+    expect(again.summary).toContain('its own id')
+    actions.tell(run(schedule), 'Ada ordered 1', 'Ada')
+    expect(actions.tell(run({ ...schedule, runId: 'r2' }), 'Ada ordered 2', 'Ada')).toMatchObject({
+      status: 'refused',
+      summary: expect.stringContaining('Ada ordered 1')
+    })
+  })
+
+  it('writes what it stopped to the owner, and tells the run apart from that', async () => {
+    add()
+    const answer = await actions.act(run(), 'wire-money', {})
+    expect(answer.summary).toContain('owner')
+    expect(log.read('i1', 1)[0].summary).toBe("You never confirmed this step, so it wasn't done.")
   })
 })

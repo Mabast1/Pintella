@@ -4,7 +4,7 @@ import React from 'react'
 import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
+import { useBotWaitingActions, useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
@@ -82,8 +82,10 @@ export function BotHoverNeedsYou({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const now = useBotNow(bot)
-  const items = useListedBotItemsNeedingOwner(bot) ?? 0
-  const total = botNeedsYouCount(now.needsYou, items)
+  const listed = useListedBotItemsNeedingOwner(bot) ?? 0
+  const waiting = useBotWaitingActions(bot)?.count ?? 0
+  const items = listed - waiting
+  const total = botNeedsYouCount(now.needsYou, listed)
   if (total === 0) {
     return null
   }
@@ -132,6 +134,17 @@ export function BotHoverNeedsYou({
             count: moreAsks,
             defaultValue_one: '+{{count}} more ask'
           })}
+        </div>
+      ) : null}
+      {waiting > 0 ? (
+        <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4">
+          <Shield className={cn(GLYPH, 'text-agent-question')} />
+          <span className="min-w-0 truncate text-foreground">
+            {t('bots.standing.waiting.count', '{{count}} actions wait for your OK', {
+              count: waiting,
+              defaultValue_one: '{{count}} action waits for your OK'
+            })}
+          </span>
         </div>
       ) : null}
       {items > 0 ? (

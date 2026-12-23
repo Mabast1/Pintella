@@ -31,6 +31,7 @@ export function runtimeBotItems(runtime: {
   store: () => RuntimeStore | null
   notify: (scope: BotChangeScope) => void
   sendMail: BotItemsHostDeps['sendMail']
+  waitingActions: BotItemsHostDeps['waitingActions']
   /** The orchestration database when it exists; reading never creates it. */
   orchestrationDb: () => OrchestrationDb | null
 }): BotItemsHost & {
@@ -74,7 +75,8 @@ export function runtimeBotItems(runtime: {
         Boolean(run.chatSessionId && rootOf(run.chatSessionId) === chatId)
       ) || Boolean(runtime.orchestrationDb()?.getBotConversationActsFor(chatId)?.automationId),
     notify: runtime.notify,
-    sendMail: runtime.sendMail
+    sendMail: runtime.sendMail,
+    waitingActions: runtime.waitingActions
   })
   const stopMailNotices = onBotItemMail(
     () => runtime.workRuntime.getOrchestrationDb(),

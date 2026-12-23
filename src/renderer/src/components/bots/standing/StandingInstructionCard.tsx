@@ -103,14 +103,15 @@ function OpenCard({
         </NativeChatCardAvatar>
       }
       heading={
-        changes
-          ? t('bots.standing.card.changeHeading', 'Change to a standing instruction')
-          : t('bots.standing.card.heading', 'Standing instruction')
-      }
-      status={
-        <NativeChatCardStatus tone="warning">
-          {t('bots.standing.card.open', 'Needs your OK')}
-        </NativeChatCardStatus>
+        // Beside the kind, not at the right edge, where the chat's own buttons float while scrolling.
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          {changes
+            ? t('bots.standing.card.changeHeading', 'Change to a standing instruction')
+            : t('bots.standing.card.heading', 'Standing instruction')}
+          <NativeChatCardStatus tone="warning">
+            {t('bots.standing.card.open', 'Needs your OK')}
+          </NativeChatCardStatus>
+        </span>
       }
       title={proposal.terms.name}
       footer={
@@ -199,8 +200,8 @@ function OpenCard({
 
 function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): React.JSX.Element {
   const t = useTranslate()
-  const { proposal, hookId } = view
-  const confirmed = proposal.status === 'confirmed'
+  const { proposal, hookId, removed } = view
+  const confirmed = proposal.status === 'confirmed' && !removed
   return (
     <NativeChatCardFrame
       heading={t('bots.standing.card.heading', 'Standing instruction')}
@@ -208,9 +209,11 @@ function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): 
         <NativeChatCardStatus tone={confirmed ? 'success' : 'muted'}>
           {confirmed
             ? t('bots.standing.card.confirmed', 'Confirmed')
-            : proposal.status === 'declined'
-              ? t('bots.standing.card.declined', 'Not turned on')
-              : t('bots.standing.card.replaced', 'Replaced by a newer card')}
+            : removed
+              ? t('bots.standing.card.removed', 'Removed')
+              : proposal.status === 'declined'
+                ? t('bots.standing.card.declined', 'Not turned on')
+                : t('bots.standing.card.replaced', 'Replaced by a newer card')}
         </NativeChatCardStatus>
       }
       title={proposal.terms.name}
@@ -219,7 +222,7 @@ function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): 
         <p className="mt-0.5 text-xs text-muted-foreground">
           {t(
             'bots.standing.card.where',
-            'See what it does, pause it or change it on {{name}}’s Activity panel.',
+            'What it has to tell you arrives in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.',
             { name: bot.name }
           )}
         </p>

@@ -1,4 +1,4 @@
-// Standing instructions in a colleague's Activity list: what waits for its owner, then what it watches.
+// Standing instructions in a colleague's Activity list: what it watches, and each one's page.
 import { useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,7 +16,6 @@ import { BotPanelSection } from '../BotPanelSection'
 import { botToolErrorMessage } from '../bot-tools-client'
 import { useBotPanelFold } from '../use-bot-panel-fold'
 import {
-  answerStanding,
   chooseStanding,
   removeStanding,
   setAllStandingPaused,
@@ -26,10 +25,8 @@ import {
 } from './standing-client'
 import { standingWhen } from './standing-copy'
 import { StandingInstructionDialog } from './StandingInstructionDialog'
-import { type StandingAnswer, StandingWaitingRow } from './StandingWaitingRow'
 
 export type StandingSectionActions = {
-  answer: StandingAnswer
   choose: (id: string, steps: StandingStepChoice[]) => Promise<unknown>
   setEnabled: (id: string, enabled: boolean) => Promise<unknown>
   resumeAll: () => Promise<unknown>
@@ -44,10 +41,13 @@ const showError = (caught: unknown): void => {
 
 function InstructionRow({
   instruction,
+  uncertain,
   onOpen,
   onSetEnabled
 }: {
   instruction: StandingInstructionView
+  /** Nobody knows whether its last action went through. */
+  uncertain: boolean
   onOpen: () => void
   onSetEnabled: (enabled: boolean) => void
 }): React.JSX.Element {
@@ -67,6 +67,11 @@ function InstructionRow({
         <span className="block text-xs text-muted-foreground wrap-anywhere">
           {enabled ? standingWhen(watch) : t('bots.standing.list.paused', 'Paused')}
         </span>
+        {uncertain ? (
+          <span className="block text-xs text-status-warning-text wrap-anywhere">
+            {t('bots.standing.list.uncertain', 'Its last action may have worked. Check the app')}
+          </span>
+        ) : null}
         {enabled && lastRun?.error ? (
           <span className="block text-xs text-destructive wrap-anywhere">
             {t('bots.standing.list.failed', 'Couldn’t finish last time')}
@@ -100,8 +105,8 @@ export function StandingSectionView({
   const t = useTranslate()
   const fold = useBotPanelFold(bot.id, 'instructions')
   const [openId, setOpenId] = useState<string | null>(null)
-  const { instructions, waiting, recent, paused, readable } = list
-  if (readable && instructions.length === 0 && waiting.length === 0) {
+  const { instructions, recent, paused, readable } = list
+  if (readable && instructions.length === 0) {
     return null
   }
   const open = instructions.find((entry) => entry.id === openId)
@@ -110,19 +115,7 @@ export function StandingSectionView({
       className="rounded-lg"
       title={t('bots.standing.list.title', 'Standing instructions')}
       fold={fold}
-      summary={
-        fold.open ? null : (
-          <>
-            {instructions.length}
-            {waiting.length > 0 ? (
-              <span className="text-foreground">
-                {' · '}
-                {t('bots.standing.list.waiting', '{{count}} waiting', { count: waiting.length })}
-              </span>
-            ) : null}
-          </>
-        )
-      }
+      summary={fold.open ? null : instructions.length}
     >
       {readable ? null : (
         <p role="alert" className="px-2 py-1 text-xs text-destructive">
@@ -144,19 +137,14 @@ export function StandingSectionView({
           </Button>
         </div>
       ) : null}
-      {waiting.map((entry) => (
-        <StandingWaitingRow
-          key={entry.key}
-          entry={entry}
-          instructionName={instructions.find(({ id }) => id === entry.instructionId)?.name}
-          onAnswer={actions.answer}
-          onOpenLink={actions.openLink}
-        />
-      ))}
       {instructions.map((instruction) => (
         <InstructionRow
           key={instruction.id}
           instruction={instruction}
+          uncertain={
+            recent.find(({ instructionId }) => instructionId === instruction.id)?.result ===
+            'unknown'
+          }
           onOpen={() => setOpenId(instruction.id)}
           onSetEnabled={(enabled) =>
             void actions.setEnabled(instruction.id, enabled).catch(showError)
@@ -192,7 +180,6 @@ export function StandingSection({ bot }: { bot: Bot }): React.JSX.Element | null
       bot={bot}
       list={list}
       actions={{
-        answer: (key, answer, edited) => answerStanding(bot, key, answer, edited),
         choose: (id, steps) => chooseStanding(bot, id, steps),
         setEnabled: (id, enabled) => setStandingEnabled(bot, id, enabled),
         resumeAll: () => setAllStandingPaused(bot, false),

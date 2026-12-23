@@ -9,6 +9,7 @@ import {
   stepInputError
 } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
+import { alreadyText } from './standing-instruction-already'
 import { withEventValue, withRunAccount } from './standing-instruction-input'
 import type { StandingInstructionLog } from './standing-instruction-log'
 import type { StandingInstructionStore } from './standing-instruction-store'
@@ -77,14 +78,14 @@ export function runMayContinue(
 ): { instruction: StandingInstruction } | { stopped: string } {
   const instruction = store.get(run.instructionId)
   if (!instruction) {
-    return { stopped: 'The owner removed this standing instruction.' }
+    return { stopped: 'This standing instruction was removed.' }
   }
   if (store.paused() || !instruction.enabled) {
-    return { stopped: 'The owner switched this standing instruction off.' }
+    return { stopped: 'This standing instruction was switched off.' }
   }
   return instruction.revision === run.revision
     ? { instruction }
-    : { stopped: 'The owner changed this standing instruction while you worked.' }
+    : { stopped: 'This standing instruction was changed during the run.' }
 }
 
 export class StandingInstructionActions {
@@ -105,7 +106,12 @@ export class StandingInstructionActions {
     const { instruction } = current
     const step = instruction.steps.find((entry) => entry.id === stepId)
     if (!step) {
-      return this.refuse(run, 'A step that was never confirmed', 'The owner never confirmed that.')
+      return this.refuse(
+        run,
+        'A step that was never confirmed',
+        "You never confirmed this step, so it wasn't done.",
+        'Your owner never confirmed that step.'
+      )
     }
     if (run.steps >= STANDING_LIMITS.stepsPerRun) {
       return refused(`A run does at most ${STANDING_LIMITS.stepsPerRun} steps.`)
@@ -122,9 +128,7 @@ export class StandingInstructionActions {
     const key = actionKey(run, step.id, item)
     const before = log.last(key)
     if (before && before.result !== 'failed') {
-      return refused(
-        before.result === 'waiting' ? 'The owner was already asked.' : 'This was already done.'
-      )
+      return refused(alreadyText(before, step))
     }
     // An item is named by the run, so another run may name the same thing differently.
     if (run.occasion !== null && log.actedInAnotherRun(actionKey(run, step.id), run.runId)) {
@@ -170,17 +174,22 @@ export class StandingInstructionActions {
     )
   }
 
-  /** Notes something for the owner; false when this was already told or the run said too much. */
-  tell(run: StandingRun, text: string, item?: string): boolean {
+  /** Notes something for the owner, unless this was already told or the run said too much. */
+  tell(run: StandingRun, text: string, item?: string): StandingAnswer {
     const { log, now, store } = this.deps
-    if ('stopped' in runMayContinue(store, run)) {
-      return false
+    const current = runMayContinue(store, run)
+    if ('stopped' in current) {
+      return stopped(current.stopped)
     }
     run.told = (run.told ?? 0) + 1
     // Without an item each line of one event is its own.
     const key = actionKey(run, 'tell', item ?? (run.told > 1 ? `line ${run.told}` : undefined))
-    if (log.last(key) || run.told > STANDING_LIMITS.stepsPerRun) {
-      return false
+    if (run.told > STANDING_LIMITS.stepsPerRun) {
+      return refused(`A run tells its owner at most ${STANDING_LIMITS.stepsPerRun} things.`)
+    }
+    const before = log.last(key)
+    if (before) {
+      return refused(alreadyText(before))
     }
     log.append({
       at: now(),
@@ -195,7 +204,7 @@ export class StandingInstructionActions {
       ...(item ? { item } : {}),
       summary: text
     })
-    return true
+    return { status: 'told', summary: 'Your owner sees it.' }
   }
 
   /** The owner's press on a waiting action: exactly what it shows, with any open field edited. */
@@ -280,7 +289,13 @@ export class StandingInstructionActions {
     return { status: status === 'draft' ? 'waiting' : status, summary: outcome.summary }
   }
 
-  private refuse(run: StandingRun, label: string, summary: string): StandingAnswer {
+  /** `summary` is what the owner reads later; `answer` what the run hears, when that differs. */
+  private refuse(
+    run: StandingRun,
+    label: string,
+    summary: string,
+    answer = summary
+  ): StandingAnswer {
     this.deps.log.append({
       at: this.deps.now(),
       instructionId: run.instructionId,
@@ -293,7 +308,7 @@ export class StandingInstructionActions {
       cause: run.cause,
       summary
     })
-    return refused(summary)
+    return refused(answer)
   }
 }
 

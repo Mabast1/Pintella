@@ -56,6 +56,18 @@ function instruction(steps: StandingStep[], patch: Record<string, unknown> = {})
 const parses = (value: unknown) => StandingInstructionSchema.safeParse(value).success
 
 describe('stepInputError', () => {
+  it('refuses a value of another kind than the app takes, and leaves the rest alone', () => {
+    const typed = {
+      ...notion,
+      open: ['title', 'body', 'amount'],
+      fields: { title: { type: 'string' }, amount: { type: ['integer', 'null'] }, body: {} }
+    }
+    expect(stepInputError(typed, { title: 'A', amount: 4, body: { any: 1 } })).toBeNull()
+    expect(stepInputError(typed, { amount: null })).toBeNull()
+    expect(stepInputError(typed, { title: { text: 'A' } })).toContain('"title" must be text')
+    expect(stepInputError(typed, { amount: 4.5 })).toContain('"amount" must be a whole number')
+  })
+
   it('accepts only the fields the card left open', () => {
     expect(stepInputError(notion, { title: 'A', body: 'B' })).toBeNull()
     expect(stepInputError(notion, { database: 'Other' })).toContain('database')

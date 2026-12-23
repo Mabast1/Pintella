@@ -52,7 +52,7 @@ export function matchesActivityInboxStatusFilter(
   if (filter === 'all') {
     return true
   }
-  if (entry.kind === 'access' || entry.kind === 'item') {
+  if (entry.kind !== 'agent') {
     return filter === 'attention'
   }
   const status = activityThreadStatusId(entry.thread)
@@ -97,6 +97,8 @@ export function matchesActivityInboxSearch(entry: ActivityInboxEntry, rawQuery: 
         formatBotItemNumber(item.number)
       ])
     }
+    case 'waiting':
+      return includesQuery(searchQuery, [entry.bot.name])
     case 'access': {
       const { bot, request } = entry
       return includesQuery(searchQuery, [

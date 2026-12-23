@@ -8,6 +8,7 @@ import { BotStandingSettingsView } from '../../settings/bots/BotStandingSettings
 import { StandingInstructionDialog } from './StandingInstructionDialog'
 import { StandingInstructionCardView } from './StandingInstructionCard'
 import { StandingSectionView } from './StandingSection'
+import { StandingWaitingSectionView } from './StandingWaitingSection'
 
 const now = Date.now()
 
@@ -123,11 +124,21 @@ const LIST: StandingListView = {
     entry({
       key: 'k3',
       label: 'Add a row to the Questions list',
+      stepId: 's1',
+      cause: 'Email from Dana Reed',
+      input: { parent: 'Questions', title: 'Refund timing' },
       result: 'done',
       summary: 'Added “Refund timing”.',
       link: 'https://notion.so/x'
     }),
-    entry({ key: 'k4', result: 'failed', summary: 'Gmail is signed out.' })
+    entry({
+      key: 'k4',
+      stepId: 's2',
+      cause: 'Email from Lee Park',
+      input: { to: ['dana@acme.com'], subject: 'Re: Refund timing' },
+      result: 'unknown',
+      summary: 'There was no clear answer, so it isn’t tried again.'
+    })
   ]
 }
 
@@ -163,11 +174,15 @@ export const panel = defineFixture({
   width: 340,
   render: () => (
     <div className="bg-sidebar px-2 py-3">
+      <StandingWaitingSectionView
+        list={LIST}
+        onAnswer={() => Promise.resolve({ result: { status: 'done' } })}
+        onOpenLink={() => {}}
+      />
       <StandingSectionView
         bot={fixtureCos}
         list={LIST}
         actions={{
-          answer: () => Promise.resolve({ result: { status: 'done' } }),
           choose: done,
           setEnabled: done,
           resumeAll: done,

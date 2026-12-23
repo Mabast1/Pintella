@@ -34379,7 +34379,8 @@
       "sharingOn": "On",
       "project": "Project",
       "standaloneBot": "None (standalone)",
-      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs."
+      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
+      "alwaysOnAndLookAround": "Always on and Look around"
     },
     "items": {
       "activity": {
@@ -35782,14 +35783,15 @@
         "confirmed": "Confirmed",
         "declined": "Not turned on",
         "replaced": "Replaced by a newer card",
-        "where": "See what it does, pause it or change it on {{name}}’s Activity panel.",
+        "where": "What it has to tell you arrives in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.",
         "webhook": "Paste this URL in the other app’s webhook settings. It starts the instruction.",
         "retry": "Try again",
         "unread": "Couldn’t reach {{name}}’s computer.",
         "gone": "This card is no longer available.",
         "loading": "Loading…",
         "newKey": "New API key for {{host}}",
-        "keepKey": "Leave empty to keep the saved one"
+        "keepKey": "Leave empty to keep the saved one",
+        "removed": "Removed"
       },
       "detail": {
         "recent": "Lately",
@@ -35811,10 +35813,10 @@
         "paused": "Paused",
         "failed": "Couldn’t finish last time",
         "title": "Standing instructions",
-        "waiting": "{{count}} waiting",
         "unreadable": "The saved instructions can’t be read, so none of them run. Updating the app may fix this.",
         "allPaused": "All standing instructions are paused.",
-        "resumeAll": "Resume all"
+        "resumeAll": "Resume all",
+        "uncertain": "Its last action may have worked. Check the app"
       },
       "remove": {
         "title": "Remove “{{name}}”?",
@@ -35846,7 +35848,10 @@
         "edit": "Edit",
         "openDraft": "Edit in Gmail",
         "open": "Open",
-        "skip": "Skip"
+        "skip": "Skip",
+        "count_one": "{{count}} action waits for your OK",
+        "count_other": "{{count}} actions wait for your OK",
+        "title": "Waiting for your OK"
       },
       "permission": {
         "do": "Do it without asking",
@@ -35892,6 +35897,12 @@
         "react": "adds a reaction",
         "edit": "edits its own message",
         "set": "changes an item"
+      },
+      "when": {
+        "minutes_one": "Every minute",
+        "minutes_other": "Every {{count}} minutes",
+        "hours_one": "Every hour",
+        "hours_other": "Every {{count}} hours"
       }
     }
   },

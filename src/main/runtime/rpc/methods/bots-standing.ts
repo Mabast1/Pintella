@@ -158,7 +158,10 @@ export const BOT_STANDING_METHODS = [
         view: {
           proposal,
           keys: proposal.status === 'open' ? await desk.keysToType(proposal.terms) : [],
-          ...(hookId ? { hookId } : {})
+          ...(hookId ? { hookId } : {}),
+          ...(proposal.instructionId && !runtime.standing.store.get(proposal.instructionId)
+            ? { removed: true }
+            : {})
         }
       }
     }

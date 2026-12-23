@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import type { StandingStep } from '../../../shared/bots/standing-instruction'
 import { readFromHttp, stepInHttp } from './http-target'
+import { StandingTargetRefused } from './standing-target-refused'
 
 type HttpTarget = Extract<StandingStep['target'], { via: 'http' }>
 const target: HttpTarget = {
@@ -78,4 +79,19 @@ it('keeps the key out of what a run hears, whatever fails or answers', async () 
   const { fetch } = api(200, '{"sent":{"authorization":"Bearer k-secret"}}')
   const echoed = await readFromHttp({ fetch, secret }, read, {}, signal)
   expect(JSON.stringify(echoed)).not.toContain('k-secret')
+})
+
+it.each([
+  [new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }), 'failed'],
+  [new Error('net::ERR_CERT_AUTHORITY_INVALID'), 'failed'],
+  [new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } }), 'unknown']
+])('tells a call that never left (%s) from one that may have arrived', async (error, result) => {
+  const deps = {
+    secret: async () => 'k',
+    fetch: vi.fn<typeof globalThis.fetch>(async () => {
+      throw error
+    })
+  }
+  const thrown = await stepInHttp(deps, target, {}, signal).catch((caught: unknown) => caught)
+  expect(thrown instanceof StandingTargetRefused ? 'failed' : 'unknown').toBe(result)
 })

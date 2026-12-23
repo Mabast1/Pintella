@@ -3,7 +3,12 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { HostAccessRequest } from '@/lib/bot-access-requests'
 
 const snapshot = vi.hoisted(
-  (): { count: number | null; othersLast: number | null; hostState: string | null } => ({
+  (): {
+    count: number | null
+    othersLast: number | null
+    hostState: string | null
+    waiting?: { count: number; at: number }
+  } => ({
     count: 0,
     othersLast: null,
     hostState: 'live'
@@ -15,10 +20,12 @@ vi.mock('@/lib/bot-catalog-snapshot', () => ({
   readBotHostState: () => snapshot.hostState,
   readBotItemsNeedingOwner: () => snapshot.count,
   readBotNeedsYouOthersLast: () => snapshot.othersLast,
+  readBotWaitingActionsOf: () => snapshot.waiting ?? null,
   subscribeToBotChanges: () => () => {}
 }))
 
 const { botHasNewNeedingYou, nextAccessRequestExpiry } = await import('./activity-inbox')
+const { requestEntries } = await import('./activity-inbox-request-entries')
 const { noteBotItemsSeen, resetBotItemsSeenForTest } = await import('@/lib/bot-items-seen')
 
 function bot(itemsSeen?: number): Bot {
@@ -30,6 +37,7 @@ beforeEach(() => {
   snapshot.count = 2
   snapshot.othersLast = 10
   snapshot.hostState = 'live'
+  delete snapshot.waiting
   resetBotItemsSeenForTest()
 })
 
@@ -45,6 +53,18 @@ describe('botHasNewNeedingYou', () => {
   it("clears at once on this window's own mark, before the bot list re-reads", () => {
     noteBotItemsSeen({ id: 'b1', hostId: 'local' }, 'e10')
     expect(botHasNewNeedingYou(bot(3))).toBe(false)
+  })
+
+  it('stays new while an action waits for your OK, seen or not', () => {
+    snapshot.waiting = { count: 1, at: 1 }
+    expect(botHasNewNeedingYou(bot(10))).toBe(true)
+  })
+
+  it('lists the waiting actions once for their bot, as a to-do', () => {
+    const sources = { bots: [{ bot: bot(), count: 2 }], requests: [] }
+    expect(requestEntries(sources, [])).toEqual([])
+    snapshot.waiting = { count: 2, at: 7 }
+    expect(requestEntries(sources, [])).toMatchObject([{ kind: 'waiting', count: 2, todo: true }])
   })
 
   it('says nothing with nothing needing you, a paused bot, or an offline host', () => {

@@ -35,6 +35,7 @@ import type { AgentPaneThread } from '../threads/activity-thread-types'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botOfWorkspace } from './activity-inbox-bot-workspace'
 import { withOpenedEntry } from './activity-inbox-opened'
+import { requestEntries } from './activity-inbox-request-entries'
 import { agentEntriesOf, type AgentEntryCache } from './activity-inbox-agent-entries'
 import { ActivityInboxBotItemsReader, useActivityInboxBotSources } from './ActivityInboxBotRows'
 import { ActivityInboxEntryRow, type ActivityInboxEntry } from './activity-inbox-entries'
@@ -146,19 +147,9 @@ export default function ActivityInbox({
       recomputeOn([seenVersion], () => {
         const all: ActivityInboxEntry[] = [
           ...agentEntries,
-          ...buildBotItemEntries(itemsByBot, countedBotsByKey, itemMarks, openedKey)
+          ...buildBotItemEntries(itemsByBot, countedBotsByKey, itemMarks, openedKey),
+          ...requestEntries(sources, bots)
         ]
-        // A request is a to-do: listed until it is decided or expires, opened or not.
-        for (const request of sources.requests) {
-          all.push({
-            kind: 'access',
-            key: `access:${request.hostId}:${request.requestId}`,
-            at: request.createdAt,
-            request,
-            bot:
-              bots.find((bot) => bot.id === request.botId && bot.hostId === request.hostId) ?? null
-          })
-        }
         const botOfThread = (thread: AgentPaneThread): Bot | null =>
           botOfWorkspace(useAppStore.getState(), bots, thread.worktree)
         return withOpenedEntry(all, opened, allThreads, botOfThread)
@@ -169,7 +160,7 @@ export default function ActivityInbox({
       countedBotsByKey,
       itemMarks,
       seenVersion,
-      sources.requests,
+      sources,
       bots,
       opened,
       openedKey,

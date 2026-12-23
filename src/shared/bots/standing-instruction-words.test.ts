@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest'
-import { aloneProblem, editableFields, takesPeople } from './standing-instruction-words'
+import {
+  aloneProblem,
+  editableFields,
+  standingInterval,
+  takesPeople
+} from './standing-instruction-words'
 
 const SEND = {
   target: { via: 'google' as const, operation: 'gmail.send' as const },
@@ -53,4 +58,18 @@ it('never offers a saved draft for editing, since Send reads it from Gmail', () 
 
   expect(editableFields({ ...entry, input: { ...entry.input } })).toEqual([['body', 'Hello']])
   expect(editableFields({ ...entry, input: { ...entry.input }, draftRef: 'a b' })).toEqual([])
+})
+
+it.each([
+  ['*/15 * * * *', { every: 15, unit: 'minute' }],
+  ['0 */2 * * *', { every: 2, unit: 'hour' }],
+  ['FREQ=MINUTELY;INTERVAL=30', { every: 30, unit: 'minute' }],
+  ['RRULE:FREQ=HOURLY;INTERVAL=4;BYMINUTE=0', { every: 4, unit: 'hour' }],
+  // Not even steps, or only on some days.
+  ['*/7 * * * *', null],
+  ['*/15 * * * 1-5', null],
+  ['FREQ=HOURLY;INTERVAL=4;BYDAY=MO', null],
+  ['0 9 * * *', null]
+])('reads %s as a plain interval or none', (rule, interval) => {
+  expect(standingInterval(rule)).toEqual(interval)
 })

@@ -16,6 +16,8 @@ export function standingInstructionLogFile(userDataPath: string): string {
   return join(userDataPath, 'bot-standing-instructions-log.jsonl')
 }
 
+const CLOSED_MIDWAY = "The app closed while this was underway, so it isn't tried again."
+
 type Line = { text: string; entry: StandingLogEntry | null }
 
 /** Null for a line a crash cut short; a newer app's line is kept in the file without being read. */
@@ -63,6 +65,12 @@ export class StandingInstructionLog {
     }
     this.entries = kept.flatMap(({ entry }) => (entry ? [entry] : []))
     this.lastByKey = new Map(this.entries.map((entry) => [entry.key, entry]))
+    // Still underway when the app closed: nobody knows whether it went through.
+    for (const entry of this.lastByKey.values()) {
+      if (entry.result === 'started') {
+        this.lastByKey.set(entry.key, { ...entry, result: 'unknown', summary: CLOSED_MIDWAY })
+      }
+    }
     return this.entries
   }
 

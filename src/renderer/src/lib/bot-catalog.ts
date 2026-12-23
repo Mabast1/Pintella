@@ -2,6 +2,7 @@
 import { useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotMemoryHistoryView } from '../../../shared/bots/bot-memory-history'
+import type { BotWaitingActions } from '../../../shared/bots/bot-waiting-actions'
 import type { BotListWait } from '../../../shared/bots/bot-list-waits'
 import {
   applyBotUpdates,
@@ -21,6 +22,7 @@ import {
   readBots,
   readBotThreadReplies,
   readBotItemsNeedingOwner,
+  readBotWaitingActionsOf,
   readBotWaits,
   readBotPairedServerAsk,
   readBotWebhooks,
@@ -176,6 +178,11 @@ export function useBotPairedServerAsk(bot: BotRef): boolean {
  *  until one lands, or with no bot. */
 export function useListedBotItemsNeedingOwner(bot: BotRef | null): number | null {
   return useCatalogRead((): number | null => (bot ? readBotItemsNeedingOwner(bot) : null))
+}
+
+/** The bot's standing instruction actions waiting for you; null for none. */
+export function useBotWaitingActions(bot: BotRef): BotWaitingActions[string] | null {
+  return useCatalogRead(() => readBotWaitingActionsOf(bot))
 }
 
 /** Whether results can go to an event's thread: the host's Orca Cloud binds it; false for no host. */

@@ -193,9 +193,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   }
 
   /** What each bot may do alone, what it did, and the sessions that did it. */
-  readonly standing = runtimeStandingRecords(() =>
-    this.notifyBotsChanged({ kinds: ['lookAround'] })
-  )
+  readonly standing = runtimeStandingRecords((scope) => this.notifyBotsChanged(scope))
 
   /** Each bot's looks and Up next, on this host. */
   readonly lookAround = runtimeLookAroundStore(this.standing.sessions, (runSessions) => {
@@ -245,6 +243,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     // Closed items also go to each bot's memory/journal/.
     notify: (scope) => this.botJournal(scope),
     sendMail: (mail) => this.botSessions.sendItemMail(mail),
+    waitingActions: () => this.standing.waitingActions(),
     orchestrationDb: () => this.getExistingOrchestrationDb()
   })
 

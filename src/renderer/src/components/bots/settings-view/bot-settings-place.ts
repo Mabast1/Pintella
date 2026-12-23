@@ -59,7 +59,7 @@ export function botSettingsPageTitle(page: BotSettingsPage): string {
     case 'computer':
       return translate('bots.settingsView.computer', 'Computer')
     case 'look-around':
-      return translate('settings.bots.lookAround.title', 'Look around')
+      return translate('bots.settingsView.alwaysOnAndLookAround', 'Always on and Look around')
     case 'tidy-up':
       return translate('settings.bots.tidyUp.title', 'Memory upkeep')
     case 'soul':

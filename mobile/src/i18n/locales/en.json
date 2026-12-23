@@ -5213,7 +5213,8 @@
         "gone": "This card is no longer available.",
         "unread": "Couldn’t load this card.",
         "loading": "Loading…",
-        "retry": "Try again"
+        "retry": "Try again",
+        "removed": "Removed"
       }
     },
     "eventRow": {
@@ -9748,6 +9749,12 @@
         "do": "Do it without asking",
         "ask": "Ask me each time",
         "tell": "Only tell me"
+      },
+      "when": {
+        "minutes_one": "Every minute",
+        "minutes_other": "Every {{count}} minutes",
+        "hours_one": "Every hour",
+        "hours_other": "Every {{count}} hours"
       }
     }
   },

@@ -43,7 +43,8 @@ export type StandingLaunchDeps = {
     bot: Bot,
     instruction: StandingInstruction,
     end: StandingRunEnd,
-    before: { failed: boolean }
+    /** `failed`: the run before it did too. */
+    of: { failed: boolean; runId: string }
   ) => void
 }
 
@@ -105,7 +106,7 @@ export class StandingInstructionLauncher {
     const end = { ok: false, counts: NOTHING, error: CUT_SHORT }
     const failed = log.runs(instruction.id, 1)[0]?.summary !== undefined
     this.noteEnd(instruction, work.run.id, CUT_SHORT)
-    this.deps.ended(work.bot, instruction, end, { failed })
+    this.deps.ended(work.bot, instruction, end, { failed, runId: work.run.id })
     return completionOf(end)
   }
 
@@ -180,7 +181,7 @@ export class StandingInstructionLauncher {
     const since = this.deps.run.now() - DAY_MS
     const failed = ends[0]?.summary !== undefined
     const finish = (end: StandingRunEnd): StandingRunEnd => {
-      this.deps.ended(bot, instruction, end, { failed })
+      this.deps.ended(bot, instruction, end, { failed, runId: id })
       return end
     }
     if (ends.filter(({ at }) => at >= since).length >= STANDING_LIMITS.runsPerDay) {

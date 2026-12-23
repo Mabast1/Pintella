@@ -3,6 +3,7 @@
 import { ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBotWaitingActions } from '@/lib/bot-catalog'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
@@ -81,6 +82,7 @@ export function BotItemsSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const { items, shown, staleDays } = list
+  const waitingActions = useBotWaitingActions(bot)
   // Rows wait for the seen mark as the tab opened, so none flashes as changed.
   const read = seenEventId === null ? null : list.read
   const searchResult = search?.result ?? null
@@ -168,6 +170,7 @@ export function BotItemsSection({
     !bot.paused &&
     !offline &&
     groups.needs_you.length === 0 &&
+    !waitingActions &&
     groups.working.length === 0
   return (
     <>

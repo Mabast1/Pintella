@@ -4,6 +4,7 @@ import type {
   StandingWatch
 } from '../../../../src/shared/bots/standing-instruction'
 import {
+  standingInterval,
   type StandingOperation,
   standingTriggerFilters
 } from '../../../../src/shared/bots/standing-instruction-words'
@@ -82,8 +83,28 @@ function triggerText(trigger: Trigger, t: Translate): string {
   ].join(' · ')
 }
 
+function scheduleText(rule: string, t: Translate, locale: string): string {
+  const interval = standingInterval(rule)
+  if (interval) {
+    const { every: count, unit } = interval
+    return unit === 'minute'
+      ? t('bots.standing.when.minutes', 'Every {{count}} minutes', {
+          count,
+          defaultValue_one: 'Every minute'
+        })
+      : t('bots.standing.when.hours', 'Every {{count}} hours', {
+          count,
+          defaultValue_one: 'Every hour'
+        })
+  }
+  const schedule = describeAutomationSchedule(rule)
+  const text = formatAutomationScheduleDescriptor(schedule, t, locale)
+  // Only the rule itself says when.
+  return schedule.kind === 'custom' && text !== rule ? `${text} (${rule})` : text
+}
+
 export function standingWhen(watch: StandingWatch, t: Translate, locale: string): string {
   return watch.kind === 'schedule'
-    ? formatAutomationScheduleDescriptor(describeAutomationSchedule(watch.rrule), t, locale)
+    ? scheduleText(watch.rrule, t, locale)
     : watch.triggers.map((trigger) => triggerText(trigger, t)).join('; ')
 }

@@ -9,7 +9,11 @@ import {
   type StandingRead,
   stepInputError
 } from '../../shared/bots/standing-instruction'
-import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
+import type {
+  StandingLogEntry,
+  StandingResult
+} from '../../shared/bots/standing-instruction-log-entry'
+import { standingFilledText } from '../../shared/bots/standing-instruction-words'
 import { brandAgentProse } from '../../shared/branding/product-brand'
 import { errorMessage } from '../../shared/errors/error-message'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
@@ -35,6 +39,7 @@ import type { StandingInstructionStore } from './standing-instruction-store'
 const MAX_CONTENT_CHARS = 20_000
 const MAX_TURNS = 12
 const EARLIER_LINES = 40
+const EARLIER: ReadonlySet<StandingResult> = new Set(['done', 'told', 'waiting', 'skipped'])
 
 export type StandingConversation = {
   /** Sends the run's next message; its reply, or an error when the turn didn't finish. */
@@ -121,13 +126,24 @@ function contentOf(found: unknown): string {
 }
 
 /** What this instruction already handled, oldest first, so a schedule never repeats itself. */
-function earlierLines(entries: readonly StandingLogEntry[]): string[] {
+function earlierLines(
+  entries: readonly StandingLogEntry[],
+  steps: StandingInstruction['steps']
+): string[] {
   return entries
-    .filter(({ result }) => result === 'done' || result === 'told' || result === 'waiting')
+    .filter(({ result }) => EARLIER.has(result))
     .slice(0, EARLIER_LINES)
     .toReversed()
-    .map(({ at, label, item, summary }) =>
-      [new Date(at).toISOString(), label, item, summary?.slice(0, 200)].filter(Boolean).join(' | ')
+    .map((entry) =>
+      [
+        new Date(entry.at).toISOString(),
+        entry.label,
+        entry.item,
+        entry.result === 'skipped' ? 'your owner skipped it' : entry.summary?.slice(0, 200),
+        entry.stepId ? standingFilledText(entry, steps) : null
+      ]
+        .filter(Boolean)
+        .join(' | ')
     )
 }
 
@@ -156,7 +172,7 @@ export async function runStandingInstruction(
     event,
     eventText: await eventText(deps, bot, event),
     eventValue: run.eventValue,
-    earlier: event ? [] : earlierLines(deps.log.read(instruction.id, 400)),
+    earlier: event ? [] : earlierLines(deps.log.read(instruction.id, 400), instruction.steps),
     now: new Date(deps.now()).toString()
   })
   let misread = 0
@@ -181,7 +197,15 @@ export async function runStandingInstruction(
     }
     const answers: StandingRunAnswer[] = []
     for (const { text, item } of reply.tell) {
-      counts.told += deps.actions.tell(run, text, item) ? 1 : 0
+      const answer = deps.actions.tell(run, text, item)
+      if (answer.status === 'stopped') {
+        return end(answer.summary)
+      }
+      if (answer.status === 'told') {
+        counts.told += 1
+      } else {
+        answers.push({ id: 'tell', ...answer })
+      }
     }
     for (const { id, input, item } of reply.act) {
       const answer = await deps.actions.act(run, id, input, item)

@@ -6,6 +6,7 @@ import {
   type BotChangeScope,
   type BotNeedsYouCounts
 } from '../../shared/bots/bot-change-scope'
+import { type BotWaitingActions, withWaitingActions } from '../../shared/bots/bot-waiting-actions'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
 import { botItemViewsFromRows, type BotItemViewDeps } from './bot-item-views'
@@ -52,6 +53,8 @@ export type BotItemsHostDeps = {
   /** Whether an automation's run started the chat (by its /clear root). */
   automationRunChat: (chatId: string) => boolean
   notify: (scope: BotChangeScope) => void
+  /** Standing instructions' actions waiting for the owner, counted with the items. */
+  waitingActions?: () => BotWaitingActions
   /** Stores a write's mail for its items' chat; true once nothing is owed. */
   sendMail: (mail: BotItemMail) => Promise<boolean>
 }
@@ -283,12 +286,11 @@ export class BotItemsHost {
   }
 
   /** Visible Needs you items for the owner or for a teammate on their shared bot. */
-  async needsYouCounts(
-    now: number,
-    options: BotNeedsYouCountOptions = {}
-  ): Promise<BotNeedsYouCounts | null> {
+  async needsYouCounts(now: number, options: BotNeedsYouCountOptions = {}) {
     const bots = this.deps.bots()
-    const read = (store: BotItemsRemote | null) => readBotNeedsYouCounts(store, bots, now, options)
+    const waiting = options.teammate ? undefined : this.deps.waitingActions?.()
+    const read = async (store: BotItemsRemote | null): Promise<BotNeedsYouCounts | null> =>
+      withWaitingActions(await readBotNeedsYouCounts(store, bots, now, options), waiting ?? {})
     return bots.length ? this.existingStore().then(read).catch(warn) : read(null)
   }
 

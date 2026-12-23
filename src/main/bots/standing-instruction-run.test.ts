@@ -50,7 +50,11 @@ const email: AutomationRunEvent = {
   google: { account: 'owner@example.com', ref: 'gmail:thread:t1' }
 }
 
-function harness(replies: string[], answer: StandingAnswer = { status: 'done', summary: 'Done' }) {
+function harness(
+  replies: string[],
+  answer: StandingAnswer = { status: 'done', summary: 'Done' },
+  told: StandingAnswer = { status: 'told', summary: '' }
+) {
   const said: string[] = []
   const lines: StandingLogEntry[] = []
   let current: StandingInstruction | null = instruction
@@ -63,7 +67,7 @@ function harness(replies: string[], answer: StandingAnswer = { status: 'done', s
   const deps = {
     store: { get: () => current, paused: () => false },
     log: { append: (line: StandingLogEntry) => void lines.push(line), read: () => lines },
-    actions: { act, tell: () => true },
+    actions: { act, tell: () => told },
     read,
     now: () => 0
   }
@@ -113,7 +117,7 @@ it('never reads what the owner did not confirm', async () => {
   await run()
   expect(read).not.toHaveBeenCalled()
   expect(said[1]).toContain('never confirmed')
-  expect(said[1]).toContain('fixed by the owner')
+  expect(said[1]).toContain('fixed on the card')
 })
 
 it('stops reading once the owner removes the instruction', async () => {
@@ -130,6 +134,16 @@ it('lets a run that thought it was finished see a step that failed', async () =>
   })
   await run()
   expect(said[1]).toContain('No such page')
+})
+
+it('hears why a line for the owner was not passed on', async () => {
+  const { run, said } = harness(
+    ['{"tell":[{"text":"Ada ordered","item":"Ada"}],"done":true}'],
+    undefined,
+    { status: 'refused', summary: 'Already told about "Ada"' }
+  )
+  expect(await run()).toMatchObject({ ok: true, counts: { told: 0 } })
+  expect(said[1]).toContain('Already told about "Ada"')
 })
 
 it('ends a run that keeps answering in prose', async () => {

@@ -9,6 +9,7 @@ import {
   type StandingWatch
 } from './standing-instruction'
 import type { StandingLogEntry } from './standing-instruction-log-entry'
+import { sliceAtCodeUnitLimit } from '../text/surrogate-safe-text-slice'
 
 type StandingOperationOf<Target> = Target extends { via: 'google'; operation: infer Operation }
   ? Operation
@@ -84,6 +85,46 @@ export function standingValueText(value: unknown): string | null {
   return Array.isArray(value) && value.every((entry) => typeof entry !== 'object')
     ? value.join(', ')
     : JSON.stringify(value)
+}
+
+const SHORT_VALUES_CHARS = 160
+
+/** What was filled in for one action, on one line, so two of the same step tell apart. */
+export function standingFilledText(
+  entry: Pick<StandingLogEntry, 'input' | 'stepId' | 'step'>,
+  steps: readonly StandingStep[] = []
+): string | null {
+  const step = entry.step ?? steps.find(({ id }) => id === entry.stepId)
+  const text = Object.entries(entry.input ?? {})
+    .filter(([field]) => !step || step.open.includes(field))
+    .map(([, value]) => standingValueText(value))
+    .filter(Boolean)
+    .join(' · ')
+    .replace(/\s+/g, ' ')
+  return text.length > SHORT_VALUES_CHARS
+    ? `${sliceAtCodeUnitLimit(text, SHORT_VALUES_CHARS)}…`
+    : text || null
+}
+
+/** A schedule that is only "every so many minutes or hours", which the preset sentences can't say. */
+export function standingInterval(rule: string): { every: number; unit: 'minute' | 'hour' } | null {
+  const text = rule.trim().replace(/^RRULE:/i, '')
+  const cron = /^(?:\*\/(\d+) \*|\d+ \*\/(\d+)) \* \* \*$/.exec(text)
+  if (cron) {
+    const [unit, every, whole] =
+      cron[1] === undefined
+        ? (['hour', Number(cron[2]), 24] as const)
+        : (['minute', Number(cron[1]), 60] as const)
+    // Cron starts over each hour or day, so only an even step keeps its beat.
+    return every > 0 && whole % every === 0 ? { every, unit } : null
+  }
+  const parts = new Map(text.split(';').map((part) => [part.split('=')[0], part.split('=')[1]]))
+  const unit = { MINUTELY: 'minute', HOURLY: 'hour' }[parts.get('FREQ') ?? '']
+  const every = Number(parts.get('INTERVAL'))
+  const plain = [...parts.keys()].every((name) =>
+    ['FREQ', 'INTERVAL', 'BYMINUTE', 'BYSECOND'].includes(name)
+  )
+  return (unit === 'minute' || unit === 'hour') && plain && every > 1 ? { every, unit } : null
 }
 
 export type StandingStepDraft = { permission: StandingPermission; people: string }

@@ -1,6 +1,6 @@
 // The runtime's one set of standing instruction pieces, joined to the apps this host can reach.
 import type { Bot } from '../../shared/bot-types'
-import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
+import { makeAutomationResultNote } from '../../shared/bots/bot-automation-result-note'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { composioServerOf } from '../composio/composio-bot-tool'
 import { sessionMcpLaunchTools } from '../mcp-servers/session-mcp-launch'
@@ -8,18 +8,17 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { composioBotsOf } from '../runtime/rpc/methods/bots-composio'
 import { botTurns, runtimeBotAutomationSessions } from './bot-automation-sessions'
 import { systemBackgroundRunPower } from './bot-background-run-power'
-import { requireStructuredHost } from './bot-chat-session'
-import { BOT_COULD_NOT_FINISH_COPY, runtimeBotOwnerNotice } from './bot-could-not-finish'
+import { requireStructuredHost, runtimeBotChats } from './bot-chat-session'
+import { runtimeBotOwnerNotice } from './bot-could-not-finish'
 import { botHomeFolder } from './bot-home'
-import { botOwnerNoticeText } from './bot-owner-notice-copy'
 import { resolveBotMcpWorkspaceKey } from './bot-project-session-context'
+import { runtimeNoteToChat } from './bot-run-result-note'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
 import { StandingInstructionActions } from './standing-instruction-actions'
 import { StandingInstructionLauncher, type StandingLaunchDeps } from './standing-instruction-launch'
+import { standingNotice, standingToldText } from './standing-instruction-notice'
 import type { McpTargetDeps } from './standing-targets/mcp-target'
 import { StandingTargets, type StandingTargetsDeps } from './standing-targets/standing-targets'
-
-const NOTICE_CHARS = 300
 
 export type StandingInstructions = {
   actions: StandingInstructionActions
@@ -67,7 +66,7 @@ export function standingInstructionsOf(runtime: OrcaRuntimeService): StandingIns
     stop: { stopTurn: botTurns.stop, turnRunning: botTurns.running },
     marked: (sessionId) => runtime.botChatTreeIndex?.lookAroundChanged(new Set([sessionId])),
     power: systemBackgroundRunPower(),
-    ended: ownerNotice(runtime)
+    ended: tellOwner(runtime)
   })
   const made = { actions, runs, targetDeps }
   instances.set(runtime, made)
@@ -113,33 +112,40 @@ async function mcpServersOf(
   }
 }
 
-/** One notice a run at most: what waits for the owner, else what it told them, else a new failure. */
-function ownerNotice(runtime: OrcaRuntimeService): StandingLaunchDeps['ended'] {
-  return (bot, { id, name }, { ok, counts }, before) => {
+/** A notice passes by, so what a run told its owner also stays in their Home Chat. */
+function tellOwner(runtime: OrcaRuntimeService): StandingLaunchDeps['ended'] {
+  const noteToChat = runtimeNoteToChat(runtime, runtimeBotChats(runtime))
+  return (bot, instruction, { ok, counts }, { failed, runId }) => {
     if (bot.paused) {
       return
     }
-    const told =
-      counts.told > 0
-        ? runtime.standing.log.read(id, 50).find(({ result }) => result === 'told')?.summary
-        : undefined
-    const notice =
-      counts.waiting > 0
-        ? {
-            title: botOwnerNoticeText('standingWaiting', { bot: bot.name }),
-            body: botOwnerNoticeText('standingWaitingBody', { name })
-          }
-        : told
-          ? {
-              title: botOwnerNoticeText('standingTold', { bot: bot.name, name }),
-              body: sliceAtCodeUnitLimit(told, NOTICE_CHARS)
-            }
-          : (!ok && !before.failed && bot.notifications.couldNotFinish) || counts.failed > 0
-            ? {
-                title: BOT_COULD_NOT_FINISH_COPY.title(bot.name),
-                body: BOT_COULD_NOT_FINISH_COPY.turnEnded(name)
-              }
-            : null
+    const { id, name, steps, automationId, watch } = instruction
+    const told = standingToldText(runtime.standing.log.ofRun(runId), steps)
+    if (told) {
+      noteToChat(
+        bot,
+        'owner',
+        makeAutomationResultNote({
+          automationId: automationId ?? id,
+          automationName: name,
+          botName: bot.name,
+          runId,
+          trigger: watch.kind,
+          outcome: 'finished',
+          result: told,
+          at: Date.now()
+        })
+      ).catch((error: unknown) =>
+        console.warn('[bots] could not add what a standing instruction told to the Chat', error)
+      )
+    }
+    const notice = standingNotice({
+      bot: bot.name,
+      name,
+      counts,
+      told,
+      newlyFailed: !ok && !failed && bot.notifications.couldNotFinish
+    })
     if (notice) {
       runtimeBotOwnerNotice(runtime).notify({
         id: `bot-standing-instruction:${id}`,

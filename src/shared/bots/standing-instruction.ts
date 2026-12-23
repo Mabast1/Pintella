@@ -245,17 +245,48 @@ export type StandingTarget = StandingRead['target'] | StandingStep['target']
 export type StandingWatch = z.infer<typeof StandingWatchSchema>
 export type StandingInstruction = z.infer<typeof StandingInstructionSchema>
 
-/** Why the app won't take a run's input: only fields the card left open. Null when it may. */
+const JSON_KINDS: Record<string, { words: string; fits: (value: unknown) => boolean }> = {
+  string: { words: 'text', fits: (value) => typeof value === 'string' },
+  number: { words: 'a number', fits: (value) => typeof value === 'number' },
+  integer: { words: 'a whole number', fits: Number.isInteger },
+  boolean: { words: 'true or false', fits: (value) => typeof value === 'boolean' },
+  array: { words: 'a list', fits: Array.isArray },
+  object: {
+    words: 'an object',
+    fits: (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+  },
+  null: { words: 'empty', fits: (value) => value === null }
+}
+
+/** What the app that gets it says a field must be, when the value is something else. */
+function wrongKind(shape: unknown, value: unknown): string | null {
+  const type = typeof shape === 'object' && shape !== null && 'type' in shape ? shape.type : null
+  const kinds = [type].flat().flatMap((name) => {
+    const known =
+      typeof name === 'string' && Object.hasOwn(JSON_KINDS, name) ? JSON_KINDS[name] : undefined
+    return [known]
+  })
+  return kinds.some((kind) => !kind || kind.fits(value))
+    ? null
+    : kinds.map((kind) => kind?.words).join(' or ')
+}
+
+/** Why the app won't take a run's input: only fields the card left open, of the kind their app takes. */
 export function stepInputError(
-  step: Pick<StandingStep, 'pinned' | 'open'>,
+  step: Pick<StandingStep, 'pinned' | 'open' | 'fields'>,
   input: Record<string, unknown>
 ): string | null {
-  for (const field of Object.keys(input)) {
+  for (const [field, value] of Object.entries(input)) {
     if (Object.hasOwn(step.pinned, field)) {
-      return `"${field}" was fixed by the owner and can't be changed.`
+      return `"${field}" is fixed on the card and can't be changed.`
     }
     if (!step.open.includes(field)) {
       return `"${field}" isn't one of this step's fields.`
+    }
+    const { fields } = step
+    const kind = fields && Object.hasOwn(fields, field) ? wrongKind(fields[field], value) : null
+    if (kind) {
+      return `"${field}" must be ${kind}.`
     }
   }
   return null

@@ -78,6 +78,8 @@ export type StandingProposalView = {
   keys: { ref: string; host: string; saved?: boolean }[]
   /** The webhook to give the other app, once confirmed. */
   hookId?: string
+  /** What this card turned on is gone again. */
+  removed?: true
 }
 
 export const StandingCardRefSchema = lazyZodSchema(() =>

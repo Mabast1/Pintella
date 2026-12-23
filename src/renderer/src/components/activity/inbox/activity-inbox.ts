@@ -11,6 +11,7 @@ import {
   readBotItemsNeedingOwner,
   readBotNeedsYouOthersLast,
   readBots,
+  readBotWaitingActionsOf,
   readHostBots,
   subscribeToBotChanges
 } from '@/lib/bot-catalog-snapshot'
@@ -229,6 +230,10 @@ export function isBotDroppedByLiveHost(hostId: string, botId: string): boolean {
 export function botHasNewNeedingYou(bot: Bot): boolean {
   if (botNeedsYou(bot) === 0) {
     return false
+  }
+  // An action waiting for your OK is a to-do, not news: seeing it doesn't answer it.
+  if (readBotWaitingActionsOf(bot)) {
+    return true
   }
   const othersLast = readBotNeedsYouOthersLast(bot)
   return othersLast === null || othersLast > readBotItemsSeen(bot)
