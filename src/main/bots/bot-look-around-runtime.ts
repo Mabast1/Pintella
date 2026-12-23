@@ -9,17 +9,19 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { botTurns, runtimeBotAutomationSessions } from './bot-automation-sessions'
 import { systemBackgroundRunPower } from './bot-background-run-power'
 import { requireStructuredHost } from './bot-chat-session'
-import { writeInChat } from './bot-chat-status-line'
+import { noteInChat, writeInChat } from './bot-chat-status-line'
 import { lookAroundOffNoteBody } from '../../shared/bots/bot-look-around-off-note'
 import {
   limitedLookContinuesInItsChat,
   LOOK_FAILURES_TO_TURN_OFF,
   supersededLimitedLooks
 } from './bot-look-around-failures'
+import { alwaysOnActive } from '../../shared/bots/bot-always-on'
 import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
+import { alwaysOnChangeTick, alwaysOnReview } from './bot-always-on-review'
 
 const runners = new WeakMap<object, BotLookAroundRunner>()
 const continuedLookWatches = new WeakSet<object>()
@@ -80,7 +82,17 @@ export function runtimeLookAroundRunner(runtime: OrcaRuntimeService): BotLookAro
       }
     },
     watchTurns: async () => watchBotTurnEnds(await requireStructuredHost(runtime)),
+    review: alwaysOnReview(runtime),
     turnOff: async (bot) => {
+      // Whichever of the two kept it running goes off; the other setting is left as it was.
+      if (alwaysOnActive(bot)) {
+        await runtime.bots.update(bot.id, { alwaysOn: { on: false } })
+        noteInChat(
+          bot.chatSessionId ?? undefined,
+          `Always on turned off: the last ${LOOK_FAILURES_TO_TURN_OFF} reviews failed. Turn it back on in Settings.`
+        )
+        return
+      }
       await runtime.bots.update(bot.id, { lookAround: { on: false } })
       writeInChat(
         bot.chatSessionId ?? undefined,
@@ -134,6 +146,9 @@ export function bindLookAroundToAutomations(
     if (runners.has(runtime) || hasEnabledBots()) {
       void Promise.resolve()
         .then(() => runtimeLookAroundRunner(runtime).tick())
+        .then(() =>
+          alwaysOnChangeTick(runtime, (id) => runtimeLookAroundRunner(runtime).lookNow(id))
+        )
         .catch((error: unknown) => console.warn('[bots] look-around tick failed', error))
     }
     if (tidyUpLoaded || hasEnabledBots()) {

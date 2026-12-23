@@ -45,6 +45,19 @@ export async function dismissSuggestion(bot: Bot, suggestionId: string): Promise
   }
 }
 
+/** Thumbs up or down on an insight; none takes it back. */
+export async function rateInsight(
+  bot: Bot,
+  suggestionId: string,
+  rating: 'up' | 'down' | 'none'
+): Promise<void> {
+  try {
+    await callBotRpc(bot, 'bots.insight.rate', { botId: bot.id, suggestionId, rating })
+  } catch (error) {
+    console.error('Failed to rate an insight:', error)
+  }
+}
+
 /** False when the host would not start one; it says why. */
 export async function lookNow(bot: Bot): Promise<boolean> {
   try {

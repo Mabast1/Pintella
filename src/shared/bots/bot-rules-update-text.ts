@@ -1,12 +1,14 @@
 // Shared formatting for a bot's name line and in-turn Orca rules updates (used by main and CLI eval).
+import { brandAgentProse } from '../branding/product-brand'
 
 /** The line that states the bot's name, shared between the launch prompt and a rename update. */
 export function botNameLine(name: string): string {
   return `Your name is ${name}. If SOUL.md names you differently, use ${name}.`
 }
 
-export const BOT_RULES_UPDATE_COPY =
+export const BOT_RULES_UPDATE_COPY = brandAgentProse(
   '[Orca rules update: your name and the Orca instructions below replace all earlier Orca instructions (its Tools and Rules sections, or everything before SOUL.md); SOUL.md, MEMORY.md and the request are unchanged.]'
+)
 
 /** What an update sends: the launch prompt's name line, then the block. */
 export const formatBotRulesText = ({ block, name }: { block: string; name: string }): string =>

@@ -2,10 +2,11 @@ import {
   CONNECTOR_REPLY_CHOICE_MAX_CHARS,
   CONNECTOR_REPLY_MAX_CHOICES,
   CONNECTOR_REPLY_MAX_FILES
-} from '../../shared/connector-action-contract'
+} from '../../shared/connectors/connector-action-metadata'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
+import { BOT_ALWAYS_ON_SPECS } from './bot-always-on'
 
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
 
@@ -126,12 +127,14 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'suggest'],
     hidden: true,
     summary: 'From a look-around run: add one next step to the owner’s Suggestions',
-    usage: 'orca bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link'],
+    usage:
+      'orca bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--kind finding|question|risk|idea] [--confidence high|medium|low] [--proof <text>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link', 'kind', 'confidence', 'proof'],
     notes: [
       'Run it from a look-around run; at most 5 a run. --ask is the exact message Start puts in the bot’s message box.'
     ]
   },
+  ...BOT_ALWAYS_ON_SPECS,
   {
     path: ['bot', 'reply'],
     summary: 'Answer, as this bot, in the issue, pull request or thread that woke this run',
@@ -157,7 +160,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       `--choice puts a button under your --text in the Slack thread that woke you (up to ${CONNECTOR_REPLY_MAX_CHOICES}, each up to ${CONNECTOR_REPLY_CHOICE_MAX_CHARS} characters). Repeat it for each option. When someone who can ask you presses one, it comes back to you as their next message in the thread, with the label as its text; the first press is the answer and the buttons close. GitHub and Linear take no buttons.`,
       '--card-file <path|-> posts a JSON card (fields, table, charts, image, links) alone in the Slack thread that woke you; - reads stdin. GitHub and Linear take no cards: reply with --text.',
       "In a Slack thread, Orca manages the reactions on the message that woke you, so never add 👀 or ✅ yourself. Use `--react` only when a reaction such as 👍 is your whole response, and then make your final message only NO_REPLY. In your Chat in the app, `--react` puts the emoji on the person's message; react moderately (👍 to acknowledge, ❤️ for an idea you like, 🎉 for good news), never instead of an answer they need.",
-      '--leave-thread stops Orca waking you in the Slack thread that woke you, until someone @mentions you there. Only you and only that thread; Orca posts the confirmation. Use it alone, when the person asking wants you to leave.',
+      '--leave-thread stops Orca waking you in the thread that woke you, until someone @mentions you there (or replies directly to you on Telegram). Only you and only that thread; Orca posts the confirmation. Use it alone, when the person asking wants you to leave.',
       TEXT_FILE,
       `In Slack: ${SLACK_MENTION} ${SLACK_MARKDOWN}`
     ]

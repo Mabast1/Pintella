@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, LoaderCircle, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -23,6 +23,10 @@ import { BotRowHoverCard } from './BotPanelRow'
 import { useBotPanelFold } from './use-bot-panel-fold'
 import { dismissSuggestion, lookNow, startSuggestion } from './bot-up-next-actions'
 import { BotLookSteps } from './BotLookSteps'
+import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
+import { InsightKindTag, InsightMeta } from './BotInsightMeta'
+import { InsightRatingButtons } from './BotInsightRating'
+import { askDismissReason } from './BotInsightDismissReason'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNativeChatComposerGlow } from '@/components/native-chat/native-chat-composer-glow'
@@ -150,7 +154,7 @@ const REVEALED_POINTER =
 const ROW_ACTIONS_CLASS_NAME =
   "flex shrink-0 items-center self-stretch pr-1.5 pl-1 can-hover:pointer-events-none can-hover:absolute can-hover:inset-y-0 can-hover:right-0 can-hover:rounded-r-sm can-hover:bg-accent can-hover:text-accent-foreground can-hover:opacity-0 can-hover:transition-opacity can-hover:before:absolute can-hover:before:inset-y-0 can-hover:before:right-full can-hover:before:w-6 can-hover:before:bg-linear-to-r can-hover:before:from-transparent can-hover:before:to-accent group-hover/upnext:opacity-100 [[class~='group/upnext']:has(:focus-visible)_&]:opacity-100"
 
-function UpNextRow({
+export function UpNextRow({
   bot,
   item,
   unseen
@@ -177,12 +181,22 @@ function UpNextRow({
         offline && `cursor-not-allowed ${REVEALED_POINTER}`
       )}
     >
+      {item.kind ? (
+        <InsightRatingButtons
+          bot={bot}
+          id={item.id}
+          rating={item.rating}
+          disabled={offline}
+          className={cn(!offline && REVEALED_POINTER)}
+        />
+      ) : null}
       <Button
         variant="outline-on-accent"
         size="xs"
         className={cn(!offline && REVEALED_POINTER)}
         disabled={offline}
         aria-describedby={offline ? offlineId : undefined}
+        data-insight-start=""
         onClick={() => void startSuggestion(bot, item.id)}
       >
         {t('bots.upNext.start', 'Start')}
@@ -194,7 +208,13 @@ function UpNextRow({
         disabled={offline}
         aria-label={t('bots.upNext.dismiss', 'Dismiss')}
         aria-describedby={offline ? offlineId : undefined}
-        onClick={() => void dismissSuggestion(bot, item.id)}
+        onClick={() => {
+          void dismissSuggestion(bot, item.id).then(() => {
+            if (item.kind) {
+              askDismissReason(bot, item.id)
+            }
+          })
+        }}
       >
         <X />
       </Button>
@@ -208,6 +228,8 @@ function UpNextRow({
           <>
             <p className="font-medium">{item.title}</p>
             <p className="mt-1 text-muted-foreground">{item.why}</p>
+            {item.proof ? <p className="mt-1.5 select-text">{item.proof}</p> : null}
+            {item.kind ? <InsightMeta kind={item.kind} confidence={item.confidence} /> : null}
             {link ? <p className="mt-1.5 text-muted-foreground">{sourceLabel}</p> : null}
           </>
         }
@@ -243,8 +265,12 @@ function UpNextRow({
               </span>
             ) : null}
           </span>
+          {item.kind && item.kind !== 'finding' ? <InsightKindTag kind={item.kind} /> : null}
           {unseen ? (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
+            <>
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
+              <span className="sr-only">{t('bots.insights.new', 'New')}</span>
+            </>
           ) : null}
         </button>
       </BotRowHoverCard>
@@ -278,7 +304,12 @@ export function BotUpNextSection({
   upNext: BotUpNext
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const { state, items } = upNext
+  const { state } = upNext
+  // A review's insights are listed under Insights.
+  const items = useMemo(
+    () => upNext.items.filter((item) => item.kind === undefined),
+    [upNext.items]
+  )
   const { looking, lookNowClicked } = useLooking(bot, state)
   const [stepsOpen, setStepsOpen] = useState(false)
   const runSessionId = state.running ? state.runSessionId : undefined
@@ -286,7 +317,7 @@ export function BotUpNextSection({
   const fold = useBotPanelFold(bot.id, 'suggestions')
   // A reveal shows them even when folded; folded, they stay unseen until opened (the sidebar doesn't count them).
   const open = fold.open || glowing
-  const { newCount, seenWhenOpened } = useNewSuggestions(bot, upNext, open)
+  const { newCount, seenWhenOpened } = useNewSuggestions(bot, { state, items }, open)
   const sectionRef = useRef<HTMLElement>(null)
   const hasItems = items.length > 0
   // Suggestions can load after the click; scroll again when they arrive during the glow.
@@ -295,7 +326,8 @@ export function BotUpNextSection({
       sectionRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     }
   }, [glowing, hasItems])
-  if (!hasItems && !looking) {
+  // A review's progress shows under Insights, so an empty Suggestions stays away during one.
+  if (!hasItems && (!looking || alwaysOnActive(bot))) {
     return null
   }
   const lookButton = (

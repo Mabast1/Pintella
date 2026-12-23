@@ -13,6 +13,7 @@ import {
 import { botMembersFullError, planBotMemberAdds } from '../bots/bot-member-capacity'
 import { BotTakeOverSchema } from '../bots/bot-take-over'
 import { botLookAround, patchLookAround } from '../bots/bot-look-around'
+import { botAlwaysOn, patchAlwaysOn } from '../bots/bot-always-on'
 import { withBotOfferAnswer } from '../bots/bot-offer-answers'
 import { type BotCancelledWait, withBotCancelledWait } from '../bots/bot-cancelled-waits'
 import { withUnrecordedBotHomeAgents } from '../bots/bot-home-of'
@@ -177,6 +178,7 @@ export type BotHostUpdates = Omit<BotUpdateParams['updates'], 'setupEdit'> &
     | 'itemsCleared'
     | 'itemActivityMarks'
     | 'shares'
+    | 'slackPending'
   > & {
     /** Host-only: a wait of this bot's was cancelled. */
     cancelledWait?: BotCancelledWait
@@ -225,6 +227,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     removeMembers,
     addMembers,
     lookAround,
+    alwaysOn,
     tidyUp,
     offerAnswer,
     cancelledWait,
@@ -266,6 +269,9 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
   }
   if (lookAround) {
     next.lookAround = patchLookAround(botLookAround(bot), lookAround, Date.now())
+  }
+  if (alwaysOn) {
+    next.alwaysOn = patchAlwaysOn(botAlwaysOn(bot), alwaysOn, Date.now())
   }
   if (tidyUp) {
     next.tidyUp = patchTidyUp(botTidyUp(bot), tidyUp, Date.now())

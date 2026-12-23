@@ -6,6 +6,7 @@ import {
   type ReadOnlySessionMode,
   REPLY_ONLY_REFUSAL
 } from '../bots/bot-look-around-policy'
+import { realReadRefusal } from '../bots/bot-review-reads'
 
 const READ_ONLY_ASK_REFUSAL =
   'This call needs a confirmation that no one can give in this run. Carry on without it, and do not retry it outside the sandbox.'
@@ -27,11 +28,17 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
       mode === 'look-around'
         ? lookAroundToolDecision(input.tool_name, input.tool_input)
         : { decision: 'deny' as const, reason: REPLY_ONLY_REFUSAL }
+    // A review reads only its project, and a link inside it that leads outside reads as outside.
+    const linked =
+      answer.decision === 'allow'
+        ? await realReadRefusal(input.tool_name, input.tool_input, input.cwd, Date.now())
+        : null
+    const reason = answer.decision === 'deny' ? answer.reason : linked
     return {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: answer.decision,
-        ...(answer.decision === 'deny' ? { permissionDecisionReason: answer.reason } : {})
+        permissionDecision: reason === null ? 'allow' : 'deny',
+        ...(reason !== null ? { permissionDecisionReason: reason } : {})
       }
     }
   }

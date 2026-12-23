@@ -26,6 +26,9 @@ function choice(
 export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
   'bot suggest': async ({ flags, client, json }) => {
     const link = getOptionalStringFlag(flags, 'link')
+    const kind = getOptionalStringFlag(flags, 'kind')
+    const confidence = getOptionalStringFlag(flags, 'confidence')
+    const proof = getOptionalStringFlag(flags, 'proof')
     const result = await callBots<{ suggestion: { id: string; title: string } }>(
       client,
       'bots.suggest',
@@ -34,10 +37,31 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
         title: getRequiredStringFlag(flags, 'title'),
         why: getRequiredStringFlag(flags, 'why'),
         ask: getRequiredStringFlag(flags, 'ask'),
-        ...(link ? { link } : {})
+        ...(link ? { link } : {}),
+        ...(kind ? { kind } : {}),
+        ...(confidence ? { confidence } : {}),
+        ...(proof ? { proof } : {})
       }
     )
     printResult(result, json, (value) => `Suggested: ${value.suggestion.title}`)
+  },
+  'bot brief': async ({ flags, client, json }) => {
+    const result = await callBots<{ saved: boolean }>(client, 'bots.brief.set', {
+      ...callerChat(),
+      text: getRequiredStringFlag(flags, 'text')
+    })
+    printResult(result, json, () => 'Brief saved.')
+  },
+  'bot insight close': async ({ flags, client, json }) => {
+    const result = await callBots<{ closed: boolean }>(client, 'bots.insight.close', {
+      ...callerChat(),
+      title: getRequiredStringFlag(flags, 'title')
+    })
+    printResult(result, json, () => 'Insight closed.')
+  },
+  'bot review full': async ({ client, json }) => {
+    const result = await callBots<{ asked: boolean }>(client, 'bots.review.full', callerChat())
+    printResult(result, json, () => 'A full review follows.')
   },
   'bot look-around set': async ({ flags, client, json }) => {
     const selector = getPresentStringFlag(flags, 'bot')

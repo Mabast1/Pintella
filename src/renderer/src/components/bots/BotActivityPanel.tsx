@@ -6,9 +6,11 @@ import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
+import { reviewsProject } from '../../../../shared/bots/bot-always-on'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
+import { BotInsightsSection } from './BotInsightsSection'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
 import { useBotAutomationDelete } from './use-bot-automation-delete'
 import { hiddenAutomationCardKeys, withoutHiddenAutomations } from './bot-automation-delete-hides'
@@ -60,6 +62,7 @@ import { BotItemPane } from './items/BotItemPane'
 import { hasPendingBotItemOpenRequest, useBotItemOpenRequest } from './items/bot-item-open'
 import { botItemWalkReturnRow } from '../../../../shared/bots/bot-item-walk'
 import { useBotItems } from './items/use-bot-items'
+import { useBotItemsHeldView } from './items/use-bot-items-held-view'
 import { useBotItemsSeenMark, useMarkBotItemsOpened } from './items/use-bot-items-seen-mark'
 import { useBotItemWalk } from './items/use-bot-item-walk'
 import { useBotItemBackFocus } from './items/use-bot-item-back-focus'
@@ -173,6 +176,7 @@ function BotActivityTab({
         pick,
         onPick: (next) => {
           setReturnTo(null)
+          hold()
           setPicked(next)
         }
       }
@@ -183,13 +187,27 @@ function BotActivityTab({
   // Read above the list/item switch: an open item walks this list, and Back finds its row in it. One
   // source for the list: its own read (the person's or chats' when scoped) gives its rows, seen mark,
   // failures and filter controls.
-  const shown = useBotItemsShownRead(bot, read, filter, botItemsWhoseOfPick(pick, bot))
+  const latest = useBotItemsShownRead(bot, read, filter, botItemsWhoseOfPick(pick, bot))
+  // A person's first read keeps the last person's list up, named as theirs, until it lands.
+  const {
+    view: { shown, shownPick },
+    isHeld,
+    hold
+  } = useBotItemsHeldView(
+    { shown: latest, shownPick: pick },
+    botItemsShownReadState(latest, items).state === 'loading'
+  )
   const shownRead = botItemsShownReadState(shown, items)
   const seenAtOpen = useBotItemsSeenMark(bot, shown.read, shownRead.landed)
   const list = useBotItemsShownGroups(bot, shown, filter, clock, seenAtOpen ?? '')
   const scroll = React.useRef<HTMLDivElement | null>(null)
   const canSearch = Boolean(list.read && list.items.length > 0)
-  const search = useBotItemsSearch({ groups: list.groups, panelRef: scroll, enabled: canSearch })
+  const search = useBotItemsSearch({
+    groups: list.groups,
+    panelRef: scroll,
+    enabled: canSearch,
+    onOpen: offline ? undefined : (item) => openItem(item.uid)
+  })
   const walkList = useMemo(
     () =>
       search.result
@@ -206,10 +224,10 @@ function BotActivityTab({
   const ownerFallback = t('bots.items.filter.owner', 'Owner')
   const personMark = useMemo(
     () =>
-      entries && pick.kind === 'everyone'
+      entries && shownPick.kind === 'everyone'
         ? (item: BotItem) => botItemPersonMark(item, bot.shareViewer, ownerFallback)
         : null,
-    [entries, pick.kind, bot.shareViewer, ownerFallback]
+    [entries, shownPick.kind, bot.shareViewer, ownerFallback]
   )
   const walk = useBotItemWalk(walkList, botRefKey(bot))
   useMarkBotItemsOpened(
@@ -256,12 +274,19 @@ function BotActivityTab({
   const hasConnectorNeed = now.needs.some((need) => need.kind === 'connector')
   const rowName = (row: BotAutomationCardRow): string =>
     row.kind === 'look-around'
-      ? t('settings.bots.lookAround.title', 'Look around')
+      ? reviewsProject(bot)
+        ? t('settings.bots.alwaysOn.title', 'Always on')
+        : t('settings.bots.lookAround.title', 'Look around')
       : row.kind === 'automation' || row.kind === 'wait'
         ? row.row.automation.name
         : t('bots.upcoming.tidyUp', 'Tidy memory')
   const runningRow = botRunningRow(automationRows)
-  const nextRow = botNextRun(automationRows)
+  // A change can start a review sooner, so Always on names no next time.
+  const nextRow = botNextRun(
+    reviewsProject(bot)
+      ? automationRows.filter((row) => row.kind !== 'look-around')
+      : automationRows
+  )
   const quiet = {
     running: runningRow ? rowName(runningRow) : null,
     next: nextRow ? { name: rowName(nextRow), at: nextRow.nextAt ?? 0 } : null
@@ -323,7 +348,11 @@ function BotActivityTab({
         className={`contents ${search.open ? BOT_PANEL_STICKY_HEADER_SEARCH_CLEARANCE : BOT_PANEL_STICKY_HEADER_CLEARANCE}`}
       >
         {list.read ? (
-          <BotItemsFilterChips filter={filter} onFilter={setFilter} people={personPick} />
+          <BotItemsFilterChips
+            filter={filter}
+            onFilter={setFilter}
+            people={personPick && { ...personPick, pick: shownPick }}
+          />
         ) : null}
         {list.read && shownRead.refreshFailed ? (
           <BotItemsReadFailed stale onRetry={shownRead.retry} />
@@ -331,7 +360,7 @@ function BotActivityTab({
         {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
         <BotItemsSection
           bot={bot}
-          list={list}
+          list={isHeld ? { ...list, loadMoreClosed: null } : list}
           seenEventId={seenAtOpen}
           filter={filter}
           onFilter={setFilter}
@@ -344,10 +373,11 @@ function BotActivityTab({
           focusFallback={scroll}
           scroller={scroll}
           personMark={personMark}
-          teammate={botPickedOther(pick, entries)?.label ?? null}
+          teammate={botPickedOther(shownPick, entries)?.label ?? null}
           search={{
             query: search.query,
             result: search.result,
+            enterTargetUid: search.firstMatch?.uid ?? null,
             onClear: () => search.dismiss(true)
           }}
         />
@@ -370,7 +400,10 @@ function BotActivityTab({
               now={clock}
             />
             {activity.upNext ? (
-              <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+              <>
+                <BotInsightsSection key={`insights-${bot.id}`} bot={bot} upNext={activity.upNext} />
+                <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+              </>
             ) : null}
           </>
         ) : null}

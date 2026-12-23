@@ -10,6 +10,8 @@ import {
   linkCarriesCredential,
   type Suggestion
 } from '../../shared/bots/bot-look-around'
+import { insightFields, staysOpen, type InsightFields } from '../../shared/bots/bot-insight'
+import type { BotAlwaysOnState } from './bot-always-on-state'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** A dismissed title is refused this long. */
@@ -57,6 +59,8 @@ export type BotLookState = BackgroundRuns & {
   /** When the owner last saw Up next; suggestions made after it count as new. */
   seenAt?: number
   tidyUp?: BotTidyUpState
+  /** Always on's own record; absent until its first review. */
+  alwaysOn?: BotAlwaysOnState
 }
 
 /** `key` is the suggestion's key (see `suggestionKey`); absent in a record from before links keyed it. */
@@ -79,7 +83,7 @@ function matchesSuggestion(
 
 export const EMPTY_BOT_LOOK: BotLookState = { runs: [], suggestions: [], dismissals: [] }
 
-export type SuggestInput = { title: string; why: string; ask: string; link?: string }
+export type SuggestInput = Pick<Suggestion, 'title' | 'why' | 'ask' | 'link'> & InsightFields
 
 export type SuggestOutcome =
   | { ok: true; suggestion: StoredSuggestion }
@@ -119,7 +123,7 @@ function keepOnTrim(entry: StoredSuggestion, now: number): boolean {
 export function expired(state: BotLookState, now: number): BotLookState {
   const retained = state.suggestions
     .map((entry) =>
-      entry.status === 'open' && now - entry.createdAt > OPEN_FOR_MS
+      entry.status === 'open' && !staysOpen(entry, now, OPEN_FOR_MS)
         ? { ...entry, status: 'replaced' as const, resolvedAt: now }
         : entry
     )
@@ -169,13 +173,14 @@ export function endRun(
       ? { ...run, endedAt: now, ...failure }
       : run
   )
-  const suggestions = error
-    ? state.suggestions
-    : state.suggestions.map((entry) =>
-        entry.status === 'open' && entry.runSessionId !== sessionId
-          ? { ...entry, status: 'replaced' as const, resolvedAt: now }
-          : entry
-      )
+  const suggestions =
+    error || state.alwaysOn?.reviewSession === sessionId
+      ? state.suggestions
+      : state.suggestions.map((entry) =>
+          entry.status === 'open' && entry.runSessionId !== sessionId && !entry.kind
+            ? { ...entry, status: 'replaced' as const, resolvedAt: now }
+            : entry
+        )
   return expired({ ...state, runs, suggestions }, now)
 }
 
@@ -219,7 +224,7 @@ export function suggest(
     return refuse(SUGGEST_REFUSALS.started)
   }
   if (
-    containsSecretLike(`${input.title}\n${input.why}\n${input.ask}`) ||
+    containsSecretLike(`${input.title}\n${input.why}\n${input.ask}\n${input.proof ?? ''}`) ||
     (input.link !== undefined && linkCarriesCredential(input.link))
   ) {
     return refuse(SUGGEST_REFUSALS.secret)
@@ -231,6 +236,7 @@ export function suggest(
     ask: input.ask,
     ...(input.link ? { link: input.link } : {}),
     ...(source ? { source } : {}),
+    ...insightFields(input),
     runSessionId: sessionId
   }
   // Suggested again: it keeps its id and age, so on screen it neither moves nor reads as new.

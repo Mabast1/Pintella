@@ -5,6 +5,8 @@ import {
   LOOK_AROUND_FOCUS_MAX_LENGTH,
   SUGGESTION_LIMITS
 } from '../bots/bot-look-around'
+import { ALWAYS_ON_LIMITS } from '../bots/bot-always-on'
+import { INSIGHT_CONFIDENCE, INSIGHT_DISMISS_REASONS, INSIGHT_KINDS } from '../bots/bot-insight'
 import { OFFER_SOURCES } from '../bots/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
@@ -22,7 +24,32 @@ export const BotSuggest = lazyZodSchema(() =>
       .trim()
       .max(2048)
       .refine((value) => /^https?:\/\//i.test(value), 'The link must be an http(s) URL')
-      .optional()
+      .optional(),
+    /** From an Always on review; absent on a plain look's suggestion. */
+    kind: z.enum(INSIGHT_KINDS).optional(),
+    confidence: z.enum(INSIGHT_CONFIDENCE).optional(),
+    proof: z.string().trim().min(1).max(ALWAYS_ON_LIMITS.proof).optional()
+  })
+)
+
+/** `orca bot insight close`, from an Always on review: an open insight is no longer true. */
+export const BotInsightClose = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: requiredString('Run this from an Always on review.'),
+    title: requiredString('Missing title')
+  })
+)
+
+/** `orca bot review full`, from a quick check: the change deserves a full review. */
+export const BotReviewFull = lazyZodSchema(() =>
+  z.object({ callerSessionId: requiredString('Run this from an Always on review.') })
+)
+
+/** `orca bot brief`, from an Always on review: the bot saves the expert brief it reviews by. */
+export const BotBriefSet = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: requiredString('Run this from an Always on review.'),
+    text: text(ALWAYS_ON_LIMITS.brief, 'Missing text')
   })
 )
 
@@ -32,6 +59,37 @@ export const BotSuggestionAct = lazyZodSchema(() =>
     botId: requiredString('Missing bot id'),
     suggestionId: requiredString('Missing suggestion id')
   })
+)
+
+/** The owner's thumbs on one insight; none takes it back. */
+export const BotInsightRate = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    suggestionId: requiredString('Missing suggestion id'),
+    rating: z.enum(['up', 'down', 'none'])
+  })
+)
+
+/** The owner's own wording of a bot's expert brief; empty text resets it. */
+export const BotOwnerBriefSet = lazyZodSchema(() =>
+  z.object({ botId: requiredString('Missing bot id'), text: z.string().max(4000) })
+)
+
+/** Why the owner dismissed an insight, said after Dismiss. */
+export const BotInsightDismissReason = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    suggestionId: requiredString('Missing suggestion id'),
+    reason: z.enum(INSIGHT_DISMISS_REASONS)
+  })
+)
+
+export const ProjectIntentGet = lazyZodSchema(() =>
+  z.object({ projectId: requiredString('Missing project id') })
+)
+
+export const ProjectIntentSet = lazyZodSchema(() =>
+  z.object({ projectId: requiredString('Missing project id'), text: z.string().max(8000) })
 )
 
 /** Settings' Look now, and a new bot's onboarding: start a look without waiting for its hours. */

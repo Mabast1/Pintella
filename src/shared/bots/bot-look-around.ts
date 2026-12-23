@@ -5,6 +5,7 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { containsSecretLike } from '../crash-reporting/crash-report-redaction'
 import type { BotAgent } from '../bot-types'
+import type { InsightFields } from './bot-insight'
 import { startOfLocalDay } from '../automations/scheduling/automation-cron-occurrence'
 
 /** Only these agents have a place where Orca can hold a run to reads. */
@@ -93,8 +94,11 @@ export function patchLookAround(
 }
 
 /** The schedule as a cron line the automation scheduler evaluates, on the host's wall clock. */
-export function lookAroundSchedule(setting: Pick<BotLookAround, 'every' | 'weekdaysOnly'>): string {
-  return `0 ${LOOK_AROUND_EVERY[setting.every].join(',')} * * ${setting.weekdaysOnly ? '1-5' : '*'}`
+export function lookAroundSchedule(
+  setting: Pick<BotLookAround, 'every' | 'weekdaysOnly'> & { hours?: readonly number[] }
+): string {
+  const hours = setting.hours?.length ? setting.hours : LOOK_AROUND_EVERY[setting.every]
+  return `0 ${hours.join(',')} * * ${setting.weekdaysOnly ? '1-5' : '*'}`
 }
 
 /** Hours between looks, for "one interval after the first conversation". */
@@ -128,9 +132,14 @@ export type Suggestion = {
   /** Read from the link's host, for its mark and label. */
   source?: SuggestionSource
   createdAt: number
-}
+} & InsightFields
 
 export type UpNextState = {
+  /** The Always on expert brief, and whether the owner edited it. */
+  brief?: string
+  briefByOwner?: true
+  /** What the last Always on review told its owner instead of staying quiet. */
+  reviewNote?: string
   lastLookedAt?: number
   /** How long the last look took. */
   tookMs?: number

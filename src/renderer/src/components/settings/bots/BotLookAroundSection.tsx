@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { reviewsProject } from '../../../../../shared/bots/bot-always-on'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   botLookAround,
@@ -53,10 +54,14 @@ function lastLookedText(state: UpNextState | undefined, count: number): string {
           'The first look comes a few hours after your first conversation.'
         )
   }
-  const minutes = Math.max(1, Math.round((state.tookMs ?? 0) / 60_000))
+  const tookMs = state.tookMs ?? 0
   return [
     formatAutomationDateTime(state.lastLookedAt),
-    translate('settings.bots.lookAround.took', 'took {{value}} min', { value: minutes }),
+    tookMs < 60_000
+      ? translate('settings.bots.lookAround.tookUnderMinute', 'took under a minute')
+      : translate('settings.bots.lookAround.took', 'took {{value}} min', {
+          value: Math.round(tookMs / 60_000)
+        }),
     translate('settings.bots.lookAround.suggestions', '{{count}} suggestions', {
       count,
       // Plugin packs written before the plural keys still fall back to the old `{{value}}` copy.
@@ -96,6 +101,9 @@ export function BotLookAroundSection({
     return null
   }
   const state = upNext?.state
+  // Always on reviews in its place, so the switch reads off without losing the saved setting.
+  const paused = reviewsProject(bot)
+  const shown = setting.on && !paused
   return (
     <section className="space-y-1 wrap-anywhere">
       <SettingsSubsectionHeader
@@ -104,13 +112,23 @@ export function BotLookAroundSection({
         description={lookAroundLine(setting, state?.lastLookedAt)}
         action={
           <Switch
-            checked={setting.on}
+            checked={shown}
+            disabled={paused}
             onCheckedChange={() => change({ on: !setting.on })}
             aria-label={t('settings.bots.lookAround.title', 'Look around')}
           />
         }
       />
-      {setting.on ? null : (
+      {paused ? (
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'settings.bots.alwaysOn.lookAroundPaused',
+            'Paused while Always on is on. {{name}} reviews its project instead, and your Look around settings come back when you turn Always on off.',
+            { name: bot.name }
+          )}
+        </p>
+      ) : null}
+      {shown || paused ? null : (
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.bots.lookAround.onDescription',
@@ -119,7 +137,7 @@ export function BotLookAroundSection({
           )}
         </p>
       )}
-      {setting.on ? (
+      {shown ? (
         <>
           <SettingsRow
             label={t('settings.bots.lookAround.every', 'How often')}

@@ -58,6 +58,26 @@ describe('a read-only Codex session', () => {
     expect(connection.respond).toHaveBeenCalledWith(7, { decision: 'decline' })
   })
 
+  // Every approval Codex asks for, escalated or not, is the same request judged by the same rules.
+  it.each([
+    [
+      `/bin/zsh -lc '"\${ORCA_CLI_COMMAND:-orca}" bot suggest --kind finding --title Bug'`,
+      'accept'
+    ],
+    [`/bin/zsh -lc '"\${ORCA_CLI_COMMAND:-orca}" bot brief --text notes'`, 'accept'],
+    ["/bin/zsh -lc 'rm -rf src'", 'decline'],
+    ["/bin/zsh -lc 'echo x > src/orders.ts'", 'decline'],
+    [`/bin/zsh -lc '"\${ORCA_CLI_COMMAND:-orca}" bot reply --text hi'`, 'decline'],
+    ["/bin/zsh -lc 'cat /etc/passwd'", 'decline']
+  ])('answers an escalated request for %s with %s', (command, decision) => {
+    const { connection } = answer(CODEX_COMMAND_APPROVAL_METHOD, {
+      command,
+      reason: 'retry without sandbox',
+      sandboxPermissions: 'require_escalated'
+    })
+    expect(connection.respond).toHaveBeenCalledWith(7, { decision })
+  })
+
   it('declines a disallowed command in look-around mode', () => {
     const { connection } = answer(CODEX_COMMAND_APPROVAL_METHOD, {
       command: "/bin/zsh -lc 'gh pr merge 12'"

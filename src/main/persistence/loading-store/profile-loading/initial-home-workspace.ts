@@ -4,6 +4,7 @@ import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environm
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { defaultProjectsDirectory } from '../../../runtime/repositories/default-create-project-parent'
 import { createLocalProjectRecord } from '../../../workspaces/catalog/local-project-record'
+import { PRODUCT_NAME } from '../../../../shared/branding/product-brand'
 
 function isErrnoCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code
@@ -87,8 +88,9 @@ async function createHomeFolder(): Promise<HomeReservation> {
     await assertUntouched(reservation)
     return reservation
   } catch (error) {
-    console.warn('[startup] Default projects directory unavailable, trying ~/Orca Home:', error)
-    const reservation: HomeReservation = [await reserveWorkspaceFolder(home, 'Orca Home')]
+    const folder = `${PRODUCT_NAME} Home`
+    console.warn(`[startup] Default projects directory unavailable, trying ~/${folder}:`, error)
+    const reservation: HomeReservation = [await reserveWorkspaceFolder(home, folder)]
     await assertUntouched(reservation)
     return reservation
   }

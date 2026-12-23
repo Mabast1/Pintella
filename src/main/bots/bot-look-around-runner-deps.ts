@@ -1,8 +1,11 @@
 import type { Bot } from '../../shared/bot-types'
+import type { ReviewStartedBy } from '../../shared/bots/bot-always-on-tier'
+import type { BotLaunch } from '../../shared/bots/bot-launch'
 import type { BotAutomationSessions } from '../automations/bot-automation-launch'
 import type { BackgroundRunPower, BackgroundRunStop } from './bot-background-run'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundStore } from './bot-look-around-store'
+import type { ReviewHistory } from './bot-insight-rating'
 import type { BotTurnWatch } from './bot-run-turn-watch'
 import type { UnsettledBotSessions } from './bot-unsettled-sessions'
 
@@ -28,6 +31,12 @@ export type BotLookAroundRunnerDeps = {
   closeSupersededLooks: (sessionIds: readonly string[]) => Promise<void>
   /** Turns the bot's Look around off, after too many failed looks in a row. */
   turnOff: (bot: Bot) => Promise<void>
+  /** With Always on on: the review's prompt and the project as it reads now; 'unchanged' passes a
+   *  scheduled slot over; null (no project folder here) leaves a plain look. */
+  review?: (
+    bot: Bot,
+    input: { history: ReviewHistory; by: ReviewStartedBy }
+  ) => Promise<{ text: string; fingerprint: string; launch?: BotLaunch } | 'unchanged' | null>
   power: BackgroundRunPower
   now: () => number
   unsettled?: UnsettledBotSessions

@@ -6,7 +6,14 @@ import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { randomUUID } from 'node:crypto'
 import { yieldToEventLoop } from '../../shared/concurrency/event-loop-yield'
 import type { Bot } from '../../shared/bot-types'
-import { botLookAround, lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { lookAroundSupported } from '../../shared/bots/bot-look-around'
+import {
+  dueReviewSlot,
+  dueSlot,
+  effectiveLookAround,
+  lookOpening,
+  noteReviewed
+} from './bot-always-on-run'
 import type { BotTurnEnd } from './bot-run-turn-watch'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
@@ -14,7 +21,6 @@ import {
   beginRun,
   continuable,
   endRun,
-  lookHistory,
   withoutBackgroundRun,
   type BotLookState
 } from './bot-look-around-state'
@@ -25,8 +31,6 @@ import {
   supersededLimitedLooks,
   usageLimitAlreadyNoted
 } from './bot-look-around-failures'
-import { lookAroundPrompt } from './bot-look-around-prompt'
-import { lookAroundDueAt } from './bot-look-around-schedule'
 import {
   BACKGROUND_RUN_STOP_GRACE_MS,
   awaitRunEnd,
@@ -109,10 +113,10 @@ export class BotLookAroundRunner {
       this.closeAbandoned(bots, now)
       // Read every tick while a bot looks around, so the awake clock keeps sampling and sees a
       // sleep even on a host with no power events.
-      const settled = bots.some((bot) => botLookAround(bot).on) && this.deps.power.settled()
+      const settled = bots.some((bot) => effectiveLookAround(bot).on) && this.deps.power.settled()
       const due: { bot: Bot; slot: number }[] = []
       for (const bot of bots) {
-        const setting = botLookAround(bot)
+        const setting = effectiveLookAround(bot)
         if (
           !setting.on ||
           bot.paused ||
@@ -129,7 +133,7 @@ export class BotLookAroundRunner {
           continue
         }
         const account = this.deps.selectedAccount?.(bot.agent)
-        const slot = lookAroundDueAt(setting, state, now, true, account)
+        const slot = dueReviewSlot(bot, state, now, account)
         const limited = state.runs.findLast((run) => run.endedAt !== undefined)
         // Only the slot the limited look took finishes in its chat; later slots are their own.
         if (
@@ -167,7 +171,7 @@ export class BotLookAroundRunner {
       ? 'not_found'
       : !lookAroundSupported(bot.agent)
         ? 'unsupported'
-        : !botLookAround(bot).on
+        : !effectiveLookAround(bot).on
           ? 'off'
           : bot.paused
             ? 'paused'
@@ -204,19 +208,11 @@ export class BotLookAroundRunner {
    *  slot, judged without the look being admitted. */
   private mayStart(botId: string, sessionId: string, slot: number): boolean {
     const bot = this.deps.bots().find((entry) => entry.id === botId)
-    if (!bot || !botLookAround(bot).on || bot.paused || !lookAroundSupported(bot.agent)) {
+    if (!bot || !effectiveLookAround(bot).on || bot.paused || !lookAroundSupported(bot.agent)) {
       return false
     }
     const state = withoutBackgroundRun(this.deps.store.get(botId), sessionId)
-    return (
-      lookAroundDueAt(
-        botLookAround(bot),
-        state,
-        this.deps.now(),
-        true,
-        this.deps.selectedAccount?.(bot.agent)
-      ) === slot
-    )
+    return dueSlot(bot, state, this.deps.now(), this.deps.selectedAccount?.(bot.agent)) === slot
   }
 
   /** `slot` is the scheduled slot it takes; Look now has none and is never held back. */
@@ -249,10 +245,10 @@ export class BotLookAroundRunner {
 
   private async runRegistered(bot: Bot, sessionId: string, slot?: number): Promise<boolean> {
     const startedAt = this.deps.now()
-    const text = lookAroundPrompt({
-      focus: botLookAround(bot).focus,
-      history: lookHistory(this.deps.store.get(bot.id), startedAt)
-    })
+    const opening = await lookOpening(this.deps, bot, sessionId, slot, startedAt)
+    if (!opening) {
+      return false
+    }
     // Recorded before the session exists, so its launch already knows it only reads.
     let before: BotLookState | undefined
     this.change(bot.id, (state) => beginRun((before = state), sessionId, startedAt))
@@ -260,6 +256,7 @@ export class BotLookAroundRunner {
     this.ownSessions.set(sessionId, { botId: bot.id, clientMessageId })
     const watch = watchBackgroundRun(this.deps.power, sessionId)
     let failure: string | undefined
+    let ended: BotTurnEnd | 'timed_out' | undefined
     let notifies = false
     let usageLimited: LookUsageLimit | undefined
     const gate = runGate(this.deps.power, {
@@ -275,8 +272,8 @@ export class BotLookAroundRunner {
           setup: () => this.deps.watchTurns(),
           start: async () => {
             await gate.beforeFirstMessage()
-            const send = await this.deps.sessions.startConversation(bot, {
-              text,
+            const send = await this.deps.sessions.startConversation(opening.as ?? bot, {
+              text: opening.text,
               title: 'Look around',
               sessionId,
               run: { messageId: clientMessageId },
@@ -292,8 +289,7 @@ export class BotLookAroundRunner {
         LOOK_RUN_LIMIT_MS
       )
       gate.attach(start)
-      const ended = await awaitRunEnd(watch, this.deps, sessionId, start)
-      failure = failureOf(ended)
+      failure = failureOf((ended = await awaitRunEnd(watch, this.deps, sessionId, start)))
       notifies = turnFailed(ended)
       if (notifies) {
         usageLimited = (await this.deps.usageLimitOf(sessionId).catch(() => null)) ?? undefined
@@ -330,6 +326,7 @@ export class BotLookAroundRunner {
               usageLimited
             )
       )
+      noteReviewed(this.deps.store, bot.id, opening, failure === undefined && !deferred, ended)
     }
     return failure !== undefined && !gate.deferred()
   }

@@ -7,6 +7,12 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { writeFileAtomically } from '../filesystem/atomic-file-publication'
 import { SUGGESTION_SOURCES } from '../../shared/bots/bot-look-around'
+import {
+  INSIGHT_CONFIDENCE,
+  INSIGHT_DISMISS_REASONS,
+  INSIGHT_RATINGS,
+  INSIGHT_KINDS
+} from '../../shared/bots/bot-insight'
 import { backgroundRunSessionIds, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 import { lookFailureIsQuiet, usageLimitNotedBefore } from './bot-look-around-failures'
 import { backgroundRunSlept } from './bot-background-run'
@@ -24,6 +30,12 @@ const SuggestionSchema = lazyZodSchema(() =>
     link: z.string().optional(),
     source: z.enum(SUGGESTION_SOURCES).optional().catch(undefined),
     createdAt: z.number(),
+    // A kind a newer client saved reads as a plain suggestion rather than voiding the record.
+    kind: z.enum(INSIGHT_KINDS).optional().catch(undefined),
+    confidence: z.enum(INSIGHT_CONFIDENCE).optional().catch(undefined),
+    proof: z.string().optional().catch(undefined),
+    rating: z.enum(INSIGHT_RATINGS).optional().catch(undefined),
+    dismissReason: z.enum(INSIGHT_DISMISS_REASONS).optional().catch(undefined),
     runSessionId: z.string(),
     status: z.enum(['open', 'started', 'dismissed', 'replaced']),
     resolvedAt: z.number().optional()
@@ -64,6 +76,18 @@ const BotLookSchema = lazyZodSchema(() =>
       )
       .default([]),
     seenAt: z.number().optional(),
+    alwaysOn: z
+      .object({
+        brief: z.string().optional(),
+        briefByOwner: z.literal(true).optional().catch(undefined),
+        fingerprint: z.string().optional(),
+        skippedSlot: z.number().optional(),
+        reviewSession: z.string().optional(),
+        pending: z.enum(['change', 'full']).optional().catch(undefined),
+        note: z.string().optional().catch(undefined)
+      })
+      .optional()
+      .catch(undefined),
     tidyUp: z
       .object({
         runs: z.array(RunSchema),
