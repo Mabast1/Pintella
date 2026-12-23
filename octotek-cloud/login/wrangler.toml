@@ -4,6 +4,9 @@ name = "octotek-login"
 main = "src/worker.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
+# The service answers only on portal.octotek.io; a deploy must not turn the old address back on.
+workers_dev = false
+preview_urls = false
 
 
 # Settings live in Cloudflare (Settings > Variables and Secrets), not here: see README.
