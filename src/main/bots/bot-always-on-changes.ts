@@ -134,19 +134,22 @@ async function plainState(folder: AlwaysOnFolder, lastAt: number): Promise<Folde
         if (stat) {
           files.push({
             file: path.relative(folder.path, full),
-            mtime: Math.floor(stat.mtimeMs)
+            mtime: Math.floor(stat.mtimeMs),
+            bytes: stat.size
           })
         }
       }
     }
   }
   files.sort((a, b) => b.mtime - a.mtime)
+  const touched = files.filter((entry) => entry.mtime > lastAt)
   return {
     files: files.slice(0, MAX_LISTED_FILES).map((entry) => entry.file),
-    // A plain folder has no line counts, so only the number of files touched since then counts.
+    // A plain folder has no diff, so a touched file counts whole, at about 40 characters a line:
+    // a large edit then gets a full review instead of a quick check.
     size: {
-      files: files.filter((entry) => entry.mtime > lastAt).length,
-      lines: 0
+      files: touched.length,
+      lines: touched.reduce((sum, entry) => sum + Math.ceil(entry.bytes / 40), 0)
     },
     mark: files.map((entry) => `${entry.file}:${entry.mtime}`).join('\n'),
     lines: ['Most recently changed files:', ...files.slice(0, 20).map((entry) => entry.file)]
