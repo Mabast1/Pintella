@@ -27,6 +27,7 @@ import { lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 import { ExpertBriefEditor, ProjectIntentEditor } from './BotAlwaysOnBrief'
+import { BotStandingSettings } from './BotStandingSettings'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
@@ -117,7 +118,7 @@ export function BotAlwaysOnSection({
             )
           : t(
               'settings.bots.alwaysOn.needsProject',
-              'Add {{name}} to a project to turn this on. It then reviews that project as it changes.',
+              'With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on.',
               { name: bot.name }
             )}
       </p>
@@ -233,6 +234,7 @@ export function BotAlwaysOnSection({
           <ExpertBriefEditor bot={bot} />
         </>
       ) : null}
+      <BotStandingSettings bot={bot} />
     </section>
   )
 }

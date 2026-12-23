@@ -1,0 +1,306 @@
+// A standing instruction to confirm, in its colleague's chat. Drawn from what the host holds, never
+// from the message, so every client shows the same terms and it locks once answered.
+import { useId, useState } from 'react'
+import { Eye } from 'lucide-react'
+import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  NativeChatCardActions,
+  NativeChatCardAvatar,
+  NativeChatCardFrame,
+  NativeChatCardStatus
+} from '@/components/native-chat/NativeChatCardFrame'
+import { useTranslate } from '@/i18n/use-translate'
+import { useBots } from '@/lib/bot-catalog'
+import { botTarget } from '@/lib/bot-hosts'
+import type { Bot } from '../../../../../shared/bot-types'
+import { STANDING_LIMITS } from '../../../../../shared/bots/standing-instruction'
+import type {
+  StandingCardRef,
+  StandingProposalView
+} from '../../../../../shared/bots/standing-instruction-proposal'
+import { botAgentLabel } from '../bot-presentation'
+import { botToolErrorMessage } from '../bot-tools-client'
+import { useBotHostLabel } from '../use-bot-host-label'
+import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
+import {
+  confirmStanding,
+  declineStanding,
+  type StandingStepChoice,
+  useStandingProposal
+} from './standing-client'
+import { StandingTermsView } from './StandingTerms'
+import { useStandingDrafts } from './use-standing-drafts'
+
+function KeyField({
+  host,
+  value,
+  disabled,
+  onChange
+}: {
+  host: string
+  value: string
+  disabled: boolean
+  onChange: (next: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const id = useId()
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-xs text-foreground">
+        {t('bots.standing.card.key', 'API key for {{host}}', { host })}
+      </label>
+      <Input
+        id={id}
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        disabled={disabled}
+        className="h-8"
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  )
+}
+
+function OpenCard({
+  bot,
+  view,
+  onConfirm,
+  onDecline
+}: {
+  bot: Bot
+  view: StandingProposalView
+  onConfirm: (steps: StandingStepChoice[], keys: Record<string, string>) => Promise<unknown>
+  onDecline: () => Promise<unknown>
+}): React.JSX.Element {
+  const t = useTranslate()
+  const computer = useBotHostLabel(bot.hostId)
+  const { proposal, keys } = view
+  const choice = useStandingDrafts(proposal.terms.steps)
+  const [typed, setTyped] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const missingKey = keys.some(({ ref }) => !typed[ref]?.trim())
+  const run = (work: Promise<unknown>): void => {
+    setBusy(true)
+    setError(null)
+    void work
+      .catch((caught: unknown) => setError(botToolErrorMessage(caught)))
+      .finally(() => setBusy(false))
+  }
+  const changes = proposal.changes !== undefined
+  return (
+    <NativeChatCardFrame
+      avatar={
+        <NativeChatCardAvatar>
+          <Eye className="size-4 text-muted-foreground" />
+        </NativeChatCardAvatar>
+      }
+      heading={
+        changes
+          ? t('bots.standing.card.changeHeading', 'Change to a standing instruction')
+          : t('bots.standing.card.heading', 'Standing instruction')
+      }
+      status={
+        <NativeChatCardStatus tone="warning">
+          {t('bots.standing.card.open', 'Needs your OK')}
+        </NativeChatCardStatus>
+      }
+      title={proposal.terms.name}
+      footer={
+        <NativeChatCardActions>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => run(onDecline())}>
+            {t('bots.standing.card.notNow', 'Not now')}
+          </Button>
+          <Button
+            size="sm"
+            disabled={busy || missingKey || !choice.choices}
+            onClick={() => {
+              if (choice.choices) {
+                run(
+                  onConfirm(
+                    choice.choices,
+                    Object.fromEntries(keys.map(({ ref }) => [ref, typed[ref].trim()]))
+                  )
+                )
+              }
+            }}
+          >
+            {busy
+              ? t('bots.standing.card.saving', 'Saving…')
+              : changes
+                ? t('bots.standing.card.save', 'Save change')
+                : t('bots.standing.card.turnOn', 'Turn on')}
+          </Button>
+        </NativeChatCardActions>
+      }
+    >
+      <div className="mt-2 space-y-3">
+        <StandingTermsView
+          terms={proposal.terms}
+          drafts={choice.drafts}
+          disabled={busy}
+          onDraft={choice.change}
+        />
+        {keys.length > 0 ? (
+          <div className="space-y-2">
+            {keys.map(({ ref, host }) => (
+              <KeyField
+                key={ref}
+                host={host}
+                value={typed[ref] ?? ''}
+                disabled={busy}
+                onChange={(next) => setTyped((before) => ({ ...before, [ref]: next }))}
+              />
+            ))}
+            <p className="text-xs text-muted-foreground">
+              {computer
+                ? t(
+                    'bots.standing.card.keyOnHost',
+                    'It stays on {{host}} and is only sent to that address. {{name}} never sees it.',
+                    { host: computer, name: bot.name }
+                  )
+                : t(
+                    'bots.standing.card.keyHere',
+                    'It stays on this computer and is only sent to that address. {{name}} never sees it.',
+                    { name: bot.name }
+                  )}
+            </p>
+          </div>
+        ) : null}
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'bots.standing.card.trial',
+            'The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits.',
+            { count: STANDING_LIMITS.trialActions, agent: botAgentLabel(bot.agent) }
+          )}
+        </p>
+        {error ? (
+          <p role="alert" className="text-xs text-destructive wrap-anywhere">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </NativeChatCardFrame>
+  )
+}
+
+function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): React.JSX.Element {
+  const t = useTranslate()
+  const { proposal, hookId } = view
+  const confirmed = proposal.status === 'confirmed'
+  return (
+    <NativeChatCardFrame
+      heading={t('bots.standing.card.heading', 'Standing instruction')}
+      status={
+        <NativeChatCardStatus tone={confirmed ? 'success' : 'muted'}>
+          {confirmed
+            ? t('bots.standing.card.confirmed', 'Confirmed')
+            : proposal.status === 'declined'
+              ? t('bots.standing.card.declined', 'Not turned on')
+              : t('bots.standing.card.replaced', 'Replaced by a newer card')}
+        </NativeChatCardStatus>
+      }
+      title={proposal.terms.name}
+    >
+      {confirmed ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {t(
+            'bots.standing.card.where',
+            'See what it does, pause it or change it on {{name}}’s Activity panel.',
+            { name: bot.name }
+          )}
+        </p>
+      ) : null}
+      {hookId ? (
+        <div className="mt-2 space-y-1.5">
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'bots.standing.card.webhook',
+              'Paste this URL in the other app’s webhook settings. It starts the instruction.'
+            )}
+          </p>
+          <WebhookCopyUrlButton target={botTarget(bot)} hookId={hookId} botName={bot.name} />
+        </div>
+      ) : null}
+    </NativeChatCardFrame>
+  )
+}
+
+export function StandingInstructionCardView({
+  bot,
+  view,
+  ...actions
+}: {
+  bot: Bot
+  view: StandingProposalView
+  onConfirm: (steps: StandingStepChoice[], keys: Record<string, string>) => Promise<unknown>
+  onDecline: () => Promise<unknown>
+}): React.JSX.Element {
+  return view.proposal.status === 'open' ? (
+    <OpenCard bot={bot} view={view} {...actions} />
+  ) : (
+    <AnsweredCard bot={bot} view={view} />
+  )
+}
+
+function LoadedCard({ bot, card }: { bot: Bot; card: StandingCardRef }): React.JSX.Element {
+  const t = useTranslate()
+  const read = useStandingProposal(bot, card.proposalId)
+  const view = read.value?.view
+  if (view) {
+    return (
+      <StandingInstructionCardView
+        bot={bot}
+        view={view}
+        onConfirm={(steps, keys) => confirmStanding(bot, { id: card.proposalId, steps, keys })}
+        onDecline={() => declineStanding(bot, card.proposalId)}
+      />
+    )
+  }
+  return (
+    <NativeChatCardFrame
+      heading={t('bots.standing.card.heading', 'Standing instruction')}
+      title={card.name}
+      footer={
+        read.failed ? (
+          <NativeChatCardActions>
+            <Button variant="outline" size="sm" onClick={read.reread}>
+              {t('bots.standing.card.retry', 'Try again')}
+            </Button>
+          </NativeChatCardActions>
+        ) : undefined
+      }
+    >
+      <p role="status" className="mt-0.5 text-xs text-muted-foreground">
+        {read.failed
+          ? t('bots.standing.card.unread', 'Couldn’t reach {{name}}’s computer.', {
+              name: bot.name
+            })
+          : read.value
+            ? t('bots.standing.card.gone', 'This card is no longer available.')
+            : t('bots.standing.card.loading', 'Loading…')}
+      </p>
+    </NativeChatCardFrame>
+  )
+}
+
+export function StandingInstructionChatCard({
+  card,
+  fallback
+}: {
+  card: StandingCardRef
+  /** The host's line, for a bot this window can't read. */
+  fallback: string
+}): React.JSX.Element {
+  useUiLanguageRevision()
+  const bot = useBots().find((entry) => entry.id === card.botId)
+  return bot ? (
+    <LoadedCard bot={bot} card={card} />
+  ) : (
+    <p className="text-sm text-chat-foreground-faint">{fallback}</p>
+  )
+}

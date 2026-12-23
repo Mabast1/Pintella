@@ -11,6 +11,7 @@ import type { BotItem } from '../../../../shared/bots/bot-items'
 import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
 import { BotInsightsSection } from './BotInsightsSection'
+import { StandingSection } from './standing/StandingSection'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
 import { useBotAutomationDelete } from './use-bot-automation-delete'
 import { hiddenAutomationCardKeys, withoutHiddenAutomations } from './bot-automation-delete-hides'
@@ -388,6 +389,7 @@ function BotActivityTab({
               readOnly={readOnly || offline}
               onOpenBotSettings={() => setBotSettingsPlace('panel', { botId: bot.id, page: null })}
             />
+            {readOnly ? null : <StandingSection bot={bot} />}
             <BotUpcomingSection
               bot={bot}
               rows={automationRows}

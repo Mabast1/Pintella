@@ -2056,6 +2056,9 @@
       "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
       "notDelivered": "\"{{automation}}\" couldn't deliver its result.",
       "sessionRefused": "\"{{automation}}\" couldn't start.",
+      "standingTold": "{{bot}} on \"{{name}}\"",
+      "standingWaiting": "{{bot}} needs your OK",
+      "standingWaitingBody": "\"{{name}}\" has something waiting for you.",
       "turnEnded": "\"{{automation}}\" ended before it finished.",
       "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
@@ -2116,6 +2119,17 @@
         "preview": {
           "ask": "<mention/> summarize this thread"
         }
+      }
+    },
+    "standing": {
+      "detail": {
+        "trial_one": "Its next action asks you first. Then it follows your choices below.",
+        "trial_other": "Its next {{count}} actions ask you first. Then it follows your choices below."
+      },
+      "terms": {
+        "always": "Always the same:",
+        "asked": "You asked",
+        "event": "what started it"
       }
     },
     "upNext": {
@@ -3694,6 +3708,9 @@
       "permissionOverridesKept_other": "{{count}} agents still use their own permission setting:"
     },
     "bots": {
+      "alwaysOn": {
+        "needsProject": "Add {{name}} to a project to turn this on. It then reviews that project as it changes."
+      },
       "connectorRequests": "{{count}} requests",
       "connectorRequests_one": "{{count}} request",
       "connectorRequests_other": "{{count}} requests",

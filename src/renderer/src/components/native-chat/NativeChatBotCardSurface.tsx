@@ -1,5 +1,6 @@
 import { ComposioSetupChatCard } from '../bots/composio/ComposioSetupChatCard'
 import { GoogleSetupChatCard } from '../bots/google/setup-cards/GoogleSetupChatCard'
+import { StandingInstructionChatCard } from '../bots/standing/StandingInstructionCard'
 import type {
   NativeChatBlockBotCardKind,
   NativeChatBotCardValues,
@@ -52,6 +53,9 @@ const DESKTOP_BOT_CARDS: {
   ),
   googleSetup: (card, { fallback }) => <GoogleSetupChatCard card={card} fallback={fallback} />,
   composioSetup: (card, { fallback }) => <ComposioSetupChatCard card={card} fallback={fallback} />,
+  standingInstruction: (card, { fallback }) => (
+    <StandingInstructionChatCard card={card} fallback={fallback} />
+  ),
   createOffer: (offer, { messageId, fallback }) => (
     <NativeChatBotCreateOfferCard offer={offer} messageId={messageId} fallback={fallback} />
   )
