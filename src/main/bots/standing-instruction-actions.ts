@@ -25,8 +25,11 @@ export type StandingRun = {
   cause: string
   /** What a fixed "{{event}}" stands for: the email, message or calendar event itself. */
   eventValue: string | undefined
+  /** The Google account the event came on. */
+  account?: string
   steps: number
   reads: number
+  told?: number
 }
 
 export type StandingOutcome = {
@@ -138,7 +141,7 @@ export class StandingInstructionActions {
         before.result === 'waiting' ? 'The owner was already asked.' : 'This was already done.'
       )
     }
-    if (this.today(instruction.id) >= STANDING_LIMITS.actionsPerDay) {
+    if (this.overToday(instruction.id)) {
       this.refuse(
         run,
         step.label,
@@ -146,7 +149,8 @@ export class StandingInstructionActions {
       )
       return stopped('The limit for a day is reached. The owner is told.')
     }
-    const merged = mergedStepInput({ pinned }, input)
+    const filled = mergedStepInput({ pinned }, input)
+    const merged = withRunAccount(step, run, filled)
     const entry = {
       instructionId: run.instructionId,
       revision: run.revision,
@@ -155,6 +159,7 @@ export class StandingInstructionActions {
       stepId: step.id,
       label: step.label,
       cause: run.cause,
+      ...(item ? { item } : {}),
       input: merged
     }
     const asks =
@@ -169,6 +174,31 @@ export class StandingInstructionActions {
     return this.perform({ ...entry, by: 'colleague', step }, () =>
       this.deps.perform(instruction.botId, step, merged, { hold: asks })
     )
+  }
+
+  /** Notes something for the owner; false when this was already told or the run said too much. */
+  tell(run: StandingRun, text: string, item?: string): boolean {
+    const { log, now } = this.deps
+    run.told = (run.told ?? 0) + 1
+    // Without an item each line of one event is its own.
+    const key = actionKey(run, 'tell', item ?? (run.told > 1 ? `line ${run.told}` : undefined))
+    if (log.last(key) || run.told > STANDING_LIMITS.stepsPerRun) {
+      return false
+    }
+    log.append({
+      at: now(),
+      instructionId: run.instructionId,
+      revision: run.revision,
+      runId: run.runId,
+      key,
+      label: 'Told you',
+      by: 'colleague',
+      result: 'told',
+      cause: run.cause,
+      ...(item ? { item } : {}),
+      summary: text
+    })
+    return true
   }
 
   /** The owner's press on a waiting action: exactly what it shows, with any open field edited. */
@@ -241,8 +271,9 @@ export class StandingInstructionActions {
   }
 
   /** Done and asked alike, so a flood of email can't bury the owner in questions either. */
-  private today(instructionId: string): number {
-    return this.deps.log.actionsSince(instructionId, this.deps.now() - DAY_MS)
+  overToday(instructionId: string): boolean {
+    const today = this.deps.log.actionsSince(instructionId, this.deps.now() - DAY_MS)
+    return today >= STANDING_LIMITS.actionsPerDay
   }
 
   private async perform(
@@ -300,4 +331,15 @@ function actionKey(run: StandingRun, stepId: string, item: string | undefined): 
         : ['run', run.runId]
       : ['event', run.occasion, ...(named ? [named] : [])]
   return JSON.stringify([run.instructionId, stepId, ...about])
+}
+
+/** Google input that names no account acts in the one the event came on, not the default. */
+export function withRunAccount(
+  { target }: { target: { via: string } },
+  run: Pick<StandingRun, 'account'>,
+  input: Record<string, unknown>
+): Record<string, unknown> {
+  return target.via === 'google' && run.account && input.account === undefined
+    ? { ...input, account: run.account }
+    : input
 }

@@ -132,7 +132,9 @@ const createInputFields = () => ({
   /** Fixed when the owner confirmed; a run can never change these. */
   pinned: z.record(z.string(), z.unknown()),
   /** The only fields a run fills in. */
-  open: z.array(Name).max(40)
+  open: z.array(Name).max(40),
+  /** What each open field takes, as JSON Schema, from the tool as it was when confirmed. */
+  fields: z.record(z.string(), z.unknown()).optional()
 })
 
 type InputFields = { pinned: Record<string, unknown>; open: string[] }
@@ -180,20 +182,10 @@ export const StandingWatchSchema = lazyZodSchema(() =>
   ])
 )
 
-export const StandingHoursSchema = lazyZodSchema(() =>
-  z.object({
-    days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
-    fromHour: z.number().int().min(0).max(23),
-    toHour: z.number().int().min(1).max(24)
-  })
-)
-
 /** What a card proposes and its owner confirms; the rest of the record is the app's own. */
 export const createStandingTermsFields = () => ({
   words: z.string().trim().min(1).max(2000),
   watch: StandingWatchSchema,
-  /** Absent: any time the app is open. */
-  hours: StandingHoursSchema.optional(),
   reads: z.array(StandingReadSchema).max(20),
   steps: z.array(StandingStepSchema).min(1).max(20)
 })
@@ -227,7 +219,6 @@ export type StandingRead = z.infer<typeof StandingReadSchema>
 export type StandingStep = z.infer<typeof StandingStepSchema>
 export type StandingTarget = StandingRead['target'] | StandingStep['target']
 export type StandingWatch = z.infer<typeof StandingWatchSchema>
-export type StandingHours = z.infer<typeof StandingHoursSchema>
 export type StandingInstruction = z.infer<typeof StandingInstructionSchema>
 
 /** Why the app won't take a run's input: only fields the card left open. Null when it may. */
