@@ -10,6 +10,12 @@ import {
 } from './standing-instruction'
 import type { StandingLogEntry } from './standing-instruction-log-entry'
 
+type StandingOperationOf<Target> = Target extends { via: 'google'; operation: infer Operation }
+  ? Operation
+  : Target extends { via: 'connector'; verb: infer Verb }
+    ? Verb
+    : never
+
 const GOOGLE_APPS: Record<string, string> = {
   gmail: 'Gmail',
   calendar: 'Google Calendar',
@@ -38,34 +44,7 @@ export function standingAppName(target: StandingTarget): string {
 }
 
 /** What the app itself does for a Google or connector target, whatever its label claims. */
-export const STANDING_OPERATION_COPY = {
-  'gmail.search': 'searches email',
-  'gmail.read': 'reads an email',
-  'gmail.draft': 'saves a draft',
-  'gmail.send': 'sends an email',
-  'gmail.modify': 'labels or archives email',
-  'calendar.list': 'lists events',
-  'calendar.get': 'reads an event',
-  'calendar.create': 'creates an event',
-  'calendar.respond': 'answers an invite',
-  'drive.search': 'searches files',
-  'drive.read': 'reads a file',
-  'docs.read': 'reads a document',
-  'docs.create': 'creates a document',
-  'docs.append': 'adds to a document',
-  'sheets.read': 'reads a sheet',
-  'sheets.append': 'adds rows to a sheet',
-  'sheets.upsert': 'adds or updates rows in a sheet',
-  'contacts.find': 'finds a contact',
-  read: 'reads a thread',
-  find: 'searches',
-  check: 'checks an item',
-  post: 'posts a message',
-  react: 'adds a reaction',
-  edit: 'edits its own message',
-  set: 'changes an item'
-} as const
-export type StandingOperation = keyof typeof STANDING_OPERATION_COPY
+export type StandingOperation = StandingOperationOf<StandingTarget>
 
 export const standingOperation = (target: StandingTarget): StandingOperation | null =>
   target.via === 'google' ? target.operation : target.via === 'connector' ? target.verb : null

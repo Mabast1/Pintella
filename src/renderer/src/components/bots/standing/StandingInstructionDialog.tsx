@@ -120,7 +120,7 @@ export function StandingInstructionDialog({
                 )}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto scrollbar-sleek">
+        <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 scrollbar-sleek">
           <StandingTermsView
             terms={instruction}
             drafts={choice.drafts}

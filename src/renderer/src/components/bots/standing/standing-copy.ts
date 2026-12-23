@@ -5,7 +5,7 @@ import type {
   StandingWatch
 } from '../../../../../shared/bots/standing-instruction'
 import type { StandingResult } from '../../../../../shared/bots/standing-instruction-log-entry'
-import { type StandingOperation } from '../../../../../shared/bots/standing-instruction-words'
+import type { StandingOperation } from '../../../../../shared/bots/standing-instruction-words'
 import { eventTriggerLine } from '../../automations/authoring/AutomationBotEventsField'
 import { formatUiAutomationSchedule } from '../../automations/details/automation-schedule-label'
 
