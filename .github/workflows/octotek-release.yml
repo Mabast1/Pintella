@@ -240,6 +240,7 @@ jobs:
             --mac zip dmg --arm64 --publish never
           codesign --verify --deep --strict "dist/mac-arm64/$(node -p "require('./src/shared/branding/brand.json').productName").app"
           node config/scripts/desktop-distribution/macos/gate-mac-update-manifests.mjs dist
+          node config/scripts/octotek/verify-release-update-manifests.mjs mac $(cd dist && ls *.yml)
           # gh, not electron-builder, uploads: electron-builder skips a release the other platform already published.
           gh release upload "v$VERSION" dist/*-arm64-mac.zip dist/*-arm64-mac.zip.blockmap \
             dist/*-macos-arm64.dmg dist/*-macos-arm64.dmg.blockmap dist/*-mac.yml \
@@ -367,6 +368,7 @@ jobs:
             --mac zip dmg --arm64 --publish never
           codesign --verify --deep --strict "dist/mac-arm64/$(node -p "require('./src/shared/branding/brand.json').productName").app"
           node config/scripts/desktop-distribution/macos/gate-mac-update-manifests.mjs dist
+          node config/scripts/octotek/verify-release-update-manifests.mjs mac $(cd dist && ls *.yml)
           # gh, not electron-builder, uploads: electron-builder skips a release the other platform already published.
           gh release upload "v$VERSION" dist/*-arm64-mac.zip dist/*-arm64-mac.zip.blockmap \
             dist/*-macos-arm64.dmg dist/*-macos-arm64.dmg.blockmap dist/*-mac.yml \
@@ -458,14 +460,19 @@ jobs:
           pnpm exec electron-builder --config config/electron-builder.config.cjs \
             --win nsis --x64 --publish never
           installer="$(node -p "require('./src/shared/branding/brand.json').productName")-windows-setup.exe"
-          for required in "$installer" "$installer.blockmap" latest.yml; do
+          # Current builds read stable.yml; installs from before that change still read latest.yml.
+          # Upstream publishes the same file under both names.
+          cp dist/latest.yml dist/stable.yml
+          for required in "$installer" "$installer.blockmap" latest.yml stable.yml; do
             if [ ! -s "dist/$required" ]; then
               echo "::error::Missing or empty Windows artifact: $required"
               exit 1
             fi
           done
+          # The names the app itself looks for, so an upstream rename fails here, before anything is uploaded.
+          node config/scripts/octotek/verify-release-update-manifests.mjs win $(cd dist && ls *.yml)
           gh release upload "v$VERSION" "dist/$installer" "dist/$installer.blockmap" \
-            dist/latest.yml --repo "$GITHUB_REPOSITORY" --clobber
+            dist/latest.yml dist/stable.yml --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Publish the release
         env:
