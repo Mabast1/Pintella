@@ -11,6 +11,8 @@ import { botLookAround } from '../../shared/bots/bot-look-around'
 import { reviewBudgetSpent, reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import { lookAroundPrompt } from './bot-look-around-prompt'
+import { botOrcaCliCommand } from './bot-orca-cli-command'
+import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { lookAroundDueAt, lookAroundNextAt } from './bot-look-around-schedule'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { reviewHistory } from './bot-insight-rating'
@@ -115,7 +117,8 @@ export async function lookOpening(
     const { launch, ...opening } = review
     return launch ? { ...opening, as: { ...bot, launch } } : opening
   }
-  return { text: lookAroundPrompt({ focus: botLookAround(bot).focus, history }) }
+  const cliCommand = botOrcaCliCommand(bot.agent, { executionHostId: LOCAL_EXECUTION_HOST_ID })
+  return { text: lookAroundPrompt({ focus: botLookAround(bot).focus, history, cliCommand }) }
 }
 
 /** A review that finished records the project as it saw it, so the next one reads what changed. */
