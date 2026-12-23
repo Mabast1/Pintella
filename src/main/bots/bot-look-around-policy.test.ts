@@ -7,7 +7,7 @@ import {
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { allowReviewReads, realReadRefusal } from './bot-review-reads'
+import { allowReviewReads, realReadRefusal, writtenReadRefusal } from './bot-review-reads'
 
 const ALLOW = 'allow'
 
@@ -124,7 +124,14 @@ const BASH: readonly (readonly [string, string])[] = [
   ['gh api repos/o/r -X POST', '"gh api" isn\'t a read'],
   ['gh pr view 12 --web=true', '"gh pr view" may only read github.com'],
   ['git log --output=x', '"--output" makes "git log" more than a read'],
-  ['git branch -D main', '"git branch" may only list branches']
+  ['git branch -D main', '"git branch" may only list branches'],
+  [
+    "git -C '/repo' status 2>&1",
+    '"git" takes its subcommand first ("-C" isn\'t allowed before it)'
+  ],
+  ['git -C "/repo" status', '"git" takes its subcommand first ("-C" isn\'t allowed before it)'],
+  ['grep -n "word" file', '"grep" isn\'t a read'],
+  ['git commit -m "fix bug"', '"git commit" isn\'t a read']
 ]
 
 const POWERSHELL: readonly (readonly [string, string])[] = [
@@ -193,7 +200,8 @@ const POWERSHELL: readonly (readonly [string, string])[] = [
   ['gh pr view (Remove-Item x)', '"(Remove-Item"'],
   ['gh pr view {Remove-Item x}', '"{Remove-Item"'],
   ['gh pr list --% x', '"--%"'],
-  ['gh pr view x;Remove-Item y', '"x;Remove-Item"']
+  ['gh pr view x;Remove-Item y', '"x;Remove-Item"'],
+  ["grep 'a,b' file", '"grep" isn\'t a read']
 ]
 
 const hostPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
@@ -266,10 +274,37 @@ describe('lookAroundToolDecision', () => {
       }
     }
   })
+
+  it('does not echo attached values from leading flags', () => {
+    for (const [command, expected, value] of [
+      ['git -C/secret/repo status', '"-C" isn\'t allowed before it', '/secret/repo'],
+      ['git --git-dir=/secret/repo status', '"--git-dir" isn\'t allowed before it', '/secret/repo'],
+      [
+        'git --git-dir="/secret/repo" status',
+        '"--git-dir" isn\'t allowed before it',
+        '/secret/repo'
+      ]
+    ] as const) {
+      const answer = lookAroundToolDecision('Bash', { command })
+      expect(answer.decision, command).toBe('deny')
+      if (answer.decision === 'deny') {
+        expect(answer.reason, command).toContain(expected)
+        expect(answer.reason, command).not.toContain(value)
+      }
+    }
+  })
 })
 
 // Far ahead of any clock the suite runs on, so the review still counts as running.
 const REVIEW_STARTED = 4_000_000_000_000
+
+/** A file tool's answer as a review gets it: the look's own, then the review's folders. */
+function held(tool: string, input: unknown, cwd: string): 'allow' | 'deny' {
+  const refused =
+    lookAroundToolDecision(tool, input).decision === 'deny' ||
+    writtenReadRefusal(tool, input, cwd, REVIEW_STARTED) !== null
+  return refused ? 'deny' : 'allow'
+}
 
 describe('reading a file through the shell', () => {
   afterEach(() => hostPlatform && Object.defineProperty(process, 'platform', hostPlatform))
@@ -318,19 +353,13 @@ describe('reading a file through the shell', () => {
   it('holds Claude’s file tools to the folders of a review running in that home', () => {
     onPlatform('linux')
     allowReviewReads('/bots/casey', ['/work/shop'], REVIEW_STARTED)
-    const read = (input: unknown, cwd = '/bots/casey') =>
-      lookAroundToolDecision('Read', input, cwd).decision
+    const read = (input: unknown, cwd = '/bots/casey') => held('Read', input, cwd)
     expect(read({ file_path: '/work/shop/src/orders.ts' })).toBe('allow')
     expect(read({ file_path: 'MEMORY.md' })).toBe('allow')
     expect(read({ file_path: '/Users/me/.ssh/id_rsa' })).toBe('deny')
-    expect(lookAroundToolDecision('Glob', { pattern: '/etc/**' }, '/bots/casey').decision).toBe(
-      'deny'
-    )
-    expect(lookAroundToolDecision('Grep', { pattern: 'refund' }, '/bots/casey').decision).toBe(
-      'allow'
-    )
-    const search = (tool: string, input: unknown) =>
-      lookAroundToolDecision(tool, input, '/bots/casey').decision
+    expect(held('Glob', { pattern: '/etc/**' }, '/bots/casey')).toBe('deny')
+    expect(held('Grep', { pattern: 'refund' }, '/bots/casey')).toBe('allow')
+    const search = (tool: string, input: unknown) => held(tool, input, '/bots/casey')
     for (const pattern of [
       '../../**/*',
       '/work/shop/{a,../../other}/*',

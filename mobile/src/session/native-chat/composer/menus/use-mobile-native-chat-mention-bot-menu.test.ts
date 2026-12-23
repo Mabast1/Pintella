@@ -1,13 +1,19 @@
-import { createElement } from 'react'
+import { createElement, useState } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BotChatRow } from '../../../../../../src/shared/bots/bot-chat-row'
 import type { ComposerAutocomplete } from '../../../../../../src/shared/native-chat/input/composer/native-chat-composer-autocomplete'
-import type { MentionBotRow } from './MobileNativeChatComposerMenu'
+import type { ComposerMenuRow, MentionBotRow } from './MobileNativeChatComposerMenu'
 import type { MentionBot, MentionBots } from './use-mobile-native-chat-mention-bots'
 
-vi.mock('react-native', () => ({ Platform: { OS: 'ios' }, useColorScheme: () => 'dark' }))
-vi.mock('../../../../bots/MobileBotAvatar', () => ({ MobileBotAvatar: () => null }))
+vi.mock('./MobileNativeChatComposerMenu', () => ({
+  isMentionBotRow: (row: ComposerMenuRow) =>
+    row.kind === 'bot' ||
+    row.kind === 'bot-back' ||
+    row.kind === 'bot-chat' ||
+    row.kind === 'bot-chats-state'
+}))
+
 vi.mock('../../../../storage/mirrored-storage-keys', () => ({
   readMirroredKeyOrStore: vi.fn().mockResolvedValue(null),
   persistMirrored: vi.fn().mockResolvedValue(undefined),
@@ -22,8 +28,8 @@ import {
   recordMobileNativeChatRecentMention,
   resetMobileNativeChatRecentMentionsForTests
 } from './mobile-native-chat-recent-mentions'
+import { useMobileNativeChatComposerMenu } from './use-mobile-native-chat-composer-menu'
 import { useMobileNativeChatMentionBotMenu } from './use-mobile-native-chat-mention-bot-menu'
-import { findMentionBotForPill } from '../field/MobileBotMentionPill.web'
 
 type Mention = Extract<ComposerAutocomplete, { mode: 'mention' }>
 
@@ -223,49 +229,96 @@ describe('useMobileNativeChatMentionBotMenu', () => {
     ])
   })
 
-  it('keeps same bot.id across hosts distinct, restricts Chats to active host, and emits server/client tokens', () => {
-    const local = makeBot('mac\nlocal', 'shared', 'Devex')
-    const srv: MentionBot = {
-      ...makeBot('mac\nruntime:cloud', 'shared', 'Devex'),
-      server: 'cloud',
-      hostLabel: 'Cloud'
+  it('isolates openFileMenu and leading path prefixes from bot discovery while keeping @UI/UX and @Eng B mixed', () => {
+    const opened = vi.fn()
+    const onNeedFiles = vi.fn()
+    const bots: MentionBots = {
+      ...makeBots([makeBot('host-1', 'b1', 'UI/UX'), makeBot('host-1', 'b2', 'Eng Bot')]),
+      opened
     }
-    const cli: MentionBot = {
-      ...makeBot('other\nlocal', 'shared', 'Devex'),
-      client: 'i-mac',
-      hostLabel: 'Mac'
+    let menu!: ReturnType<typeof useMobileNativeChatComposerMenu>
+    let setVal!: (next: string) => void
+    function Composer() {
+      const [value, setValue] = useState('')
+      setVal = setValue
+      menu = useMobileNativeChatComposerMenu({
+        value,
+        onChangeText: setValue,
+        agent: 'claude',
+        structuredCatalog: undefined,
+        filePaths: ['src/app.ts', 'README.md'],
+        mentionBots: bots,
+        onNeedFiles,
+        focusField: () => {}
+      })
+      return null
     }
-    const bots = makeBots([local, srv, cli])
-    const m = mountMenu(bots)
-    const rows = m
-      .api()
-      .listed(mentionOf(''), [])
-      .filter((r): r is Extract<MentionBotRow, { kind: 'bot' }> => r.kind === 'bot')
-    expect(rows.map((r) => [r.bot.key, r.chats])).toEqual([
-      ['mac\nlocal\0shared', true],
-      ['mac\nruntime:cloud\0shared', false],
-      ['other\nlocal\0shared', false]
-    ])
-    act(() => m.api().openChats(rows[1]!, mentionOf('')))
-    expect(bots.readChats).not.toHaveBeenCalled()
-    let tokens: (string | null)[] = []
-    act(() => void (tokens = rows.map((r) => m.api().pick(r, mentionOf('')))))
-    expect(tokens).toEqual([
-      '[Bot: Devex](bot:shared)',
-      '[Bot: Devex](bot:shared@cloud)',
-      '[Bot: Devex](bot:shared@client:i-mac)'
-    ])
-    m.update(makeBots([local]))
-    let stale: string | null = 'x'
-    act(() => void (stale = m.api().pick(rows[1]!, mentionOf(''))))
-    expect(stale).toBeNull()
-    const pausedSrv: MentionBot = { ...srv, name: 'Backup', paused: true }
-    const all = [local, pausedSrv, { ...cli, name: 'MacBot' }]
-    expect([
-      findMentionBotForPill(all.slice(1), { id: 'shared', name: 'Local' }),
-      findMentionBotForPill(all, { id: 'shared', name: 'Local' })?.key,
-      findMentionBotForPill(all, { id: 'shared', name: 'Old', server: 'cloud' })?.name,
-      findMentionBotForPill(all, { id: 'shared', name: 'Old', client: 'i-mac' })?.name
-    ]).toEqual([undefined, local.key, 'Backup', 'MacBot'])
+    const type = (next: string) =>
+      act(() => {
+        setVal(next)
+        menu.placeCaret(next.length)
+      })
+    const check = (open: boolean, kinds: string[]) => {
+      expect(opened).toHaveBeenLastCalledWith(open)
+      expect(menu.rows.map((r) => r.kind)).toEqual(kinds)
+    }
+    const openFirst = () => act(() => menu.openBotChats(menu.rows.find((r) => r.kind === 'bot')!))
+
+    act(() => {
+      renderer = create(createElement(Composer))
+    })
+    expect(opened).toHaveBeenLastCalledWith(false)
+
+    // + -> Workspace file opens file-only mode; space closes; backspace does not revive file-only.
+    act(() => menu.openFileMenu())
+    expect(onNeedFiles).toHaveBeenLastCalledWith('')
+    check(false, ['file', 'file'])
+    type('@Eng')
+    check(false, ['file', 'file'])
+    type('@Eng ')
+    check(false, [])
+    type('@Eng')
+    check(true, ['bot', 'file', 'file'])
+
+    // Internal @ in same whitespace-free run (including CJK punctuation/char) stays file-only and closes on space.
+    for (const tok of ['@Eng@B', '@Eng。@B', '@图@B']) {
+      type('')
+      act(() => menu.openFileMenu())
+      type(tok)
+      check(false, ['file', 'file'])
+      type(`${tok} `)
+      check(false, [])
+      type(`${tok} ${tok === '@图@B' ? '图' : ''}@Eng`)
+      check(true, ['bot', 'file', 'file'])
+    }
+
+    // `@UI/UX` stays mixed (bots + files), and spaced `@Eng B` matches Eng Bot.
+    type('@Eng @UI/UX')
+    check(true, ['bot', 'file', 'file'])
+    type('@Eng B')
+    check(true, ['bot'])
+
+    // Leading path prefixes suppress bots; trailing space closes cleanly.
+    for (const prefix of ['@/', '@./eng', '@../pkg', '@\\win']) {
+      type(prefix)
+      check(false, ['file', 'file'])
+      type(`${prefix} `)
+      check(false, [])
+      expect(menu.submit()).toBe(false)
+    }
+
+    // Chat drill turns off bot discovery; bare `@` drill + `./eng` exits drill and closes on space.
+    type('@Eng')
+    expect(opened).toHaveBeenLastCalledWith(true)
+    openFirst()
+    expect(opened).toHaveBeenLastCalledWith(false)
+    for (const steps of [['@./eng '], ['@./eng', '@./eng '], ['@./eng', '@']]) {
+      type('@')
+      openFirst()
+      steps.forEach(type)
+      const back = steps.at(-1) === '@'
+      check(back, back ? ['bot', 'bot', 'file', 'file'] : [])
+      expect(back || !menu.submit()).toBe(true)
+    }
   })
 })

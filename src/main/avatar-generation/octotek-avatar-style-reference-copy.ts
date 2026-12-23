@@ -38,3 +38,13 @@ export async function avatarRunPrompt(
   const prompt = typeof input.prompt === 'string' ? input.prompt : input.prompt(reference !== null)
   return { prompt, reference }
 }
+
+export type AvatarRunInput = {
+  env: NodeJS.ProcessEnv | undefined
+  signal: AbortSignal
+} & AvatarRunPromptInput
+
+/** Codex's arguments with the octopus family attached as a style reference for the image tool. */
+export function withStyleReference(args: string[], reference: string | null): string[] {
+  return reference && args[0] === 'exec' ? ['exec', '--image', reference, ...args.slice(1)] : args
+}

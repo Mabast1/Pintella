@@ -31,11 +31,14 @@ import {
   isStrictDescendant,
   readContainedAvatarImage
 } from './avatar-image-file-read'
-import { avatarRunPrompt, type AvatarRunPromptInput } from './octotek-avatar-style-reference-copy'
 import {
-  agentErrorText,
+  avatarRunPrompt,
+  withStyleReference,
+  type AvatarRunInput
+} from './octotek-avatar-style-reference-copy'
+import {
   agentReplyText,
-  classifyAvatarAgentFailure,
+  avatarRunFailure,
   codexThreadId,
   grokImagePaths
 } from './avatar-image-agent-output'
@@ -65,19 +68,12 @@ const AGENT_BINARIES: Record<AvatarImageAgent, string> = {
 const ANTIGRAVITY_IMAGE_STEER =
   'Use the image-generator subagent for this and wait for it to finish. Do not copy, move or save the image yourself.'
 
-function agentArgs(
-  agent: AvatarImageAgent,
-  cwd: string,
-  prompt: string,
-  reference: string | null
-): string[] {
+function agentArgs(agent: AvatarImageAgent, cwd: string, prompt: string): string[] {
   if (agent === 'codex') {
     // Read-only: the image tool saves under CODEX_HOME by itself; the run needs no shell or writes.
     // Low effort makes the same picture about a fifth faster than a high default.
     return [
       'exec',
-      // OctoTEK: the octopus family as a style reference for the image tool.
-      ...(reference ? ['--image', reference] : []),
       '--json',
       '--skip-git-repo-check',
       '--ephemeral',
@@ -186,12 +182,7 @@ async function readGeneratedImage(
 }
 
 /** Runs the agent once in an empty temp folder; `signal` stops it and its process tree. */
-export async function runAvatarImageAgent(
-  input: {
-    env: NodeJS.ProcessEnv | undefined
-    signal: AbortSignal
-  } & AvatarRunPromptInput
-): Promise<AvatarRunOutcome> {
+export async function runAvatarImageAgent(input: AvatarRunInput): Promise<AvatarRunOutcome> {
   const { agent, env, signal } = input
   if (signal.aborted) {
     return { ok: false, error: 'canceled' }
@@ -232,7 +223,7 @@ export async function runAvatarImageAgent(
         child = spawnSourceControlAgent({
           ...launch,
           binary,
-          args: agentArgs(agent, cwd, prompt, reference),
+          args: withStyleReference(agentArgs(agent, cwd, prompt), reference),
           stdinMode: agent === 'codex' ? 'pipe' : 'ignore'
         })
       } catch (error) {
@@ -318,14 +309,13 @@ export async function runAvatarImageAgent(
     if (image) {
       return { ok: true, image }
     }
-    const errorText = `${agentErrorText(exit.stdout)}\n${exit.stderr}`
+    const failure = avatarRunFailure(agent, exit)
     if (exit.code !== 0) {
-      return { ok: false, error: classifyAvatarAgentFailure(errorText) }
+      return { ok: false, error: failure }
     }
     if (/\bREFUSED\b/.test(agentReplyText(exit.stdout))) {
       return { ok: false, error: 'no-image' }
     }
-    const failure = classifyAvatarAgentFailure(errorText)
     return { ok: false, error: failure === 'failed' ? 'no-image' : failure }
   } finally {
     if (agent === 'antigravity' && antigravitySnapshot && antigravityOwnedIds.length > 0) {

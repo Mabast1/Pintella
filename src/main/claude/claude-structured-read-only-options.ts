@@ -26,9 +26,9 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
     }
     const answer =
       mode === 'look-around'
-        ? lookAroundToolDecision(input.tool_name, input.tool_input, input.cwd)
+        ? lookAroundToolDecision(input.tool_name, input.tool_input)
         : { decision: 'deny' as const, reason: REPLY_ONLY_REFUSAL }
-    // A link inside a review's project that leads outside it reads as outside.
+    // A review reads only its project, and a link inside it that leads outside reads as outside.
     const linked =
       answer.decision === 'allow'
         ? await realReadRefusal(input.tool_name, input.tool_input, input.cwd, Date.now())

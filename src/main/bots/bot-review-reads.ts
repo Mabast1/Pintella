@@ -128,7 +128,7 @@ async function real(target: string): Promise<string> {
   return fs.realpath(target).catch(() => target)
 }
 
-/** The same check on where each path really leads, so a link inside the project that points
+/** A file tool's paths as written, then the same check on where each path really leads, so a link inside the project that points
  *  outside it is refused. Null when no review runs in this folder. */
 export async function realReadRefusal(
   tool: string,
@@ -140,6 +140,10 @@ export async function realReadRefusal(
   if (!roots || !cwd) {
     return null
   }
+  const named = writtenReadRefusal(tool, input, cwd, now)
+  if (named) {
+    return named
+  }
   const realRoots = await Promise.all(roots.map(real))
   for (const value of namedPaths(tool, input)) {
     const refusal = readablePathRefusal(await real(path.resolve(cwd, value)), realRoots)
@@ -148,4 +152,49 @@ export async function realReadRefusal(
     }
   }
   return null
+}
+
+/** The look's read commands plus what a review adds: its own notes back to the app, and `cat`,
+ *  which an agent with no file tool of its own (Codex) reads files with, as Claude does with Read. */
+export function reviewCommands(
+  table: Record<string, readonly (readonly string[])[]>
+): Record<string, readonly (readonly string[])[]> {
+  return {
+    ...table,
+    orca: [
+      ...(table.orca ?? []),
+      ['bot', 'brief'],
+      ['bot', 'insight', 'close'],
+      ['bot', 'review', 'full']
+    ],
+    cat: [[]]
+  }
+}
+
+/** `cat` takes only plain paths: no flags. */
+export function reviewRefusedArguments(
+  table: Record<string, (word: string) => boolean>
+): Record<string, (word: string) => boolean> {
+  return { ...table, cat: (word) => word.startsWith('-') }
+}
+
+/** The shell policy's last word on a command: `cat` reads only inside a running review's folders. */
+export function catAnswer<T>(
+  program: string,
+  args: readonly string[],
+  refuse: (reason: string) => T
+): T | null {
+  const refusal = program === 'cat' ? catRefusal(args, Date.now()) : null
+  return refusal === null ? null : refuse(refusal)
+}
+
+/** A file tool's paths as written, against the folders of the review running in `cwd`, if any. */
+export function writtenReadRefusal(
+  tool: string,
+  input: unknown,
+  cwd: string,
+  now: number
+): string | null {
+  const roots = reviewRootsOf(cwd, now)
+  return roots ? readToolRefusal(tool, input, roots, cwd) : null
 }

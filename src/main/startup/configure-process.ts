@@ -1,10 +1,9 @@
 import { app } from 'electron'
-import { USER_DATA_FOLDER_NAME } from '../../shared/branding/product-brand'
+import { pinPackagedUserDataPath } from './pin-packaged-user-data-path'
 import { installBestEffortSocketTypeOfService } from '../network/best-effort-socket-type-of-service'
 import { guardExternalOpensInE2E } from './testing/e2e-external-open-guard'
 import { quitProcess } from './quit/process-quit-request'
 import { existsSync, mkdirSync } from 'node:fs'
-import { AGENT_HOOK_CONSENT_ACTIVE } from '../../shared/agent-hook-listener/configuration/agent-hook-consent'
 import {
   captureOrcaRootTraceAtEntry,
   desktopOrcaEntryTraceInput
@@ -239,17 +238,6 @@ export function configureDevUserDataPath(isDev: boolean): void {
   app.setPath('userData', join(app.getPath('appData'), 'orca-dev'))
 }
 
-// The bundle is named after the product, but settings stay in the frozen storage folder across renames.
-function pinPackagedUserDataPath(): void {
-  if (app.commandLine.hasSwitch('user-data-dir')) {
-    return
-  }
-  const storagePath = join(app.getPath('appData'), USER_DATA_FOLDER_NAME)
-  if (app.getPath('userData') !== storagePath) {
-    app.setPath('userData', storagePath)
-  }
-}
-
 function areSameE2EHomePath(left: string, right: string): boolean {
   const normalizedLeft = resolve(left)
   const normalizedRight = resolve(right)
@@ -261,7 +249,8 @@ function areSameE2EHomePath(left: string, right: string): boolean {
 export function configureOrcaUserDataPathEnv(): void {
   const userDataPath = app.getPath('userData')
   const isServeMode = process.argv.includes('--serve')
-  if (AGENT_HOOK_CONSENT_ACTIVE && !isServeMode) {
+  // Before the instance lock writes into userData; a saved profile stops at one marker stat.
+  if (!isServeMode) {
     captureOrcaRootTraceAtEntry(...desktopOrcaEntryTraceInput(app, userDataPath))
   }
   // Validate final userData before instance locking; preflight catches refusals and exits serve.

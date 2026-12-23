@@ -11,7 +11,7 @@ import { botLookAround } from '../../shared/bots/bot-look-around'
 import { reviewBudgetSpent, reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import { lookAroundPrompt } from './bot-look-around-prompt'
-import { lookAroundDueAt } from './bot-look-around-schedule'
+import { lookAroundDueAt, lookAroundNextAt } from './bot-look-around-schedule'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { reviewHistory } from './bot-insight-rating'
 import type { BotTurnEnd } from './bot-run-turn-watch'
@@ -26,12 +26,38 @@ export function dueReviewSlot(
   now: number,
   account: string | undefined
 ): number | null {
-  return reviewSlot(
-    bot,
-    state,
-    lookAroundDueAt(effectiveLookAround(bot), state, now, true, account),
-    now
-  )
+  return reviewSlot(bot, state, dueSlot(bot, state, now, account), now)
+}
+
+/** The bot as the look schedule reads it: on its Always on days and hours while that is on. */
+export function scheduledBot(bot: Bot): Pick<Bot, 'id' | 'lookAround'> {
+  return { id: bot.id, lookAround: effectiveLookAround(bot) }
+}
+
+/** The scheduled slot due now, before Always on's own rules pass over any. */
+export function dueSlot(
+  bot: Bot,
+  state: BotLookState,
+  now: number,
+  account: string | undefined
+): number | null {
+  return lookAroundDueAt(scheduledBot(bot), state, now, true, account)
+}
+
+/** Up next's times: when the next run starts, and whether one is owed now (a slot waiting out a
+ *  retry counts as due). */
+export function upNextTimes(
+  bot: Bot,
+  state: BotLookState,
+  now: number,
+  account: string | undefined
+): { nextAt: number | undefined; dueNow: boolean } {
+  const scheduled = scheduledBot(bot)
+  const slot = bot.paused ? null : lookAroundDueAt(scheduled, state, now, false, account)
+  return {
+    nextAt: lookAroundNextAt(scheduled, state, now, account),
+    dueNow: reviewSlot(bot, state, slot, now) !== null
+  }
 }
 
 /** `as`: the bot as this run launches it, where a quick check runs on a lighter model. */

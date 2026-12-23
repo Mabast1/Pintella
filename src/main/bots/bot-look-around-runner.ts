@@ -7,7 +7,13 @@ import { randomUUID } from 'node:crypto'
 import { yieldToEventLoop } from '../../shared/concurrency/event-loop-yield'
 import type { Bot } from '../../shared/bot-types'
 import { lookAroundSupported } from '../../shared/bots/bot-look-around'
-import { dueReviewSlot, effectiveLookAround, lookOpening, noteReviewed } from './bot-always-on-run'
+import {
+  dueReviewSlot,
+  dueSlot,
+  effectiveLookAround,
+  lookOpening,
+  noteReviewed
+} from './bot-always-on-run'
 import type { BotTurnEnd } from './bot-run-turn-watch'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
@@ -25,7 +31,6 @@ import {
   supersededLimitedLooks,
   usageLimitAlreadyNoted
 } from './bot-look-around-failures'
-import { lookAroundDueAt } from './bot-look-around-schedule'
 import {
   BACKGROUND_RUN_STOP_GRACE_MS,
   awaitRunEnd,
@@ -207,15 +212,7 @@ export class BotLookAroundRunner {
       return false
     }
     const state = withoutBackgroundRun(this.deps.store.get(botId), sessionId)
-    return (
-      lookAroundDueAt(
-        effectiveLookAround(bot),
-        state,
-        this.deps.now(),
-        true,
-        this.deps.selectedAccount?.(bot.agent)
-      ) === slot
-    )
+    return dueSlot(bot, state, this.deps.now(), this.deps.selectedAccount?.(bot.agent)) === slot
   }
 
   /** `slot` is the scheduled slot it takes; Look now has none and is never held back. */

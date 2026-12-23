@@ -17,7 +17,7 @@ import {
   words
 } from './bot-look-around-shell-syntax'
 
-import { catRefusal, readToolRefusal, reviewRootsOf } from './bot-review-reads'
+import { catAnswer, reviewCommands, reviewRefusedArguments } from './bot-review-reads'
 export type { LookAroundShell } from './bot-look-around-shell-syntax'
 
 export const LOOK_AROUND_REFUSAL =
@@ -36,13 +36,13 @@ export function toolFreeSession(mode: ReadOnlySessionMode | null): boolean {
 export const REPLY_ONLY_REFUSAL = 'A tidy-up only replies: everything it needs is in its prompt.'
 
 /** Read-only commands, by program then subcommand words; the subcommand must come first. */
-const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
+const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = reviewCommands({
   orca: [
-    ...availableChatAppCommands().flatMap((app) => [
-      [app.command!, 'find'],
-      [app.command!, 'read'],
-      [app.command!, 'check']
-    ]),
+    ...availableChatAppCommands().flatMap((app) =>
+      (['find', 'read', 'check'] as const)
+        .filter((verb) => !app.verbs || app.verbs.includes(verb))
+        .map((verb) => [app.command!, verb])
+    ),
     ['bot', 'connectors'],
     ['bot', 'list'],
     ['bot', 'chats'],
@@ -53,9 +53,6 @@ const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
     ['linear', 'search'],
     ['linear', 'list-issues'],
     ['bot', 'suggest'],
-    ['bot', 'brief'],
-    ['bot', 'insight', 'close'],
-    ['bot', 'review', 'full'],
     ['automations', 'list'],
     ['automations', 'show'],
     ['repo', 'list'],
@@ -72,13 +69,11 @@ const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
     ['run', 'view'],
     ['run', 'list']
   ],
-  git: [['log'], ['show'], ['diff'], ['status'], ['branch'], ['rev-parse'], ['ls-files']],
-  // An agent with no file tool of its own (Codex) reads files this way, as Claude does with Read.
-  cat: [[]]
-}
+  git: [['log'], ['show'], ['diff'], ['status'], ['branch'], ['rev-parse'], ['ls-files']]
+})
 
 /** Arguments that make an otherwise-read command write, run something, or send something. */
-const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = {
+const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = reviewRefusedArguments({
   // Joining a channel, saving a downloaded file, showing a Connect card, and reaching another Orca.
   orca: (word) =>
     /^--(join|download|out|offer)/.test(word) ||
@@ -90,10 +85,8 @@ const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = {
     word.startsWith('-c') ||
     /^-[^-]*o/.test(word) ||
     /^--(output|exec|ext-diff|textconv|upload-pack|receive-pack)/.test(word) ||
-    word.startsWith(':'),
-  // Only plain paths: no flags.
-  cat: (word) => word.startsWith('-')
-}
+    word.startsWith(':')
+})
 
 /** The only repo values gh may take: `owner/repo`, or `github.com/owner/repo`. */
 const GITHUB_REPO = /^(?:github\.com\/)?[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/
@@ -149,6 +142,45 @@ function cliPositionalWords(args: readonly string[]): string[] {
   return positional
 }
 
+function readCommands(program: string): readonly (readonly string[])[] | undefined {
+  return Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
+}
+
+const BARE_PROGRAM = /^[A-Za-z][A-Za-z0-9._-]*$/
+/** Stops before any attached value, which may be a path or a credential. */
+const LEADING_FLAG = /^(?:--[A-Za-z0-9-]*|-[A-Za-z0-9])/
+
+/** The words after the program that read as subcommands, at most three. */
+function subcommandWords(rest: readonly string[]): string[] {
+  const end = rest.findIndex((word) => !/^[a-z][a-z-]*$/.test(word))
+  return rest.slice(0, Math.min(3, end === -1 ? 3 : end))
+}
+
+function disallowedCommandRefusal(program: string, rest: readonly string[]): string {
+  const flag = readCommands(program) && LEADING_FLAG.exec(rest[0] ?? '')?.[0]
+  return notARead(
+    flag
+      ? `"${program}" takes its subcommand first ("${flag}" isn't allowed before it)`
+      : `"${[program, ...subcommandWords(rest)].join(' ')}" isn't a read`
+  )
+}
+
+/** Refuses a part that isn't plain words: by its command when no quoting could make that a read,
+ *  else by its shell syntax. */
+function unparsedCommandRefusal(command: string): string {
+  // The program and the three words `subcommandWords` may take.
+  const [program, ...rest] = command.split(/[ \t]+/, 4)
+  const sub = subcommandWords(rest)
+  const couldBeRead =
+    !LEADING_FLAG.test(rest[0] ?? '') &&
+    readCommands(program)?.some((path) =>
+      path.every((word, index) => index >= sub.length || sub[index] === word)
+    )
+  return BARE_PROGRAM.test(program) && !couldBeRead
+    ? disallowedCommandRefusal(program, rest)
+    : shellSyntaxRefusal(command)
+}
+
 /** Why one part of a chain is not a read the run may make, or null when it is. */
 function partRefusal(part: string, shell: LookAroundShell): string | null {
   const read = part.replace(TRAILING_REDIRECT[shell], '')
@@ -158,7 +190,19 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
       : read
   const parsed = words(inner)
   if (!parsed) {
-    return shellSyntaxRefusal(inner)
+    return unparsedCommandRefusal(inner)
+  }
+  if (parsed.length === 0) {
+    return notARead('an empty command runs nothing')
+  }
+  const [program, ...rest] = parsed.map((word) => word.text)
+  // A bare name, so PATH picks the real program, not `./gh` or `node_modules/.bin/git`; an
+  // environment assignment (`FOO=1 gh`) is no name at all.
+  const path = readCommands(program)?.find((candidate) =>
+    candidate.every((word, index) => rest[index] === word)
+  )
+  if (!path) {
+    return disallowedCommandRefusal(program, rest)
   }
   const wordRefusal =
     (shell === 'powershell' ? powerShellWordRefusal(parsed) : null) ??
@@ -167,19 +211,6 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
       : null)
   if (wordRefusal !== null) {
     return wordRefusal
-  }
-  if (parsed.length === 0) {
-    return notARead('an empty command runs nothing')
-  }
-  const [program, ...rest] = parsed.map((word) => word.text)
-  // A bare name, so PATH picks the real program, not `./gh` or `node_modules/.bin/git`; an
-  // environment assignment (`FOO=1 gh`) is no name at all.
-  const allowed = Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
-  const path = allowed?.find((candidate) => candidate.every((word, index) => rest[index] === word))
-  if (!path) {
-    const end = rest.findIndex((word) => !/^[a-z][a-z-]*$/.test(word))
-    const subcommand = rest.slice(0, Math.min(3, end === -1 ? 3 : end))
-    return notARead(`"${[program, ...subcommand].join(' ')}" isn't a read`)
   }
   const name = [program, ...path].join(' ')
   const args = rest.slice(path.length)
@@ -194,14 +225,10 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
   if (program === 'gh' && !ghStaysOnGitHub(args)) {
     return notARead(`"${name}" may only read github.com, without --web`)
   }
-  const cat = program === 'cat' ? catRefusal(args, Date.now()) : null
-  if (cat !== null) {
-    return notARead(cat)
-  }
   if (path[0] === 'branch' && !args.every((word) => GIT_BRANCH_LISTING.has(word))) {
     return notARead('"git branch" may only list branches')
   }
-  return null
+  return catAnswer(program, args, notARead)
 }
 
 /** A selector flag, however its part reads: its value may be a pairing credential. */
@@ -287,16 +314,9 @@ export function lookAroundShellDecision(
 
 /** Claude's PreToolUse answer: an explicit allow, so a read never waits on a prompt nobody sees;
  *  a refusal names what was refused, so the model doesn't retry variants of it. */
-export function lookAroundToolDecision(
-  toolName: string,
-  input: unknown,
-  /** The run's folder: a review running there reads only its project. */
-  cwd?: string
-): LookAroundToolDecision {
+export function lookAroundToolDecision(toolName: string, input: unknown): LookAroundToolDecision {
   if (READ_TOOLS.has(toolName)) {
-    const roots = cwd ? reviewRootsOf(cwd, Date.now()) : null
-    const refusal = roots && cwd ? readToolRefusal(toolName, input, roots, cwd) : null
-    return refusal ? { decision: 'deny', reason: refusal } : { decision: 'allow' }
+    return { decision: 'allow' }
   }
   const shell = SHELL_TOOLS.get(toolName)
   if (shell && typeof input === 'object' && input !== null && 'command' in input) {
