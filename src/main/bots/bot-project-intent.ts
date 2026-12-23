@@ -8,7 +8,16 @@ import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 
-const FileSchema = lazyZodSchema(() => z.object({ projects: z.record(z.string(), z.string()) }))
+const FileSchema = lazyZodSchema(() =>
+  z.object({
+    projects: z.record(z.string(), z.string()),
+    // When a project's intent was removed, so a chat resumed after a restart still hears of it.
+    removed: z.record(z.string(), z.number()).default({})
+  })
+)
+type Intents = { projects: Record<string, string>; removed: Record<string, number> }
+
+const REMOVAL_TOLD_FOR_MS = 30 * 24 * 60 * 60 * 1000
 
 export type ProjectIntentIo = {
   read: () => Promise<string | null>
@@ -27,12 +36,12 @@ function fileIo(): ProjectIntentIo {
   }
 }
 
-async function all(io: ProjectIntentIo): Promise<Record<string, string>> {
+async function all(io: ProjectIntentIo): Promise<Intents> {
   try {
     const text = await io.read()
-    return text ? FileSchema.parse(JSON.parse(text)).projects : {}
+    return text ? FileSchema.parse(JSON.parse(text)) : { projects: {}, removed: {} }
   } catch {
-    return {}
+    return { projects: {}, removed: {} }
   }
 }
 
@@ -40,15 +49,25 @@ let writing: Promise<void> = Promise.resolve()
 
 export async function readProjectIntent(projectId: string, io = fileIo()): Promise<string> {
   await writing
-  return (await all(io))[projectId] ?? ''
+  return (await all(io)).projects[projectId] ?? ''
+}
+
+async function removedLately(projectId: string, io = fileIo()): Promise<boolean> {
+  const at = (await all(io)).removed[projectId]
+  return at !== undefined && Date.now() - at <= REMOVAL_TOLD_FOR_MS
 }
 
 /** Saves the project's intent; empty text removes it. */
 export function saveProjectIntent(projectId: string, text: string, io = fileIo()): Promise<void> {
   const next = writing.then(async () => {
-    const { [projectId]: _was, ...rest } = await all(io)
+    const kept = await all(io)
+    const { [projectId]: was, ...rest } = kept.projects
+    const { [projectId]: _removedAt, ...removed } = kept.removed
     const intent = text.trim().slice(0, PROJECT_INTENT_MAX)
-    await io.write(JSON.stringify({ projects: intent ? { ...rest, [projectId]: intent } : rest }))
+    const next: Intents = intent
+      ? { projects: { ...rest, [projectId]: intent }, removed }
+      : { projects: rest, removed: was ? { ...removed, [projectId]: Date.now() } : kept.removed }
+    await io.write(JSON.stringify(next))
   })
   writing = next.catch(() => undefined)
   return next
@@ -90,7 +109,10 @@ export async function projectIntentTurnNote(
   }
   const intent = await readProjectIntent(session.projectId, io).catch(() => session.given ?? '')
   const { offered: _was, ...rest } = session
-  if (intent === (session.given ?? '')) {
+  // A resumed chat may still hold an intent that was removed while it was closed.
+  const stale =
+    session.given === null && intent === '' && (await removedLately(session.projectId, io))
+  if (intent === (session.given ?? '') && !stale) {
     sessions.set(sessionId, { ...rest, given: intent })
     return null
   }

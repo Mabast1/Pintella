@@ -222,7 +222,7 @@ describe('a project’s intent', () => {
     await saveProjectIntent('p2', 'Internal tool', io)
     expect(await readProjectIntent('p1', io)).toBe('Sell classes online.')
     await saveProjectIntent('p1', '', io)
-    expect(JSON.parse(file ?? '')).toEqual({ projects: { p2: 'Internal tool' } })
+    expect(JSON.parse(file ?? '')).toMatchObject({ projects: { p2: 'Internal tool' } })
   })
 
   it('reaches a new chat in its instructions and a resumed or open chat on its next turn', async () => {
@@ -248,6 +248,14 @@ describe('a project’s intent', () => {
     await saveProjectIntent('p1', '', io)
     expect(await projectIntentTurnNote('new-chat', io)).toContain('removed')
     expect(await projectIntentTurnNote('new-chat', io)).toContain('removed')
+    // A chat resumed after a restart hears of a removal once; one whose project never had an
+    // intent hears nothing.
+    await withIntent('rules', 'after-restart', 'p1', false, io)
+    expect(await projectIntentTurnNote('after-restart', io)).toContain('removed')
+    intentTurnEnded('after-restart')
+    expect(await projectIntentTurnNote('after-restart', io)).toBeNull()
+    await withIntent('rules', 'never-had', 'p9', false, io)
+    expect(await projectIntentTurnNote('never-had', io)).toBeNull()
     // A bot with no project, or a chat this host never launched, is told nothing.
     expect(await withIntent('rules', 'plain', undefined, true, io)).toBe('rules')
     expect(await projectIntentTurnNote('plain', io)).toBeNull()
