@@ -84,15 +84,31 @@ function namedPaths(input: unknown): string[] {
 
 /** Claude's file tools in a review: every path they name must be inside the review's folders. */
 export function readToolRefusal(
+  tool: string,
   input: unknown,
   roots: readonly string[],
   cwd: string
 ): string | null {
+  if (searchLeaves(tool, input)) {
+    return REFUSAL
+  }
   return (
     namedPaths(input)
       .map((value) => readablePathRefusal(value, roots, process.platform, cwd))
       .find(Boolean) ?? null
   )
+}
+
+/** A search pattern that climbs out with `..`, wherever in the pattern it sits. */
+function searchLeaves(tool: string, input: unknown): boolean {
+  if (typeof input !== 'object' || input === null) {
+    return false
+  }
+  return [
+    // Grep's pattern is a regular expression, where `..` is two characters; Glob's is a path.
+    tool === 'Glob' && 'pattern' in input ? input.pattern : '',
+    'glob' in input ? input.glob : ''
+  ].some((value) => typeof value === 'string' && /(^|[\\/{,])\.\.([\\/},]|$)/.test(value))
 }
 
 /** A link's real target, or the path itself where nothing exists yet. */

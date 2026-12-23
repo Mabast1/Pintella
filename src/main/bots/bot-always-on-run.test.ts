@@ -68,5 +68,8 @@ describe('a finished review', () => {
     expect(after({ fingerprint: 'old' }, 'NO_REPLY')?.fingerprint).toBe('old')
     const blocked = after({ brief: 'b', fingerprint: 'old' }, 'Blocked: no file tools.')
     expect(blocked).toMatchObject({ fingerprint: 'old', note: 'Blocked: no file tools.' })
+    const handed = after({ brief: 'b', fingerprint: 'old', pending: 'full' }, 'NO_REPLY')
+    expect(handed?.fingerprint).toBe('old')
+    expect(reviewSaid(end('**Blocked** by `tools`.'))).toBe('Blocked by tools.')
   })
 })

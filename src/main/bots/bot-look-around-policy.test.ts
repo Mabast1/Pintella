@@ -329,6 +329,18 @@ describe('reading a file through the shell', () => {
     expect(lookAroundToolDecision('Grep', { pattern: 'refund' }, '/bots/casey').decision).toBe(
       'allow'
     )
+    const search = (tool: string, input: unknown) =>
+      lookAroundToolDecision(tool, input, '/bots/casey').decision
+    for (const pattern of [
+      '../../**/*',
+      '/work/shop/{a,../../other}/*',
+      '/work/shop/*/../../other/*'
+    ]) {
+      expect([pattern, search('Glob', { pattern })]).toEqual([pattern, 'deny'])
+    }
+    expect(search('Grep', { pattern: 'refund', glob: '../../**' })).toBe('deny')
+    expect(search('Grep', { pattern: 'a..b', glob: 'src/**/*.ts' })).toBe('allow')
+    expect(search('Glob', { pattern: 'src/**/*.ts', path: '/work/shop' })).toBe('allow')
     // A plain look, in a home with no review, reads as before.
     expect(read({ file_path: '/Users/me/notes.txt' }, '/bots/other')).toBe('allow')
   })

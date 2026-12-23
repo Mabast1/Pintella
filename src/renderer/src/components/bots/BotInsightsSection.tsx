@@ -91,7 +91,7 @@ export function BotInsightsSection({
         )
       }
     >
-      {reviewing || insights.length === 0 ? (
+      {reviewing || (insights.length === 0 && !upNext.state.reviewNote) ? (
         <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
           {reviewing
             ? t('bots.insights.reviewing', 'Reviewing the project…')

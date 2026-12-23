@@ -269,7 +269,12 @@ function BotActivityTab({
         ? row.row.automation.name
         : t('bots.upcoming.tidyUp', 'Tidy memory')
   const runningRow = botRunningRow(automationRows)
-  const nextRow = botNextRun(automationRows)
+  // A change can start a review sooner, so Always on names no next time.
+  const nextRow = botNextRun(
+    reviewsProject(bot)
+      ? automationRows.filter((row) => row.kind !== 'look-around')
+      : automationRows
+  )
   const quiet = {
     running: runningRow ? rowName(runningRow) : null,
     next: nextRow ? { name: rowName(nextRow), at: nextRow.nextAt ?? 0 } : null

@@ -295,7 +295,7 @@ export function lookAroundToolDecision(
 ): LookAroundToolDecision {
   if (READ_TOOLS.has(toolName)) {
     const roots = cwd ? reviewRootsOf(cwd, Date.now()) : null
-    const refusal = roots && cwd ? readToolRefusal(input, roots, cwd) : null
+    const refusal = roots && cwd ? readToolRefusal(toolName, input, roots, cwd) : null
     return refusal ? { decision: 'deny', reason: refusal } : { decision: 'allow' }
   }
   const shell = SHELL_TOOLS.get(toolName)

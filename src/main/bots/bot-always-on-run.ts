@@ -109,8 +109,10 @@ export function noteReviewed(
       // A review that could not work (no brief yet, or words instead of insights) is not a review:
       // the project stays unreviewed, so the next one looks at all of it again.
       const blocked = !state.alwaysOn?.brief || (note !== undefined && !listed)
+      // A quick check that asked for a full review hands the change on unreviewed.
+      const handedOn = state.alwaysOn?.pending === 'full'
       return {
-        state: withAlwaysOn(state, blocked ? { note } : { fingerprint, note }),
+        state: withAlwaysOn(state, blocked || handedOn ? { note } : { fingerprint, note }),
         result: null
       }
     })
@@ -119,11 +121,20 @@ export function noteReviewed(
 
 const MAX_NOTE_CHARS = 400
 
+/** Shown as plain text: no Markdown marks, and cut at a sentence where one ends in reach. */
+function plain(message: string): string {
+  const text = message.replace(/[*`#]/g, '').replace(/\s+/g, ' ').trim()
+  if (text.length <= MAX_NOTE_CHARS) {
+    return text
+  }
+  const cut = text.slice(0, MAX_NOTE_CHARS)
+  const end = cut.lastIndexOf('. ')
+  return end > MAX_NOTE_CHARS / 2 ? cut.slice(0, end + 1) : `${cut}…`
+}
+
 /** A review that wrote to its owner instead of the quiet marker: a blocked review must not read
  *  as a clean one, so its words show with the insights. */
 export function reviewSaid(ended: BotTurnEnd | 'timed_out' | undefined): string | undefined {
   const message = ended && ended !== 'timed_out' && 'message' in ended ? ended.message.trim() : ''
-  return message && !message.includes(BOT_QUIET_MARKER)
-    ? message.slice(0, MAX_NOTE_CHARS)
-    : undefined
+  return message && !message.includes(BOT_QUIET_MARKER) ? plain(message) : undefined
 }

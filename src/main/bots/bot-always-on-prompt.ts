@@ -44,7 +44,7 @@ export function alwaysOnPrompt(input: {
   const reads =
     input.agent === 'codex'
       ? "Read a file with `cat '<full path>'`, one command per file: the full path exactly as listed below, inside straight single quotes, with no flags, pipes or other programs. Only files in the project folders can be read; `ls`, `find`, `rg` and `sed` are refused."
-      : 'Read files with Read, Grep and Glob, by full path. Only the project folders and your home folder can be read.'
+      : 'Read files with Read, by full path; search with Grep and Glob where you have them. Only the project folders and your home folder can be read, and a search pattern may not contain `..`.'
   // Codex's sandbox cannot always reach the app; without this it gives up and lists nothing.
   const escalate =
     input.agent === 'codex' && process.platform !== 'win32'
@@ -57,11 +57,11 @@ export function alwaysOnPrompt(input: {
     ...(input.quick
       ? [
           '',
-          `This is a quick check of a small change. Look only at what changed and the files it touches, do passes 1 and 2 only, and list only what you can prove. If the change touches something that deserves a careful look (security, money, data that could be lost, something other people depend on), or you cannot judge it, ask for a full review with \`${cli} bot review full\` and stop there.`
+          `This is a quick check of a small change. Look only at what changed and the files it touches, do passes 1 and 2 only, and list only what you can prove. If the change touches something that deserves a careful look (security, money, data that could be lost, something other people depend on), or you cannot judge it, ask for a full review with \`${cli} bot review full\` and stop there. That command is allowed in this run and changes nothing: it only asks the app to review again with more care, so run it yourself instead of asking your owner.`
         ]
       : []),
     '',
-    `This is a background run and it only reads. ${reads} You may also run these read-only commands (\`gh pr view|list|checks|diff -R owner/repo\`, \`gh issue|run view|list -R owner/repo\`, \`${cli} bot item list|show\`, \`${cli} bot list\`). Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
+    `This is a background run and it only reads. ${reads} You may also run these read-only commands (\`gh pr view|list|checks|diff -R owner/repo\`, \`gh issue|run view|list -R owner/repo\`, \`${cli} bot item list|show\`, \`${cli} bot list\`) and the commands this message names for listing, closing and briefing. Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
     ...escalate,
     ...(process.platform === 'win32'
       ? [

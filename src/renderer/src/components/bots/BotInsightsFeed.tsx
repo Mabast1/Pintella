@@ -13,6 +13,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
+import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../shared/bot-types'
 import { reviewsProject } from '../../../../shared/bots/bot-always-on'
@@ -65,8 +66,14 @@ export function BotInsightsFeedButton(): React.JSX.Element | null {
       members
     }))
   }, [bots, projects])
-  const show = useCallback(() => setOpen(true), [])
   const reviewers = useMemo(() => groups.flatMap((group) => group.members), [groups])
+  // Reading the list is seeing it, as opening a colleague's own panel is.
+  const show = useCallback(() => {
+    setOpen(true)
+    for (const bot of reviewers) {
+      void markBotUpNextSeen(bot)
+    }
+  }, [reviewers])
   if (groups.length === 0) {
     return null
   }
@@ -82,7 +89,7 @@ export function BotInsightsFeedButton(): React.JSX.Element | null {
             size="icon-xs"
             className="shrink-0"
             aria-label={label}
-            onClick={() => setOpen(true)}
+            onClick={show}
           >
             <Lightbulb className="size-3.5" strokeWidth={2.25} />
           </Button>
