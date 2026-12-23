@@ -1342,7 +1342,7 @@ const ORCA_CLI_INSTRUCTIONS_REFERENCE_MARKDOWN = [
   "```",
   "",
   "- `words`: what your owner asked, in full, in their words. Each run reads it to decide whether this is a match and what to write, so put what to skip here too.",
-  "- `steps`: the only things it may do. `reads`: what it may look up first. The email, event, message or call that started it is already given to the run, so it needs no read. A read runs without asking, so it takes only tools that look things up; anything that may change something is a step.",
+  "- `steps`: the only things it may change. Leave it empty when your owner only wants to hear about something: every run can already tell them, and what it says waits for them in the app. Never add a step only to stand for telling. `reads`: what it may look up first. The email, event, message or call that started it is already given to the run, so it needs no read. A read runs without asking, so it takes only tools that look things up; anything that may change something is a step.",
   "- `label`: what your owner reads on the card. Plain words that name the place: \"Add a page to Invoices in Notion\", never a tool name.",
   "- `set`: values that are always the same. Fix everything you can, above all where it goes: the page, sheet, channel or account. `open`: the fields each run fills in. A field in neither is not used.",
   "- `\"{{event}}\"` as a value in `set` stands for the email, event, message or issue that started it: `\"replyTo\": \"{{event}}\"` answers that email. It works for Gmail, Calendar, Slack, GitHub and Linear events, not for a webhook or a schedule.",

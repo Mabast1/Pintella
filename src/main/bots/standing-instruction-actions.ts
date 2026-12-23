@@ -235,7 +235,13 @@ export class StandingInstructionActions {
     return answer
   }
 
+  /** Drops a waiting action, or marks news as seen. */
   skip(key: string): StandingAnswer {
+    const news = this.deps.log.last(key)
+    if (news?.result === 'told' || news?.result === 'unknown') {
+      this.deps.log.append({ ...news, seen: true })
+      return { status: 'done', summary: 'Seen.' }
+    }
     const waiting = this.waiting(key)
     if ('status' in waiting) {
       return waiting

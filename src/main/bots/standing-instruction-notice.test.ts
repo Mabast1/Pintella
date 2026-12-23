@@ -40,3 +40,10 @@ it('says nothing about a run that had nothing for the owner', () => {
   expect(standingNotice({ ...about, counts: { ...quiet, done: 2 } })).toBeNull()
   expect(standingNotice({ ...about, counts: quiet, newlyFailed: true })).not.toBeNull()
 })
+
+it('cuts a long notice between words', () => {
+  const told = 'word '.repeat(100).trim()
+  const body = standingNotice({ ...about, counts: { ...quiet, told: 1 }, told })?.body ?? ''
+  expect(body.length).toBeLessThanOrEqual(301)
+  expect(body.endsWith('word…')).toBe(true)
+})

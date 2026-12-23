@@ -2269,7 +2269,7 @@
         "offLine": "Off",
         "description": "{{name}} reviews its project when it changes and lists what it finds under Insights: problems it can prove, plus risks, questions and ideas. It only reads. It never changes files or sends anything.",
         "cost": "The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, up to {{count}} a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.",
-        "needsProject": "With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on.",
+        "needsProject": "With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on. Without one, use standing instructions below.",
         "days": "Days",
         "hours": "Hours",
         "hoursDescription": "Reviews start only between these hours, on the clock of {{name}}’s computer.",
@@ -35779,11 +35779,10 @@
         "turnOn": "Turn on",
         "keyOnHost": "It stays on {{host}} and is only sent to that address. {{name}} never sees it.",
         "keyHere": "It stays on this computer and is only sent to that address. {{name}} never sees it.",
-        "trial": "The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits.",
         "confirmed": "Confirmed",
         "declined": "Not turned on",
         "replaced": "Replaced by a newer card",
-        "where": "What it has to tell you arrives in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.",
+        "where": "What it has to tell you shows in Activity and stays in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.",
         "webhook": "Paste this URL in the other app’s webhook settings. It starts the instruction.",
         "retry": "Try again",
         "unread": "Couldn’t reach {{name}}’s computer.",
@@ -35791,7 +35790,10 @@
         "loading": "Loading…",
         "newKey": "New API key for {{host}}",
         "keepKey": "Leave empty to keep the saved one",
-        "removed": "Removed"
+        "removed": "Removed",
+        "trialFirst": "The first {{count}} actions ask you, whatever you pick above.",
+        "messages": "What it has to tell you shows in Activity and stays in {{name}}’s Home chat.",
+        "runs": "It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits."
       },
       "detail": {
         "recent": "Lately",
@@ -35804,8 +35806,9 @@
         "cancel": "Cancel",
         "lastError": "Last time it couldn’t finish: {{error}}",
         "remove": "Remove",
-        "tried": "Started. What it does shows here in a minute or so.",
-        "try": "Try it now"
+        "tried": "Started. What it does shows here in a minute or so. If nothing needs doing, only the time of its last run changes.",
+        "try": "Try it now",
+        "lastRun": "Last ran {{time}}."
       },
       "list": {
         "pause": "Pause {{name}}",
@@ -35815,8 +35818,7 @@
         "title": "Standing instructions",
         "unreadable": "The saved instructions can’t be read, so none of them run. Updating the app may fix this.",
         "allPaused": "All standing instructions are paused.",
-        "resumeAll": "Resume all",
-        "uncertain": "Its last action may have worked. Check the app"
+        "resumeAll": "Resume all"
       },
       "remove": {
         "title": "Remove “{{name}}”?",
@@ -35838,7 +35840,8 @@
         "reads": "May look up",
         "mayChange": "{{app}} doesn’t say this only looks things up. It runs without asking you.",
         "steps": "May do, and nothing else",
-        "keyHeader": "Sends your API key as {{header}}"
+        "keyHeader": "Sends your API key as {{header}}",
+        "onlyTells": "It only tells you. It changes nothing."
       },
       "waiting": {
         "failed": "That didn’t work.",
@@ -35903,6 +35906,13 @@
         "minutes_other": "Every {{count}} minutes",
         "hours_one": "Every hour",
         "hours_other": "Every {{count}} hours"
+      },
+      "news": {
+        "gotIt": "Got it",
+        "title": "For you to know",
+        "gotAll": "Got all of it",
+        "count_one": "{{count}} message for you",
+        "count_other": "{{count}} messages for you"
       }
     }
   },

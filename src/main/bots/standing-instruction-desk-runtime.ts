@@ -4,7 +4,6 @@ import { automationHookId } from '../../shared/automation-event-triggers'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import type { StandingInstruction, StandingWatch } from '../../shared/bots/standing-instruction'
-import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import type { StandingListView } from '../../shared/bots/standing-instruction-view'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { TRIED_EVENT } from './standing-instruction-actions'
@@ -13,7 +12,6 @@ import { standingInstructionsOf } from './standing-instruction-runtime'
 import { standingTermsOf } from './standing-instruction-terms'
 
 const RECENT = 100
-const startedAt = Date.now()
 const desks = new WeakMap<OrcaRuntimeService, StandingInstructionDesk>()
 
 export function standingDeskOf(runtime: OrcaRuntimeService): StandingInstructionDesk {
@@ -106,10 +104,6 @@ async function tryNow(
   })
 }
 
-/** An action the app was closed in the middle of: nobody can say whether it happened. */
-const asItStands = (entry: StandingLogEntry): StandingLogEntry =>
-  entry.result === 'started' && entry.at < startedAt ? { ...entry, result: 'unknown' } : entry
-
 export function standingListOf(runtime: OrcaRuntimeService, botId: string): StandingListView {
   const { store, log } = runtime.standing
   const desk = standingDeskOf(runtime)
@@ -130,6 +124,7 @@ export function standingListOf(runtime: OrcaRuntimeService, botId: string): Stan
       }
     }),
     waiting: log.waiting().filter(({ instructionId }) => mine.has(instructionId)),
-    recent: log.recent(mine, RECENT).map(asItStands)
+    news: log.unseen().filter(({ instructionId }) => mine.has(instructionId)),
+    recent: log.recent(mine, RECENT)
   }
 }

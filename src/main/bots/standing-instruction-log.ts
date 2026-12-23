@@ -153,6 +153,15 @@ export class StandingInstructionLog {
       .toReversed()
   }
 
+  /** What it told its owner or may have done that they haven't seen, oldest first. */
+  unseen(): StandingLogEntry[] {
+    this.all()
+    const oldest = this.now() - STANDING_LIMITS.waitingDays * DAY_MS
+    return [...this.lastByKey.values()].filter(
+      ({ result, seen, at }) => (result === 'told' || result === 'unknown') && !seen && at >= oldest
+    )
+  }
+
   /** Every action still waiting for its owner, oldest first. */
   waiting(): StandingLogEntry[] {
     this.all()

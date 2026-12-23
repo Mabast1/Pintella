@@ -23,6 +23,15 @@ export function standingToldText(
   return told.length > 0 ? told.join('\n\n') : null
 }
 
+function shortened(text: string): string {
+  if (text.length <= NOTICE_CHARS) {
+    return text
+  }
+  const cut = sliceAtCodeUnitLimit(text, NOTICE_CHARS)
+  // Between words, where the language has spaces.
+  return `${(/^(.+)\s\S*$/s.exec(cut)?.[1] ?? cut).trimEnd()}…`
+}
+
 /** One notice a run at most: what waits for the owner and what it told them, else a new failure. */
 export function standingNotice({
   bot,
@@ -37,7 +46,7 @@ export function standingNotice({
   told: string | null
   newlyFailed: boolean
 }): { title: string; body: string } | null {
-  const said = told ? sliceAtCodeUnitLimit(told, NOTICE_CHARS) : null
+  const said = told && shortened(told)
   if (counts.waiting > 0) {
     return {
       title: botOwnerNoticeText('standingWaiting', { bot }),

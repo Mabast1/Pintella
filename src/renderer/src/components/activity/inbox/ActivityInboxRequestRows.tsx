@@ -2,6 +2,7 @@
 import React from 'react'
 import { Shield, UserPlus } from 'lucide-react'
 import { openBotHomePanelFromSidebar } from '@/components/bots/BotRow'
+import { standingHeldText } from '@/components/bots/standing/standing-copy'
 import { useTranslate } from '@/i18n/use-translate'
 import { reviewAccessRequest } from '@/lib/bot-access-requests'
 import { botAvatar, type RowProps } from './activity-inbox-entries'
@@ -13,7 +14,7 @@ export function WaitingEntryRow({
   selected,
   onOpened
 }: RowProps<'waiting'>): React.JSX.Element {
-  const { bot, count } = entry
+  const { bot } = entry
   const t = useTranslate()
   return (
     <ActivityInboxRow
@@ -22,10 +23,7 @@ export function WaitingEntryRow({
       avatar={botAvatar(bot)}
       title={bot.name}
       timestamp={entry.at}
-      line={t('bots.standing.waiting.count', '{{count}} actions wait for your OK', {
-        count,
-        defaultValue_one: '{{count}} action waits for your OK'
-      })}
+      line={standingHeldText(entry)}
       contextIcon={<Shield className="size-3" aria-hidden />}
       context={t('bots.standing.list.title', 'Standing instructions')}
       badge={t('activityInbox.toDo', 'To do')}

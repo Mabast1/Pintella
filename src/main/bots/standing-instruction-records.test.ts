@@ -61,6 +61,12 @@ it('counts what waits for the owner by bot, and says so only when that changes',
   expect(records.waitingActions()).toEqual({ b1: { count: 2, at: now + 1 } })
   expect(changed(() => records.log.append(line('c', 'read', now + 2)))).toBe(false)
   expect(changed(() => records.log.append(line('b', 'skipped', now + 3)))).toBe(true)
+  // What it told stays counted until its owner has seen it.
+  const told = line('t', 'told', now + 4)
+  expect(changed(() => records.log.append(told))).toBe(true)
+  expect(records.waitingActions()).toEqual({ b1: { count: 2, news: 1, at: now + 4 } })
+  expect(changed(() => records.log.append({ ...told, seen: true }))).toBe(true)
+  expect(records.waitingActions()).toEqual({ b1: { count: 1, at: now } })
   expect(changed(() => records.store.remove('i1'))).toBe(true)
   expect(records.waitingActions()).toEqual({})
 })

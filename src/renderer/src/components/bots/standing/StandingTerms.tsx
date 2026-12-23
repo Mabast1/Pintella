@@ -183,6 +183,10 @@ function StepPermission({
   )
 }
 
+/** Whether anything on it could ask first: one that only tells has no trial. */
+export const mayAct = (steps: readonly StandingStep[], drafts: StandingDrafts): boolean =>
+  steps.some(({ id }) => drafts[id].permission !== 'tell')
+
 export function StandingTermsView({
   terms,
   drafts,
@@ -235,9 +239,13 @@ export function StandingTermsView({
         </section>
       ) : null}
       <section className="space-y-3">
-        <h4 className="text-xs font-semibold text-muted-foreground">
-          {t('bots.standing.terms.steps', 'May do, and nothing else')}
-        </h4>
+        {steps.length === 0 ? (
+          <p>{t('bots.standing.terms.onlyTells', 'It only tells you. It changes nothing.')}</p>
+        ) : (
+          <h4 className="text-xs font-semibold text-muted-foreground">
+            {t('bots.standing.terms.steps', 'May do, and nothing else')}
+          </h4>
+        )}
         {steps.map((step) => (
           <div key={step.id} className="space-y-1.5">
             <div className="space-y-0.5">

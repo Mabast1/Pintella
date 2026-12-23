@@ -344,4 +344,16 @@ describe('asking the owner', () => {
     expect(answer.summary).toContain('owner')
     expect(log.read('i1', 1)[0].summary).toBe("You never confirmed this step, so it wasn't done.")
   })
+
+  it('keeps a message until its owner has seen it, and never repeats it after', () => {
+    add()
+    const schedule = run({ occasion: null })
+    actions.tell(schedule, 'Order 7 looks odd', '7')
+    const [told] = log.unseen()
+    expect(actions.skip(told.key).status).toBe('done')
+    expect(log.unseen()).toEqual([])
+    expect(actions.tell(run({ occasion: null, runId: 'r2' }), 'Order 7 again', '7').status).toBe(
+      'refused'
+    )
+  })
 })

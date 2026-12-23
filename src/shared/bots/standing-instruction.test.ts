@@ -261,3 +261,7 @@ it('keeps line breaks out of what goes in front of an API key', () => {
   expect(parses(auth('Token '))).toBe(true)
   expect(parses(auth('Token\n'))).toBe(false)
 })
+
+it('may have no step at all, for an owner who only wants to hear about something', () => {
+  expect(parses(instruction([]))).toBe(true)
+})

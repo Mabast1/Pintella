@@ -24,7 +24,7 @@ import {
 } from '../../../../../shared/bots/standing-instruction-words'
 import type { StandingStep } from '../../../../../shared/bots/standing-instruction'
 import { resultLabel } from './standing-copy'
-import { StandingTermsView } from './StandingTerms'
+import { mayAct, StandingTermsView } from './StandingTerms'
 import { useStandingDrafts } from './use-standing-drafts'
 
 function Recent({
@@ -59,7 +59,7 @@ function Recent({
                   .filter(Boolean)
                   .join(' · ')}
               </p>
-              {summary && summary !== label ? (
+              {summary && summary !== label && summary !== resultLabel(result) ? (
                 <p className="text-muted-foreground select-text">{summary}</p>
               ) : null}
             </div>
@@ -116,7 +116,7 @@ export function StandingInstructionDialog({
         <DialogHeader>
           <DialogTitle className="wrap-anywhere">{instruction.name}</DialogTitle>
           <DialogDescription>
-            {trialLeft > 0
+            {trialLeft > 0 && mayAct(instruction.steps, choice.drafts)
               ? t(
                   'bots.standing.detail.trial',
                   'Its next {{count}} actions ask you first. Then it follows your choices below.',
@@ -172,6 +172,13 @@ export function StandingInstructionDialog({
               })}
             </p>
           ) : null}
+          {lastRun && !lastRun.error ? (
+            <p className="text-xs text-muted-foreground">
+              {t('bots.standing.detail.lastRun', 'Last ran {{time}}.', {
+                time: formatAutomationDateTime(lastRun.at)
+              })}
+            </p>
+          ) : null}
           <Recent entries={recent} steps={instruction.steps} onOpenLink={onOpenLink} />
           {note ? (
             <p
@@ -205,7 +212,7 @@ export function StandingInstructionDialog({
                   setNote({
                     text: t(
                       'bots.standing.detail.tried',
-                      'Started. What it does shows here in a minute or so.'
+                      'Started. What it does shows here in a minute or so. If nothing needs doing, only the time of its last run changes.'
                     ),
                     failed: false
                   })

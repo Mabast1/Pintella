@@ -43,7 +43,8 @@ export const standingListRead = bindDeferredRpcOperation(
         paused: z.boolean(),
         readable: z.boolean(),
         instructions: z.array(StandingInstructionSchema),
-        waiting: z.array(StandingLogEntrySchema)
+        waiting: z.array(StandingLogEntrySchema),
+        news: z.array(StandingLogEntrySchema).optional()
       })
     )
   })

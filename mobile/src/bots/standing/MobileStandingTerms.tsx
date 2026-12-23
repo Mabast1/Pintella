@@ -250,9 +250,15 @@ export function MobileStandingTerms({
           ) : null}
         </View>
       ))}
-      <Line tone="muted" fontScale={fontScale}>
-        {t('bots.standing.terms.steps', 'May do, and nothing else')}
-      </Line>
+      {terms.steps.length === 0 ? (
+        <Line fontScale={fontScale}>
+          {t('bots.standing.terms.onlyTells', 'It only tells you. It changes nothing.')}
+        </Line>
+      ) : (
+        <Line tone="muted" fontScale={fontScale}>
+          {t('bots.standing.terms.steps', 'May do, and nothing else')}
+        </Line>
+      )}
       {terms.steps.map((step) => (
         <View key={step.id} style={styles.entry}>
           <Line fontScale={fontScale}>{step.label}</Line>

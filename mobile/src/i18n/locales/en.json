@@ -5199,7 +5199,6 @@
         "updateNeeded": "{{tool}} needs a newer Orca"
       },
       "standing": {
-        "trial": "The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, and each run counts toward your plan limits.",
         "saving": "Saving…",
         "turnOn": "Turn on",
         "save": "Save change",
@@ -5214,7 +5213,9 @@
         "unread": "Couldn’t load this card.",
         "loading": "Loading…",
         "retry": "Try again",
-        "removed": "Removed"
+        "removed": "Removed",
+        "trialFirst": "The first {{count}} actions ask you, whatever you pick above.",
+        "runs": "It runs while the computer is on and the app is open, and each run counts toward your plan limits."
       }
     },
     "eventRow": {
@@ -9702,7 +9703,8 @@
         "reads": "May look up",
         "mayChange": "{{app}} doesn’t say this only looks things up. It runs without asking you.",
         "steps": "May do, and nothing else",
-        "keyHeader": "Sends your API key as {{header}}"
+        "keyHeader": "Sends your API key as {{header}}",
+        "onlyTells": "It only tells you. It changes nothing."
       },
       "list": {
         "title": "Standing instructions",
@@ -9755,6 +9757,12 @@
         "minutes_other": "Every {{count}} minutes",
         "hours_one": "Every hour",
         "hours_other": "Every {{count}} hours"
+      },
+      "result": {
+        "unknown": "May have worked. Check the app"
+      },
+      "news": {
+        "gotIt": "Got it"
       }
     }
   },

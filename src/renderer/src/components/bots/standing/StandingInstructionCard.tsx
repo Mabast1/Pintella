@@ -26,7 +26,7 @@ import { botToolErrorMessage } from '../bot-tools-client'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
 import { confirmStanding, declineStanding, useStandingProposal } from './standing-client'
-import { StandingTermsView } from './StandingTerms'
+import { mayAct, StandingTermsView } from './StandingTerms'
 import { useStandingDrafts } from './use-standing-drafts'
 
 function KeyField({
@@ -182,11 +182,27 @@ function OpenCard({
           </div>
         ) : null}
         <p className="text-xs text-muted-foreground">
-          {t(
-            'bots.standing.card.trial',
-            'The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits.',
-            { count: STANDING_LIMITS.trialActions, agent: botAgentLabel(bot.agent) }
-          )}
+          {[
+            ...(mayAct(proposal.terms.steps, choice.drafts)
+              ? [
+                  t(
+                    'bots.standing.card.trialFirst',
+                    'The first {{count}} actions ask you, whatever you pick above.',
+                    { count: STANDING_LIMITS.trialActions }
+                  )
+                ]
+              : []),
+            t(
+              'bots.standing.card.messages',
+              'What it has to tell you shows in Activity and stays in {{name}}’s Home chat.',
+              { name: bot.name }
+            ),
+            t(
+              'bots.standing.card.runs',
+              'It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits.',
+              { agent: botAgentLabel(bot.agent) }
+            )
+          ].join(' ')}
         </p>
         {error ? (
           <p role="alert" className="text-xs text-destructive wrap-anywhere">
@@ -222,7 +238,7 @@ function AnsweredCard({ bot, view }: { bot: Bot; view: StandingProposalView }): 
         <p className="mt-0.5 text-xs text-muted-foreground">
           {t(
             'bots.standing.card.where',
-            'What it has to tell you arrives in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.',
+            'What it has to tell you shows in Activity and stays in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.',
             { name: bot.name }
           )}
         </p>

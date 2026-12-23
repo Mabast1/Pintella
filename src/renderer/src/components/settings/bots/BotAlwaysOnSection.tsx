@@ -118,7 +118,7 @@ export function BotAlwaysOnSection({
             )
           : t(
               'settings.bots.alwaysOn.needsProject',
-              'With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on.',
+              'With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on. Without one, use standing instructions below.',
               { name: bot.name }
             )}
       </p>

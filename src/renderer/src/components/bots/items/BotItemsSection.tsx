@@ -126,6 +126,9 @@ export function BotItemsSection({
         </p>
       )
     }
+    if (items.length === 0 && !filtered && waitingActions) {
+      return null
+    }
     if (items.length === 0 && !filtered) {
       return asking ? (
         <p className="px-2 py-1.5 text-left text-xs text-muted-foreground">

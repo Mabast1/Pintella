@@ -61,7 +61,7 @@ describe('StandingInstructionStore', () => {
   it('refuses a change that breaks the rules, and keeps what it had', () => {
     const live = store()
     live.add(instruction)
-    expect(() => live.update('i1', 1, (entry) => ({ ...entry, steps: [] }))).toThrow()
+    expect(() => live.update('i1', 1, (entry) => ({ ...entry, name: '' }))).toThrow()
     expect(live.get('i1')).toEqual(instruction)
   })
 

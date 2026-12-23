@@ -4,6 +4,7 @@ import type {
   StandingPermission,
   StandingWatch
 } from '../../../../../shared/bots/standing-instruction'
+import type { BotWaiting } from '../../../../../shared/bots/bot-waiting-actions'
 import type { StandingResult } from '../../../../../shared/bots/standing-instruction-log-entry'
 import {
   standingInterval,
@@ -12,6 +13,29 @@ import {
 import { describeAutomationSchedule } from '../../../../../shared/automations/scheduling/automation-schedules'
 import { eventTriggerLine } from '../../automations/authoring/AutomationBotEventsField'
 import { formatUiAutomationSchedule } from '../../automations/details/automation-schedule-label'
+
+/** What a bot holds for you, as one line: actions to answer, then news to see. */
+export function standingHeldText({ count, news = 0 }: BotWaiting): string {
+  const actions = count - news
+  return [
+    ...(actions > 0
+      ? [
+          translate('bots.standing.waiting.count', '{{count}} actions wait for your OK', {
+            count: actions,
+            defaultValue_one: '{{count}} action waits for your OK'
+          })
+        ]
+      : []),
+    ...(news > 0
+      ? [
+          translate('bots.standing.news.count', '{{count}} messages for you', {
+            count: news,
+            defaultValue_one: '{{count}} message for you'
+          })
+        ]
+      : [])
+  ].join(' · ')
+}
 
 function scheduleText(rule: string): string {
   const interval = standingInterval(rule)

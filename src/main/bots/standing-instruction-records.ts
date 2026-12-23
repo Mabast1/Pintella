@@ -1,7 +1,7 @@
 // What this host keeps about standing instructions, made with the runtime: a session's launch asks
 // it for its rules long before any instruction runs.
 import type { BotChangeScope } from '../../shared/bots/bot-change-scope'
-import type { BotWaitingActions } from '../../shared/bots/bot-waiting-actions'
+import type { BotWaiting, BotWaitingActions } from '../../shared/bots/bot-waiting-actions'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { BotLookAroundStore, lookAroundFileIo, lookAroundStoreFile } from './bot-look-around-store'
@@ -31,7 +31,7 @@ export type StandingInstructionRecords = {
   secrets: StandingInstructionSecrets
   proposals: StandingInstructionProposals
   forgetBot(botId: string): void
-  /** What waits for each bot's owner. */
+  /** What each bot holds for its owner: actions to answer, and news to see. */
   waitingActions(): BotWaitingActions
   /** Lets go of what waited longer than its owner is given. */
   expireWaiting(now: number): void
@@ -42,19 +42,24 @@ export function runtimeStandingRecords(
 ): StandingInstructionRecords {
   const at = (file: (userDataPath: string) => string) => () => file(getProfileUserDataPath())
   const waitingActions = (): BotWaitingActions => {
-    const byBot: Record<string, { count: number; at: number }> = {}
+    const byBot: Record<string, BotWaiting> = {}
     let waiting: readonly StandingLogEntry[] = []
     try {
-      waiting = store.all().length > 0 ? log.waiting() : []
+      waiting = store.all().length > 0 ? [...log.waiting(), ...log.unseen()] : []
     } catch (error) {
       // Nothing acts without its log; the badges of everything else still count.
       console.warn('[bots] could not count the actions waiting for an owner', error)
     }
-    for (const { instructionId, at: asked } of waiting) {
+    for (const { instructionId, at: asked, result } of waiting) {
       const botId = store.get(instructionId)?.botId
       if (botId) {
-        const { count = 0, at: newest = 0 } = byBot[botId] ?? {}
-        byBot[botId] = { count: count + 1, at: Math.max(newest, asked) }
+        const { count, at: newest, news = 0 } = byBot[botId] ?? { count: 0, at: 0 }
+        const seenOnly = news + (result === 'waiting' ? 0 : 1)
+        byBot[botId] = {
+          count: count + 1,
+          at: Math.max(newest, asked),
+          ...(seenOnly > 0 ? { news: seenOnly } : {})
+        }
       }
     }
     return byBot

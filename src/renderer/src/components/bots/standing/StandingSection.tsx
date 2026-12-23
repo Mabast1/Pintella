@@ -41,13 +41,10 @@ const showError = (caught: unknown): void => {
 
 function InstructionRow({
   instruction,
-  uncertain,
   onOpen,
   onSetEnabled
 }: {
   instruction: StandingInstructionView
-  /** Nobody knows whether its last action went through. */
-  uncertain: boolean
   onOpen: () => void
   onSetEnabled: (enabled: boolean) => void
 }): React.JSX.Element {
@@ -67,11 +64,6 @@ function InstructionRow({
         <span className="block text-xs text-muted-foreground wrap-anywhere">
           {enabled ? standingWhen(watch) : t('bots.standing.list.paused', 'Paused')}
         </span>
-        {uncertain ? (
-          <span className="block text-xs text-status-warning-text wrap-anywhere">
-            {t('bots.standing.list.uncertain', 'Its last action may have worked. Check the app')}
-          </span>
-        ) : null}
         {enabled && lastRun?.error ? (
           <span className="block text-xs text-destructive wrap-anywhere">
             {t('bots.standing.list.failed', 'Couldn’t finish last time')}
@@ -141,10 +133,6 @@ export function StandingSectionView({
         <InstructionRow
           key={instruction.id}
           instruction={instruction}
-          uncertain={
-            recent.find(({ instructionId }) => instructionId === instruction.id)?.result ===
-            'unknown'
-          }
           onOpen={() => setOpenId(instruction.id)}
           onSetEnabled={(enabled) =>
             void actions.setEnabled(instruction.id, enabled).catch(showError)

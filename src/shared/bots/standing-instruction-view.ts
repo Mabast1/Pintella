@@ -18,6 +18,8 @@ export type StandingListView = {
   instructions: StandingInstructionView[]
   /** What waits for the owner, oldest first. */
   waiting: StandingLogEntry[]
+  /** What it told the owner, or may have done, that they haven't seen yet, oldest first. */
+  news?: StandingLogEntry[]
   /** What happened lately, newest first, one line for each action. */
   recent: StandingLogEntry[]
 }

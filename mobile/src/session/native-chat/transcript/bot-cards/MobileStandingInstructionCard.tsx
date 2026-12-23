@@ -85,11 +85,21 @@ function OpenCard({
         onDraft={(id, next) => setTyped((before) => ({ ...before, [id]: next }))}
       />
       <MobileGoogleSetupMuted
-        text={t(
-          'chat.botCards.standing.trial',
-          'The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, and each run counts toward your plan limits.',
-          { count: STANDING_LIMITS.trialActions }
-        )}
+        text={[
+          ...(steps.some(({ id }) => drafts[id].permission !== 'tell')
+            ? [
+                t(
+                  'chat.botCards.standing.trialFirst',
+                  'The first {{count}} actions ask you, whatever you pick above.',
+                  { count: STANDING_LIMITS.trialActions }
+                )
+              ]
+            : []),
+          t(
+            'chat.botCards.standing.runs',
+            'It runs while the computer is on and the app is open, and each run counts toward your plan limits.'
+          )
+        ].join(' ')}
         fontScale={fontScale}
       />
       <MobileGoogleSetupError text={error} fontScale={fontScale} />

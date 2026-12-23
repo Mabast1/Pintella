@@ -48,6 +48,8 @@ export const StandingLogEntrySchema = lazyZodSchema(() =>
     step: StandingStepSchema.optional(),
     summary: z.string().optional(),
     link: z.string().optional(),
+    /** Its owner has seen what it told them, or that it may have worked. */
+    seen: z.boolean().optional(),
     /** A saved Gmail draft that Send sends. */
     draftRef: z.string().optional()
   })

@@ -39,8 +39,8 @@ export const StandingDraftSchema = lazyZodSchema(() =>
           people: z.array(z.string()).optional()
         })
       )
-      .min(1, 'It needs at least one step.')
       .max(20)
+      .default([])
   })
 )
 export type StandingDraft = z.infer<typeof StandingDraftSchema>

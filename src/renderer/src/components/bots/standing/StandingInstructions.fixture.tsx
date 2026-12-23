@@ -120,6 +120,22 @@ const LIST: StandingListView = {
       input: { parent: 'Questions', title: 'March invoice dates', content: 'Which days it covers.' }
     })
   ],
+  news: [
+    entry({
+      key: 'n1',
+      label: 'Told you',
+      result: 'told',
+      cause: 'Email from Lee Park',
+      summary: 'Lee Park says the checkout page is down and customers can’t pay.'
+    }),
+    entry({
+      key: 'n2',
+      stepId: 's1',
+      label: 'Add a row to the Questions list',
+      input: { parent: 'Questions', title: 'Refund timing' },
+      result: 'unknown'
+    })
+  ],
   recent: [
     entry({
       key: 'k3',
@@ -149,6 +165,17 @@ export const card = defineFixture({
   width: 560,
   render: () => (
     <StandingInstructionCardView bot={fixtureCos} view={proposal({})} {...cardActions} />
+  )
+})
+
+export const cardOnlyTells = defineFixture({
+  width: 560,
+  render: () => (
+    <StandingInstructionCardView
+      bot={fixtureCos}
+      view={{ ...proposal({ terms: { ...TERMS, steps: [] } }), keys: [] }}
+      {...cardActions}
+    />
   )
 })
 

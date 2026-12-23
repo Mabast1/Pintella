@@ -1,4 +1,4 @@
-// A colleague's standing instructions on the phone: what waits for the owner, then what it watches.
+// A colleague's standing instructions on the phone: what waits for the owner, what it told them, then what it watches.
 import { useCallback, useState } from 'react'
 import { Text, View } from 'react-native'
 import { ExternalLink } from 'lucide-react-native'
@@ -6,8 +6,10 @@ import type { StandingLogEntry } from '../../../../src/shared/bots/standing-inst
 import {
   standingAppName,
   standingFieldName,
+  standingFilledText,
   standingValueText
 } from '../../../../src/shared/bots/standing-instruction-words'
+import type { StandingInstruction } from '../../../../src/shared/bots/standing-instruction'
 import { errorMessage } from '../../../../src/shared/errors/error-message'
 import { MobileSwitch } from '../../components/controls/MobileSwitch'
 import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
@@ -113,6 +115,64 @@ function WaitingAction({
   )
 }
 
+function News({
+  entry,
+  instruction,
+  client,
+  disabled,
+  onSeen
+}: {
+  entry: StandingLogEntry
+  instruction: StandingInstruction | undefined
+  client: RpcClient
+  disabled: boolean
+  onSeen: () => void
+}): React.JSX.Element {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
+  const [error, setError] = useState<string | null>(null)
+  const filled = entry.stepId ? standingFilledText(entry, instruction?.steps) : null
+  const seen = async (): Promise<void> => {
+    setError(null)
+    try {
+      standingAnswer.interpret(
+        await standingAnswer.request(client, { key: entry.key, answer: 'skip', edited: {} })
+      )
+      onSeen()
+    } catch (caught) {
+      setError(errorMessage(caught))
+    }
+  }
+  return (
+    <View style={styles.waiting}>
+      <Text style={styles.value} selectable>
+        {entry.stepId
+          ? [entry.label, filled].filter(Boolean).join(': ')
+          : (entry.summary ?? entry.label)}
+      </Text>
+      <Text style={styles.muted}>
+        {[
+          entry.result === 'unknown'
+            ? t('bots.standing.result.unknown', 'May have worked. Check the app')
+            : null,
+          instruction?.name,
+          entry.cause
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <View style={styles.actions}>
+        <MobileNativeChatNoticePill
+          label={t('bots.standing.news.gotIt', 'Got it')}
+          disabled={disabled}
+          onPress={() => void seen()}
+        />
+      </View>
+    </View>
+  )
+}
+
 export function MobileBotStanding({
   botId,
   client,
@@ -156,6 +216,16 @@ export function MobileBotStanding({
             client={client}
             disabled={disabled}
             onAnswered={reread}
+          />
+        ))}
+        {value.news?.toReversed().map((entry) => (
+          <News
+            key={entry.key}
+            entry={entry}
+            instruction={value.instructions.find(({ id }) => id === entry.instructionId)}
+            client={client}
+            disabled={disabled}
+            onSeen={reread}
           />
         ))}
         {value.instructions.map(({ id, name, enabled, watch }) => (

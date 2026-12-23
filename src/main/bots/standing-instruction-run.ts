@@ -131,7 +131,7 @@ function earlierLines(
   steps: StandingInstruction['steps']
 ): string[] {
   return entries
-    .filter(({ result }) => EARLIER.has(result))
+    .filter(({ result, seen }) => EARLIER.has(result) && !seen)
     .slice(0, EARLIER_LINES)
     .toReversed()
     .map((entry) =>

@@ -73,12 +73,13 @@ export type ActivityInboxEntry =
       openedOnly?: true
     }
   | {
-      /** A bot's standing instruction actions waiting for your OK: they stay until answered. */
+      /** What a bot's standing instructions hold for you: it stays until answered or seen. */
       kind: 'waiting'
       key: string
       at: number
       bot: Bot
       count: number
+      news?: number
       read: false
       todo: true
       gone?: true
@@ -140,7 +141,7 @@ function sameEntry(a: ActivityInboxEntry, b: ActivityInboxEntry): boolean {
     case 'item':
       return b.kind === 'item' && a.bot === b.bot && a.item === b.item && a.todo === b.todo
     case 'waiting':
-      return b.kind === 'waiting' && a.bot === b.bot && a.count === b.count
+      return b.kind === 'waiting' && a.bot === b.bot && a.count === b.count && a.news === b.news
     case 'access':
       return b.kind === 'access' && a.request === b.request && a.bot === b.bot
   }

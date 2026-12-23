@@ -211,7 +211,8 @@ export const createStandingTermsFields = () => ({
   words: z.string().trim().min(1).max(2000),
   watch: StandingWatchSchema,
   reads: z.array(StandingReadSchema).max(20),
-  steps: z.array(StandingStepSchema).min(1).max(20)
+  /** None when it only tells its owner things. */
+  steps: z.array(StandingStepSchema).max(20)
 })
 
 export function repeatedStandingId(terms: {

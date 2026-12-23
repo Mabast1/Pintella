@@ -1,8 +1,10 @@
-// Standing instructions' actions that wait for their owner, by bot, as a host counts them.
+// What standing instructions hold for their owner, by bot, as a host counts it: actions that wait for
+// an OK, and news not seen yet.
 import type { BotNeedsYouCounts } from './bot-change-scope'
 
-/** How many wait, and when the newest was asked (the host's clock). */
-export type BotWaitingActions = Readonly<Record<string, { count: number; at: number }>>
+/** `count` is everything, `news` how much of it only needs seeing, `at` the newest (the host's clock). */
+export type BotWaiting = { count: number; news?: number; at: number }
+export type BotWaitingActions = Readonly<Record<string, BotWaiting>>
 
 /** Read loosely: a paired host of another version may send anything. */
 export function readBotWaitingActions(value: unknown): BotWaitingActions | undefined {
@@ -17,7 +19,18 @@ export function readBotWaitingActions(value: unknown): BotWaitingActions | undef
       typeof waiting.count === 'number' &&
       'at' in waiting &&
       typeof waiting.at === 'number'
-        ? [[botId, { count: waiting.count, at: waiting.at }] as const]
+        ? [
+            [
+              botId,
+              {
+                count: waiting.count,
+                at: waiting.at,
+                ...('news' in waiting && typeof waiting.news === 'number'
+                  ? { news: waiting.news }
+                  : {})
+              }
+            ] as const
+          ]
         : []
     )
   )
