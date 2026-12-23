@@ -51,7 +51,7 @@ import {
   appendBotBoundProjectInstructions,
   getBotMcpWorkspaceKey
 } from './bot-project-session-context'
-import { withProjectIntent, withProjectIntentNote } from './bot-project-intent'
+import { intentTurnEnded, withIntent, withIntentNote } from './bot-project-intent'
 
 /** The agents that reload a watched skills folder mid-chat (checked on Claude 2.1.319, Codex 0.163). */
 const LIVE_SKILLS_PROVIDERS = new Set(['claude', 'codex'])
@@ -151,7 +151,7 @@ export function botStructuredSessionWiring(
     localBotHomeFilesystem,
     botFirstRun(botById, (botId) => deps.bots.endFirstRun(botId)),
     deps.chats,
-    withProjectIntentNote((sessionId, message) => deps.work.turnNote(sessionId, message)),
+    withIntentNote((sessionId, message) => deps.work.turnNote(sessionId, message)),
     deps.bots.memory,
     {
       projects: (botId) => {
@@ -216,7 +216,7 @@ export function botStructuredSessionWiring(
       const bound = await appendBotBoundProjectInstructions(base, bot, deps.store())
       // A resumed agent keeps its earlier conversation, so its next turn brings the intent.
       const delivered = eachStart || record.providerHandleChain.length === 0
-      return withProjectIntent(bound, record.sessionId, bot?.projectId, delivered)
+      return withIntent(bound, record.sessionId, bot?.projectId, delivered)
     },
     resolveSessionEnv: (record) => resolveBotSessionEnv(botOfRecord(record), deps.store()),
     // The agent turned its roots down after launch: its next turn gets the list.
@@ -310,6 +310,7 @@ export function botStructuredSessionWiring(
       },
       turnEnded: (sessionId, turnId, readItems, writeNote, ended, recordKeys) => {
         deps.work.turnEnded(sessionId)
+        intentTurnEnded(sessionId)
         deps.requestTurnEnded?.(sessionId, turnId, ended)
         turnContext.turnEnded?.(sessionId, turnId, readItems, writeNote, ended, recordKeys)
       },

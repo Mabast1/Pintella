@@ -8,10 +8,11 @@ import {
 } from './bot-always-on-state'
 import { noteDismissReason, rateInsight, reviewHistory } from './bot-insight-rating'
 import {
+  intentTurnEnded,
   projectIntentTurnNote,
   readProjectIntent,
   saveProjectIntent,
-  withProjectIntent,
+  withIntent,
   type ProjectIntentIo
 } from './bot-project-intent'
 import {
@@ -233,19 +234,22 @@ describe('a project’s intent', () => {
       }
     }
     await saveProjectIntent('p1', 'Sell classes online', io)
-    expect(await withProjectIntent('rules', 'new-chat', 'p1', true, io)).toContain(
-      'Sell classes online'
-    )
+    expect(await withIntent('rules', 'new-chat', 'p1', true, io)).toContain('Sell classes online')
     expect(await projectIntentTurnNote('new-chat', io)).toBeNull()
-    await withProjectIntent('rules', 'resumed-chat', 'p1', false, io)
+    await withIntent('rules', 'resumed-chat', 'p1', false, io)
+    // A message can be prepared twice before it is sent: both reads carry the note.
     expect(await projectIntentTurnNote('resumed-chat', io)).toContain('Sell classes online')
+    expect(await projectIntentTurnNote('resumed-chat', io)).toContain('Sell classes online')
+    intentTurnEnded('resumed-chat')
     expect(await projectIntentTurnNote('resumed-chat', io)).toBeNull()
     await saveProjectIntent('p1', 'Sell classes and gift cards', io)
     expect(await projectIntentTurnNote('new-chat', io)).toContain('gift cards')
+    intentTurnEnded('new-chat')
     await saveProjectIntent('p1', '', io)
     expect(await projectIntentTurnNote('new-chat', io)).toContain('removed')
+    expect(await projectIntentTurnNote('new-chat', io)).toContain('removed')
     // A bot with no project, or a chat this host never launched, is told nothing.
-    expect(await withProjectIntent('rules', 'plain', undefined, true, io)).toBe('rules')
+    expect(await withIntent('rules', 'plain', undefined, true, io)).toBe('rules')
     expect(await projectIntentTurnNote('plain', io)).toBeNull()
   })
 })
