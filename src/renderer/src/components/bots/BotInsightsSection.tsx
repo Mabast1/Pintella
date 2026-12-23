@@ -108,6 +108,13 @@ export function BotInsightsSection({
                 )}
         </p>
       ) : null}
+      {upNext.state.reviewNote && !reviewing ? (
+        <p role="status" className="px-2 py-1 text-xs select-text">
+          {t('bots.insights.reviewNote', 'From the last review: {{note}}', {
+            note: upNext.state.reviewNote
+          })}
+        </p>
+      ) : null}
       <InsightGroup
         bot={bot}
         label={t('bots.insights.findings', 'Findings')}

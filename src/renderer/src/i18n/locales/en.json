@@ -32270,6 +32270,7 @@
       "brief_other": "{{count}} new insights since you last looked.",
       "brief": "{{count}} new insights since you last looked.",
       "briefOpen": "See them",
+      "reviewNote": "From the last review: {{note}}",
       "helpful": "Helpful",
       "notHelpful": "Not helpful",
       "kind": {

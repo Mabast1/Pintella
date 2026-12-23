@@ -259,6 +259,7 @@ export class BotLookAroundRunner {
     this.ownSessions.set(sessionId, { botId: bot.id, clientMessageId })
     const watch = watchBackgroundRun(this.deps.power, sessionId)
     let failure: string | undefined
+    let ended: BotTurnEnd | 'timed_out' | undefined
     let notifies = false
     let usageLimited: LookUsageLimit | undefined
     const gate = runGate(this.deps.power, {
@@ -291,8 +292,7 @@ export class BotLookAroundRunner {
         LOOK_RUN_LIMIT_MS
       )
       gate.attach(start)
-      const ended = await awaitRunEnd(watch, this.deps, sessionId, start)
-      failure = failureOf(ended)
+      failure = failureOf((ended = await awaitRunEnd(watch, this.deps, sessionId, start)))
       notifies = turnFailed(ended)
       if (notifies) {
         usageLimited = (await this.deps.usageLimitOf(sessionId).catch(() => null)) ?? undefined
@@ -329,7 +329,7 @@ export class BotLookAroundRunner {
               usageLimited
             )
       )
-      noteReviewed(this.deps.store, bot.id, opening, failure === undefined && !deferred)
+      noteReviewed(this.deps.store, bot.id, opening, failure === undefined && !deferred, ended)
     }
     return failure !== undefined && !gate.deferred()
   }

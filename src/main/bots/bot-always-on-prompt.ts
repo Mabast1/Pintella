@@ -36,9 +36,15 @@ export function alwaysOnPrompt(input: {
   history: ReviewHistory
   /** A quick check of a small change, on a lighter model. */
   quick?: boolean
+  /** The agent reviewing: one without file tools reads through its shell. */
+  agent?: string
 }): string {
   const cli = BOT_ORCA_CLI
   const { findingsPerReview, ideasPerDay } = ALWAYS_ON_LIMITS
+  const reads =
+    input.agent === 'codex'
+      ? 'Read a file with `cat <path>`, one command per file, using the plain paths listed below with no flags, pipes or other programs; `ls`, `find`, `rg` and `sed` are refused.'
+      : 'Read files with Read, Grep and Glob.'
   return [
     `${ALWAYS_ON_PROMPT_OPENING} on the project you are bound to, and list what is worth their attention under Insights.`,
     ...(input.quick
@@ -48,7 +54,7 @@ export function alwaysOnPrompt(input: {
         ]
       : []),
     '',
-    `This is a background run and it only reads. Read with Read, Grep and Glob, and with read-only commands (\`gh pr view|list|checks|diff -R owner/repo\`, \`gh issue|run view|list -R owner/repo\`, \`${cli} bot item list|show\`, \`${cli} bot list\`). Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
+    `This is a background run and it only reads. ${reads} You may also run these read-only commands (\`gh pr view|list|checks|diff -R owner/repo\`, \`gh issue|run view|list -R owner/repo\`, \`${cli} bot item list|show\`, \`${cli} bot list\`). Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
     ...(process.platform === 'win32'
       ? [
           `${windowsSandboxCliEscalationRule(cli, `\`${cli} bot suggest\`, \`${cli} bot brief\`, \`${cli} bot insight close\` and \`${cli} bot review full\``)} Escalation is approved only for these reads and those four commands.`

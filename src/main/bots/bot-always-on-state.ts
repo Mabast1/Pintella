@@ -17,6 +17,8 @@ export type BotAlwaysOnState = {
   reviewSession?: string
   /** What the next unscheduled run is: one a change started, or a full review a quick check asked for. */
   pending?: 'change' | 'full'
+  /** What the last review said to its owner instead of staying quiet, such as why it could not read. */
+  note?: string
 }
 
 export const INSIGHT_REFUSALS = {

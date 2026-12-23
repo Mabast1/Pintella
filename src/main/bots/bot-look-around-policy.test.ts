@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { lookAroundToolDecision } from './bot-look-around-policy'
+import {
+  codexCommandShells,
+  lookAroundShellDecision,
+  lookAroundToolDecision
+} from './bot-look-around-policy'
 
 const ALLOW = 'allow'
 
@@ -257,5 +261,22 @@ describe('lookAroundToolDecision', () => {
         expect(answer.reason, command).not.toContain(secret)
       }
     }
+  })
+})
+
+describe('reading a file through the shell', () => {
+  afterEach(() => hostPlatform && Object.defineProperty(process, 'platform', hostPlatform))
+
+  it.each(['linux', 'win32'] as const)('allows cat of plain paths only on %s', (platform) => {
+    onPlatform(platform)
+    const answer = (command: string) =>
+      lookAroundShellDecision(command, codexCommandShells(platform)).decision
+    expect(answer('cat src/orders.ts')).toBe('allow')
+    expect(answer("cat 'docs/Café opening hours.md'")).toBe('allow')
+    expect(answer('cat -n src/orders.ts')).toBe('deny')
+    expect(answer('cat src/orders.ts > copy.ts')).toBe('deny')
+    expect(answer('cat src/orders.ts | sh')).toBe('deny')
+    expect(answer('cat $(rm -rf src)')).toBe('deny')
+    expect(answer('ls src')).toBe('deny')
   })
 })

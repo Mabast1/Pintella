@@ -39,11 +39,15 @@ export type ProjectChanges = {
 
 async function git(cwd: string, args: string[]): Promise<string | null> {
   try {
-    // Unattended, so nothing the folder's own git config names is run for these reads.
-    const { stdout } = await gitExecFileAsync(['-c', 'core.fsmonitor=false', ...args], {
-      cwd,
-      timeout: 15_000
-    })
+    // Unattended, so nothing the folder's own git config names is run for these reads; and names
+    // as they are on disk, since git's quoted form of a non-English name cannot be opened.
+    const { stdout } = await gitExecFileAsync(
+      ['-c', 'core.fsmonitor=false', '-c', 'core.quotePath=false', ...args],
+      {
+        cwd,
+        timeout: 15_000
+      }
+    )
     return stdout.trim()
   } catch {
     return null

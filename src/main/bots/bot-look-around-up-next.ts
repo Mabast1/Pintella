@@ -42,7 +42,8 @@ export function upNextState(state: BotLookState, nextAt: number | undefined): Up
       : {}),
     ...(last ? { lastSessionId: last.sessionId } : {}),
     ...(last?.error ? { error: last.error, failure: botRunFailure(last.error) } : {}),
-    ...(nextAt !== undefined ? { nextAt } : {})
+    ...(nextAt !== undefined ? { nextAt } : {}),
+    ...(state.alwaysOn?.note ? { reviewNote: state.alwaysOn.note } : {})
   }
 }
 

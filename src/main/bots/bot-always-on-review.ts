@@ -40,6 +40,7 @@ export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunner
       ...(launch ? { launch } : {}),
       text: alwaysOnPrompt({
         quick: launch !== undefined,
+        agent: bot.agent,
         folders: local,
         changes: changes.summary,
         files: changes.files,

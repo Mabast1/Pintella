@@ -135,6 +135,8 @@ export type Suggestion = {
 } & InsightFields
 
 export type UpNextState = {
+  /** What the last Always on review told its owner instead of staying quiet. */
+  reviewNote?: string
   lastLookedAt?: number
   /** How long the last look took. */
   tookMs?: number

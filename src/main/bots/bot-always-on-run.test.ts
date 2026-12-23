@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALWAYS_ON_DEFAULTS, ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
-import { reviewSlot } from './bot-always-on-run'
+import { reviewSaid, reviewSlot } from './bot-always-on-run'
 import { beginRun, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 
 // A Tuesday at 10 AM, inside the default hours.
@@ -28,5 +28,17 @@ describe('a scheduled slot with Always on', () => {
       spent = beginRun(spent, `run-${run}`, NOW - run * 1000)
     }
     expect(reviewSlot(on, spent, NOW, NOW)).toBeNull()
+  })
+})
+
+describe('what a review said', () => {
+  it('is kept only when the review did not stay quiet', () => {
+    const end = (message: string) => ({ outcome: 'success' as const, message })
+    expect(reviewSaid(end(''))).toBeUndefined()
+    expect(reviewSaid(end('NO_REPLY'))).toBeUndefined()
+    expect(reviewSaid('timed_out')).toBeUndefined()
+    expect(reviewSaid(end(' Review blocked: no file tools. '))).toBe(
+      'Review blocked: no file tools.'
+    )
   })
 })

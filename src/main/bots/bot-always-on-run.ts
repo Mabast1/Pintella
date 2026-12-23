@@ -12,7 +12,9 @@ import { reviewBudgetSpent, reviewSlotSkipped, withAlwaysOn } from './bot-always
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import { lookAroundPrompt } from './bot-look-around-prompt'
 import { lookAroundDueAt } from './bot-look-around-schedule'
+import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { reviewHistory } from './bot-insight-rating'
+import type { BotTurnEnd } from './bot-run-turn-watch'
 import type { BotLookState } from './bot-look-around-state'
 
 export { effectiveLookAround }
@@ -95,10 +97,26 @@ export function noteReviewed(
   store: BotLookAroundRunnerDeps['store'],
   botId: string,
   opening: LookOpening,
-  finished: boolean
+  finished: boolean,
+  ended?: BotTurnEnd | 'timed_out'
 ): void {
   const { fingerprint } = opening
   if (finished && fingerprint !== undefined) {
-    store.update(botId, (state) => ({ state: withAlwaysOn(state, { fingerprint }), result: null }))
+    const note = reviewSaid(ended)
+    store.update(botId, (state) => ({
+      state: withAlwaysOn(state, { fingerprint, note }),
+      result: null
+    }))
   }
+}
+
+const MAX_NOTE_CHARS = 400
+
+/** A review that wrote to its owner instead of the quiet marker: a blocked review must not read
+ *  as a clean one, so its words show with the insights. */
+export function reviewSaid(ended: BotTurnEnd | 'timed_out' | undefined): string | undefined {
+  const message = ended && ended !== 'timed_out' && 'message' in ended ? ended.message.trim() : ''
+  return message && !message.includes(BOT_QUIET_MARKER)
+    ? message.slice(0, MAX_NOTE_CHARS)
+    : undefined
 }

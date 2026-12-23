@@ -71,7 +71,9 @@ const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = {
     ['run', 'view'],
     ['run', 'list']
   ],
-  git: [['log'], ['show'], ['diff'], ['status'], ['branch'], ['rev-parse'], ['ls-files']]
+  git: [['log'], ['show'], ['diff'], ['status'], ['branch'], ['rev-parse'], ['ls-files']],
+  // An agent with no file tool of its own (Codex) reads files this way, as Claude does with Read.
+  cat: [[]]
 }
 
 /** Arguments that make an otherwise-read command write, run something, or send something. */
@@ -87,7 +89,9 @@ const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = {
     word.startsWith('-c') ||
     /^-[^-]*o/.test(word) ||
     /^--(output|exec|ext-diff|textconv|upload-pack|receive-pack)/.test(word) ||
-    word.startsWith(':')
+    word.startsWith(':'),
+  // Only plain paths: no flags.
+  cat: (word) => word.startsWith('-')
 }
 
 /** The only repo values gh may take: `owner/repo`, or `github.com/owner/repo`. */
