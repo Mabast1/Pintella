@@ -1,6 +1,6 @@
 // Every Always on bot's open insights in one place, grouped by project. Shown only once a bot
 // reviews a project, so nothing changes for anyone who never turns Always on on.
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +16,7 @@ import { useBots } from '@/lib/bot-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../shared/bot-types'
 import { reviewsProject } from '../../../../shared/bots/bot-always-on'
+import { InsightsBrief } from './BotInsightsBrief'
 import { isInsight } from './BotInsightsSection'
 import { UpNextRow } from './BotUpNextSection'
 import { useBotActivity } from './use-bot-activity'
@@ -64,12 +65,15 @@ export function BotInsightsFeedButton(): React.JSX.Element | null {
       members
     }))
   }, [bots, projects])
+  const show = useCallback(() => setOpen(true), [])
+  const reviewers = useMemo(() => groups.flatMap((group) => group.members), [groups])
   if (groups.length === 0) {
     return null
   }
   const label = t('bots.insights.title', 'Insights')
   return (
     <>
+      <InsightsBrief bots={reviewers} onOpen={show} />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

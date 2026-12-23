@@ -32266,6 +32266,10 @@
       "none": "Nothing open. {{name}} reviews again when the project changes.",
       "feedDescription": "What your Always on colleagues found, by project.",
       "feedNone": "Nothing open.",
+      "brief_one": "{{count}} new insight since you last looked.",
+      "brief_other": "{{count}} new insights since you last looked.",
+      "brief": "{{count}} new insights since you last looked.",
+      "briefOpen": "See them",
       "helpful": "Helpful",
       "notHelpful": "Not helpful",
       "kind": {

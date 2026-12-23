@@ -1991,6 +1991,11 @@
       "needsYouHeading_one": "1 thing needs you",
       "needsYouHeading_other": "{{count}} things need you"
     },
+    "insights": {
+      "brief": "{{count}} new insights since you last looked.",
+      "brief_one": "{{count}} new insight since you last looked.",
+      "brief_other": "{{count}} new insights since you last looked."
+    },
     "items": {
       "activity": {
         "onPr": "on PR #{{number}}",
