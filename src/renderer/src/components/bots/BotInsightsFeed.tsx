@@ -17,6 +17,7 @@ import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../shared/bot-types'
 import { reviewsProject } from '../../../../shared/bots/bot-always-on'
+import { insightList } from '../../../../shared/bots/bot-insight'
 import { InsightsBrief } from './BotInsightsBrief'
 import { isInsight } from './BotInsightsSection'
 import { UpNextRow } from './BotUpNextSection'
@@ -25,7 +26,14 @@ import { useBotActivity } from './use-bot-activity'
 function BotFeedRows({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()
   const { upNext } = useBotActivity(bot)
-  const insights = useMemo(() => (upNext?.items ?? []).filter(isInsight), [upNext?.items])
+  // Findings first, then ideas and open questions, as in the colleague's own panel.
+  const insights = useMemo(() => {
+    const open = (upNext?.items ?? []).filter(isInsight)
+    return [
+      ...open.filter((item) => insightList(item.kind) === 'findings'),
+      ...open.filter((item) => insightList(item.kind) !== 'findings')
+    ]
+  }, [upNext?.items])
   const seenAt = upNext?.state.seenAt ?? 0
   return (
     <div role="group" aria-label={bot.name}>

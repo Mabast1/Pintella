@@ -71,5 +71,8 @@ describe('a finished review', () => {
     const handed = after({ brief: 'b', fingerprint: 'old', pending: 'full' }, 'NO_REPLY')
     expect(handed?.fingerprint).toBe('old')
     expect(reviewSaid(end('**Blocked** by `tools`.'))).toBe('Blocked by tools.')
+    expect(reviewSaid(end('Blocked.\n- What changed: prices.\n- Next: retry.'))).toBe(
+      'Blocked. What changed: prices. Next: retry.'
+    )
   })
 })

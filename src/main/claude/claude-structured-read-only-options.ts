@@ -31,7 +31,7 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
     // A link inside a review's project that leads outside it reads as outside.
     const linked =
       answer.decision === 'allow'
-        ? await realReadRefusal(input.tool_input, input.cwd, Date.now())
+        ? await realReadRefusal(input.tool_name, input.tool_input, input.cwd, Date.now())
         : null
     const reason = answer.decision === 'deny' ? answer.reason : linked
     return {

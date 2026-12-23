@@ -68,16 +68,25 @@ export function catRefusal(
   return args.map((arg) => readablePathRefusal(arg, roots, platform)).find(Boolean) ?? null
 }
 
-function namedPaths(input: unknown): string[] {
+/** The folder a glob starts in: its leading segments that hold no wildcard. */
+function globStart(pattern: string, base: unknown): string {
+  const plain = pattern.replace(/[*?[{].*$/, '')
+  const start = plain === pattern ? plain : plain.replace(/[^\\/]*$/, '')
+  // A glob that starts at a full path searches there, whatever `path` says.
+  return path.isAbsolute(start) || typeof base !== 'string' ? start : path.join(base, start)
+}
+
+function namedPaths(tool: string, input: unknown): string[] {
   if (typeof input !== 'object' || input === null) {
     return []
   }
+  const base = 'path' in input ? input.path : undefined
   return [
     'file_path' in input ? input.file_path : undefined,
-    'path' in input ? input.path : undefined,
-    // A glob that starts at a full path searches there, whatever `path` says.
-    'pattern' in input && typeof input.pattern === 'string' && path.isAbsolute(input.pattern)
-      ? input.pattern.replace(/[*?[{].*$/, '')
+    base,
+    // Grep's pattern is a regular expression, not a path.
+    tool === 'Glob' && 'pattern' in input && typeof input.pattern === 'string'
+      ? globStart(input.pattern, base)
       : undefined
   ].filter((value): value is string => typeof value === 'string' && value !== '')
 }
@@ -93,13 +102,16 @@ export function readToolRefusal(
     return REFUSAL
   }
   return (
-    namedPaths(input)
+    namedPaths(tool, input)
       .map((value) => readablePathRefusal(value, roots, process.platform, cwd))
       .find(Boolean) ?? null
   )
 }
 
-/** A search pattern that climbs out with `..`, wherever in the pattern it sits. */
+// `..` as a segment, a `.` hidden in a character class, or a full path inside braces.
+const LEAVING_GLOB = /(^|[\\/{,])\.\.([\\/},]|$)|\[[^\]]*\.|[{,]\s*([\\/~]|[A-Za-z]:)/
+
+/** A search pattern that can climb out of its folder, wherever in the pattern that sits. */
 function searchLeaves(tool: string, input: unknown): boolean {
   if (typeof input !== 'object' || input === null) {
     return false
@@ -108,7 +120,7 @@ function searchLeaves(tool: string, input: unknown): boolean {
     // Grep's pattern is a regular expression, where `..` is two characters; Glob's is a path.
     tool === 'Glob' && 'pattern' in input ? input.pattern : '',
     'glob' in input ? input.glob : ''
-  ].some((value) => typeof value === 'string' && /(^|[\\/{,])\.\.([\\/},]|$)/.test(value))
+  ].some((value) => typeof value === 'string' && LEAVING_GLOB.test(value))
 }
 
 /** A link's real target, or the path itself where nothing exists yet. */
@@ -119,6 +131,7 @@ async function real(target: string): Promise<string> {
 /** The same check on where each path really leads, so a link inside the project that points
  *  outside it is refused. Null when no review runs in this folder. */
 export async function realReadRefusal(
+  tool: string,
   input: unknown,
   cwd: string | undefined,
   now: number
@@ -128,7 +141,7 @@ export async function realReadRefusal(
     return null
   }
   const realRoots = await Promise.all(roots.map(real))
-  for (const value of namedPaths(input)) {
+  for (const value of namedPaths(tool, input)) {
     const refusal = readablePathRefusal(await real(path.resolve(cwd, value)), realRoots)
     if (refusal) {
       return refusal

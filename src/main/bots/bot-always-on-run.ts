@@ -123,7 +123,12 @@ const MAX_NOTE_CHARS = 400
 
 /** Shown as plain text: no Markdown marks, and cut at a sentence where one ends in reach. */
 function plain(message: string): string {
-  const text = message.replace(/[*`#]/g, '').replace(/\s+/g, ' ').trim()
+  const text = message
+    .replace(/[*`#]/g, '')
+    // A list item reads on as a sentence once the lines are joined.
+    .replace(/\n\s*[-•]\s+/g, '\n')
+    .replace(/\s+/g, ' ')
+    .trim()
   if (text.length <= MAX_NOTE_CHARS) {
     return text
   }

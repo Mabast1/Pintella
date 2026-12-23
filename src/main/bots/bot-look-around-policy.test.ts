@@ -334,12 +334,16 @@ describe('reading a file through the shell', () => {
     for (const pattern of [
       '../../**/*',
       '/work/shop/{a,../../other}/*',
-      '/work/shop/*/../../other/*'
+      '/work/shop/*/../../other/*',
+      '{/etc,x}/*',
+      '[.][.]/other/*'
     ]) {
       expect([pattern, search('Glob', { pattern })]).toEqual([pattern, 'deny'])
     }
     expect(search('Grep', { pattern: 'refund', glob: '../../**' })).toBe('deny')
-    expect(search('Grep', { pattern: 'a..b', glob: 'src/**/*.ts' })).toBe('allow')
+    expect(search('Grep', { pattern: 'a..b', glob: 'src/**/*.{ts,tsx}' })).toBe('allow')
+    expect(search('Grep', { pattern: '/v1/[a-z.]+', path: '/work/shop' })).toBe('allow')
+    expect(search('Glob', { pattern: 'src/[a-c]*.ts', path: '/work/shop' })).toBe('allow')
     expect(search('Glob', { pattern: 'src/**/*.ts', path: '/work/shop' })).toBe('allow')
     // A plain look, in a home with no review, reads as before.
     expect(read({ file_path: '/Users/me/notes.txt' }, '/bots/other')).toBe('allow')
@@ -354,12 +358,19 @@ describe('a link inside a review’s project', () => {
     await writeFile(join(outside, 'secret.txt'), 'secret')
     await writeFile(join(project, 'orders.ts'), 'code')
     await symlink(join(outside, 'secret.txt'), join(project, 'link.txt'))
+    await symlink(outside, join(project, 'outdir'))
     allowReviewReads(home, [project], REVIEW_STARTED)
     const read = (name: string) =>
-      realReadRefusal({ file_path: join(project, name) }, home, REVIEW_STARTED)
+      realReadRefusal('Read', { file_path: join(project, name) }, home, REVIEW_STARTED)
+    const glob = (pattern: string) =>
+      realReadRefusal('Glob', { pattern, path: project }, home, REVIEW_STARTED)
+    expect(await glob('*.ts')).toBeNull()
+    expect(await glob('outdir/*')).not.toBeNull()
     expect(await read('orders.ts')).toBeNull()
     expect(await read('link.txt')).not.toBeNull()
-    expect(await realReadRefusal({ file_path: join(project, 'link.txt') }, outside, 0)).toBeNull()
+    expect(
+      await realReadRefusal('Read', { file_path: join(project, 'link.txt') }, outside, 0)
+    ).toBeNull()
     await rm(root, { recursive: true, force: true })
   })
 })
