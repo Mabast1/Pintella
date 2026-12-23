@@ -19,6 +19,7 @@ function EditableText({
   rows,
   placeholder,
   save,
+  unfilled,
   extra
 }: {
   label: string
@@ -29,6 +30,8 @@ function EditableText({
   placeholder: string
   /** Saves and answers with the text as it is now kept. */
   save: (text: string) => Promise<string>
+  /** Text that is only a starting point: Save waits until it is changed. */
+  unfilled?: string
   /** Buttons beside Save; each gets the setter for the typed text. */
   extra?: (typed: string, setTyped: (text: string) => void) => React.ReactNode
 }): React.JSX.Element {
@@ -44,7 +47,7 @@ function EditableText({
       setTyped(saved)
     }
   }
-  const changed = typed.trim() !== saved.trim()
+  const changed = typed.trim() !== saved.trim() && typed.trim() !== unfilled?.trim()
   return (
     <div className="space-y-2 py-3">
       <Label htmlFor={id}>{label}</Label>
@@ -114,6 +117,7 @@ export function ProjectIntentEditor({ bot }: { bot: Bot }): React.JSX.Element | 
       max={PROJECT_INTENT_MAX}
       rows={6}
       placeholder={guide}
+      unfilled={guide}
       save={async (text) => {
         await callBotRpc(bot, 'bots.projectIntent.set', { projectId, text })
         setSaved(text.trim())
