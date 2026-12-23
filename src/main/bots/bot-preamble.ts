@@ -132,8 +132,7 @@ const botCoreRules = (
   '- "[Orca rules update]" replaces your name and everything before SOUL.md here; never SOUL.md, MEMORY.md or the current request.'
 ]
 
-const STANDING_RULE =
-  '- "Whenever X, do Y in an app/tell me": standing instruction, NOT an automation; first read guide `instructions`.'
+const STANDING_RULE = `- "Whenever X, do Y/tell me": read guide \`instructions\` first, NOT automations.`
 const BOT_GUIDES = [
   'Guides if needed (`orca skills get orca-cli --reference <name>`; `--reference bots` is the index):',
   SLACK_GUIDE_LINE,
