@@ -1,3 +1,4 @@
+import { notStanding } from '../bots/standing-instruction-automations'
 import { join } from 'node:path'
 import type { BotShareClient } from '../bots/sharing/bot-share-client'
 import type { BotSharePicksStore } from '../bots/sharing/bot-share-picks-store'
@@ -74,7 +75,7 @@ export class LazyBotShareServices {
               readShareable: (bot, skills) =>
                 readBotShareable({
                   bot,
-                  automations: this.deps.listAutomations(),
+                  automations: this.deps.listAutomations().filter(notStanding),
                   repos: this.deps.listRepos(),
                   ...skills
                 })
