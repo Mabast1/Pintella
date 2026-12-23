@@ -109,7 +109,7 @@ async function gitState(
 }
 
 async function plainState(folder: AlwaysOnFolder, lastAt: number): Promise<FolderState> {
-  const files: { file: string; mtime: number }[] = []
+  const files: { file: string; mtime: number; bytes: number }[] = []
   const pending = [folder.path]
   let seen = 0
   while (pending.length > 0 && seen < MAX_FOLDER_ENTRIES) {
