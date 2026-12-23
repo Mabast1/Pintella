@@ -558,7 +558,7 @@ const STATUS_ACTIONS: Record<
     status: 'suspended',
     label: 'Suspend',
     title: 'Suspend this company',
-    does: 'Members keep their accounts but cannot use the company workspace until you reactivate it. Nothing is deleted.',
+    does: 'Freezes the company: nothing can be changed and nobody new can join until you reactivate it. Members can still see the member list, and admins can still end support access. Nothing is deleted.',
     typed: true
   },
   reactivate: {
@@ -572,7 +572,7 @@ const STATUS_ACTIONS: Record<
     status: 'scheduled_deletion',
     label: 'Schedule for deletion',
     title: 'Schedule this company for deletion',
-    does: 'Blocks the company workspace now and marks the company for deletion 30 days from now. Reactivate it before then to cancel.',
+    does: 'Freezes the company now and marks it for deletion 30 days from now. Nothing is deleted automatically yet: the removal itself is done by hand. Reactivate it to cancel.',
     typed: true
   }
 }

@@ -154,7 +154,7 @@ export const STAFF: StaffActor = {
 // The limits of supabase/migrations/0006_octotek_organizations.sql, kept in step by the parity test.
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
-const INVITE_MAX_TTL_MS = 30 * DAY_MS
+const INVITE_MAX_TTL_MS = 15 * DAY_MS
 const CHANGES_PER_HOUR = 2000
 const INVITES_PER_ADDRESS_PER_DAY = 5
 const RESENDS_PER_INVITE_PER_DAY = 3
@@ -518,12 +518,18 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
   }
 
   /** The start of every change a person makes. */
-  function beginChange(token: string, orgId: string, minRank: number, ctx?: RequestContext) {
+  function beginChange(
+    token: string,
+    orgId: string,
+    minRank: number,
+    ctx?: RequestContext,
+    allowInactive = false
+  ) {
     const entered = memberActor(token, orgId, ctx)
     if (entered.org.kind === 'personal') {
       refuse('personal_org')
     }
-    if (entered.org.status !== 'active') {
+    if (entered.org.status !== 'active' && !allowInactive) {
       refuse('org_suspended')
     }
     if (entered.actor.rank < minRank) {
@@ -1123,7 +1129,7 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     },
 
     async revokeSupportAccess(token, orgId, ctx) {
-      const { org, actor } = beginChange(token, orgId, 2, ctx)
+      const { org, actor } = beginChange(token, orgId, 2, ctx, true)
       const current = liveGrant(org.id)
       if (!current) {
         return

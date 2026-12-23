@@ -45,8 +45,7 @@ describe('a suspended organization', () => {
         ['octotek_org_member_set_role', { p_org, p_user: member.id, p_role: 'admin' }],
         ['octotek_org_member_set_status', { p_org, p_user: member.id, p_status: 'removed' }],
         ['octotek_org_transfer_primary', { p_org, p_user: admin.id }],
-        ['octotek_org_support_grant', { p_org, p_hours: 24, p_reason: 'again' }],
-        ['octotek_org_support_revoke', { p_org }]
+        ['octotek_org_support_grant', { p_org, p_hours: 24, p_reason: 'again' }]
       ]
       for (const caller of [owner, admin]) {
         for (const [name, args] of changes) {
@@ -74,6 +73,13 @@ describe('a suspended organization', () => {
       expect(await rpc(owner, 'octotek_org_support_get', { p_org })).not.toBeNull()
       expect((await rpc(owner, 'octotek_org_audit_list', { p_org }))[0].action).toBe(
         'org.status_changed'
+      )
+
+      // Ending support access is the one change that still works, so suspending a company
+      // can never hold its support access open.
+      expect(await outcome(rpc(admin, 'octotek_org_support_revoke', { p_org }))).toBe('ok')
+      expect((await rpc(owner, 'octotek_org_audit_list', { p_org }))[0].action).toBe(
+        'support_access.revoked'
       )
 
       // Back to active: everything works again.

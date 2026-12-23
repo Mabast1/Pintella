@@ -77,7 +77,7 @@ describe('invites', () => {
       { p_token_hash: tokenHash().toUpperCase() },
       { p_token_hash: null },
       { p_expires_at: new Date(Date.now() - 1000).toISOString() },
-      { p_expires_at: inDays(31) },
+      { p_expires_at: inDays(16) },
       { p_expires_at: null },
       { p_role: null }
     ]

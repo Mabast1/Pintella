@@ -923,9 +923,14 @@ $$;
 -- The start of every change a person makes. Membership is checked before the lock, so an
 -- outsider never holds a lock on someone else's organization, and again after it, because it
 -- may have changed while waiting. Then: Personal spaces have nothing to manage, a suspended
--- organization accepts no changes, and the role must be high enough.
-create or replace function octotek_private.begin_change(p_org uuid, p_min_rank integer)
-returns octotek_private.actor
+-- organization accepts no changes, and the role must be high enough. Ending support access is
+-- the one change a suspended organization still accepts (p_allow_inactive), so staff can never
+-- hold a company's support access open by suspending it.
+create or replace function octotek_private.begin_change(
+  p_org uuid,
+  p_min_rank integer,
+  p_allow_inactive boolean default false
+) returns octotek_private.actor
 language plpgsql
 security definer
 set search_path = ''
@@ -942,7 +947,7 @@ begin
   if o.kind = 'personal' then
     perform octotek_private.fail('personal_org');
   end if;
-  if o.status <> 'active' then
+  if o.status <> 'active' and not p_allow_inactive then
     perform octotek_private.fail('org_suspended');
   end if;
   if a.rank < p_min_rank then
@@ -1037,7 +1042,7 @@ begin
   if v_email is null or octotek_private.role_rank(p_role) is null
      or p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or p_expires_at is null or p_expires_at <= now()
-     or p_expires_at > now() + interval '30 days' then
+     or p_expires_at > now() + interval '15 days' then
     perform octotek_private.fail('invalid_request');
   end if;
   if octotek_private.role_rank(p_role) > a.rank then
@@ -1144,7 +1149,7 @@ declare
 begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or p_expires_at is null or p_expires_at <= now()
-     or p_expires_at > now() + interval '30 days' then
+     or p_expires_at > now() + interval '15 days' then
     perform octotek_private.fail('invalid_request');
   end if;
   i := octotek_private.pending_invite(p_org, a, p_invite);
@@ -1756,7 +1761,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  a octotek_private.actor := octotek_private.begin_change(p_org, 2);
+  a octotek_private.actor := octotek_private.begin_change(p_org, 2, true);
   v_previous timestamptz := octotek_private.support_until(p_org);
 begin
   if v_previous is null then

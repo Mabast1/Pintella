@@ -248,6 +248,13 @@ until an owner revokes them; a banned login keeps direct read access until its t
 email binding relies on Supabase requiring confirmed emails; the functions are callable through
 the Data API as soon as the migration runs, whatever the worker's flag says.
 
+A suspended company (or one scheduled for deletion) is frozen, not hidden: its members can
+still read the roster and its admins the audit log, and an owner or admin can still end
+support access, so suspending a company never holds a support grant open. Scheduling deletion
+only records the date; nothing removes the company's rows yet, so that step is manual until a
+cleanup job exists. The database accepts an invite lifetime of at most 15 days (the worker
+always asks for 14).
+
 ## Not in this phase
 
 Folders, documents, search, importers (PINTELLA-12). The app's organization switcher. Card

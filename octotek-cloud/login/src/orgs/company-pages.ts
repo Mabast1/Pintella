@@ -858,7 +858,7 @@ function supportCard(frame: Frame, grant: SupportGrant | null): string {
   if (live) {
     return `<div class="card"><h2>OctoTEK Support access <span class="pill ok tag">On</span></h2>${about}
 <dl class="kv"><dt>Turned on by</dt><dd>${e(live.grantedByEmail)}</dd><dt>Reason</dt><dd>${live.reason ? e(live.reason) : '<span class="muted">No reason given</span>'}</dd><dt>Started</dt><dd>${e(dayTime(live.startsAt))}</dd><dt>Ends</dt><dd>${e(dayTime(live.expiresAt))} (${e(relative(live.expiresAt, now))})</dd></dl>
-${canManage(org) ? `<form method="post" action="${base}/support/end"><button class="btn danger" type="submit">End support access now</button></form>` : ''}</div>`
+<form method="post" action="${base}/support/end"><button class="btn danger" type="submit">End support access now</button></form></div>`
   }
   return `<div class="card"><h2>OctoTEK Support access <span class="pill quiet tag">Off</span></h2>${about}
 ${

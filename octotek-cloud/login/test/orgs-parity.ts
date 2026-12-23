@@ -745,6 +745,8 @@ export async function runParityScenario(world: ParityWorld): Promise<void> {
   ]) {
     expect(await code(refused())).toBe('org_suspended')
   }
+  // Ending support access is never blocked by a suspension.
+  await store.revokeSupportAccess(otto.token, org)
   expect((await staff.update(by, org, { seatLimit: 7 })).seatLimit).toBe(7)
   expect((await staff.setStatus(by, org, 'active')).status).toBe('active')
 
