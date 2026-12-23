@@ -41,15 +41,15 @@ All tables live in `public` with row level security on, no grants to `anon`, and
 grants (new Supabase projects no longer grant by default). Helper functions used inside policies
 live in schema `octotek_private`, which the Data API does not expose.
 
-| Table | Purpose |
-| --- | --- |
-| `octotek_plans` | Plan catalog: `key`, `name`, `kind` (individual, team), default `limits` (jsonb numbers: seats, storage_bytes, documents), `features` (jsonb), `sort`, `active`. Seeded with `individual` and `team`. |
-| `octotek_orgs` | One row per tenant. `kind` personal or team. A Personal space is a row whose `id` equals the user id (the id the app already uses for Personal), with `owner_user_id` set and `seat_limit` 1. Team rows have a unique `slug`. Also: `plan_key`, `seat_limit`, `limit_overrides` jsonb, `status`, `delete_after`, `billing_email`, `notes` (staff only), `external_id`, `stripe_customer_id`, `data_region`, `created_by`, timestamps. |
-| `octotek_org_members` | `(org_id, user_id)` primary key, `role`, `is_primary_owner` (at most one per org), `status` (active, suspended, removed), `provisioned_by` (invite, staff, scim, jit, system), `directory_external_id`, `invited_by`, timestamps. Rows are never deleted, so history and re-adding work. |
-| `octotek_org_invites` | `email` (lower case), `role`, `make_primary_owner`, `token_hash` (sha256 of the link secret), `status`, `invited_by`, `invited_by_staff`, `expires_at`, `accepted_by`, `last_sent_at`, `send_count`. One pending invite per email per org. |
-| `octotek_org_domains` | Reserved for verified company domains and domain joining. No UI yet. |
-| `octotek_org_support_grants` | Time-boxed OctoTEK Support access: `granted_by`, `reason`, `starts_at`, `expires_at`, `revoked_at`, `revoked_by`. |
-| `octotek_org_audit` | Append only: `org_id`, `at`, `actor_type` (user, staff, system), `actor_id`, `actor_email`, `action` (dotted), `target_type`, `target_id`, `target_label`, `before`, `after`, `context` (ip, user agent, request id). Update, delete and truncate are revoked and also blocked by a trigger. |
+| Table                        | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `octotek_plans`              | Plan catalog: `key`, `name`, `kind` (individual, team), default `limits` (jsonb numbers: seats, storage_bytes, documents), `features` (jsonb), `sort`, `active`. Seeded with `individual` and `team`.                                                                                                                                                                                                                                 |
+| `octotek_orgs`               | One row per tenant. `kind` personal or team. A Personal space is a row whose `id` equals the user id (the id the app already uses for Personal), with `owner_user_id` set and `seat_limit` 1. Team rows have a unique `slug`. Also: `plan_key`, `seat_limit`, `limit_overrides` jsonb, `status`, `delete_after`, `billing_email`, `notes` (staff only), `external_id`, `stripe_customer_id`, `data_region`, `created_by`, timestamps. |
+| `octotek_org_members`        | `(org_id, user_id)` primary key, `role`, `is_primary_owner` (at most one per org), `status` (active, suspended, removed), `provisioned_by` (invite, staff, scim, jit, system), `directory_external_id`, `invited_by`, timestamps. Rows are never deleted, so history and re-adding work.                                                                                                                                              |
+| `octotek_org_invites`        | `email` (lower case), `role`, `make_primary_owner`, `token_hash` (sha256 of the link secret), `status`, `invited_by`, `invited_by_staff`, `expires_at`, `accepted_by`, `last_sent_at`, `send_count`. One pending invite per email per org.                                                                                                                                                                                            |
+| `octotek_org_domains`        | Reserved for verified company domains and domain joining. No UI yet.                                                                                                                                                                                                                                                                                                                                                                  |
+| `octotek_org_support_grants` | Time-boxed OctoTEK Support access: `granted_by`, `reason`, `starts_at`, `expires_at`, `revoked_at`, `revoked_by`.                                                                                                                                                                                                                                                                                                                     |
+| `octotek_org_audit`          | Append only: `org_id`, `at`, `actor_type` (user, staff, system), `actor_id`, `actor_email`, `action` (dotted), `target_type`, `target_id`, `target_label`, `before`, `after`, `context` (ip, user agent, request id). Update, delete and truncate are revoked and also blocked by a trigger.                                                                                                                                          |
 
 Forward compatibility: `external_id` and `stripe_customer_id` on the organization, `provisioned_by`
 and `directory_external_id` on memberships, and the domains table mean single sign-on, directory
@@ -158,14 +158,14 @@ The worker rate limits invite calls, but anyone with a token can call the functi
 through the Data API, so the bounds that matter live in the database. None adds an error code:
 the first reuses `seat_limit_reached`, the others `rate_limited`.
 
-| Limit | Value | Applies to |
-| --- | --- | --- |
-| Guests plus unexpired pending guest invites | the larger of 10 and twice the seat limit | inviting a guest, changing a member to guest, reactivating a guest |
-| Invites to one address in one organization | 5 per 24 hours | people (staff are exempt) |
-| Invites created in one organization | the larger of 50 and five times the seat limit, per 24 hours | people (staff are exempt) |
-| Resends of one invite | 3 per UTC day | everyone |
-| Support access grants per organization | 10 per 24 hours | people |
-| Changes by one person in one organization | 2,000 per hour | people (staff and system are exempt) |
+| Limit                                       | Value                                                        | Applies to                                                         |
+| ------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Guests plus unexpired pending guest invites | the larger of 10 and twice the seat limit                    | inviting a guest, changing a member to guest, reactivating a guest |
+| Invites to one address in one organization  | 5 per 24 hours                                               | people (staff are exempt)                                          |
+| Invites created in one organization         | the larger of 50 and five times the seat limit, per 24 hours | people (staff are exempt)                                          |
+| Resends of one invite                       | 3 per UTC day                                                | everyone                                                           |
+| Support access grants per organization      | 10 per 24 hours                                              | people                                                             |
+| Changes by one person in one organization   | 2,000 per hour                                               | people (staff and system are exempt)                               |
 
 Pending non-guest invites need no cap of their own: each holds a seat. The audit log grows only
 with successful changes, so the last limit also bounds it: one person can add at most 2,000

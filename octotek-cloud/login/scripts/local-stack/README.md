@@ -14,12 +14,12 @@ npm run test:stack                # the end-to-end test, on free ports and its o
 
 It prints the addresses when it is up:
 
-| What | Default address |
-| --- | --- |
-| The service (API, company console, staff portal) | http://localhost:8788 |
-| Supabase stand-in (`/rest/v1`, `/auth/v1`) | http://127.0.0.1:54331 |
-| PostgREST itself | http://127.0.0.1:54332 |
-| Database | `octotek_local` on the local Postgres |
+| What                                             | Default address                       |
+| ------------------------------------------------ | ------------------------------------- |
+| The service (API, company console, staff portal) | http://localhost:8788                 |
+| Supabase stand-in (`/rest/v1`, `/auth/v1`)       | http://127.0.0.1:54331                |
+| PostgREST itself                                 | http://127.0.0.1:54332                |
+| Database                                         | `octotek_local` on the local Postgres |
 
 Signing in: any email address works and the code is always `123456`; no email is sent. The
 staff member is `staff@octotek.io`; the authenticator step of the staff portal also takes
