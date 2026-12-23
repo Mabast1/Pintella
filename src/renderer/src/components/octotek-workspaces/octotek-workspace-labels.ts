@@ -34,6 +34,6 @@ export function octotekWorkspaceBlocked(workspace: OctotekWorkspace, t: Translat
     return null
   }
   return workspace.status === 'suspended'
-    ? t('settings.octotekWorkspaces.suspended', 'Suspended. Ask an owner of this company.')
+    ? t('settings.octotekWorkspaces.suspended', 'Suspended. Contact OctoTEK.')
     : t('settings.octotekWorkspaces.scheduledDeletion', 'Scheduled for deletion.')
 }
