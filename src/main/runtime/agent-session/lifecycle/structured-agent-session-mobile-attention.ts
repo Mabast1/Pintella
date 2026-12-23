@@ -42,6 +42,7 @@ import { isQuietBotResult } from '../../../../shared/bot-quiet-result'
 import { chatPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { agentSessionPendingQuestionFields } from '../../../../shared/notifications/agent-turn-notification-fields'
 import { createStructuredQuestionAttention } from './structured-agent-session-question-attention'
+import { PRODUCT_DISPLAY_NAME } from '../../../../shared/branding/product-brand'
 
 export type StructuredAttentionWorkspaceLabels = { repoLabel?: string; worktreeLabel?: string }
 
@@ -241,7 +242,10 @@ export function createStructuredAttentionMobileDelivery(
         ...(isBotSession ? { agentBotSession: true as const } : {})
       }
       const { title, body } = questionId
-        ? { title: 'Orca', body: 'An agent needs your attention. Open Orca to view.' }
+        ? {
+            title: PRODUCT_DISPLAY_NAME,
+            body: `An agent needs your attention. Open ${PRODUCT_DISPLAY_NAME} to view.`
+          }
         : buildNotificationOptions(
             notificationNeedsSlackReplyCheck(request) && deps.repliesInSlack?.(sessionId)
               ? { ...request, agentRepliesInSlack: true }

@@ -22,6 +22,7 @@ import { sanitizeRendererSettingsUpdate } from '../ipc/settings/renderer-setting
 import { experimentCohortProps } from '../telemetry/experiment-cohort-props'
 import { commonPropsSchema, validate } from '../telemetry/validator'
 import type { Store } from './loading-store/store'
+import { PRODUCT_NAME } from '../../shared/branding/product-brand'
 import { initDataPath } from './loading-store/user-data-path'
 import { readPersistedState } from './persistence-test-harness'
 import { profileStateLegacyBackupPath } from './profile-state/legacy-json/profile-state-legacy-backup-path'
@@ -150,10 +151,10 @@ it('keeps a fresh workspace outside a redirected projects directory', async () =
   mkdirSync(target)
   mkdirSync(join(home, 'orca'))
   symlinkSync(target, join(home, 'orca', 'projects'), 'junction')
-  mkdirSync(join(home, 'Orca Home'))
+  mkdirSync(join(home, `${PRODUCT_NAME} Home`))
 
   const fresh = await start(options)
-  const path = join(home, 'Orca Home 2')
+  const path = join(home, `${PRODUCT_NAME} Home 2`)
   expect(fresh.getRepos()[0]).toMatchObject({ kind: 'folder', path })
   expect(readdirSync(path)).toEqual([])
   expect(readdirSync(target)).toEqual([])
@@ -167,7 +168,7 @@ it('does not create projects inside an existing Orca checkout', async () => {
   writeFileSync(join(checkout, '.git'), 'gitdir: ../main/.git/worktrees/orca')
 
   const fresh = await start(options)
-  expect(fresh.getRepos()[0]?.path).toBe(join(home, 'Orca Home'))
+  expect(fresh.getRepos()[0]?.path).toBe(join(home, `${PRODUCT_NAME} Home`))
   expect(readdirSync(checkout)).toEqual(['.git'])
 })
 
@@ -201,7 +202,7 @@ it('preserves the original home folder and active workspace through migration an
     await close(store)
   }
   expect(existsSync(join(home, 'orca'))).toBe(false)
-  expect(existsSync(join(home, 'Orca Home'))).toBe(false)
+  expect(existsSync(join(home, `${PRODUCT_NAME} Home`))).toBe(false)
 })
 
 it('leaves a saved empty profile empty without creating a Home directory', async () => {
