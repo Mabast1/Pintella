@@ -32952,7 +32952,6 @@
     "automations": {
       "paused": "已暫停",
       "pause": "暫停 {{name}}",
-      "resume": "繼續 {{name}}",
       "newDraft": "設定一個自動化，用來 ",
       "new": "新增自動化",
       "on": {

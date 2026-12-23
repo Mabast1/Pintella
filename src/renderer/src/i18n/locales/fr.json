@@ -33282,7 +33282,6 @@
     "automations": {
       "paused": "En pause",
       "pause": "Mettre {{name}} en pause",
-      "resume": "Reprendre {{name}}",
       "newDraft": "Configurer une automatisation qui ",
       "new": "Nouvelle automatisation",
       "failed": "Échec",

@@ -34,6 +34,12 @@ import {
   withoutWslMoveHostHeldAutomations
 } from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
 import {
+  askedByColleague,
+  colleagueAutomationCreate,
+  colleagueAutomationEditRefusal
+} from '../../../../bots/automation-owner-press'
+import { isPersonRpcCaller } from '../../callers/rpc-caller-identity'
+import {
   assertNotStandingAutomation,
   withoutStandingAutomations,
   withoutStandingRuns
@@ -72,6 +78,10 @@ function refuseFromLookAround(callerSessionId: string | undefined, context: RpcC
     throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
   }
 }
+
+/** A person's own window or phone may name any chat; only the agent in one is held to its owner. */
+const fromColleague = (caller: string | undefined, context: RpcContext): boolean =>
+  !isPersonRpcCaller(context) && askedByColleague(context.runtime.bots, caller)
 
 export const AUTOMATION_METHODS = [
   defineMethod({
@@ -124,7 +134,10 @@ export const AUTOMATION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: AutomationCreate,
-    handler: async ({ callerSessionId, runsInDefault, waitInCallerChat, ...params }, context) => {
+    handler: async (
+      { callerSessionId, runsInDefault, waitInCallerChat, routine, ...params },
+      context
+    ) => {
       refuseFromLookAround(callerSessionId, context)
       const caller = chatOfCaller(callerSessionId, context)
       const inChat =
@@ -135,8 +148,14 @@ export const AUTOMATION_METHODS = [
           : params.bot
       const bot = inChat && withCallerHome(context.runtime, caller, inChat)
       assertBotGroupRoomAutomationCaller(bot, caller, context)
+      const owned = fromColleague(caller, context)
+        ? colleagueAutomationCreate({ once: params.once, routine })
+        : null
+      if (owned && 'refusal' in owned) {
+        throw new InvalidArgumentError(owned.refusal)
+      }
       const { plugin } = context
-      const input = { ...params, bot }
+      const input = { ...params, bot, ...owned?.held }
       const automation = plugin
         ? await context.runtime.createAutomation(
             // Provenance comes from the in-process caller only; params cannot claim it.
@@ -149,6 +168,7 @@ export const AUTOMATION_METHODS = [
       recordAutomationSavedCard(caller, 'created', automation)
       return {
         automation: automationForClient(automation, context),
+        ...(owned ? { awaitsOwner: owned.awaitsOwner } : {}),
         ...(await triggerOmissions(context, [automation]))
       }
     }
@@ -166,6 +186,10 @@ export const AUTOMATION_METHODS = [
       const current = context.runtime.showAutomation(params.id, expectedOwner)
       assertNotStandingAutomation(current)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
+      const refusal = colleagueAutomationEditRefusal(current, params.updates)
+      if (refusal && fromColleague(caller, context)) {
+        throw new InvalidArgumentError(refusal)
+      }
       const automation = await context.runtime.updateAutomation(params.id, params.updates, {
         expectedOwner,
         destination: params.destination,

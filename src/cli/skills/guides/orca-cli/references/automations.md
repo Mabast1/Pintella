@@ -2,7 +2,7 @@
 
 An automation is a scheduled Pintella™ prompt run by a chosen provider against either a repo-created worktree or an existing workspace.
 
-In a colleague's chat, a request to watch something and tell your owner or do something about it is not an automation, even at a set time: read `instructions` first.
+In a colleague's chat, a request to watch something and tell your owner or do something about it is not an automation, even at a set time: read `instructions` first. The app checks this too: a create that repeats is refused once with that pointer. For a report written every time whatever it finds, or open-ended work, run it again with `--routine`. It is saved switched off, and only your owner can turn it on, with Turn on on its card in the chat or on your page. Tell them so, and never say it is running or scheduled before that. Waits and reminders (`--once`, `watch-pr`) start at once.
 
 ```text
 ORCA automations list --json

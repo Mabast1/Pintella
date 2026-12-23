@@ -32878,7 +32878,6 @@
     "automations": {
       "paused": "Pausiert",
       "pause": "{{name}} pausieren",
-      "resume": "{{name}} fortsetzen",
       "newDraft": "Richte eine Automatisierung ein, die ",
       "new": "Neue Automatisierung",
       "on": {

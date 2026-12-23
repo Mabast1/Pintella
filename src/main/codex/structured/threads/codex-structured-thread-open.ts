@@ -135,7 +135,16 @@ export async function openCodexThread(
   }
   let supersededThreadId: string | undefined
   let opened: unknown
+  // Codex may already have a rollout of a thread no turn ran on, but resuming it drops the instructions.
+  const unsavedInstructions =
+    launch.supersedeIfUnsaved &&
+    launch.developerInstructions !== undefined &&
+    !launch.ephemeral &&
+    launch.resumeEvidence?.archived !== true
   if (!resumeThreadId) {
+    opened = await startThread()
+  } else if (unsavedInstructions) {
+    supersededThreadId = resumeThreadId
     opened = await startThread()
   } else {
     // Omitting model preserves the resumed thread's model, provider and effort.

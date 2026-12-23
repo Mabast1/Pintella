@@ -66,6 +66,11 @@ const inNamedChat: Saved = {
   automation: { ...digest.automation, id: 'auto-in-named', name: 'Release follow-up' }
 }
 
+const awaiting: Saved = {
+  ...digest,
+  automation: { ...digest.automation, id: 'auto-off', name: 'Friday summary', enabled: false }
+}
+
 const minutesAgo = (minutes: number): number => Date.now() - minutes * 60_000
 
 /** The host's answers: the triage automation with two runs, the digest with none, a deleted one missing. */
@@ -85,6 +90,15 @@ function stubHost(): void {
       name: 'Morning digest',
       prompt: 'Summarize what changed overnight in #eng and open PRs.',
       agentId: 'claude',
+      ...DAILY,
+      bot: { botId: 'bot-1', runsIn: 'new', resultsTo: 'chat' }
+    }),
+    'auto-off': makeAutomation({
+      id: 'auto-off',
+      name: 'Friday summary',
+      prompt: 'Write a short summary of the week from my notes.',
+      agentId: 'claude',
+      enabled: false,
       ...DAILY,
       bot: { botId: 'bot-1', runsIn: 'new', resultsTo: 'chat' }
     }),
@@ -126,6 +140,7 @@ function stubHost(): void {
       })
     ],
     'auto-digest': [],
+    'auto-off': [],
     'auto-in-chat': [],
     'auto-in-named': []
   }
@@ -253,4 +268,12 @@ export const inNamedChatOpen = defineFixture({
   setup: stubBotHost,
   render: () => <Chat cards={[inNamedChat]} />,
   interact: () => clickToggle('Release follow-up')
+})
+
+// What a colleague saved to run again and again: open on its switch until its owner turns it on.
+export const awaitsOwner = defineFixture({
+  width: 640,
+  setup: stubBotHost,
+  render: () => <Chat cards={[awaiting]} />,
+  interact: () => new Promise((resolve) => setTimeout(resolve, 400))
 })

@@ -1,4 +1,5 @@
 // Kept apart from codex-structured-read-only so launch resolution skips the approval allow-list.
+import { CODEX_NATIVE_SCHEDULER_OFF } from './codex-native-scheduler-off'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 
 /** A reply-only run's tools and configured hooks, off for its thread. */
@@ -24,6 +25,7 @@ export function codexReadOnlyThreadConfig(
   mode: ReadOnlySessionMode = 'look-around'
 ): Record<string, unknown> {
   return {
+    ...CODEX_NATIVE_SCHEDULER_OFF,
     'features.plugins': false,
     web_search: 'disabled',
     // On Windows, disable login shells so Codex wraps PowerShell commands with -NoProfile.

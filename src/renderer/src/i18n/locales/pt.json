@@ -33306,7 +33306,6 @@
       "deleteFailed": "Não foi possível excluir {{name}}",
       "deleteDescription": "Excluir <name/> e seu histórico de execuções.",
       "pause": "Pausar {{name}}",
-      "resume": "Retomar {{name}}",
       "new": "Nova automação",
       "google": {
         "minutesBefore": "{{count}} min antes",

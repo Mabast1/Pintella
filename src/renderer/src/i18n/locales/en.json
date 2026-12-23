@@ -24795,7 +24795,9 @@
         "deleted": "This automation was deleted",
         "loadFailed": "Couldn’t read this automation",
         "openFullPage": "Open page",
-        "onAgent": "on {{name}}"
+        "onAgent": "on {{name}}",
+        "offUntilYou": "It is off. It starts on its own only after you turn it on.",
+        "turnOn": "Turn on"
       },
       "botContext": {
         "soul": "Updated soul applied",
@@ -31961,7 +31963,6 @@
     "automations": {
       "paused": "Paused",
       "pause": "Pause {{name}}",
-      "resume": "Resume {{name}}",
       "newDraft": "Set up an automation that ",
       "new": "New automation",
       "on": {

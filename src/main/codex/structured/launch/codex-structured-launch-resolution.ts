@@ -49,6 +49,7 @@ import type { StructuredAgentLaunchPartResolver } from '../../../runtime/agent-s
 import type { CodexStructuredLaunch } from '../session-lifecycle/codex-structured-session-state'
 import { codexStructuredPermissionPolicy } from '../../../../shared/agent-launch/permissions/codex-permission-policy'
 import { codexArgsMcpServerNames, codexStructuredLaunchArgs } from './codex-structured-launch-args'
+import { CODEX_NATIVE_SCHEDULER_OFF } from '../prompts/codex-native-scheduler-off'
 import { codexReadOnlyThreadConfig } from '../prompts/codex-read-only-thread-config'
 import { codexOrcaHooksOffArgs } from './codex-structured-orca-hooks-off'
 
@@ -246,9 +247,8 @@ export function codexStructuredLaunchPart(
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
-    const threadConfig = basis.readOnly
-      ? codexReadOnlyThreadConfig(basis.readOnly)
-      : tools.servers.length > 0
+    const toolsConfig =
+      !basis.readOnly && tools.servers.length > 0
         ? await import('../../../bots/bot-tools-codex').then(
             async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) =>
               codexBotToolsThreadConfig(
@@ -258,6 +258,11 @@ export function codexStructuredLaunchPart(
               )
           )
         : null
+    const threadConfig = basis.readOnly
+      ? codexReadOnlyThreadConfig(basis.readOnly)
+      : tools.botId === null
+        ? toolsConfig
+        : { ...CODEX_NATIVE_SCHEDULER_OFF, ...toolsConfig }
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Ephemeral read-only threads are never saved to disk, so a cold retry always replaces them.

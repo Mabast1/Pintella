@@ -33740,7 +33740,6 @@
     "automations": {
       "paused": "En pausa",
       "pause": "Pausar {{name}}",
-      "resume": "Reanudar {{name}}",
       "newDraft": "Configura una automatización que ",
       "new": "Nueva automatización",
       "on": {

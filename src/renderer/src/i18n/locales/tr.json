@@ -32237,7 +32237,6 @@
       "runNow": "Şimdi çalıştır",
       "running": "Çalışıyor",
       "pause": "{{name}} öğesini duraklat",
-      "resume": "{{name}} öğesini sürdür",
       "new": "Yeni otomasyon",
       "on": {
         "slackMentioned": "Slack’te sizden bahsedildiğinde",

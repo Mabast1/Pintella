@@ -32976,7 +32976,6 @@
     "automations": {
       "paused": "已暂停",
       "pause": "暂停 {{name}}",
-      "resume": "恢复 {{name}}",
       "newDraft": "设置一个自动化，用于 ",
       "new": "新建自动化",
       "on": {

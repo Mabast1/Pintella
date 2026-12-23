@@ -13,6 +13,9 @@ import {
 } from '../../claude-structured-read-only-options'
 import type { ClaudeLaunchFlags } from './claude-structured-launch-flags'
 
+/** Claude's own schedulers: they would run on what no owner confirmed, one of them in the cloud. */
+const NATIVE_SCHEDULERS = ['CronCreate', 'ScheduleWakeup', 'RemoteTrigger']
+
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
  *  bot's own tools on top of the owner's (a read-only session gets none, nor one whose managed
  *  settings refused them). */
@@ -43,6 +46,7 @@ export async function claudeBotSessionOptions(
     ...(instructions
       ? { systemPrompt: { type: 'preset', preset: 'claude_code', append: instructions } }
       : {}),
+    ...(tools.botId === null ? {} : { disallowedTools: [...NATIVE_SCHEDULERS] }),
     ...(basis.readOnly ? claudeReadOnlyOptions(basis.readOnly) : {}),
     ...(tools.servers.length > 0 && !toolsOff
       ? { mcpServers: claudeLaunchServers(tools), mcpServersDelivery }

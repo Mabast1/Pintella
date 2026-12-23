@@ -33111,7 +33111,6 @@
     "automations": {
       "paused": "일시 중지됨",
       "pause": "{{name}} 일시 중지",
-      "resume": "{{name}} 재개",
       "newDraft": "다음과 같은 자동화를 설정해 주세요: ",
       "new": "새 자동화",
       "on": {

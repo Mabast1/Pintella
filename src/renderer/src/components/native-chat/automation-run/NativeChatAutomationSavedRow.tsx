@@ -77,7 +77,8 @@ export function NativeChatAutomationSavedRow({
   const { automation } = saved
   const { open, setOpen } = useNativeChatDisclosure(
     disclosureId === undefined ? undefined : `${AUTOMATION_CARD_DISCLOSURE}${disclosureId}`,
-    false,
+    // One its owner has yet to turn on opens on its switch.
+    saved.change === 'created' && !automation.enabled,
     AUTOMATION_CARD_DISCLOSURE
   )
   const toggle = useRef<HTMLButtonElement>(null)
@@ -93,16 +94,18 @@ export function NativeChatAutomationSavedRow({
   ].filter(Boolean)
   const label = wording.say(saved.change === 'updated' ? 'updatedAutomation' : 'createdAutomation')
   const status = automation.enabled ? when : wording.say('paused')
-  if (hookId && owner) {
-    // Its URL is what the user needs next, so a webhook automation is a card, not a folded row.
-    return (
+  // Its URL is what the user needs next, so a webhook automation is a card, not a folded row.
+  const webhook =
+    hookId && owner ? (
       <NativeChatWebhookSetupCard
         target={owner.target}
         hookId={hookId}
         botName={botName}
         name={automation.name}
       />
-    )
+    ) : null
+  if (webhook && automation.enabled) {
+    return webhook
   }
   return (
     <div
@@ -155,6 +158,7 @@ export function NativeChatAutomationSavedRow({
           </div>
         </>
       </NativeChatAutomationRowFrame>
+      {webhook ? <div className="mt-2">{webhook}</div> : null}
     </div>
   )
 }

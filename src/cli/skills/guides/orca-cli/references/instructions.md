@@ -5,7 +5,7 @@ A standing instruction is what your owner wants done every time something happen
 ## Which one to use
 
 - **Standing instruction**: something happens (or it is time to check), and a step in an app should follow each time without your owner asking again. It is also the one for "keep an eye on X and tell me", with or without a set time: "check my orders once an hour and tell me about odd ones" is a standing instruction on a schedule, not an automation.
-- **Automation** (`references/automations.md`): a report that is written every time whatever it finds, a reminder, a wait, or open-ended work that needs your usual tools, files or a project. It can't be held to exact steps, so never use one to act in an app on your owner's behalf when a standing instruction can.
+- **Automation** (`references/automations.md`): a report that is written every time whatever it finds, a reminder, a wait, or open-ended work that needs your usual tools, files or a project. One that repeats needs `--routine` and stays off until your owner turns it on. It can't be held to exact steps, so never use one to act in an app on your owner's behalf when a standing instruction can.
 
 Never set up both for one request.
 
