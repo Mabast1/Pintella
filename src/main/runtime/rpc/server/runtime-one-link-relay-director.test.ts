@@ -1,6 +1,7 @@
 // A desktop paired over Relay only, when the cell it knows stops answering for its credential
 // (4409): it asks the Relay director where the host is now, as the phone does, and redials once.
 // A director that no longer knows the credential (401) ends the link instead of a redial loop.
+import { PRODUCT_NAME } from '../../../../shared/branding/product-brand'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RelayDirectorHttpError } from '../../../../shared/remote-runtime/relay/client/relay-director-resolve'
 import type { MobileRelayEndpoint } from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
@@ -176,7 +177,7 @@ describe('a desktop paired over Relay only, when its cell stops answering', () =
         clearRelayHostOfflineHolds('relay-link-test')
         host.link.reconnectNow()
         await expect(ask()).rejects.toMatchObject({
-          message: 'Could not connect to that computer. Orca will try again.'
+          message: `Could not connect to that computer. ${PRODUCT_NAME} will try again.`
         })
       }
       expect(host.cellState.dialedAt).toHaveLength(dials)
