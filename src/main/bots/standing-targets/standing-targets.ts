@@ -93,7 +93,7 @@ async function settled(run: () => Promise<StandingOutcome>): Promise<StandingOut
   try {
     return await run()
   } catch (error) {
-    if (error instanceof StandingTargetRefused || googleRefusedOutright(error)) {
+    if (error instanceof StandingTargetRefused || (await googleRefusedOutright(error))) {
       return { status: 'failed', summary: error instanceof Error ? error.message : 'Refused.' }
     }
     throw error

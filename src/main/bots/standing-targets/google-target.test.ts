@@ -87,9 +87,9 @@ it('keeps an email the owner must see first as a draft', async () => {
   expect(calls).toEqual(['draft'])
 })
 
-it('tells a refusal from a write Google may have made', () => {
-  expect(googleRefusedOutright(new GoogleToolError('No such label'))).toBe(true)
-  expect(googleRefusedOutright(new GoogleToolError('Bad request', 400))).toBe(true)
-  expect(googleRefusedOutright(new GoogleToolError('Server error', 503))).toBe(false)
-  expect(googleRefusedOutright(new GoogleToolError('Cut off', undefined, true))).toBe(false)
+it('tells a refusal from a write Google may have made', async () => {
+  expect(await googleRefusedOutright(new GoogleToolError('No such label'))).toBe(true)
+  expect(await googleRefusedOutright(new GoogleToolError('Bad request', 400))).toBe(true)
+  expect(await googleRefusedOutright(new GoogleToolError('Server error', 503))).toBe(false)
+  expect(await googleRefusedOutright(new GoogleToolError('Cut off', undefined, true))).toBe(false)
 })

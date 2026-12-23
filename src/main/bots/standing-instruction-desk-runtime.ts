@@ -6,10 +6,6 @@ import type { Bot } from '../../shared/bot-types'
 import type { StandingInstruction, StandingWatch } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import type { StandingListView } from '../../shared/bots/standing-instruction-view'
-import { googleApi } from '../google/google-api-client'
-import { listGoogleAccounts, readGoogleDefaultAccount } from '../google/google-credential-store'
-import { searchGmail } from '../google/google-gmail-read'
-import { googleRuleTargets, isGmailTarget } from '../google/google-trigger-match'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { StandingDeskRefused, StandingInstructionDesk } from './standing-instruction-desk'
 import { standingInstructionsOf } from './standing-instruction-runtime'
@@ -57,6 +53,14 @@ async function tryNow(
     await runtime.runAutomationNow(automation.id)
     return
   }
+  const {
+    googleApi,
+    googleRuleTargets,
+    isGmailTarget,
+    listGoogleAccounts,
+    readGoogleDefaultAccount,
+    searchGmail
+  } = await import('../google/google-standing-calls')
   const accounts = (await listGoogleAccounts()).flatMap((entry) =>
     'record' in entry && entry.record.status === 'connected' ? [entry.record.email] : []
   )

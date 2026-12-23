@@ -56,7 +56,7 @@ export async function standingToolsText(
   switch (via) {
     case 'google':
       return tool
-        ? fieldsText(tool, googleStandingShape(tool))
+        ? fieldsText(tool, await googleStandingShape(tool))
         : `Reads: ${GOOGLE_STANDING_READS.join(', ')}\nSteps: ${GOOGLE_STANDING_STEPS.join(', ')}`
     case 'connector':
       return tool

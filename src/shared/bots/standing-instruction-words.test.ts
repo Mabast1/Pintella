@@ -2,17 +2,15 @@ import { expect, it } from 'vitest'
 import { aloneProblem, editableFields, takesPeople } from './standing-instruction-words'
 
 const SEND = {
-  target: { via: 'google', operation: 'gmail.send' },
+  target: { via: 'google' as const, operation: 'gmail.send' as const },
   pinned: {},
   open: ['to', 'body']
-} as const
+}
 
 it('says what a step still needs before it may run alone', () => {
-  const send = { ...SEND, open: [...SEND.open] }
-
-  expect(aloneProblem(send, '')).toBe('names')
-  expect(aloneProblem(send, 'dana')).toBe('address')
-  expect(aloneProblem(send, 'Dana@example.com, li@example.com')).toBeNull()
+  expect(aloneProblem(SEND, '')).toBe('names')
+  expect(aloneProblem(SEND, 'dana')).toBe('address')
+  expect(aloneProblem(SEND, 'Dana@example.com, li@example.com')).toBeNull()
   expect(
     aloneProblem(
       {
@@ -26,7 +24,7 @@ it('says what a step still needs before it may run alone', () => {
 })
 
 it('still asks who, on a step that already names people', () => {
-  expect(takesPeople({ ...SEND, open: [...SEND.open], people: ['dana@example.com'] })).toBe(true)
+  expect(takesPeople({ ...SEND, people: ['dana@example.com'] })).toBe(true)
 })
 
 it('never offers a saved draft for editing, since Send reads it from Gmail', () => {
@@ -40,7 +38,7 @@ it('never offers a saved draft for editing, since Send reads it from Gmail', () 
     by: 'colleague',
     result: 'waiting',
     input: { body: 'Hello', to: ['dana@example.com'] },
-    step: { id: 's', label: 'Reply', ...SEND, open: [...SEND.open], permission: 'ask' }
+    step: { id: 's', label: 'Reply', ...SEND, permission: 'ask' }
   } as const
 
   expect(editableFields({ ...entry, input: { ...entry.input } })).toEqual([['body', 'Hello']])

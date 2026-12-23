@@ -116,7 +116,7 @@ async function prepareTarget(
 ): Promise<Prepared> {
   switch (target.via) {
     case 'google':
-      return { target, shape: googleStandingShape(String(target.operation)) }
+      return { target, shape: await googleStandingShape(String(target.operation)) }
     case 'connector':
       return { target, shape: connectorStandingShape(String(target.verb)) }
     case 'mcp': {
