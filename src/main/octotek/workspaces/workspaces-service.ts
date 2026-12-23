@@ -50,6 +50,7 @@ export class OctotekWorkspaces {
   private file: WorkspacesState = new Map()
   private readonly loaded: Promise<void>
   private saving: Promise<void>
+  private adopting: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<(status: OctotekWorkspacesStatus) => void>()
   private readonly now: () => number
 
@@ -107,9 +108,15 @@ export class OctotekWorkspaces {
     ) {
       return this.status()
     }
-    this.fallback = undefined
-    this.account = { ...this.account, activeWorkspaceId: target.id }
-    await this.save()
+    const before = this.account
+    this.account = { ...before, activeWorkspaceId: target.id }
+    if (await this.save()) {
+      this.fallback = undefined
+    } else if (this.userId === account.userId) {
+      // Not saved, so it would not survive a restart: keep the earlier choice.
+      this.account = { ...this.account, activeWorkspaceId: before.activeWorkspaceId }
+      this.file.set(account.userId, this.account)
+    }
     this.emit()
     return this.status()
   }
@@ -169,7 +176,14 @@ export class OctotekWorkspaces {
   }
 
   /** Follows the signed-in account: another account never sees this one's list or choice. */
-  private async adopt(): Promise<WorkspacesAccount | null> {
+  private adopt(): Promise<WorkspacesAccount | null> {
+    // One at a time, so an older account lookup never lands after a newer one.
+    const next = this.adopting.then(() => this.adoptOnce())
+    this.adopting = next.catch(() => undefined)
+    return next
+  }
+
+  private async adoptOnce(): Promise<WorkspacesAccount | null> {
     let account: WorkspacesAccount | null = null
     try {
       account = await this.deps.getAccount()
@@ -232,9 +246,8 @@ export class OctotekWorkspaces {
       const lost = active.fallback
       const before = this.account.workspaces.find((workspace) => workspace.id === lost.workspaceId)
       const now = workspaces.find((workspace) => workspace.id === lost.workspaceId)
+      // Kept until the next choice, so the notice is still there when Settings opens later.
       this.fallback = { name: now?.name ?? before?.name ?? null, reason: lost.reason }
-    } else {
-      this.fallback = undefined
     }
     this.account = {
       activeWorkspaceId: active.activeWorkspaceId,
@@ -245,15 +258,22 @@ export class OctotekWorkspaces {
   }
 
   /** Writes in order, after the saved state is read, so an older write never lands last. */
-  private save(): Promise<void> {
+  private save(): Promise<boolean> {
     if (this.userId !== null) {
       this.file.set(this.userId, this.account)
     }
     const snapshot = new Map(this.file)
-    this.saving = this.saving
+    const written = this.saving
       .then(() => writeWorkspacesState(this.deps.statePath, snapshot))
-      .catch((error: unknown) => this.deps.log?.('could not save workspaces state', error))
-    return this.saving
+      .then(
+        () => true,
+        (error: unknown) => {
+          this.deps.log?.('could not save workspaces state', error)
+          return false
+        }
+      )
+    this.saving = written.then(() => undefined)
+    return written
   }
 
   private emit(): void {

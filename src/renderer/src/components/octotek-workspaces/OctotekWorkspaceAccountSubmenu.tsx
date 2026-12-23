@@ -25,7 +25,7 @@ export function OctotekWorkspaceAccountSubmenu(): React.JSX.Element | null {
           <Building2 className="size-3.5" />
           <span className="truncate">{octotekWorkspaceName(status.activeWorkspace, t)}</span>
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="w-56">
+        <DropdownMenuSubContent className="w-56" scrollable>
           <OctotekWorkspaceMenuItems status={status} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>

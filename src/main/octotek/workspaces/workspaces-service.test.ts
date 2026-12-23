@@ -116,7 +116,7 @@ describe('OctotekWorkspaces', () => {
     expect(saved.accounts['user-2'].activeWorkspaceId).toBe('user-2')
   })
 
-  it('goes back to Personal, and says why once, when the company is gone or suspended', async () => {
+  it('goes back to Personal, and says why until the next choice, when the company is gone or suspended', async () => {
     const { service, world } = await computer()
     await service.refresh()
     await service.select('org-acme')
@@ -126,7 +126,8 @@ describe('OctotekWorkspaces', () => {
     expect(suspended.activeWorkspaceId).toBe('user-1')
     expect(suspended.fallback).toEqual({ name: 'Acme', reason: 'not-active' })
     expect((await service.select('org-acme')).activeWorkspaceId).toBe('user-1')
-    expect((await service.refresh()).fallback).toBeUndefined()
+    expect((await service.refresh()).fallback).toEqual({ name: 'Acme', reason: 'not-active' })
+    expect((await service.select('user-1')).fallback).toBeUndefined()
 
     world.orgs['user-1'] = [PERSONAL('user-1'), ACME]
     await service.refresh()

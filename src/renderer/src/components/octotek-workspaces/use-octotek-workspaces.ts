@@ -7,6 +7,7 @@ let current: OctotekWorkspacesStatus | null = null
 let stopPush: (() => void) | null = null
 let asking: Promise<void> | null = null
 let askAgain = false
+let askedFor: string | null = null
 const listeners = new Set<() => void>()
 
 function publish(status: OctotekWorkspacesStatus): void {
@@ -82,6 +83,14 @@ export function useOctotekWorkspaces(): OctotekWorkspacesStatus | null {
     (auth) => `${auth?.state ?? ''}:${auth?.cloud?.userId ?? ''}`
   )
   useEffect(() => {
+    if (askedFor !== null && askedFor !== accountKey && current) {
+      // Another account: its list is not known yet, so the last one must not stay on screen.
+      current = null
+      for (const listener of listeners) {
+        listener()
+      }
+    }
+    askedFor = accountKey
     ask()
   }, [accountKey])
   return status

@@ -31,7 +31,7 @@ function fallbackNotice(status: OctotekWorkspacesStatus, t: Translate): string |
   return fallback.reason === 'not-active'
     ? t(
         'settings.octotekWorkspaces.fallbackNotActive',
-        '{{name}} is suspended, so you are working in Personal again.',
+        '{{name}} is not active right now, so you are working in Personal again.',
         { name }
       )
     : t(

@@ -3466,7 +3466,7 @@
       "consoleFailed": "Couldn’t open the browser. Try again.",
       "description": "Switching only chooses which workspace you are working in. Your settings, colleagues and projects stay with your account.",
       "failed": "Couldn’t update your workspaces. Check your connection and try again.",
-      "fallbackNotActive": "{{name}} is suspended, so you are working in Personal again.",
+      "fallbackNotActive": "{{name}} is not active right now, so you are working in Personal again.",
       "fallbackNotFound": "{{name}} is no longer available to you, so you are working in Personal again.",
       "onlyPersonal": "Company workspaces appear here once a company invites you.",
       "openConsole": "Open company console",
