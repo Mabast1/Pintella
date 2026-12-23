@@ -1,0 +1,150 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import type { Bot } from '../../shared/bot-types'
+import type { StandingInstruction } from '../../shared/bots/standing-instruction'
+import type { Automation } from '../../shared/automations/automation-definition'
+import type { AutomationRun } from '../../shared/automations/history/automation-run'
+import type { AutomationBotLauncher } from '../automations/launch/automation-launch'
+import { StandingInstructionActions } from './standing-instruction-actions'
+import { StandingInstructionLauncher } from './standing-instruction-launch'
+import { StandingInstructionLog } from './standing-instruction-log'
+import { StandingInstructionSessions } from './standing-instruction-sessions'
+import { StandingInstructionStore } from './standing-instruction-store'
+
+const NOW = 1_800_000_000_000
+const bot = { id: 'bot-1', name: 'Mia', agent: 'claude' } as Bot
+const instruction: StandingInstruction = {
+  id: 'invoices',
+  botId: 'bot-1',
+  name: 'File invoices',
+  words: 'File every invoice in Notion',
+  watch: { kind: 'schedule', rrule: 'FREQ=HOURLY', dtstart: 0, timezone: 'UTC' },
+  reads: [],
+  steps: [
+    {
+      id: 'file',
+      label: 'Add a row',
+      target: { via: 'mcp', serverId: 'notion', tool: 'add', definitionHash: 'h' },
+      pinned: {},
+      open: ['title'],
+      permission: 'do'
+    }
+  ],
+  revision: 1,
+  enabled: true,
+  automationId: 'a-1',
+  confirmedAt: 0,
+  trialLeft: 0
+}
+
+function harness(reply: (sessionId: string) => Promise<string>) {
+  const folder = mkdtempSync(join(tmpdir(), 'standing-launch-'))
+  const now = () => NOW
+  const store = new StandingInstructionStore(
+    () => join(folder, 'store.json'),
+    () => {}
+  )
+  store.add(instruction)
+  const log = new StandingInstructionLog(() => join(folder, 'log.jsonl'), now)
+  const records = {
+    store,
+    log,
+    sessions: new StandingInstructionSessions(() => join(folder, 'sessions.txt'))
+  }
+  const perform = vi.fn(async () => ({ status: 'done' as const, summary: 'Added' }))
+  const ended = vi.fn()
+  const opened: (string | null)[] = []
+  const launcher = new StandingInstructionLauncher({
+    records,
+    run: {
+      store,
+      log,
+      actions: new StandingInstructionActions({
+        store,
+        log,
+        now,
+        perform,
+        sendDraft: async () => ({ status: 'done', summary: '' })
+      }),
+      read: async () => '',
+      now
+    },
+    sessions: {
+      startConversation: async (of, { sessionId = '', run }) => {
+        opened.push(records.sessions.botOf(sessionId) === of.id ? sessionId : null)
+        return { sessionId, clientMessageId: run?.messageId ?? '', fingerprint: '' }
+      },
+      sendToSession: async (_bot, sessionId) => ({
+        sessionId,
+        clientMessageId: '',
+        fingerprint: ''
+      }),
+      release: async () => {}
+    },
+    watchTurns: async () => ({
+      next: async ({ sessionId }) => ({ outcome: 'success', message: await reply(sessionId) }),
+      dispose: () => {}
+    }),
+    stop: { stopTurn: async () => ({ outcome: 'accepted' }) as never, turnRunning: () => false },
+    marked: () => {},
+    power: { awakeNow: () => 0 },
+    ended
+  })
+  let open = true
+  const launch = (id: string) =>
+    launcher.launch({
+      automation: { standingInstructionId: 'invoices' } as Automation,
+      run: { id, title: 'Run' } as AutomationRun,
+      target: { bot, workspaceId: 'folder:1' },
+      gate: { open: () => open, check: () => {} }
+    } as unknown as Parameters<AutomationBotLauncher>[0])
+  return { launch, store, perform, ended, opened, cancel: () => (open = false) }
+}
+
+const act = '{"act":[{"id":"file","input":{"title":"40"}}],"done":true}'
+
+it('records the session as tool-free before it opens, and acts through the app', async () => {
+  const { launch, perform, opened, ended } = harness(async () => act)
+  const { completion, chatSessionId } = await launch('run-1')
+  expect(await completion).toMatchObject({ status: 'completed' })
+  expect(opened).toEqual([chatSessionId])
+  expect(perform).toHaveBeenCalledOnce()
+  expect(ended.mock.calls[0][2]).toMatchObject({ ok: true, counts: { done: 1 } })
+})
+
+it('runs one at a time for a colleague', async () => {
+  let running = 0
+  let most = 0
+  const { launch } = harness(async () => {
+    running += 1
+    most = Math.max(most, running)
+    await new Promise((resolve) => setImmediate(resolve))
+    running -= 1
+    return act
+  })
+  const launched = await Promise.all([launch('run-1'), launch('run-2'), launch('run-3')])
+  await Promise.all(launched.map(({ completion }) => completion))
+  expect(most).toBe(1)
+})
+
+it('does nothing more once the run is canceled', async () => {
+  const { launch, perform, cancel } = harness(async () => {
+    cancel()
+    return act
+  })
+  const { completion } = await launch('run-1')
+  expect(await completion).toMatchObject({ status: 'dispatch_failed' })
+  expect(perform).not.toHaveBeenCalled()
+})
+
+it('starts nothing while instructions are paused or gone', async () => {
+  const { launch, store, opened } = harness(async () => act)
+  store.setPaused(true)
+  await expect(launch('run-1')).rejects.toThrow('switched off')
+  store.setPaused(false)
+  store.remove('invoices')
+  await expect(launch('run-2')).rejects.toThrow('removed')
+  expect(opened).toEqual([])
+})

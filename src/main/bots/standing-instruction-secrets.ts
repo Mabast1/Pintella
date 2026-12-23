@@ -18,7 +18,7 @@ export const standingInstructionSecretsFile = (userDataPath: string): string =>
 export class StandingInstructionSecrets {
   private writing: Promise<unknown> = Promise.resolve()
 
-  constructor(private readonly path: string) {}
+  constructor(private readonly path: () => string) {}
 
   /** Saves a key; answers the reference an instruction names it by. */
   async save(value: string): Promise<string> {
@@ -45,7 +45,7 @@ export class StandingInstructionSecrets {
 
   private async all(): Promise<Record<string, string>> {
     try {
-      return Sealed.parse(JSON.parse(await readFile(this.path, 'utf8')))
+      return Sealed.parse(JSON.parse(await readFile(this.path(), 'utf8')))
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         return {}
@@ -58,7 +58,7 @@ export class StandingInstructionSecrets {
     const change = this.writing
       .catch(() => {})
       .then(async () =>
-        writePrivateSecretStoreFile(this.path, JSON.stringify(next(await this.all())))
+        writePrivateSecretStoreFile(this.path(), JSON.stringify(next(await this.all())))
       )
     this.writing = change
     return change

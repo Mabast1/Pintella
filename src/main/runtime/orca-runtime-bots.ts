@@ -12,10 +12,9 @@ import { deleteAutomationsOfBot } from '../bots/bot-automations-removal'
 import { syncBotAutomationAgents, type BotAutomationSync } from '../bots/bot-automation-agent-sync'
 import { BotController } from '../bots/bot-controller'
 import {
-  BotLookAroundStore,
-  lookAroundFileIo,
-  lookAroundStoreFile
-} from '../bots/bot-look-around-store'
+  runtimeLookAroundStore,
+  runtimeStandingRecords
+} from '../bots/standing-instruction-records'
 import { botsRootFolder, localBotHomeFilesystem } from '../bots/bot-home'
 import { journaledItemsNotice } from '../bots/bot-memory-journal-runtime'
 import { botMemoryEditorSave } from '../bots/bot-memory-editor-save'
@@ -132,6 +131,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
       const pendingPicks = this.botSharePicks()
       void pendingPicks.then((picks) => picks.forget(botId)).catch(() => undefined)
       this.lookAround.forget(botId)
+      this.standing.forgetBot(botId)
       this.unsettledBotSessions.forget(botId)
       void this.botWork.forgetBot(botId)
       await this.botItems.forgetBot(botId)
@@ -192,15 +192,17 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     this.botJournal.catchUp()
   }
 
-  /** Each bot's looks and Up next, on this host. */
-  readonly lookAround = new BotLookAroundStore(
-    lookAroundFileIo(() => lookAroundStoreFile(getProfileUserDataPath())),
-    (runSessions) => {
-      // A look or tidy-up marks its run's chat as no chat of the bot's.
-      this.botChatTreeIndex?.lookAroundChanged(runSessions)
-      this.botChangeNotices.changed({ kinds: ['lookAround', 'chats'] })
-    }
+  /** What each bot may do alone, what it did, and the sessions that did it. */
+  readonly standing = runtimeStandingRecords(() =>
+    this.notifyBotsChanged({ kinds: ['lookAround'] })
   )
+
+  /** Each bot's looks and Up next, on this host. */
+  readonly lookAround = runtimeLookAroundStore(this.standing.sessions, (runSessions) => {
+    // A look or tidy-up marks its run's chat as no chat of the bot's.
+    this.botChatTreeIndex?.lookAroundChanged(runSessions)
+    this.botChangeNotices.changed({ kinds: ['lookAround', 'chats'] })
+  })
 
   /** Each pane's Dispatch, as worktree ps reads it, for bot Activity. */
   agentOrchestrationByPaneKey(): Record<string, AgentStatusOrchestrationContext> | undefined {

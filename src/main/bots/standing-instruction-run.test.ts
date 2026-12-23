@@ -10,6 +10,7 @@ const bot = { id: 'bot-1', name: 'Mia' } as Bot
 const instruction: StandingInstruction = {
   id: 'file-invoices',
   botId: 'bot-1',
+  name: 'File invoices',
   words: 'File every invoice in Notion',
   watch: { kind: 'schedule', rrule: 'FREQ=HOURLY', dtstart: 0, timezone: 'UTC' },
   reads: [

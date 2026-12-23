@@ -12,6 +12,7 @@ export const STANDING_LIMITS = {
   stepsPerRun: 10,
   readsPerRun: 10,
   actionsPerDay: 50,
+  runsPerDay: 100,
   trialActions: 3,
   waitingDays: 7,
   logDays: 90,
@@ -184,6 +185,8 @@ export const StandingWatchSchema = lazyZodSchema(() =>
 
 /** What a card proposes and its owner confirms; the rest of the record is the app's own. */
 export const createStandingTermsFields = () => ({
+  /** A few words the owner finds it by. */
+  name: z.string().trim().min(1).max(80),
   words: z.string().trim().min(1).max(2000),
   watch: StandingWatchSchema,
   reads: z.array(StandingReadSchema).max(20),

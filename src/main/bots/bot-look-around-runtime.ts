@@ -159,6 +159,11 @@ export function bindLookAroundToAutomations(
         })
         .catch((error: unknown) => console.warn('[bots] tidy-up tick failed', error))
     }
+    if (hasEnabledBots()) {
+      void Promise.resolve()
+        .then(() => runtime.standing.expireWaiting(Date.now()))
+        .catch((error: unknown) => console.warn('[bots] standing instruction tick failed', error))
+    }
     // A usage-limit wait whose reset passed with no continue scheduled ends on this minute.
     void Promise.resolve()
       .then(() => runtime.botItems.usageLimitTick(Date.now()))

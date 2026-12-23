@@ -88,6 +88,7 @@ function add(patch: Partial<StandingInstruction> = {}): StandingInstruction {
   const instruction: StandingInstruction = {
     id: 'i1',
     botId: 'b1',
+    name: 'File invoices',
     words: 'File invoices',
     watch: { kind: 'schedule', rrule: 'FREQ=HOURLY', dtstart: 0, timezone: 'UTC' },
     reads: [],

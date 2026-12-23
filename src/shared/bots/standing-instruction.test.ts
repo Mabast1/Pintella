@@ -38,6 +38,7 @@ function instruction(steps: StandingStep[], patch: Record<string, unknown> = {})
   return {
     id: 'i1',
     botId: 'b1',
+    name: 'File invoices',
     words: 'When an invoice arrives, file it',
     watch: { kind: 'schedule', rrule: 'FREQ=HOURLY', dtstart: 0, timezone: 'UTC' },
     reads: [],

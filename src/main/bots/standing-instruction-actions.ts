@@ -12,6 +12,7 @@ import {
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import type { StandingInstructionLog } from './standing-instruction-log'
 import type { StandingInstructionStore } from './standing-instruction-store'
+import { endWaiting, waitedTooLong } from './standing-instruction-waiting'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -234,17 +235,8 @@ export class StandingInstructionActions {
     if ('status' in waiting) {
       return waiting
     }
-    this.end(waiting.entry, 'skipped')
+    endWaiting(this.deps.log, waiting.entry, 'skipped', this.deps.now())
     return { status: 'done', summary: 'Skipped.' }
-  }
-
-  /** Lets go of what waited longer than 7 days. */
-  expireWaiting(): void {
-    this.deps.log.waiting().forEach((entry) => {
-      if (this.expired(entry)) {
-        this.end(entry, 'expired')
-      }
-    })
   }
 
   private waiting(key: string): { entry: StandingLogEntry; step: StandingStep } | StandingAnswer {
@@ -252,8 +244,8 @@ export class StandingInstructionActions {
     if (entry?.result !== 'waiting' || !entry.step) {
       return refused('This was already answered.')
     }
-    if (this.expired(entry)) {
-      this.end(entry, 'expired')
+    if (waitedTooLong(entry, this.deps.now())) {
+      endWaiting(this.deps.log, entry, 'expired', this.deps.now())
       return refused(
         `This waited more than ${STANDING_LIMITS.waitingDays} days, so it was dropped.`
       )
@@ -261,17 +253,8 @@ export class StandingInstructionActions {
     return { entry, step: entry.step }
   }
 
-  private expired(entry: StandingLogEntry): boolean {
-    return this.deps.now() - entry.at > STANDING_LIMITS.waitingDays * DAY_MS
-  }
-
-  private end(entry: StandingLogEntry, result: 'skipped' | 'expired'): void {
-    const { step: _step, ...rest } = entry
-    this.deps.log.append({ ...rest, at: this.deps.now(), by: 'owner', result })
-  }
-
   /** Done and asked alike, so a flood of email can't bury the owner in questions either. */
-  overToday(instructionId: string): boolean {
+  private overToday(instructionId: string): boolean {
     const today = this.deps.log.actionsSince(instructionId, this.deps.now() - DAY_MS)
     return today >= STANDING_LIMITS.actionsPerDay
   }
