@@ -20,7 +20,9 @@ export const config: LoginConfig = {
   codeSecret: 'test-secret',
   clientId: 'octotek-desktop',
   shareUrl: '',
-  oauthProviders: ['github']
+  oauthProviders: ['github'],
+  orgsEnabled: false,
+  inviteFrom: 'Pintella <login@example.test>'
 }
 
 export const user: SupabaseUser = {

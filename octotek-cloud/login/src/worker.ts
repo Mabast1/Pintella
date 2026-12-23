@@ -3,6 +3,8 @@ import { createHandler } from './handler'
 import { createSupabaseArtifactStore, createSupabaseAuth, createSupabaseStore } from './supabase'
 import { createSupabaseAdminStore, createSupabaseMfa } from './admin-supabase'
 import { isR2Bucket, r2ResourceFiles } from './resources'
+import { createResendMailer } from './orgs/mailer'
+import { createSupabaseOrgStore, createSupabaseStaffOrgStore } from './orgs/supabase-store'
 
 /** Text settings, plus the RESOURCES R2 bucket binding (see wrangler.toml). */
 type Env = Record<string, unknown>
@@ -25,7 +27,16 @@ function handlerFor(env: Env) {
           mfa: createSupabaseMfa(config),
           store: createSupabaseAdminStore(config),
           resources: isR2Bucket(env.RESOURCES) ? r2ResourceFiles(env.RESOURCES) : undefined
-        }
+        },
+        orgs: config.orgsEnabled
+          ? {
+              store: createSupabaseOrgStore(config),
+              staff: createSupabaseStaffOrgStore(config),
+              mailer: config.resendApiKey
+                ? createResendMailer({ apiKey: config.resendApiKey, from: config.inviteFrom })
+                : undefined
+            }
+          : undefined
       })
     }
   }
