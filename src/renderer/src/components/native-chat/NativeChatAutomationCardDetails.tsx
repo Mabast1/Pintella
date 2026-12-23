@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useNativeChatViewGuard } from './pane/ownership/native-chat-view-memory'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -233,16 +233,25 @@ function ReadyDetails({
 export function NativeChatAutomationCardDetails({
   automationId,
   environmentId,
-  onEditInChat
+  onEditInChat,
+  onEnabledRead
 }: {
   automationId: string
   /** The chat's host; null for this computer. */
   environmentId: string | null
   /** Null outside a chat, where there is no chat box to draft into. */
   onEditInChat: (() => void) | null
+  /** Told whether it is on now, which the row's saved copy may no longer match. */
+  onEnabledRead?: (enabled: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { details, reload, replace } = useAutomationCardDetails(environmentId, automationId)
+  const enabledNow = details.status === 'ready' ? details.automation.enabled : null
+  useEffect(() => {
+    if (enabledNow !== null) {
+      onEnabledRead?.(enabledNow)
+    }
+  }, [enabledNow, onEnabledRead])
   const target: AutomationHostTarget =
     environmentId === null ? { kind: 'local' } : { kind: 'environment', environmentId }
   return (

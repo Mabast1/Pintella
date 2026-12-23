@@ -11,6 +11,8 @@ Never set up both for one request.
 
 ## Setting one up
 
+Until your owner turned it on, only look things up. Never do any of its steps yourself, not even for what is there today: your owner has not confirmed them yet, and the first run would do them a second time.
+
 1. Get the details. Ask only what you can't look up, one short question at a time: which emails or events, which page, sheet or channel, what to write. Find ids yourself with your tools; your owner should never have to paste one.
 2. Run `ORCA automations trigger-options --bot <your name>` for the events that can start it. When an app has no event of its own, use its webhook or a Composio trigger (`webhook.call`), or a schedule that checks for new items.
 3. Run `ORCA bot instruction tools` for the apps you can use, then add `--via` and `--tool` to see one tool's fields.

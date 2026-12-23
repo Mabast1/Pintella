@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotAutomation } from '@/components/bots/bot-automation-open'
@@ -81,6 +81,8 @@ export function NativeChatAutomationSavedRow({
     saved.change === 'created' && !automation.enabled,
     AUTOMATION_CARD_DISCLOSURE
   )
+  // As its open card last read it, so turning it on there shows here too.
+  const [enabledNow, setEnabledNow] = useState(automation.enabled)
   const toggle = useRef<HTMLButtonElement>(null)
   const wording = useAutomationRunWording(automation)
   const hookId = automationHookId(automation)
@@ -90,10 +92,10 @@ export function NativeChatAutomationSavedRow({
     when,
     ownAgent(saved),
     results(saved),
-    ...(automation.enabled ? [] : [t('components.native-chat.automationSaved.paused', 'paused')])
+    ...(enabledNow ? [] : [t('components.native-chat.automationSaved.paused', 'paused')])
   ].filter(Boolean)
   const label = wording.say(saved.change === 'updated' ? 'updatedAutomation' : 'createdAutomation')
-  const status = automation.enabled ? when : wording.say('paused')
+  const status = enabledNow ? when : wording.say('paused')
   // Its URL is what the user needs next, so a webhook automation is a card, not a folded row.
   const webhook =
     hookId && owner ? (
@@ -138,6 +140,7 @@ export function NativeChatAutomationSavedRow({
               environmentId={
                 owner?.target.kind === 'environment' ? owner.target.environmentId : null
               }
+              onEnabledRead={setEnabledNow}
               onEditInChat={owner ? () => draftChangeInChat(owner, automation.name) : null}
             />
           ) : null}
