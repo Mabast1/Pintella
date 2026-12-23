@@ -104,7 +104,6 @@ export function StandingSectionView({
   const open = instructions.find((entry) => entry.id === openId)
   return (
     <BotPanelSection
-      className="rounded-lg"
       title={t('bots.standing.list.title', 'Standing instructions')}
       fold={fold}
       summary={fold.open ? null : instructions.length}

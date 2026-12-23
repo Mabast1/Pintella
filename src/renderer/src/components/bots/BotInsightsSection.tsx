@@ -72,7 +72,6 @@ export function BotInsightsSection({
   const reviewing = active && upNext.state.running
   return (
     <BotPanelSection
-      className="rounded-lg"
       title={t('bots.insights.title', 'Insights')}
       fold={fold}
       summary={
