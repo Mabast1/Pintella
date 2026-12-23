@@ -1,6 +1,7 @@
 // Where an Always on review may read: its project's folders and the bot's own home. A review runs
 // unattended on files that can carry instructions, so a read outside them is refused by path.
-// Paths are compared as written (no symlink is followed), as the app's other path guards do.
+// Claude's file tools are also checked on where a path really leads; a shell `cat` is compared as written.
+import fs from 'node:fs/promises'
 import path from 'node:path'
 
 /** A review is stopped at ten minutes; its reads are held to its folders a little past that. */
@@ -67,16 +68,11 @@ export function catRefusal(
   return args.map((arg) => readablePathRefusal(arg, roots, platform)).find(Boolean) ?? null
 }
 
-/** Claude's file tools in a review: every path they name must be inside the review's folders. */
-export function readToolRefusal(
-  input: unknown,
-  roots: readonly string[],
-  cwd: string
-): string | null {
+function namedPaths(input: unknown): string[] {
   if (typeof input !== 'object' || input === null) {
-    return null
+    return []
   }
-  const named = [
+  return [
     'file_path' in input ? input.file_path : undefined,
     'path' in input ? input.path : undefined,
     // A glob that starts at a full path searches there, whatever `path` says.
@@ -84,8 +80,43 @@ export function readToolRefusal(
       ? input.pattern.replace(/[*?[{].*$/, '')
       : undefined
   ].filter((value): value is string => typeof value === 'string' && value !== '')
+}
+
+/** Claude's file tools in a review: every path they name must be inside the review's folders. */
+export function readToolRefusal(
+  input: unknown,
+  roots: readonly string[],
+  cwd: string
+): string | null {
   return (
-    named.map((value) => readablePathRefusal(value, roots, process.platform, cwd)).find(Boolean) ??
-    null
+    namedPaths(input)
+      .map((value) => readablePathRefusal(value, roots, process.platform, cwd))
+      .find(Boolean) ?? null
   )
+}
+
+/** A link's real target, or the path itself where nothing exists yet. */
+async function real(target: string): Promise<string> {
+  return fs.realpath(target).catch(() => target)
+}
+
+/** The same check on where each path really leads, so a link inside the project that points
+ *  outside it is refused. Null when no review runs in this folder. */
+export async function realReadRefusal(
+  input: unknown,
+  cwd: string | undefined,
+  now: number
+): Promise<string | null> {
+  const roots = cwd ? reviewRootsOf(cwd, now) : null
+  if (!roots || !cwd) {
+    return null
+  }
+  const realRoots = await Promise.all(roots.map(real))
+  for (const value of namedPaths(input)) {
+    const refusal = readablePathRefusal(await real(path.resolve(cwd, value)), realRoots)
+    if (refusal) {
+      return refusal
+    }
+  }
+  return null
 }

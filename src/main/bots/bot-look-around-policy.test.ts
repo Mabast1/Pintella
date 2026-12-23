@@ -4,7 +4,10 @@ import {
   lookAroundShellDecision,
   lookAroundToolDecision
 } from './bot-look-around-policy'
-import { allowReviewReads } from './bot-review-reads'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { allowReviewReads, realReadRefusal } from './bot-review-reads'
 
 const ALLOW = 'allow'
 
@@ -328,5 +331,23 @@ describe('reading a file through the shell', () => {
     )
     // A plain look, in a home with no review, reads as before.
     expect(read({ file_path: '/Users/me/notes.txt' }, '/bots/other')).toBe('allow')
+  })
+})
+
+describe('a link inside a review’s project', () => {
+  it('is refused when it leads outside', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'review-reads-'))
+    const [home, project, outside] = ['home', 'project', 'outside'].map((name) => join(root, name))
+    await Promise.all([home, project, outside].map((folder) => mkdir(folder)))
+    await writeFile(join(outside, 'secret.txt'), 'secret')
+    await writeFile(join(project, 'orders.ts'), 'code')
+    await symlink(join(outside, 'secret.txt'), join(project, 'link.txt'))
+    allowReviewReads(home, [project], REVIEW_STARTED)
+    const read = (name: string) =>
+      realReadRefusal({ file_path: join(project, name) }, home, REVIEW_STARTED)
+    expect(await read('orders.ts')).toBeNull()
+    expect(await read('link.txt')).not.toBeNull()
+    expect(await realReadRefusal({ file_path: join(project, 'link.txt') }, outside, 0)).toBeNull()
+    await rm(root, { recursive: true, force: true })
   })
 })
