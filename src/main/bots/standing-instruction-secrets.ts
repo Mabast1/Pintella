@@ -3,13 +3,14 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import {
   sealProjectSecretString,
   unsealProjectSecretString,
   writePrivateSecretStoreFile
 } from '../credentials/project-secrets/project-secret-sealing'
 
-const Sealed = z.record(z.string(), z.string())
+const Sealed = lazyZodSchema(() => z.record(z.string(), z.string()))
 
 export const standingInstructionSecretsFile = (userDataPath: string): string =>
   join(userDataPath, 'bot-standing-instruction-keys.json')

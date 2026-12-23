@@ -2,10 +2,8 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import type { Bot } from '../../shared/bot-types'
+import { makeTestBot } from './bot.test-fixture'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
-import type { Automation } from '../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { AutomationBotLauncher } from '../automations/launch/automation-launch'
 import { StandingInstructionActions } from './standing-instruction-actions'
 import { StandingInstructionLauncher } from './standing-instruction-launch'
@@ -14,7 +12,7 @@ import { StandingInstructionSessions } from './standing-instruction-sessions'
 import { StandingInstructionStore } from './standing-instruction-store'
 
 const NOW = 1_800_000_000_000
-const bot = { id: 'bot-1', name: 'Mia', agent: 'claude' } as Bot
+const bot = makeTestBot({ id: 'bot-1', name: 'Mia', agent: 'claude' })
 const instruction: StandingInstruction = {
   id: 'invoices',
   botId: 'bot-1',
@@ -87,6 +85,7 @@ function harness(reply: (sessionId: string) => Promise<string>) {
       next: async ({ sessionId }) => ({ outcome: 'success', message: await reply(sessionId) }),
       dispose: () => {}
     }),
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a run ignores how its turn stopped.
     stop: { stopTurn: async () => ({ outcome: 'accepted' }) as never, turnRunning: () => false },
     marked: () => {},
     power: { awakeNow: () => 0 },
@@ -94,12 +93,15 @@ function harness(reply: (sessionId: string) => Promise<string>) {
   })
   let open = true
   const launch = (id: string) =>
-    launcher.launch({
-      automation: { standingInstructionId: 'invoices' } as Automation,
-      run: { id, title: 'Run' } as AutomationRun,
-      target: { bot, workspaceId: 'folder:1' },
-      gate: { open: () => open, check: () => {} }
-    } as unknown as Parameters<AutomationBotLauncher>[0])
+    launcher.launch(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the launcher reads only these fields.
+      {
+        automation: { standingInstructionId: 'invoices' },
+        run: { id, title: 'Run' },
+        target: { bot, workspaceId: 'folder:1' },
+        gate: { open: () => open, check: () => {} }
+      } as unknown as Parameters<AutomationBotLauncher>[0]
+    )
   return { launch, store, perform, ended, opened, cancel: () => (open = false) }
 }
 

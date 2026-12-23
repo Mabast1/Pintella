@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Automation } from '../../shared/automations/automation-definition'
+import { makeTestBot } from './bot.test-fixture'
 import type { Bot } from '../../shared/bot-types'
+import type { Automation } from '../../shared/automations/automation-definition'
 import type { StandingDraft, StandingTerms } from '../../shared/bots/standing-instruction-proposal'
 import { StandingInstructionDesk } from './standing-instruction-desk'
 import { StandingInstructionProposals } from './standing-instruction-proposals'
@@ -46,7 +47,10 @@ const terms: StandingTerms = {
   ]
 }
 
-function desk({ failCreate = false, agent = 'claude' } = {}) {
+function desk({
+  failCreate = false,
+  agent = 'claude'
+}: { failCreate?: boolean; agent?: Bot['agent'] } = {}) {
   const automations: Automation[] = []
   const saved = new Map<string, string>()
   const store = new StandingInstructionStore(
@@ -81,17 +85,16 @@ function desk({ failCreate = false, agent = 'claude' } = {}) {
       return { removed: true, id }
     })
   }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only these fields are read.
-  const bot = { id: 'b1', agent, name: 'Pip' } as Bot
+  const bot = makeTestBot({ id: 'b1', agent, name: 'Pip' })
   const made = new StandingInstructionDesk({
     records: {
       store,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the desk calls only these.
       secrets: {
         save: async (ref: string, key: string) => void saved.set(ref, key),
         has: async (refs: readonly string[]) => new Set(refs.filter((ref) => saved.has(ref))),
         keepOnly: async (refs: ReadonlySet<string>) =>
           [...saved.keys()].filter((ref) => !refs.has(ref)).forEach((ref) => saved.delete(ref))
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the desk calls only these.
       } as never
     },
     proposals,

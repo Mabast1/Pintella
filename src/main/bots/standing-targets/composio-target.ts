@@ -1,6 +1,7 @@
 // A standing instruction's Composio tools, called with the owner's project key as the colleague's own
 // Composio user, so only apps signed in for that colleague answer.
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { StandingRead, StandingStep } from '../../../shared/bots/standing-instruction'
 import type { ComposioApi } from '../../composio/composio-api'
 import {
@@ -22,14 +23,16 @@ export type ComposioTargetDeps = {
   sessionOf: (botId: string) => Promise<string>
 }
 
-const Tool = z.object({
-  slug: z.string(),
-  description: z.string().nullish(),
-  toolkit: z.object({ slug: z.string() }),
-  input_parameters: z.unknown(),
-  tags: z.array(z.string()).nullish()
-})
-const Answer = z.object({ data: z.unknown(), error: z.string().nullish() })
+const Tool = lazyZodSchema(() =>
+  z.object({
+    slug: z.string(),
+    description: z.string().nullish(),
+    toolkit: z.object({ slug: z.string() }),
+    input_parameters: z.unknown(),
+    tags: z.array(z.string()).nullish()
+  })
+)
+const Answer = lazyZodSchema(() => z.object({ data: z.unknown(), error: z.string().nullish() }))
 
 export type ComposioTool = StandingToolDefinition & { toolkit: string }
 

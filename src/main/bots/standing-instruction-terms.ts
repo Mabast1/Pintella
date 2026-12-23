@@ -125,7 +125,9 @@ async function prepareTarget(
       tools.set(server, listed)
       const tool = (await listed).find(({ name }) => name === target.tool)
       if (!tool) {
-        throw new StandingTermsRefused(`"${id}": ${server} has no tool named ${target.tool}.`)
+        throw new StandingTermsRefused(
+          `"${id}": ${server} has no tool named ${String(target.tool)}.`
+        )
       }
       return withDefinition(target, tool)
     }

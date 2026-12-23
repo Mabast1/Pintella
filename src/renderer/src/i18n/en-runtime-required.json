@@ -3703,9 +3703,6 @@
       "permissionOverridesKept_other": "{{count}} agents still use their own permission setting:"
     },
     "bots": {
-      "alwaysOn": {
-        "needsProject": "Add {{name}} to a project to turn this on. It then reviews that project as it changes."
-      },
       "connectorRequests": "{{count}} requests",
       "connectorRequests_one": "{{count}} request",
       "connectorRequests_other": "{{count}} requests",

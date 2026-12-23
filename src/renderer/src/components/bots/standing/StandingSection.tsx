@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type { Bot } from '../../../../../shared/bot-types'
 import type {
   StandingInstructionView,
@@ -210,7 +211,7 @@ export function StandingSection({ bot }: { bot: Bot }): React.JSX.Element | null
             await removeStanding(bot, id)
           }
         },
-        openLink: (url) => void window.api.shell.openUrl(url)
+        openLink: (url) => void openAppHttpLink(url)
       }}
     />
   )

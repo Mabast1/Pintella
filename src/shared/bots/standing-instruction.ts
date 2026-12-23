@@ -71,12 +71,14 @@ function httpsOrigin(value: string): boolean {
 
 // The app sets these itself; a card that set one could change where or how the request goes.
 const OWN_HEADERS = /^(host|cookie|content-.*|transfer-encoding|connection|upgrade|proxy-.*)$/i
-const HeaderName = z
-  .string()
-  .regex(/^[A-Za-z0-9-]{1,80}$/)
-  .refine((name) => !OWN_HEADERS.test(name), 'The app sets that header itself.')
+const HeaderName = lazyZodSchema(() =>
+  z
+    .string()
+    .regex(/^[A-Za-z0-9-]{1,80}$/)
+    .refine((name) => !OWN_HEADERS.test(name), 'The app sets that header itself.')
+)
 
-const HttpFields = {
+const createHttpFields = () => ({
   via: z.literal('http'),
   origin: z.string().max(300).refine(httpsOrigin, 'An API address starts with https://.'),
   path: z
@@ -101,7 +103,7 @@ const HttpFields = {
       prefix: z.string().max(20)
     })
     .optional()
-} as const
+})
 
 const createTargets = () => ({
   mcp: z.object({ via: z.literal('mcp'), serverId: Name, tool: Tool, definitionHash: Name }),
@@ -124,7 +126,7 @@ const ReadTarget = lazyZodSchema(() => {
     }),
     mcp,
     composio,
-    z.object({ ...HttpFields, method: z.literal('GET') })
+    z.object({ ...createHttpFields(), method: z.literal('GET') })
   ])
 })
 
@@ -139,7 +141,7 @@ const StepTarget = lazyZodSchema(() => {
     }),
     mcp,
     composio,
-    z.object({ ...HttpFields, method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) })
+    z.object({ ...createHttpFields(), method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) })
   ])
 })
 
@@ -156,6 +158,7 @@ const createInputFields = () => ({
 })
 
 type InputFields = { pinned: Record<string, unknown>; open: string[] }
+const PINNED_AND_OPEN = 'A field is either fixed or open.'
 const bothPinnedAndOpen = ({ pinned, open }: InputFields) =>
   open.some((field) => Object.hasOwn(pinned, field))
 
@@ -167,7 +170,7 @@ export const StandingReadSchema = lazyZodSchema(() =>
       /** Its own app doesn't say it only looks things up, and the card tells the owner so. */
       mayChange: z.boolean().optional()
     })
-    .refine((read) => !bothPinnedAndOpen(read), 'A field is either fixed or open.')
+    .refine((read) => !bothPinnedAndOpen(read), PINNED_AND_OPEN)
 )
 
 export const StandingStepSchema = lazyZodSchema(() =>
@@ -181,7 +184,7 @@ export const StandingStepSchema = lazyZodSchema(() =>
     })
     .superRefine((step, context) => {
       if (bothPinnedAndOpen(step)) {
-        context.addIssue({ code: 'custom', message: 'A field is either fixed or open.' })
+        context.addIssue({ code: 'custom', message: PINNED_AND_OPEN })
       }
       const error = step.permission === 'do' ? runsAloneError(step) : null
       if (error) {

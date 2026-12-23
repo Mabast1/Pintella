@@ -30,6 +30,10 @@
 3 src/main/bots/bot-tool-credentials.ts
 1 src/main/bots/bot-tool-secret-scrub.ts
 1 src/main/bots/bot-tools-claude-sign-in-folder.ts # claudeSignInFolder moved from bot-tools-host.ts
+2 src/main/bots/standing-instruction-log.ts # read once on first use; the append must be on disk before the action it records leaves the app
+1 src/main/bots/standing-instruction-proposals.ts # read once on first use
+2 src/main/bots/standing-instruction-sessions.ts # read once on first use; one line on disk before a run's session exists
+1 src/main/bots/standing-instruction-store.ts # read once on first use
 1 src/main/browser-passwords/browser-password-chromium-import.ts
 2 src/main/browser-passwords/browser-password-vault-file.ts
 2 src/main/browser/agent-browser/helper-process/agent-browser-binary.ts

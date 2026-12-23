@@ -105,6 +105,10 @@
 1 src/main/bots/sharing/bot-share-client.ts
 1 src/main/bots/sharing/bot-share-picks-store.ts
 3 src/main/bots/sharing/bot-share-sources.ts
+1 src/main/bots/standing-instruction-log.ts # drops expired lines once, on first use
+1 src/main/bots/standing-instruction-proposals.ts # one small write per card
+1 src/main/bots/standing-instruction-records.ts # names the Look around store's reader
+1 src/main/bots/standing-instruction-store.ts # one small write per confirmed change
 1 src/main/bots/team-share/bot-share-phone-credentials.ts # per phone key removal writeSecureFileAsync keeps only its renameSync, as bot-share-device-store does
 5 src/main/bots/tool-oauth/bot-tool-credential-source.ts # +1: endRefusedBotToolSignIn, once per sign-in the app refuses right after a refresh
 1 src/main/bots/tool-oauth/bot-tool-oauth-revoke.ts
@@ -498,6 +502,7 @@
 2 src/main/google/google-drive-read.ts
 1 src/main/google/google-pdf-text-client.ts
 1 src/main/google/google-pdf-text-worker-entry.ts
+1 src/main/google/google-standing-calls.ts # names readDrive
 1 src/main/google/google-trigger-state.ts
 1 src/main/grok-accounts/status.ts
 1 src/main/grok/grok-text-task.ts

@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest'
-import type { Bot } from '../../shared/bot-types'
+import { makeTestBot } from './bot.test-fixture'
 import type { AutomationRunEvent } from '../../shared/automation-event-triggers'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import type { StandingAnswer, StandingRun } from './standing-instruction-actions'
 import { runStandingInstruction, standingEventValue } from './standing-instruction-run'
 
-const bot = { id: 'bot-1', name: 'Mia' } as Bot
+const bot = makeTestBot({ id: 'bot-1', name: 'Mia' })
 const instruction: StandingInstruction = {
   id: 'file-invoices',
   botId: 'bot-1',

@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
-import type { Bot } from '../../../shared/bot-types'
+import { makeTestBot } from '../bot.test-fixture'
 import type { StandingStep } from '../../../shared/bots/standing-instruction'
 import { type GoogleApi, GoogleToolError } from '../../google/google-api-client'
 import { googleRefusedOutright, stepInGoogle } from './google-target'
 
-const bot = { id: 'bot-1', name: 'Mia' } as Bot
+const bot = makeTestBot({ id: 'bot-1', name: 'Mia' })
 
 /** A mailbox holding one email whose Reply-To is not its sender. */
 function mailbox() {

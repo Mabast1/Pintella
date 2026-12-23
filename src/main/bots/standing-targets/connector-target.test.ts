@@ -1,14 +1,15 @@
 import { expect, it, vi } from 'vitest'
-import type { Bot } from '../../../shared/bot-types'
+import { makeTestBot } from '../bot.test-fixture'
 import { type ConnectorCloud, stepInConnector } from './connector-target'
 
-const bot = { id: 'bot-1', name: 'Mia' } as Bot
+const bot = makeTestBot({ id: 'bot-1', name: 'Mia' })
 const signal = new AbortController().signal
 const post = { via: 'connector', source: 'slack', verb: 'post' } as const
 const place = 'slack:T1:C1'
 
 function slack(answer: Awaited<ReturnType<ConnectorCloud['call']>>) {
   const call = vi.fn(async (_path: string, _body: unknown) => answer)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the target calls only these two.
   const cloud = { call, cloudFeatures: () => new Set(['actions']) } as unknown as ConnectorCloud
   return { call, deps: { cloud: () => cloud, runtime: {} } }
 }

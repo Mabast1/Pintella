@@ -27,6 +27,7 @@ async function call(name: string, context: Partial<RpcContext>): Promise<unknown
       }
     }
   )
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the refusal comes before the handler reads anything typed.
   const handler = method.handler as (params: unknown, context: unknown) => unknown
   return handler(method.params?.parse(PARAMS[name]), { runtime: reached, ...context })
 }
@@ -45,6 +46,7 @@ it.each(Object.keys(PARAMS))(
     ).rejects.toThrow(REFUSED)
     await expect(attempt({})).rejects.toThrow(REFUSED)
     await expect(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the gate reads only that a plugin is there.
       attempt({ caller: DESKTOP_RPC_CALLER, plugin: { id: 'x' } } as unknown as Partial<RpcContext>)
     ).rejects.toThrow(REFUSED)
     await expect(attempt({ caller: DESKTOP_RPC_CALLER })).rejects.toThrow('reached the runtime')

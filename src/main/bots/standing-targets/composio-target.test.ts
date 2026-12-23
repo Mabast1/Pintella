@@ -4,7 +4,9 @@ import { composioTool, type ComposioTargetDeps, stepInComposio } from './composi
 import { toolDefinitionHash } from './standing-tool-definition'
 
 function composio(answer: () => unknown) {
-  const state = { description: 'Adds a row', toolkit: 'notion', sent: [] as unknown[] }
+  const sent: unknown[] = []
+  const state = { description: 'Adds a row', toolkit: 'notion', sent }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the target calls only send.
   const api = {
     send: async (
       path: string,

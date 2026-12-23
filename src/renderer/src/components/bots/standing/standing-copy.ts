@@ -5,10 +5,7 @@ import type {
   StandingWatch
 } from '../../../../../shared/bots/standing-instruction'
 import type { StandingResult } from '../../../../../shared/bots/standing-instruction-log-entry'
-import {
-  STANDING_OPERATION_COPY as COPY,
-  type StandingOperation
-} from '../../../../../shared/bots/standing-instruction-words'
+import { type StandingOperation } from '../../../../../shared/bots/standing-instruction-words'
 import { eventTriggerLine } from '../../automations/authoring/AutomationBotEventsField'
 import { formatUiAutomationSchedule } from '../../automations/details/automation-schedule-label'
 
@@ -29,33 +26,34 @@ export function standingWhen(watch: StandingWatch): string {
 }
 
 const OPERATIONS: Record<StandingOperation, () => string> = {
-  'gmail.search': () => translate('bots.standing.operation.gmailSearch', COPY['gmail.search']),
-  'gmail.read': () => translate('bots.standing.operation.gmailRead', COPY['gmail.read']),
-  'gmail.draft': () => translate('bots.standing.operation.gmailDraft', COPY['gmail.draft']),
-  'gmail.send': () => translate('bots.standing.operation.gmailSend', COPY['gmail.send']),
-  'gmail.modify': () => translate('bots.standing.operation.gmailModify', COPY['gmail.modify']),
-  'calendar.list': () => translate('bots.standing.operation.calendarList', COPY['calendar.list']),
-  'calendar.get': () => translate('bots.standing.operation.calendarGet', COPY['calendar.get']),
-  'calendar.create': () =>
-    translate('bots.standing.operation.calendarCreate', COPY['calendar.create']),
+  'gmail.search': () => translate('bots.standing.operation.gmailSearch', 'searches email'),
+  'gmail.read': () => translate('bots.standing.operation.gmailRead', 'reads an email'),
+  'gmail.draft': () => translate('bots.standing.operation.gmailDraft', 'saves a draft'),
+  'gmail.send': () => translate('bots.standing.operation.gmailSend', 'sends an email'),
+  'gmail.modify': () =>
+    translate('bots.standing.operation.gmailModify', 'labels or archives email'),
+  'calendar.list': () => translate('bots.standing.operation.calendarList', 'lists events'),
+  'calendar.get': () => translate('bots.standing.operation.calendarGet', 'reads an event'),
+  'calendar.create': () => translate('bots.standing.operation.calendarCreate', 'creates an event'),
   'calendar.respond': () =>
-    translate('bots.standing.operation.calendarRespond', COPY['calendar.respond']),
-  'drive.search': () => translate('bots.standing.operation.driveSearch', COPY['drive.search']),
-  'drive.read': () => translate('bots.standing.operation.driveRead', COPY['drive.read']),
-  'docs.read': () => translate('bots.standing.operation.docsRead', COPY['docs.read']),
-  'docs.create': () => translate('bots.standing.operation.docsCreate', COPY['docs.create']),
-  'docs.append': () => translate('bots.standing.operation.docsAppend', COPY['docs.append']),
-  'sheets.read': () => translate('bots.standing.operation.sheetsRead', COPY['sheets.read']),
-  'sheets.append': () => translate('bots.standing.operation.sheetsAppend', COPY['sheets.append']),
-  'sheets.upsert': () => translate('bots.standing.operation.sheetsUpsert', COPY['sheets.upsert']),
-  'contacts.find': () => translate('bots.standing.operation.contactsFind', COPY['contacts.find']),
-  read: () => translate('bots.standing.operation.read', COPY['read']),
-  find: () => translate('bots.standing.operation.find', COPY['find']),
-  check: () => translate('bots.standing.operation.check', COPY['check']),
-  post: () => translate('bots.standing.operation.post', COPY['post']),
-  react: () => translate('bots.standing.operation.react', COPY['react']),
-  edit: () => translate('bots.standing.operation.edit', COPY['edit']),
-  set: () => translate('bots.standing.operation.set', COPY['set'])
+    translate('bots.standing.operation.calendarRespond', 'answers an invite'),
+  'drive.search': () => translate('bots.standing.operation.driveSearch', 'searches files'),
+  'drive.read': () => translate('bots.standing.operation.driveRead', 'reads a file'),
+  'docs.read': () => translate('bots.standing.operation.docsRead', 'reads a document'),
+  'docs.create': () => translate('bots.standing.operation.docsCreate', 'creates a document'),
+  'docs.append': () => translate('bots.standing.operation.docsAppend', 'adds to a document'),
+  'sheets.read': () => translate('bots.standing.operation.sheetsRead', 'reads a sheet'),
+  'sheets.append': () => translate('bots.standing.operation.sheetsAppend', 'adds rows to a sheet'),
+  'sheets.upsert': () =>
+    translate('bots.standing.operation.sheetsUpsert', 'adds or updates rows in a sheet'),
+  'contacts.find': () => translate('bots.standing.operation.contactsFind', 'finds a contact'),
+  read: () => translate('bots.standing.operation.read', 'reads a thread'),
+  find: () => translate('bots.standing.operation.find', 'searches'),
+  check: () => translate('bots.standing.operation.check', 'checks an item'),
+  post: () => translate('bots.standing.operation.post', 'posts a message'),
+  react: () => translate('bots.standing.operation.react', 'adds a reaction'),
+  edit: () => translate('bots.standing.operation.edit', 'edits its own message'),
+  set: () => translate('bots.standing.operation.set', 'changes an item')
 }
 
 export const operationLabel = (operation: StandingOperation): string => OPERATIONS[operation]()

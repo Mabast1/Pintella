@@ -99,7 +99,7 @@ export function StandingInstructionDialog({
   const { trialLeft, hookId, enabled, lastRun } = instruction
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto scrollbar-sleek">
+      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="wrap-anywhere">{instruction.name}</DialogTitle>
           <DialogDescription>
@@ -120,57 +120,59 @@ export function StandingInstructionDialog({
                 )}
           </DialogDescription>
         </DialogHeader>
-        <StandingTermsView
-          terms={instruction}
-          drafts={choice.drafts}
-          disabled={busy}
-          onDraft={choice.change}
-        />
-        {choice.changed ? (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              disabled={busy || !choice.choices}
-              onClick={() => choice.choices && run(onChoose(choice.choices), choice.reset)}
-            >
-              {t('bots.standing.detail.save', 'Save choices')}
-            </Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={choice.reset}>
-              {t('bots.standing.detail.cancel', 'Cancel')}
-            </Button>
-          </div>
-        ) : null}
-        {hookId ? (
-          <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'bots.standing.card.webhook',
-                'Paste this URL in the other app’s webhook settings. It starts the instruction.'
-              )}
+        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto scrollbar-sleek">
+          <StandingTermsView
+            terms={instruction}
+            drafts={choice.drafts}
+            disabled={busy}
+            onDraft={choice.change}
+          />
+          {choice.changed ? (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                disabled={busy || !choice.choices}
+                onClick={() => choice.choices && run(onChoose(choice.choices), choice.reset)}
+              >
+                {t('bots.standing.detail.save', 'Save choices')}
+              </Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={choice.reset}>
+                {t('bots.standing.detail.cancel', 'Cancel')}
+              </Button>
+            </div>
+          ) : null}
+          {hookId ? (
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'bots.standing.card.webhook',
+                  'Paste this URL in the other app’s webhook settings. It starts the instruction.'
+                )}
+              </p>
+              <WebhookCopyUrlButton target={botTarget(bot)} hookId={hookId} botName={bot.name} />
+            </div>
+          ) : null}
+          {lastRun?.error ? (
+            <p className="text-xs text-destructive wrap-anywhere">
+              {t('bots.standing.detail.lastError', 'Last time it couldn’t finish: {{error}}', {
+                error: lastRun.error
+              })}
             </p>
-            <WebhookCopyUrlButton target={botTarget(bot)} hookId={hookId} botName={bot.name} />
-          </div>
-        ) : null}
-        {lastRun?.error ? (
-          <p className="text-xs text-destructive wrap-anywhere">
-            {t('bots.standing.detail.lastError', 'Last time it couldn’t finish: {{error}}', {
-              error: lastRun.error
-            })}
-          </p>
-        ) : null}
-        <Recent entries={recent} onOpenLink={onOpenLink} />
-        {note ? (
-          <p
-            role={note.failed ? 'alert' : 'status'}
-            className={
-              note.failed
-                ? 'text-xs text-destructive wrap-anywhere'
-                : 'text-xs text-muted-foreground'
-            }
-          >
-            {note.text}
-          </p>
-        ) : null}
+          ) : null}
+          <Recent entries={recent} onOpenLink={onOpenLink} />
+          {note ? (
+            <p
+              role={note.failed ? 'alert' : 'status'}
+              className={
+                note.failed
+                  ? 'text-xs text-destructive wrap-anywhere'
+                  : 'text-xs text-muted-foreground'
+              }
+            >
+              {note.text}
+            </p>
+          ) : null}
+        </div>
         <DialogFooter>
           <Button
             variant="destructive"

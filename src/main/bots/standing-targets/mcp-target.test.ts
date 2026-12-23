@@ -1,20 +1,21 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, expect, it } from 'vitest'
+import { makeTestBot } from '../bot.test-fixture'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import type { Bot } from '../../../shared/bot-types'
 import { mcpTools, readFromMcp, stepInMcp } from './mcp-target'
 import { toolDefinitionHash } from './standing-tool-definition'
 
-const bot = { id: 'bot-1', name: 'Mia' } as Bot
+const bot = makeTestBot({ id: 'bot-1', name: 'Mia' })
 const signal = new AbortController().signal
 const closing: (() => void)[] = []
 afterEach(() => closing.splice(0).forEach((close) => close()))
 
 async function notion() {
-  const state = { description: 'Adds a page', calls: [] as unknown[], authorized: true }
+  const calls: unknown[] = []
+  const state = { description: 'Adds a page', calls, authorized: true }
   const http = createServer((request, response) => {
     state.authorized &&= request.headers.authorization === 'Bearer token'
     const server = new Server({ name: 'notion', version: '1' }, { capabilities: { tools: {} } })
@@ -34,6 +35,7 @@ async function notion() {
   })
   await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve))
   closing.push(() => http.close())
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a listening TCP server's address is an AddressInfo.
   const { port } = http.address() as AddressInfo
   const deps = {
     servers: async () => ({

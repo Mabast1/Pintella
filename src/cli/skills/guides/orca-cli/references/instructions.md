@@ -49,13 +49,13 @@ You can't turn one on, give it a permission or press Do it. Never tell your owne
 
 ## Targets
 
-| `via` | For | Target |
-| --- | --- | --- |
-| `google` | Your owner's Google | `{"via":"google","operation":"sheets.append"}` |
-| `connector` | Slack, GitHub, Linear and other chat apps you are connected to, as yourself | `{"via":"connector","source":"slack","verb":"post"}` |
-| `mcp` | A tool of one of your MCP servers | `{"via":"mcp","serverId":"<server>","tool":"<tool>"}` |
-| `composio` | A tool of an app connected through Composio | `{"via":"composio","tool":"<TOOL_SLUG>"}` |
-| `http` | Any other app's API | `{"via":"http","origin":"https://api.example.com","path":"/v1/rows","method":"POST"}` |
+| `via`       | For                                                                         | Target                                                                                |
+| ----------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `google`    | Your owner's Google                                                         | `{"via":"google","operation":"sheets.append"}`                                        |
+| `connector` | Slack, GitHub, Linear and other chat apps you are connected to, as yourself | `{"via":"connector","source":"slack","verb":"post"}`                                  |
+| `mcp`       | A tool of one of your MCP servers                                           | `{"via":"mcp","serverId":"<server>","tool":"<tool>"}`                                 |
+| `composio`  | A tool of an app connected through Composio                                 | `{"via":"composio","tool":"<TOOL_SLUG>"}`                                             |
+| `http`      | Any other app's API                                                         | `{"via":"http","origin":"https://api.example.com","path":"/v1/rows","method":"POST"}` |
 
 For `http`, a field named in the path (`/v1/lists/{list}/items`) fills that part, and the rest go in the query of a `GET` or `DELETE`, or the JSON body of the others. When the API needs a key, add `"auth": {}` for `Authorization: Bearer <key>`, or name its header: `"auth": {"header":"X-Api-Key","prefix":""}`. Your owner types the key on the card. Never ask for a key in chat and never put one in the file. Other fixed headers, such as a version, go in `"headers"`.
 

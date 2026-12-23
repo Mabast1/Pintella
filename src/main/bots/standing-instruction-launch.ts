@@ -188,11 +188,12 @@ export class StandingInstructionLauncher {
   ): StandingConversation {
     let begun = false
     const send = (text: string): Promise<BotRunSend> => {
+      const everything: [number, number] = [0, text.length]
       const fields = {
         messageId: randomUUID(),
         beforeDelivery: wanted,
         // Nothing in it is the owner speaking now.
-        quoted: [[0, text.length]] as [number, number][]
+        quoted: [everything]
       }
       if (begun) {
         return this.deps.sessions.sendToSession(bot, sessionId, text, fields)

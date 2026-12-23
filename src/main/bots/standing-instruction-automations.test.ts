@@ -11,10 +11,12 @@ import {
 
 const automation = (over: Partial<Automation>): Automation =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only these fields are read.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the guards read only these fields.
   ({ id: 'a1', name: 'A', enabled: true, standingInstructionId: 's1', ...over }) as Automation
 
 const instruction = (over: Partial<StandingInstruction>): StandingInstruction =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only these fields are read.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the guards read only these fields.
   ({ id: 's1', automationId: 'a1', enabled: true, ...over }) as StandingInstruction
 
 function fakeRuntime(automations: Automation[]) {

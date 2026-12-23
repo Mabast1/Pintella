@@ -30,10 +30,8 @@ export type StandingShape = {
 }
 
 export function shapeOfJsonSchema(schema: unknown): StandingShape {
-  const { properties, required, additionalProperties } =
-    typeof schema === 'object' && schema !== null
-      ? (schema as Record<string, unknown>)
-      : ({} as Record<string, unknown>)
+  const { properties, required, additionalProperties }: Record<string, unknown> =
+    typeof schema === 'object' && schema !== null ? { ...schema } : {}
   const known =
     typeof properties === 'object' && properties !== null
       ? Object.fromEntries(Object.entries(properties))

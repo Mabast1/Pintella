@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { Bot } from '../../shared/bot-types'
+import { makeTestBot } from './bot.test-fixture'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
 import { StandingDraftSchema } from '../../shared/bots/standing-instruction-proposal'
 import { keysOf, standingTermsOf, type StandingTermsDeps } from './standing-instruction-terms'
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: no target here reads more.
-const bot = { id: 'b1', name: 'Pip' } as Bot
+const bot = makeTestBot({ id: 'b1', name: 'Pip' })
 
 const notion = {
   slug: 'NOTION_ADD_ROW',
@@ -18,13 +18,13 @@ const notion = {
   },
   tags: []
 }
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these calls are all a proposal makes.
 const deps = {
   mcp: { servers: async () => ({ cwd: '/', servers: [] }) },
   composio: {
     withKey: async (call: (api: unknown) => unknown) => call({ send: async () => notion }),
     sessionOf: async () => 's'
   }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the two calls above are all a proposal makes.
 } as unknown as StandingTermsDeps
 
 const emailed = {
@@ -102,6 +102,7 @@ describe('standingTermsOf', () => {
       })
     ).rejects.toThrow('types the key on the card')
     const first = await terms({ steps: [api('https://a.example.com')] })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only its steps' keys are read.
     const before = { ...first } as StandingInstruction
     const same = await terms({ steps: [api('https://a.example.com')] }, before)
     expect(keysOf(same)).toEqual(keysOf(first))

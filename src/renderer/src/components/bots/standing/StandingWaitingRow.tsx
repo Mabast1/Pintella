@@ -82,7 +82,7 @@ export function StandingWaitingRow({
                     id={`${id}-${field}`}
                     value={edited[field]}
                     disabled={busy}
-                    className="min-h-8 text-xs"
+                    className="min-h-8"
                     onChange={(event) => setEdited({ ...edited, [field]: event.target.value })}
                   />
                 ) : (
