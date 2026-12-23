@@ -83,7 +83,7 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   return value as Record<string, unknown>
 }
 
-function inviterName(user: SupabaseUser): string | null {
+export function inviterName(user: SupabaseUser): string | null {
   const meta = user.user_metadata ?? {}
   for (const key of ['full_name', 'name']) {
     const value = meta[key]
@@ -113,7 +113,7 @@ export function createOrgApi(deps: OrgApiDeps): OrgApi {
         to: invite.email,
         orgName: org.name,
         role: invite.role,
-        invitedBy: inviterName(call.user),
+        invitedBy: call.user.email ?? null,
         link,
         expiresAt: Date.parse(invite.expiresAt)
       })

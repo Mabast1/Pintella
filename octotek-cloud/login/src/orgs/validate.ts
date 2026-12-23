@@ -44,7 +44,12 @@ export function parseMemberStatus(value: unknown): MemberStatus | null {
 export function parseOrgName(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const name = value.trim().replace(/\s+/g, ' ')
-  return name.length >= 1 && name.length <= ORG_NAME_MAX && !UNSAFE_TEXT.test(name) ? name : null
+  const ok =
+    name.length >= 1 &&
+    name.length <= ORG_NAME_MAX &&
+    !UNSAFE_TEXT.test(name) &&
+    !/:\/\/|www\./i.test(name)
+  return ok ? name : null
 }
 
 export function parseSupportHours(value: unknown): number | null {

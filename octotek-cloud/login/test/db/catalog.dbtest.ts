@@ -20,8 +20,13 @@ describe('catalog gates', () => {
   it('gives signed-out visitors nothing on any organization table, and nobody a way to write', async () => {
     const tables = await orgTables()
     expect(tables).toEqual([
-      'octotek_org_audit', 'octotek_org_domains', 'octotek_org_invites', 'octotek_org_members',
-      'octotek_org_support_grants', 'octotek_orgs', 'octotek_plans'
+      'octotek_org_audit',
+      'octotek_org_domains',
+      'octotek_org_invites',
+      'octotek_org_members',
+      'octotek_org_support_grants',
+      'octotek_orgs',
+      'octotek_plans'
     ])
     const grants = await sql<{ table_name: string; grantee: string; privilege: string }>(
       `select table_name, grantee, privilege_type as privilege from (
@@ -57,7 +62,10 @@ describe('catalog gates', () => {
     )
     expect(policies.length).toBe(6)
     for (const policy of policies) {
-      expect(policy, JSON.stringify(policy)).toMatchObject({ command: 'SELECT', roles: '{authenticated}' })
+      expect(policy, JSON.stringify(policy)).toMatchObject({
+        command: 'SELECT',
+        roles: '{authenticated}'
+      })
     }
   })
 
@@ -91,16 +99,30 @@ describe('catalog gates', () => {
       expect(fn.everyone, `${fn.signature} is executable by PUBLIC`).toBe(false)
       expect(fn.anon, `${fn.signature} anon`).toBe(false)
       expect(fn.service, `${fn.signature} service_role`).toBe(false)
-      expect(fn.authenticated, `${fn.signature} authenticated`).toBe(POLICY_HELPERS.includes(fn.name))
+      expect(fn.authenticated, `${fn.signature} authenticated`).toBe(
+        POLICY_HELPERS.includes(fn.name)
+      )
     }
-    const [usage] = await sql<{ anon: boolean; authenticated: boolean; service: boolean; anon_create: boolean; auth_create: boolean }>(
+    const [usage] = await sql<{
+      anon: boolean
+      authenticated: boolean
+      service: boolean
+      anon_create: boolean
+      auth_create: boolean
+    }>(
       `select has_schema_privilege('anon', 'octotek_private', 'usage') as anon,
               has_schema_privilege('authenticated', 'octotek_private', 'usage') as authenticated,
               has_schema_privilege('service_role', 'octotek_private', 'usage') as service,
               has_schema_privilege('anon', 'octotek_private', 'create') as anon_create,
               has_schema_privilege('authenticated', 'octotek_private', 'create') as auth_create`
     )
-    expect(usage).toEqual({ anon: false, authenticated: true, service: false, anon_create: false, auth_create: false })
+    expect(usage).toEqual({
+      anon: false,
+      authenticated: true,
+      service: false,
+      anon_create: false,
+      auth_create: false
+    })
   })
 
   it('indexes every column a policy filters on, leading with the organization', async () => {
@@ -130,7 +152,11 @@ describe('catalog gates', () => {
   it('seeds the two plans', async () => {
     const plans = await sql('select key, kind, limits from public.octotek_plans order by sort')
     expect(plans).toEqual([
-      { key: 'individual', kind: 'individual', limits: { seats: 1, storage_bytes: 1073741824, documents: 500 } },
+      {
+        key: 'individual',
+        kind: 'individual',
+        limits: { seats: 1, storage_bytes: 1073741824, documents: 500 }
+      },
       { key: 'team', kind: 'team', limits: { storage_bytes: 107374182400, documents: 50000 } }
     ])
   })

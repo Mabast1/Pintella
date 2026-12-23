@@ -20,6 +20,8 @@ import {
   usersPage
 } from './admin-pages'
 import type { AdminStore, MfaProvider, StaffMember } from './admin-supabase'
+import { createStaffConsole, isCompanyPath } from './orgs/staff-console'
+import type { InviteMailer, StaffOrgStore } from './orgs/types'
 import {
   isResourceId,
   MAX_UPLOAD_BYTES,
@@ -38,6 +40,8 @@ export type AdminDeps = {
   store: AdminStore
   /** Resources section (R2 bucket); off when missing. */
   resources?: ResourceFiles
+  /** Companies section; off when missing. */
+  orgs?: { staff: StaffOrgStore; mailer?: InviteMailer }
   now: () => number
 }
 
@@ -159,6 +163,16 @@ const RESOURCE_FLASH: Record<string, string> = {
 export function createAdminHandler(deps: AdminDeps) {
   const { config, auth, mfa, store, now, resources } = deps
   const secret = config.codeSecret
+  const companies = deps.orgs
+    ? createStaffConsole({
+        config,
+        store: deps.orgs.staff,
+        mailer: deps.orgs.mailer,
+        now,
+        page,
+        redirect
+      })
+    : null
 
   /** Changes the resource list, retrying if another change landed in between. */
   async function editCatalog(change: (list: Resource[]) => Resource[] | null): Promise<boolean> {
@@ -588,12 +602,23 @@ export function createAdminHandler(deps: AdminDeps) {
     if (who.kind === 'denied') return page(403, noAccess(), who.cookies)
     if (who.kind === 'mfa') return mfaStep(who.session, who.cookies)
     const staffEmail = who.staff.email
+    const viewer = companies ? { email: staffEmail, companies: true } : staffEmail
     const audit = (action: string, targetUserId?: string, detail?: string) =>
       store.audit({ staffUserId: who.user.id, staffEmail, action, targetUserId, detail })
     const t = now()
+    if (companies && isCompanyPath(path)) {
+      return companies.handle({
+        request,
+        url,
+        path,
+        staff: { userId: who.user.id, email: staffEmail },
+        cookies: who.cookies,
+        audit: (action, detail) => audit(action, undefined, detail)
+      })
+    }
 
     if (path === '/') {
-      return page(200, overviewPage(staffEmail, await store.overview()), who.cookies)
+      return page(200, overviewPage(viewer, await store.overview()), who.cookies)
     }
     if (path === '/users') {
       const search = (url.searchParams.get('q') ?? '').trim().slice(0, 120)
@@ -606,7 +631,7 @@ export function createAdminHandler(deps: AdminDeps) {
       return page(
         200,
         usersPage({
-          staffEmail,
+          staffEmail: viewer,
           search,
           page: pageNumber,
           pageSize: PAGE_SIZE,
@@ -630,7 +655,7 @@ export function createAdminHandler(deps: AdminDeps) {
       }
       await audit('view_user', id, typeof found.email === 'string' ? found.email : undefined)
       const shareBase = config.shareUrl || `${config.publicUrl || url.origin}/a`
-      return page(200, userPage(staffEmail, found, t, shareBase), who.cookies)
+      return page(200, userPage(viewer, found, t, shareBase), who.cookies)
     }
     if (path === '/resources') {
       const done = RESOURCE_FLASH[url.searchParams.get('done') ?? '']
@@ -647,7 +672,7 @@ export function createAdminHandler(deps: AdminDeps) {
       return page(
         200,
         resourcesPage({
-          staffEmail,
+          staffEmail: viewer,
           resources: list,
           publicLink: publicLink(url.origin),
           flash: done,
@@ -672,10 +697,10 @@ export function createAdminHandler(deps: AdminDeps) {
       return page(200, presentPage(found), who.cookies)
     }
     if (path === '/staff') {
-      return page(200, staffPage(staffEmail, await store.listStaff(), t), who.cookies)
+      return page(200, staffPage(viewer, await store.listStaff(), t), who.cookies)
     }
     if (path === '/audit') {
-      return page(200, auditPage(staffEmail, await store.recentAudit(200), t), who.cookies)
+      return page(200, auditPage(viewer, await store.recentAudit(200), t), who.cookies)
     }
     return page(
       404,
@@ -706,9 +731,25 @@ export function createAdminHandler(deps: AdminDeps) {
     return changeResource(request, decodeURIComponent(match[1]), action, audit)
   }
 
+  async function companyPost(request: Request, url: URL, path: string): Promise<Response> {
+    const who = await signedIn(request)
+    if (who.kind === 'none') return redirect('/login', who.cookies)
+    if (who.kind === 'denied') return page(403, noAccess(), who.cookies)
+    if (who.kind === 'mfa' || !companies) return redirect('/', who.cookies)
+    return companies.handle({
+      request,
+      url,
+      path,
+      staff: { userId: who.user.id, email: who.staff.email },
+      cookies: who.cookies,
+      audit: (action, detail) =>
+        store.audit({ staffUserId: who.user.id, staffEmail: who.staff.email, action, detail })
+    })
+  }
+
   /** Handles the portal's pages; returns null for any other path. */
   async function handle(request: Request, url: URL, path: string): Promise<Response | null> {
-    if (!isAdminPath(path)) return null
+    if (!isAdminPath(path) && !(companies && isCompanyPath(path))) return null
     try {
       const watchMatch = WATCH_PATH.exec(path)
       if (watchMatch) {
@@ -742,6 +783,7 @@ export function createAdminHandler(deps: AdminDeps) {
           if (path === '/resources' || RESOURCE_PATH.test(path)) {
             return await resourcePost(request, path)
           }
+          if (isCompanyPath(path)) return await companyPost(request, url, path)
           return page(404, adminMessagePage('Page not found', 'That admin page does not exist.'))
       }
     } catch (error) {

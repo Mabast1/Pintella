@@ -9,7 +9,13 @@
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "test:db": "vitest run --config test/db/vitest.config.ts"
+    "test:db": "vitest run --config test/db/vitest.config.ts",
+    "test:stack": "vitest run --config test/stack/vitest.config.ts",
+    "local": "node scripts/local-stack/run.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.0",
+    "marked": "^18.4.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -21,9 +27,5 @@
   },
   "engines": {
     "node": ">=20"
-  },
-  "dependencies": {
-    "@noble/curves": "^2.5.0",
-    "marked": "^18.4.1"
   }
 }

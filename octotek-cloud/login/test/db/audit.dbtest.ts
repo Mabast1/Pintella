@@ -27,16 +27,30 @@ describe('audit log', () => {
     const person = await makePerson('audited')
     const sent = await invite(company, owner, person.email, 'member')
     await rpc(owner, 'octotek_org_invite_resend', {
-      p_org, p_invite: sent.id, p_token_hash: sent.hash.replace(/^./, 'f').replace(/.$/, '0'),
+      p_org,
+      p_invite: sent.id,
+      p_token_hash: sent.hash.replace(/^./, 'f').replace(/.$/, '0'),
       p_expires_at: inDays(7)
     })
     await rpc(owner, 'octotek_org_invite_revoke', { p_org, p_invite: sent.id })
     const again = await invite(company, owner, person.email, 'member')
     await rpc(person, 'octotek_org_invite_accept', { p_token_hash: again.hash })
     await rpc(owner, 'octotek_org_member_set_role', { p_org, p_user: person.id, p_role: 'admin' })
-    await rpc(owner, 'octotek_org_member_set_status', { p_org, p_user: person.id, p_status: 'suspended' })
-    await rpc(owner, 'octotek_org_member_set_status', { p_org, p_user: person.id, p_status: 'active' })
-    await rpc(owner, 'octotek_org_member_set_status', { p_org, p_user: person.id, p_status: 'removed' })
+    await rpc(owner, 'octotek_org_member_set_status', {
+      p_org,
+      p_user: person.id,
+      p_status: 'suspended'
+    })
+    await rpc(owner, 'octotek_org_member_set_status', {
+      p_org,
+      p_user: person.id,
+      p_status: 'active'
+    })
+    await rpc(owner, 'octotek_org_member_set_status', {
+      p_org,
+      p_user: person.id,
+      p_status: 'removed'
+    })
     const leaver = await join(company, 'owner')
     await rpc(owner, 'octotek_org_transfer_primary', { p_org, p_user: leaver.id })
     await rpc(owner, 'octotek_org_leave', { p_org })
@@ -45,20 +59,41 @@ describe('audit log', () => {
     await rpc(leaver, 'octotek_org_support_revoke', { p_org })
     const staff = company.staff
     await rpc('service', 'octotek_staff_org_update', {
-      ...staff, p_org, p_changes: { name: 'Staff Named', seatLimit: 12, planKey: 'team', billingEmail: 'pay@example.test' }
+      ...staff,
+      p_org,
+      p_changes: {
+        name: 'Staff Named',
+        seatLimit: 12,
+        planKey: 'team',
+        billingEmail: 'pay@example.test'
+      }
     })
     await rpc('service', 'octotek_staff_org_set_status', { ...staff, p_org, p_status: 'suspended' })
 
     expect(await auditActions(p_org)).toEqual([
-      'org.created', 'member.invited', 'member.joined',
+      'org.created',
+      'member.invited',
+      'member.joined',
       'org.renamed',
-      'member.invited', 'invite.resent', 'invite.revoked',
-      'member.invited', 'member.joined',
-      'member.role_changed', 'member.suspended', 'member.reactivated', 'member.removed',
-      'member.invited', 'member.joined',
-      'owner.primary_transferred', 'member.left',
-      'support_access.granted', 'support_access.granted', 'support_access.revoked',
-      'org.renamed', 'org.seats_changed', 'org.billing_changed',
+      'member.invited',
+      'invite.resent',
+      'invite.revoked',
+      'member.invited',
+      'member.joined',
+      'member.role_changed',
+      'member.suspended',
+      'member.reactivated',
+      'member.removed',
+      'member.invited',
+      'member.joined',
+      'owner.primary_transferred',
+      'member.left',
+      'support_access.granted',
+      'support_access.granted',
+      'support_access.revoked',
+      'org.renamed',
+      'org.seats_changed',
+      'org.billing_changed',
       'org.status_changed'
     ])
   })
@@ -68,12 +103,30 @@ describe('audit log', () => {
     const member = await join(company, 'member')
     const before = await auditActions(company.id)
     await rpc(company.owner, 'octotek_org_rename', { p_org: company.id, p_name: company.name })
-    await rpc(company.owner, 'octotek_org_member_set_role', { p_org: company.id, p_user: member.id, p_role: 'member' })
-    await rpc(company.owner, 'octotek_org_member_set_status', { p_org: company.id, p_user: member.id, p_status: 'active' })
+    await rpc(company.owner, 'octotek_org_member_set_role', {
+      p_org: company.id,
+      p_user: member.id,
+      p_role: 'member'
+    })
+    await rpc(company.owner, 'octotek_org_member_set_status', {
+      p_org: company.id,
+      p_user: member.id,
+      p_status: 'active'
+    })
     await rpc(company.owner, 'octotek_org_support_revoke', { p_org: company.id })
-    await rpc('service', 'octotek_staff_org_update', { ...company.staff, p_org: company.id, p_changes: {} })
+    await rpc('service', 'octotek_staff_org_update', {
+      ...company.staff,
+      p_org: company.id,
+      p_changes: {}
+    })
     await outcome(rpc(member, 'octotek_org_rename', { p_org: company.id, p_name: 'Nope' }))
-    await outcome(rpc(company.owner, 'octotek_org_member_set_role', { p_org: company.id, p_user: company.owner.id, p_role: 'guest' }))
+    await outcome(
+      rpc(company.owner, 'octotek_org_member_set_role', {
+        p_org: company.id,
+        p_user: company.owner.id,
+        p_role: 'guest'
+      })
+    )
     expect(await auditActions(company.id)).toEqual(before)
   })
 
@@ -81,14 +134,20 @@ describe('audit log', () => {
     const company = await makeCompany()
     const member = await join(company, 'member')
     await rpc(company.owner, 'octotek_org_member_set_role', {
-      p_org: company.id, p_user: member.id, p_role: 'admin',
+      p_org: company.id,
+      p_user: member.id,
+      p_role: 'admin',
       p_context: {
-        ip: '203.0.113.9', userAgent: 'x'.repeat(2000), requestId: 'req-1',
-        actorEmail: 'forged@example.test', extra: { nested: true }
+        ip: '203.0.113.9',
+        userAgent: 'x'.repeat(2000),
+        requestId: 'req-1',
+        actorEmail: 'forged@example.test',
+        extra: { nested: true }
       }
     })
     const [row] = await sql<Record<string, any>>(
-      `select * from public.octotek_org_audit where org_id = $1 order by id desc limit 1`, [company.id]
+      `select * from public.octotek_org_audit where org_id = $1 order by id desc limit 1`,
+      [company.id]
     )
     expect(row).toMatchObject({
       actor_type: 'user',
@@ -108,10 +167,13 @@ describe('audit log', () => {
     // Context of the wrong shape is dropped, not stored and not an error.
     for (const context of [['a'], 'text', 7, { ip: 5 }]) {
       await rpc(company.owner, 'octotek_org_rename', {
-        p_org: company.id, p_name: `Name ${tokenHash().slice(0, 6)}`, p_context: JSON.stringify(context)
+        p_org: company.id,
+        p_name: `Name ${tokenHash().slice(0, 6)}`,
+        p_context: JSON.stringify(context)
       })
       const [last] = await sql<{ context: unknown }>(
-        `select context from public.octotek_org_audit where org_id = $1 order by id desc limit 1`, [company.id]
+        `select context from public.octotek_org_audit where org_id = $1 order by id desc limit 1`,
+        [company.id]
       )
       expect(last.context).toBeNull()
     }
@@ -120,7 +182,8 @@ describe('audit log', () => {
   it('cannot be changed, deleted or emptied by anyone, including the role the functions run as', async () => {
     const company = await makeCompany()
     const [{ id }] = await sql<{ id: string }>(
-      'select id from public.octotek_org_audit where org_id = $1 limit 1', [company.id]
+      'select id from public.octotek_org_audit where org_id = $1 limit 1',
+      [company.id]
     )
     const attempts = [
       [`update public.octotek_org_audit set action = 'org.hidden' where id = $1`, [id]],
@@ -129,22 +192,32 @@ describe('audit log', () => {
     ] as const
     for (const who of ['owner', 'superuser'] as const) {
       for (const [statement, params] of attempts) {
-        expect(await outcome(as(who, (query) => query(statement, [...params]))), `${who}: ${statement}`).toBe('pg:55000')
+        expect(
+          await outcome(as(who, (query) => query(statement, [...params]))),
+          `${who}: ${statement}`
+        ).toBe('pg:55000')
       }
     }
     for (const who of ['service', company.owner, 'anon'] as const) {
       for (const [statement, params] of attempts) {
-        expect(await outcome(as(who, (query) => query(statement, [...params]))), statement).toBe('pg:42501')
+        expect(await outcome(as(who, (query) => query(statement, [...params]))), statement).toBe(
+          'pg:42501'
+        )
       }
       expect(
-        await outcome(as(who, (query) => query(
-          `insert into public.octotek_org_audit (org_id, actor_type, action) values ($1, 'system', 'org.forged')`,
-          [company.id]
-        )))
+        await outcome(
+          as(who, (query) =>
+            query(
+              `insert into public.octotek_org_audit (org_id, actor_type, action) values ($1, 'system', 'org.forged')`,
+              [company.id]
+            )
+          )
+        )
       ).toBe('pg:42501')
     }
     const [{ n }] = await sql<{ n: number }>(
-      'select count(*)::int as n from public.octotek_org_audit where org_id = $1', [company.id]
+      'select count(*)::int as n from public.octotek_org_audit where org_id = $1',
+      [company.id]
     )
     expect(n).toBe(3)
   })
@@ -172,7 +245,15 @@ describe('audit log', () => {
     expect(next[0].id).toBeLessThan(ids[ids.length - 1])
     expect(next[next.length - 1]).toMatchObject({ action: 'org.created', actorType: 'staff' })
     expect(Object.keys(next[0]).sort()).toEqual([
-      'action', 'actorEmail', 'actorType', 'after', 'at', 'before', 'id', 'targetLabel', 'targetType'
+      'action',
+      'actorEmail',
+      'actorType',
+      'after',
+      'at',
+      'before',
+      'id',
+      'targetLabel',
+      'targetType'
     ])
   })
 })

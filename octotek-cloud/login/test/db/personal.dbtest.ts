@@ -17,9 +17,7 @@ afterAll(closePool)
 describe('Personal space', () => {
   it('is created once, however often and however concurrently it is asked for', async () => {
     const person = await makePerson()
-    const lists = await Promise.all(
-      Array.from({ length: 8 }, () => rpc(person, 'octotek_my_orgs'))
-    )
+    const lists = await Promise.all(Array.from({ length: 8 }, () => rpc(person, 'octotek_my_orgs')))
     await rpc(person, 'octotek_my_orgs')
     for (const list of lists) {
       expect(list).toHaveLength(1)
@@ -98,7 +96,12 @@ describe('Personal space', () => {
     const member = await join(company, 'member')
     const list = await rpc(member, 'octotek_my_orgs')
     expect(list.map((org: { id: string }) => org.id)).toEqual([member.id, company.id])
-    expect(list[1]).toMatchObject({ kind: 'team', role: 'member', isPrimaryOwner: false, slug: company.slug })
+    expect(list[1]).toMatchObject({
+      kind: 'team',
+      role: 'member',
+      isPrimaryOwner: false,
+      slug: company.slug
+    })
     const visible = await as(member, (query) =>
       query<{ id: string }>('select id from public.octotek_orgs')
     )
@@ -108,9 +111,13 @@ describe('Personal space', () => {
   it('treats a missing, deleted or banned login as signed out', async () => {
     const person = await makePerson()
     expect(await outcome(rpc('signed-in-without-id', 'octotek_my_orgs'))).toBe('not_signed_in')
-    await sql(`update auth.users set banned_until = now() + interval '1 day' where id = $1`, [person.id])
+    await sql(`update auth.users set banned_until = now() + interval '1 day' where id = $1`, [
+      person.id
+    ])
     expect(await outcome(rpc(person, 'octotek_my_orgs'))).toBe('not_signed_in')
-    await sql(`update auth.users set banned_until = null, deleted_at = now() where id = $1`, [person.id])
+    await sql(`update auth.users set banned_until = null, deleted_at = now() where id = $1`, [
+      person.id
+    ])
     expect(await outcome(rpc(person, 'octotek_my_orgs'))).toBe('not_signed_in')
     const ghost = { id: '00000000-0000-4000-8000-000000000001', email: 'ghost@example.test' }
     expect(await outcome(rpc(ghost, 'octotek_my_orgs'))).toBe('not_signed_in')

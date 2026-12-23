@@ -16,6 +16,7 @@ import type { AdminStore, DeviceReport, MfaProvider } from './admin-supabase'
 import { deviceReport } from './device-report'
 import type { ResourceFiles } from './resources'
 import { ORGS_FLAG, createOrgApi } from './orgs/api'
+import { COMPANY_CALLBACK_FLAG, createCompanyConsole } from './orgs/company-console'
 import type { InviteMailer, OrgStore, StaffOrgStore } from './orgs/types'
 import {
   UpstreamError,
@@ -205,6 +206,10 @@ export function createHandler(
         mfa: deps.admin.mfa,
         store: deps.admin.store,
         resources: deps.admin.resources,
+        orgs:
+          config.orgsEnabled && deps.orgs?.staff
+            ? { staff: deps.orgs.staff, mailer: deps.orgs.mailer }
+            : undefined,
         now
       })
     : null
@@ -492,6 +497,18 @@ export function createHandler(
         })
       : null
 
+  const company =
+    config.orgsEnabled && deps.orgs
+      ? createCompanyConsole({
+          config,
+          auth,
+          store: deps.orgs.store,
+          staff: deps.orgs.staff,
+          mailer: deps.orgs.mailer,
+          now
+        })
+      : null
+
   async function relayToken(request: Request, defer: Defer): Promise<Response> {
     const { user } = await requireUser(request)
     const body = await readJson(request)
@@ -713,6 +730,10 @@ export function createHandler(
         return artifactResponse
       }
       // Seam: the company console (/company, /join) is consulted here, before the JSON API.
+      const companyResponse = company ? await company.handle(request, url, path) : null
+      if (companyResponse) {
+        return companyResponse
+      }
       const orgResponse = orgApi ? await orgApi.handle(request, path.replace(/\/+$/, '')) : null
       if (orgResponse) {
         return orgResponse
@@ -743,7 +764,9 @@ export function createHandler(
         case 'GET /v1/desktop/auth/oauth-callback':
           return admin && url.searchParams.get(ADMIN_CALLBACK_FLAG) === '1'
             ? await admin.emailLink(request, url)
-            : await oauthCallback(url)
+            : company && url.searchParams.get(COMPANY_CALLBACK_FLAG) === '1'
+              ? await company.emailLink(request, url)
+              : await oauthCallback(url)
         case 'GET /v1/desktop/auth/cancel':
           return await cancel(url)
         case 'POST /v1/desktop/auth/session':

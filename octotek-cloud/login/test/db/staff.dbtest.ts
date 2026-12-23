@@ -59,10 +59,22 @@ describe('staff console functions', () => {
         ['octotek_staff_org_create', createArgs(who)],
         ['octotek_staff_org_update', { ...who, p_org: company.id, p_changes: { seatLimit: 99 } }],
         ['octotek_staff_org_set_status', { ...who, p_org: company.id, p_status: 'suspended' }],
-        ['octotek_staff_org_invite_owner', { ...who, p_org: company.id, p_email: 'x@example.test', ...fresh }],
-        ['octotek_staff_org_invite_member', { ...who, p_org: company.id, p_email: 'x@example.test', p_role: 'member', ...fresh }],
-        ['octotek_staff_org_member_set_role', { ...who, p_org: company.id, p_user: company.owner.id, p_role: 'guest' }],
-        ['octotek_staff_org_member_set_status', { ...who, p_org: company.id, p_user: company.owner.id, p_status: 'removed' }]
+        [
+          'octotek_staff_org_invite_owner',
+          { ...who, p_org: company.id, p_email: 'x@example.test', ...fresh }
+        ],
+        [
+          'octotek_staff_org_invite_member',
+          { ...who, p_org: company.id, p_email: 'x@example.test', p_role: 'member', ...fresh }
+        ],
+        [
+          'octotek_staff_org_member_set_role',
+          { ...who, p_org: company.id, p_user: company.owner.id, p_role: 'guest' }
+        ],
+        [
+          'octotek_staff_org_member_set_status',
+          { ...who, p_org: company.id, p_user: company.owner.id, p_status: 'removed' }
+        ]
       ]
       for (const [name, args] of calls) {
         expect(await outcome(rpc('service', name, args)), name).toBe('forbidden')
@@ -74,8 +86,11 @@ describe('staff console functions', () => {
   it('create a company with its first owner invite in one step', async () => {
     const mine = await makeStaff()
     const args = createArgs({
-      ...mine, p_name: '  Globex   Corp ', p_slug: slugOf().toUpperCase(),
-      p_owner_email: 'Founder@Globex.Example', p_billing_email: 'Accounts@Globex.Example',
+      ...mine,
+      p_name: '  Globex   Corp ',
+      p_slug: slugOf().toUpperCase(),
+      p_owner_email: 'Founder@Globex.Example',
+      p_billing_email: 'Accounts@Globex.Example',
       p_notes: 'Invoice ref 42'
     })
     const detail = await rpc('service', 'octotek_staff_org_create', args)
@@ -100,13 +115,19 @@ describe('staff console functions', () => {
     expect(detail.roster.members).toEqual([])
     expect(detail.roster.invites).toHaveLength(1)
     expect(detail.roster.invites[0]).toMatchObject({
-      email: 'founder@globex.example', role: 'owner', status: 'pending', invitedByStaff: true,
+      email: 'founder@globex.example',
+      role: 'owner',
+      status: 'pending',
+      invitedByStaff: true,
       invitedByEmail: mine.p_staff_email
     })
     expect(detail.recentAudit.map((entry: { action: string }) => entry.action)).toEqual([
-      'member.invited', 'org.created'
+      'member.invited',
+      'org.created'
     ])
-    expect(detail.recentAudit.every((entry: { actorType: string }) => entry.actorType === 'staff')).toBe(true)
+    expect(
+      detail.recentAudit.every((entry: { actorType: string }) => entry.actorType === 'staff')
+    ).toBe(true)
     expect(JSON.stringify(detail)).not.toContain(String(args.p_token_hash))
     expect(await platformLog(mine.p_staff_user)).toEqual([
       { action: 'org.create', detail: `Globex Corp (${detail.slug})`, target_user_id: null }
@@ -120,13 +141,19 @@ describe('staff console functions', () => {
       p_token_hash: args.p_token_hash
     })
     const after = await rpc('service', 'octotek_staff_org', { p_org: detail.id })
-    expect(after).toMatchObject({ primaryOwnerEmail: 'founder@globex.example', pendingOwnerEmail: null, members: 1 })
+    expect(after).toMatchObject({
+      primaryOwnerEmail: 'founder@globex.example',
+      pendingOwnerEmail: null,
+      members: 1
+    })
     await sql('delete from auth.users where id = $1', [founder.id])
   })
 
   it('validate everything about a new company and leave nothing behind when refused', async () => {
     const taken = await makeCompany(3, staff)
-    const [{ n: before }] = await sql<{ n: number }>('select count(*)::int as n from public.octotek_orgs')
+    const [{ n: before }] = await sql<{ n: number }>(
+      'select count(*)::int as n from public.octotek_orgs'
+    )
     const refusals: Array<[Record<string, unknown>, string]> = [
       [{ p_slug: 'a' }, 'invalid_request'],
       [{ p_slug: '-leading' }, 'invalid_request'],
@@ -135,7 +162,18 @@ describe('staff console functions', () => {
       [{ p_slug: 'x'.repeat(41) }, 'invalid_request'],
       [{ p_slug: taken.slug }, 'slug_taken'],
       [{ p_slug: taken.slug.toUpperCase() }, 'slug_taken'],
-      ...['admin', 'api', 'app', 'join', 'login', 'company', 'octotek', 'pintella', 'support', 'www'].map(
+      ...[
+        'admin',
+        'api',
+        'app',
+        'join',
+        'login',
+        'company',
+        'octotek',
+        'pintella',
+        'support',
+        'www'
+      ].map(
         (reserved) => [{ p_slug: reserved }, 'slug_taken'] as [Record<string, unknown>, string]
       ),
       [{ p_name: '' }, 'invalid_request'],
@@ -154,13 +192,20 @@ describe('staff console functions', () => {
       [{ p_expires_at: inDays(-1) }, 'invalid_request']
     ]
     for (const [overrides, expected] of refusals) {
-      expect(await outcome(rpc('service', 'octotek_staff_org_create', createArgs(overrides))), JSON.stringify(overrides)).toBe(expected)
+      expect(
+        await outcome(rpc('service', 'octotek_staff_org_create', createArgs(overrides))),
+        JSON.stringify(overrides)
+      ).toBe(expected)
     }
-    const [{ n: after }] = await sql<{ n: number }>('select count(*)::int as n from public.octotek_orgs')
+    const [{ n: after }] = await sql<{ n: number }>(
+      'select count(*)::int as n from public.octotek_orgs'
+    )
     expect(after).toBe(before)
     await sql(`update public.octotek_plans set active = false where key = 'team'`)
     try {
-      expect(await outcome(rpc('service', 'octotek_staff_org_create', createArgs()))).toBe('invalid_request')
+      expect(await outcome(rpc('service', 'octotek_staff_org_create', createArgs()))).toBe(
+        'invalid_request'
+      )
     } finally {
       await sql(`update public.octotek_plans set active = true where key = 'team'`)
     }
@@ -173,27 +218,75 @@ describe('staff console functions', () => {
       rpc('service', 'octotek_staff_org_update', { ...mine, p_org: company.id, p_changes })
 
     let detail = await update({ notes: 'Contact: Sam', billingEmail: 'Bills@Example.Test' })
-    expect(detail).toMatchObject({ notes: 'Contact: Sam', billingEmail: 'bills@example.test', name: company.name, seatLimit: 5 })
+    expect(detail).toMatchObject({
+      notes: 'Contact: Sam',
+      billingEmail: 'bills@example.test',
+      name: company.name,
+      seatLimit: 5
+    })
     detail = await update({ name: 'New Name' })
-    expect(detail).toMatchObject({ notes: 'Contact: Sam', billingEmail: 'bills@example.test', name: 'New Name' })
+    expect(detail).toMatchObject({
+      notes: 'Contact: Sam',
+      billingEmail: 'bills@example.test',
+      name: 'New Name'
+    })
     detail = await update({ notes: null })
     expect(detail).toMatchObject({ notes: null, billingEmail: 'bills@example.test' })
     detail = await update({ billingEmail: null, seatLimit: 7 })
-    expect(detail).toMatchObject({ notes: null, billingEmail: null, seatLimit: 7, name: 'New Name' })
+    expect(detail).toMatchObject({
+      notes: null,
+      billingEmail: null,
+      seatLimit: 7,
+      name: 'New Name'
+    })
 
-    for (const bad of [null, [], '"text"', { slug: 'other' }, { name: 5 }, { name: '' }, { planKey: 'individual' },
-      { planKey: null }, { billingEmail: 'nope' }, { billingEmail: 5 }, { notes: 5 }, { seatLimit: null }, { status: 'suspended' }]) {
-      expect(await outcome(update(bad === null ? null : bad)), JSON.stringify(bad)).toBe('invalid_request')
+    for (const bad of [
+      null,
+      [],
+      '"text"',
+      { slug: 'other' },
+      { name: 5 },
+      { name: '' },
+      { planKey: 'individual' },
+      { planKey: null },
+      { billingEmail: 'nope' },
+      { billingEmail: 5 },
+      { notes: 5 },
+      { seatLimit: null },
+      { status: 'suspended' }
+    ]) {
+      expect(await outcome(update(bad === null ? null : bad)), JSON.stringify(bad)).toBe(
+        'invalid_request'
+      )
     }
-    expect(await rpc('service', 'octotek_staff_org', { p_org: company.id })).toMatchObject({ name: 'New Name', seatLimit: 7 })
+    expect(await rpc('service', 'octotek_staff_org', { p_org: company.id })).toMatchObject({
+      name: 'New Name',
+      seatLimit: 7
+    })
 
     // The company sees what changed about it, but never the staff notes.
     const audit = await rpc(company.owner, 'octotek_org_audit_list', { p_org: company.id })
     expect(JSON.stringify(audit)).not.toContain('Contact: Sam')
-    expect(audit.filter((entry: { actorType: string }) => entry.actorType === 'staff').map((entry: { action: string }) => entry.action))
-      .toEqual(['org.billing_changed', 'org.seats_changed', 'org.renamed', 'org.billing_changed', 'member.invited', 'org.created'])
+    expect(
+      audit
+        .filter((entry: { actorType: string }) => entry.actorType === 'staff')
+        .map((entry: { action: string }) => entry.action)
+    ).toEqual([
+      'org.billing_changed',
+      'org.seats_changed',
+      'org.renamed',
+      'org.billing_changed',
+      'member.invited',
+      'org.created'
+    ])
     const log = await platformLog(mine.p_staff_user)
-    expect(log.map((row) => row.action)).toEqual(['org.create', 'org.update', 'org.update', 'org.update', 'org.update'])
+    expect(log.map((row) => row.action)).toEqual([
+      'org.create',
+      'org.update',
+      'org.update',
+      'org.update',
+      'org.update'
+    ])
     expect(log[1].detail).toContain('notes')
     expect(log[1].detail).not.toContain('Sam')
   })
@@ -208,19 +301,31 @@ describe('staff console functions', () => {
     expect((await setStatus('suspended')).status).toBe('suspended')
     expect((await setStatus('scheduled_deletion')).status).toBe('scheduled_deletion')
     const [scheduled] = await sql<{ delete_after: Date | null }>(
-      'select delete_after from public.octotek_orgs where id = $1', [company.id]
+      'select delete_after from public.octotek_orgs where id = $1',
+      [company.id]
     )
     expect(scheduled.delete_after).not.toBeNull()
     expect((await setStatus('active')).status).toBe('active')
     const [active] = await sql<{ delete_after: Date | null }>(
-      'select delete_after from public.octotek_orgs where id = $1', [company.id]
+      'select delete_after from public.octotek_orgs where id = $1',
+      [company.id]
     )
     expect(active.delete_after).toBeNull()
-    expect((await auditActions(company.id)).filter((action) => action === 'org.status_changed')).toHaveLength(3)
-    expect((await platformLog(mine.p_staff_user)).filter((row) => row.action === 'org.status')).toHaveLength(3)
-    expect(await outcome(rpc('service', 'octotek_staff_org_set_status', {
-      ...mine, p_org: '11111111-1111-4111-8111-111111111111', p_status: 'suspended'
-    }))).toBe('org_not_found')
+    expect(
+      (await auditActions(company.id)).filter((action) => action === 'org.status_changed')
+    ).toHaveLength(3)
+    expect(
+      (await platformLog(mine.p_staff_user)).filter((row) => row.action === 'org.status')
+    ).toHaveLength(3)
+    expect(
+      await outcome(
+        rpc('service', 'octotek_staff_org_set_status', {
+          ...mine,
+          p_org: '11111111-1111-4111-8111-111111111111',
+          p_status: 'suspended'
+        })
+      )
+    ).toBe('org_not_found')
   })
 
   it('reissue the owner invite freely until an owner exists, then only with support access', async () => {
@@ -229,33 +334,53 @@ describe('staff console functions', () => {
     const detail = await rpc('service', 'octotek_staff_org_create', first)
     const inviteOwner = (email: string, hash = tokenHash()) =>
       rpc('service', 'octotek_staff_org_invite_owner', {
-        ...mine, p_org: detail.id, p_email: email, p_token_hash: hash, p_expires_at: inDays(14)
+        ...mine,
+        p_org: detail.id,
+        p_email: email,
+        p_token_hash: hash,
+        p_expires_at: inDays(14)
       })
 
     // A typo in the first invite: the new one replaces it, even with a single seat.
     const owner = await makePerson('realowner')
     const hash = tokenHash()
     const reissued = await inviteOwner(owner.email, hash)
-    expect(reissued).toMatchObject({ email: owner.email, role: 'owner', invitedByStaff: true, status: 'pending' })
+    expect(reissued).toMatchObject({
+      email: owner.email,
+      role: 'owner',
+      invitedByStaff: true,
+      status: 'pending'
+    })
     const typo = { id: owner.id, email: String(first.p_owner_email) }
-    expect(await outcome(rpc(typo, 'octotek_org_invite_accept', { p_token_hash: first.p_token_hash }))).toBe('invite_not_found')
-    expect((await rpc('service', 'octotek_staff_org', { p_org: detail.id })).pendingOwnerEmail).toBe(owner.email)
+    expect(
+      await outcome(rpc(typo, 'octotek_org_invite_accept', { p_token_hash: first.p_token_hash }))
+    ).toBe('invite_not_found')
+    expect(
+      (await rpc('service', 'octotek_staff_org', { p_org: detail.id })).pendingOwnerEmail
+    ).toBe(owner.email)
 
     const joined = await rpc(owner, 'octotek_org_invite_accept', { p_token_hash: hash })
     expect(joined).toMatchObject({ role: 'owner', isPrimaryOwner: true })
 
     // Now the company has an owner: staff cannot add another without being let in.
     expect(await outcome(inviteOwner('second@example.test'))).toBe('support_access_required')
-    await rpc('service', 'octotek_staff_org_update', { ...mine, p_org: detail.id, p_changes: { seatLimit: 3 } })
-    await rpc(owner, 'octotek_org_support_grant', { p_org: detail.id, p_hours: 24, p_reason: 'add a second owner' })
+    await rpc('service', 'octotek_staff_org_update', {
+      ...mine,
+      p_org: detail.id,
+      p_changes: { seatLimit: 3 }
+    })
+    await rpc(owner, 'octotek_org_support_grant', {
+      p_org: detail.id,
+      p_hours: 24,
+      p_reason: 'add a second owner'
+    })
     const second = await makePerson('second')
     const secondHash = tokenHash()
-    expect(await outcome(inviteOwner(second.email, secondHash))).toBe('ok')
-    // The flag on the invite never unseats an existing primary owner.
-    expect(await rpc(second, 'octotek_org_invite_accept', { p_token_hash: secondHash })).toMatchObject({
-      role: 'owner', isPrimaryOwner: false
-    })
-    expect((await platformLog(mine.p_staff_user)).filter((row) => row.action === 'org.invite_owner')).toHaveLength(2)
+    // Staff act at admin level: once a company has an owner, only its owners make more.
+    expect(await outcome(inviteOwner(second.email, secondHash))).toBe('role_not_allowed')
+    expect(
+      (await platformLog(mine.p_staff_user)).filter((row) => row.action === 'org.invite_owner')
+    ).toHaveLength(1)
   })
 
   it('act on members only while the company has support access switched on', async () => {
@@ -267,12 +392,26 @@ describe('staff console functions', () => {
     const fresh = () => ({ p_token_hash: tokenHash(), p_expires_at: inDays(14) })
     const inviteMember = (role = 'member') =>
       rpc('service', 'octotek_staff_org_invite_member', {
-        ...mine, p_org, p_email: `staff-added-${tokenHash().slice(0, 6)}@example.test`, p_role: role, ...fresh()
+        ...mine,
+        p_org,
+        p_email: `staff-added-${tokenHash().slice(0, 6)}@example.test`,
+        p_role: role,
+        ...fresh()
       })
     const setRole = (user: string, role: string) =>
-      rpc('service', 'octotek_staff_org_member_set_role', { ...mine, p_org, p_user: user, p_role: role })
+      rpc('service', 'octotek_staff_org_member_set_role', {
+        ...mine,
+        p_org,
+        p_user: user,
+        p_role: role
+      })
     const setStatus = (user: string, status: string) =>
-      rpc('service', 'octotek_staff_org_member_set_status', { ...mine, p_org, p_user: user, p_status: status })
+      rpc('service', 'octotek_staff_org_member_set_status', {
+        ...mine,
+        p_org,
+        p_user: user,
+        p_status: status
+      })
     const all = async () => [
       await outcome(inviteMember()),
       await outcome(setRole(member.id, 'admin')),
@@ -280,49 +419,90 @@ describe('staff console functions', () => {
     ]
 
     const before = await auditActions(p_org)
-    expect(await all()).toEqual(['support_access_required', 'support_access_required', 'support_access_required'])
+    expect(await all()).toEqual([
+      'support_access_required',
+      'support_access_required',
+      'support_access_required'
+    ])
     expect(await auditActions(p_org)).toEqual(before)
 
-    const grant = await rpc(company.owner, 'octotek_org_support_grant', { p_org, p_hours: 168, p_reason: '  onboarding help  ' })
-    expect(grant).toMatchObject({ grantedByEmail: company.owner.email, reason: 'onboarding help', revokedAt: null })
+    const grant = await rpc(company.owner, 'octotek_org_support_grant', {
+      p_org,
+      p_hours: 168,
+      p_reason: '  onboarding help  '
+    })
+    expect(grant).toMatchObject({
+      grantedByEmail: company.owner.email,
+      reason: 'onboarding help',
+      revokedAt: null
+    })
     expect(Date.parse(grant.expiresAt) - Date.parse(grant.startsAt)).toBe(168 * 3600_000)
     expect(await rpc(company.owner, 'octotek_org_support_get', { p_org })).toEqual(grant)
     const detail = await rpc('service', 'octotek_staff_org', { p_org })
     expect(detail.supportGrant).toEqual(grant)
     expect(detail.supportAccessUntil).toBe(grant.expiresAt)
-    expect((await rpc(member, 'octotek_org_get', { p_org })).supportAccessUntil).toBe(grant.expiresAt)
+    expect((await rpc(member, 'octotek_org_get', { p_org })).supportAccessUntil).toBe(
+      grant.expiresAt
+    )
 
     expect(await all()).toEqual(['ok', 'ok', 'ok'])
-    expect(await setStatus(member.id, 'active')).toMatchObject({ userId: member.id, role: 'admin', status: 'active' })
+    expect(await setStatus(member.id, 'active')).toMatchObject({
+      userId: member.id,
+      role: 'admin',
+      status: 'active'
+    })
 
-    // Staff act with an owner's rank, and are bound by the same protections and seat rules.
-    expect(await outcome(setRole(company.owner.id, 'admin'))).toBe('primary_owner_protected')
-    expect(await outcome(setStatus(company.owner.id, 'removed'))).toBe('primary_owner_protected')
-    expect(await outcome(setRole(secondOwner.id, 'member'))).toBe('ok')
-    expect(await outcome(setRole('11111111-1111-4111-8111-111111111111', 'member'))).toBe('member_not_found')
-    await rpc('service', 'octotek_staff_org_update', { ...mine, p_org, p_changes: { seatLimit: 4 } })
+    // Staff act with an admin's rank: owners are out of reach, and nobody is made one.
+    expect(await outcome(setRole(company.owner.id, 'admin'))).toBe('role_not_allowed')
+    expect(await outcome(setStatus(company.owner.id, 'removed'))).toBe('role_not_allowed')
+    expect(await outcome(setRole(secondOwner.id, 'member'))).toBe('role_not_allowed')
+    expect(await outcome(setRole(member.id, 'owner'))).toBe('role_not_allowed')
+    expect(await outcome(setRole('11111111-1111-4111-8111-111111111111', 'member'))).toBe(
+      'member_not_found'
+    )
+    await rpc('service', 'octotek_staff_org_update', {
+      ...mine,
+      p_org,
+      p_changes: { seatLimit: 4 }
+    })
     expect(await outcome(inviteMember())).toBe('seat_limit_reached')
     expect(await outcome(inviteMember('guest'))).toBe('ok')
 
     // In the company's own log, as staff, by name.
     const audit = await rpc(company.owner, 'octotek_org_audit_list', { p_org, p_limit: 200 })
     const byStaff = audit.filter((entry: { actorType: string }) => entry.actorType === 'staff')
-    expect(byStaff.every((entry: { actorEmail: string }) => entry.actorEmail === mine.p_staff_email)).toBe(true)
+    expect(
+      byStaff.every((entry: { actorEmail: string }) => entry.actorEmail === mine.p_staff_email)
+    ).toBe(true)
     expect(byStaff.map((entry: { action: string }) => entry.action).reverse()).toEqual([
-      'org.created', 'member.invited',
-      'member.invited', 'member.role_changed', 'member.suspended', 'member.reactivated',
-      'member.role_changed', 'org.seats_changed', 'member.invited'
+      'org.created',
+      'member.invited',
+      'member.invited',
+      'member.role_changed',
+      'member.suspended',
+      'member.reactivated',
+      'org.seats_changed',
+      'member.invited'
     ])
     const actions = (await platformLog(mine.p_staff_user)).map((row) => row.action)
     expect(actions).toEqual([
-      'org.create', 'org.invite_member', 'org.member_role', 'org.member_status', 'org.member_status',
-      'org.member_role', 'org.update', 'org.invite_member'
+      'org.create',
+      'org.invite_member',
+      'org.member_role',
+      'org.member_status',
+      'org.member_status',
+      'org.update',
+      'org.invite_member'
     ])
 
     // Switched off again, or run out: the door closes at once.
     await rpc(company.owner, 'octotek_org_support_revoke', { p_org })
     expect(await rpc(company.owner, 'octotek_org_support_get', { p_org })).toBeNull()
-    expect(await all()).toEqual(['support_access_required', 'support_access_required', 'support_access_required'])
+    expect(await all()).toEqual([
+      'support_access_required',
+      'support_access_required',
+      'support_access_required'
+    ])
     await rpc(company.owner, 'octotek_org_support_grant', { p_org, p_hours: 24, p_reason: null })
     await sql(
       `update public.octotek_org_support_grants
@@ -330,7 +510,11 @@ describe('staff console functions', () => {
         where org_id = $1 and revoked_at is null`,
       [p_org]
     )
-    expect(await all()).toEqual(['support_access_required', 'support_access_required', 'support_access_required'])
+    expect(await all()).toEqual([
+      'support_access_required',
+      'support_access_required',
+      'support_access_required'
+    ])
     expect((await rpc('service', 'octotek_staff_org', { p_org })).supportAccessUntil).toBeNull()
   })
 
@@ -351,22 +535,39 @@ describe('staff console functions', () => {
       [company.id]
     )
     expect(live).toBe(1)
-    expect((await rpc(company.owner, 'octotek_org_support_get', { p_org: company.id })).id).toBe(second.id)
+    expect((await rpc(company.owner, 'octotek_org_support_get', { p_org: company.id })).id).toBe(
+      second.id
+    )
     // Revoking twice is fine.
     await rpc(company.owner, 'octotek_org_support_revoke', { p_org: company.id })
-    expect(await outcome(rpc(company.owner, 'octotek_org_support_revoke', { p_org: company.id }))).toBe('ok')
+    expect(
+      await outcome(rpc(company.owner, 'octotek_org_support_revoke', { p_org: company.id }))
+    ).toBe('ok')
   })
 
   it('list and search companies by name, address part or owner email', async () => {
     const mine = await makeStaff()
     const tag = tokenHash().slice(0, 10)
     const ownerEmail = `boss-${tag}@example.test`
-    const one = await rpc('service', 'octotek_staff_org_create', createArgs({
-      ...mine, p_name: `Zeta ${tag} One`, p_slug: `one-${tag}`, p_owner_email: ownerEmail
-    }))
-    const two = await rpc('service', 'octotek_staff_org_create', createArgs({
-      ...mine, p_name: `Zeta ${tag} Two`, p_slug: `two-${tag}`
-    }))
+    const one = await rpc(
+      'service',
+      'octotek_staff_org_create',
+      createArgs({
+        ...mine,
+        p_name: `Zeta ${tag} One`,
+        p_slug: `one-${tag}`,
+        p_owner_email: ownerEmail
+      })
+    )
+    const two = await rpc(
+      'service',
+      'octotek_staff_org_create',
+      createArgs({
+        ...mine,
+        p_name: `Zeta ${tag} Two`,
+        p_slug: `two-${tag}`
+      })
+    )
     const search = (p_search: string | null, extra: Record<string, unknown> = {}) =>
       rpc('service', 'octotek_staff_orgs', { p_search, ...extra })
 
@@ -374,12 +575,25 @@ describe('staff console functions', () => {
     expect(byName.total).toBe(2)
     expect(byName.orgs.map((org: { id: string }) => org.id)).toEqual([two.id, one.id])
     expect(Object.keys(byName.orgs[0]).sort()).toEqual([
-      'createdAt', 'id', 'members', 'name', 'pendingOwnerEmail', 'planKey', 'planName', 'primaryOwnerEmail',
-      'seatLimit', 'seatsUsed', 'slug', 'status', 'supportAccessUntil'
+      'createdAt',
+      'id',
+      'members',
+      'name',
+      'pendingOwnerEmail',
+      'planKey',
+      'planName',
+      'primaryOwnerEmail',
+      'seatLimit',
+      'seatsUsed',
+      'slug',
+      'status',
+      'supportAccessUntil'
     ])
     expect((await search(`ONE-${tag}`)).orgs.map((org: { id: string }) => org.id)).toEqual([one.id])
-    expect((await search(ownerEmail.toUpperCase())).orgs.map((org: { id: string }) => org.id)).toEqual([one.id])
-    expect((await search(`no-such-${tag}`))).toEqual({ total: 0, orgs: [] })
+    expect(
+      (await search(ownerEmail.toUpperCase())).orgs.map((org: { id: string }) => org.id)
+    ).toEqual([one.id])
+    expect(await search(`no-such-${tag}`)).toEqual({ total: 0, orgs: [] })
     // Wildcards typed into the box are matched as themselves.
     expect((await search(`%${tag}%_`)).total).toBe(0)
 
@@ -396,31 +610,68 @@ describe('staff console functions', () => {
     expect(everything.orgs.length).toBeLessThanOrEqual(200)
     expect(everything.orgs.every((org: { slug: string | null }) => org.slug !== null)).toBe(true)
     expect(await rpc('service', 'octotek_staff_org', { p_org: person.id })).toBeNull()
-    expect(await rpc('service', 'octotek_staff_org', { p_org: '11111111-1111-4111-8111-111111111111' })).toBeNull()
-    expect(await outcome(rpc('service', 'octotek_staff_org_update', {
-      ...mine, p_org: person.id, p_changes: { seatLimit: 50 }
-    }))).toBe('personal_org')
+    expect(
+      await rpc('service', 'octotek_staff_org', { p_org: '11111111-1111-4111-8111-111111111111' })
+    ).toBeNull()
+    expect(
+      await outcome(
+        rpc('service', 'octotek_staff_org_update', {
+          ...mine,
+          p_org: person.id,
+          p_changes: { seatLimit: 50 }
+        })
+      )
+    ).toBe('personal_org')
   })
 
   it('list the plans and preview an invite link', async () => {
     const plans = await rpc('service', 'octotek_staff_plans')
     expect(plans).toEqual([
-      { key: 'individual', name: 'Individual', kind: 'individual', limits: { seats: 1, storage_bytes: 1073741824, documents: 500 } },
-      { key: 'team', name: 'Team', kind: 'team', limits: { storage_bytes: 107374182400, documents: 50000 } }
+      {
+        key: 'individual',
+        name: 'Individual',
+        kind: 'individual',
+        limits: { seats: 1, storage_bytes: 1073741824, documents: 500 }
+      },
+      {
+        key: 'team',
+        name: 'Team',
+        kind: 'team',
+        limits: { storage_bytes: 107374182400, documents: 50000 }
+      }
     ])
 
     const args = createArgs()
     const detail = await rpc('service', 'octotek_staff_org_create', args)
-    const preview = await rpc('service', 'octotek_staff_invite_preview', { p_token_hash: args.p_token_hash })
-    expect(preview).toMatchObject({
-      orgName: 'Acme Ltd', orgSlug: detail.slug, email: args.p_owner_email, role: 'owner', status: 'pending'
+    const preview = await rpc('service', 'octotek_staff_invite_preview', {
+      p_token_hash: args.p_token_hash
     })
-    expect(Object.keys(preview).sort()).toEqual(['email', 'expiresAt', 'orgName', 'orgSlug', 'role', 'status'])
-    expect(await rpc('service', 'octotek_staff_invite_preview', { p_token_hash: tokenHash() })).toBeNull()
-    await sql(`update public.octotek_org_invites set expires_at = now() - interval '1 second' where token_hash = $1`, [
-      args.p_token_hash
+    expect(preview).toMatchObject({
+      orgName: 'Acme Ltd',
+      orgSlug: detail.slug,
+      email: args.p_owner_email,
+      role: 'owner',
+      status: 'pending'
+    })
+    expect(Object.keys(preview).sort()).toEqual([
+      'email',
+      'expiresAt',
+      'orgName',
+      'orgSlug',
+      'role',
+      'status'
     ])
-    expect((await rpc('service', 'octotek_staff_invite_preview', { p_token_hash: args.p_token_hash })).status).toBe('expired')
+    expect(
+      await rpc('service', 'octotek_staff_invite_preview', { p_token_hash: tokenHash() })
+    ).toBeNull()
+    await sql(
+      `update public.octotek_org_invites set expires_at = now() - interval '1 second' where token_hash = $1`,
+      [args.p_token_hash]
+    )
+    expect(
+      (await rpc('service', 'octotek_staff_invite_preview', { p_token_hash: args.p_token_hash }))
+        .status
+    ).toBe('expired')
   })
 
   it('resolve limits as plan defaults, then the company overrides, then its seats', async () => {

@@ -19,7 +19,11 @@ afterAll(closePool)
 const setRole = (by: Person, company: Company, target: Person, role: string) =>
   rpc(by, 'octotek_org_member_set_role', { p_org: company.id, p_user: target.id, p_role: role })
 const setStatus = (by: Person, company: Company, target: Person, status: string) =>
-  rpc(by, 'octotek_org_member_set_status', { p_org: company.id, p_user: target.id, p_status: status })
+  rpc(by, 'octotek_org_member_set_status', {
+    p_org: company.id,
+    p_user: target.id,
+    p_status: status
+  })
 const transfer = (by: Person, company: Company, target: Person) =>
   rpc(by, 'octotek_org_transfer_primary', { p_org: company.id, p_user: target.id })
 const create = (by: Person, company: Company, role: string) =>
@@ -51,11 +55,17 @@ describe('role rules', () => {
       expect(await outcome(setRole(low, company, low, 'owner'))).toBe('forbidden')
       expect(await outcome(setRole(low, company, low, 'admin'))).toBe('forbidden')
       expect(await outcome(transfer(low, company, low))).toBe('forbidden')
-      expect(await outcome(rpc(low, 'octotek_org_rename', { p_org: company.id, p_name: 'Mine now' }))).toBe('forbidden')
       expect(
-        await outcome(rpc(low, 'octotek_org_support_grant', { p_org: company.id, p_hours: 24, p_reason: '' }))
+        await outcome(rpc(low, 'octotek_org_rename', { p_org: company.id, p_name: 'Mine now' }))
       ).toBe('forbidden')
-      expect(await outcome(rpc(low, 'octotek_org_support_revoke', { p_org: company.id }))).toBe('forbidden')
+      expect(
+        await outcome(
+          rpc(low, 'octotek_org_support_grant', { p_org: company.id, p_hours: 24, p_reason: '' })
+        )
+      ).toBe('forbidden')
+      expect(await outcome(rpc(low, 'octotek_org_support_revoke', { p_org: company.id }))).toBe(
+        'forbidden'
+      )
     }
     expect(await roleOf(company, member)).toMatchObject({ role: 'member', status: 'active' })
     expect(await roleOf(company, other)).toMatchObject({ role: 'member', status: 'active' })
@@ -68,8 +78,12 @@ describe('role rules', () => {
     const member = await join(company, 'member')
 
     expect(await outcome(setRole(admin, company, secondOwner, 'member'))).toBe('role_not_allowed')
-    expect(await outcome(setStatus(admin, company, secondOwner, 'suspended'))).toBe('role_not_allowed')
-    expect(await outcome(setStatus(admin, company, secondOwner, 'removed'))).toBe('role_not_allowed')
+    expect(await outcome(setStatus(admin, company, secondOwner, 'suspended'))).toBe(
+      'role_not_allowed'
+    )
+    expect(await outcome(setStatus(admin, company, secondOwner, 'removed'))).toBe(
+      'role_not_allowed'
+    )
     expect(await outcome(setRole(admin, company, company.owner, 'admin'))).toBe('role_not_allowed')
     expect(await outcome(setRole(admin, company, member, 'owner'))).toBe('role_not_allowed')
     expect(await outcome(setRole(admin, company, admin, 'owner'))).toBe('role_not_allowed')
@@ -79,12 +93,19 @@ describe('role rules', () => {
     // Nor may an admin cancel or reissue an owner's pending invite.
     const ownerInvite = await invite(company, company.owner, 'next-owner@example.test', 'owner')
     expect(
-      await outcome(rpc(admin, 'octotek_org_invite_revoke', { p_org: company.id, p_invite: ownerInvite.id }))
+      await outcome(
+        rpc(admin, 'octotek_org_invite_revoke', { p_org: company.id, p_invite: ownerInvite.id })
+      )
     ).toBe('role_not_allowed')
     expect(
-      await outcome(rpc(admin, 'octotek_org_invite_resend', {
-        p_org: company.id, p_invite: ownerInvite.id, p_token_hash: tokenHash(), p_expires_at: inDays(14)
-      }))
+      await outcome(
+        rpc(admin, 'octotek_org_invite_resend', {
+          p_org: company.id,
+          p_invite: ownerInvite.id,
+          p_token_hash: tokenHash(),
+          p_expires_at: inDays(14)
+        })
+      )
     ).toBe('role_not_allowed')
 
     // A removed owner cannot be brought back by an admin either.
@@ -96,15 +117,22 @@ describe('role rules', () => {
     expect(await outcome(setRole(admin, company, member, 'guest'))).toBe('ok')
     expect(await outcome(setStatus(admin, company, member, 'suspended'))).toBe('ok')
     expect(await outcome(create(admin, company, 'admin'))).toBe('ok')
-    expect(await roleOf(company, company.owner)).toMatchObject({ role: 'owner', is_primary_owner: true })
+    expect(await roleOf(company, company.owner)).toMatchObject({
+      role: 'owner',
+      is_primary_owner: true
+    })
     expect(await roleOf(company, admin)).toMatchObject({ role: 'admin' })
   })
 
   it('rejects roles and statuses that do not exist', async () => {
     const company = await makeCompany()
     const member = await join(company, 'member')
-    expect(await outcome(setRole(company.owner, company, member, 'superuser'))).toBe('invalid_request')
-    expect(await outcome(setStatus(company.owner, company, member, 'deleted'))).toBe('invalid_request')
+    expect(await outcome(setRole(company.owner, company, member, 'superuser'))).toBe(
+      'invalid_request'
+    )
+    expect(await outcome(setStatus(company.owner, company, member, 'deleted'))).toBe(
+      'invalid_request'
+    )
     expect(await outcome(create(company.owner, company, 'root'))).toBe('invalid_request')
   })
 
@@ -113,12 +141,26 @@ describe('role rules', () => {
     const secondOwner = await join(company, 'owner')
     const primary = company.owner
 
-    expect(await outcome(setRole(secondOwner, company, primary, 'admin'))).toBe('primary_owner_protected')
-    expect(await outcome(setRole(primary, company, primary, 'member'))).toBe('primary_owner_protected')
-    expect(await outcome(setStatus(secondOwner, company, primary, 'suspended'))).toBe('primary_owner_protected')
-    expect(await outcome(setStatus(secondOwner, company, primary, 'removed'))).toBe('primary_owner_protected')
-    expect(await outcome(rpc(primary, 'octotek_org_leave', { p_org: company.id }))).toBe('primary_owner_protected')
-    expect(await roleOf(company, primary)).toEqual({ role: 'owner', status: 'active', is_primary_owner: true })
+    expect(await outcome(setRole(secondOwner, company, primary, 'admin'))).toBe(
+      'primary_owner_protected'
+    )
+    expect(await outcome(setRole(primary, company, primary, 'member'))).toBe(
+      'primary_owner_protected'
+    )
+    expect(await outcome(setStatus(secondOwner, company, primary, 'suspended'))).toBe(
+      'primary_owner_protected'
+    )
+    expect(await outcome(setStatus(secondOwner, company, primary, 'removed'))).toBe(
+      'primary_owner_protected'
+    )
+    expect(await outcome(rpc(primary, 'octotek_org_leave', { p_org: company.id }))).toBe(
+      'primary_owner_protected'
+    )
+    expect(await roleOf(company, primary)).toEqual({
+      role: 'owner',
+      status: 'active',
+      is_primary_owner: true
+    })
   })
 
   it('transfers primary ownership only from the primary owner, and keeps them an owner', async () => {
@@ -136,8 +178,16 @@ describe('role rules', () => {
     expect(await outcome(transfer(company.owner, company, company.owner))).toBe('invalid_request')
 
     expect(await outcome(transfer(company.owner, company, member))).toBe('ok')
-    expect(await roleOf(company, member)).toEqual({ role: 'owner', status: 'active', is_primary_owner: true })
-    expect(await roleOf(company, company.owner)).toEqual({ role: 'owner', status: 'active', is_primary_owner: false })
+    expect(await roleOf(company, member)).toEqual({
+      role: 'owner',
+      status: 'active',
+      is_primary_owner: true
+    })
+    expect(await roleOf(company, company.owner)).toEqual({
+      role: 'owner',
+      status: 'active',
+      is_primary_owner: false
+    })
     const [{ n }] = await sql<{ n: number }>(
       'select count(*)::int as n from public.octotek_org_members where org_id = $1 and is_primary_owner',
       [company.id]
@@ -149,7 +199,8 @@ describe('role rules', () => {
     expect(await outcome(setRole(member, company, company.owner, 'admin'))).toBe('ok')
     const mine = await rpc(member, 'octotek_my_orgs')
     expect(mine.find((org: { id: string }) => org.id === company.id)).toMatchObject({
-      role: 'owner', isPrimaryOwner: true
+      role: 'owner',
+      isPrimaryOwner: true
     })
   })
 
@@ -160,7 +211,11 @@ describe('role rules', () => {
     const lone = await join(company, 'owner')
     const admin = await join(company, 'admin')
     await sql('delete from auth.users where id = $1', [company.owner.id])
-    expect(await roleOf(company, lone)).toEqual({ role: 'owner', status: 'active', is_primary_owner: false })
+    expect(await roleOf(company, lone)).toEqual({
+      role: 'owner',
+      status: 'active',
+      is_primary_owner: false
+    })
 
     expect(await outcome(rpc(lone, 'octotek_org_leave', { p_org: company.id }))).toBe('last_owner')
     expect(await outcome(setRole(lone, company, lone, 'admin'))).toBe('last_owner')
@@ -192,11 +247,16 @@ describe('role rules', () => {
     const member = await join(company, 'member')
     await rpc(member, 'octotek_org_leave', { p_org: company.id })
     expect(await roleOf(company, member)).toMatchObject({ status: 'removed' })
-    expect(await outcome(rpc(member, 'octotek_org_get', { p_org: company.id }))).toBe('org_not_found')
-    expect(await outcome(rpc(member, 'octotek_org_leave', { p_org: company.id }))).toBe('org_not_found')
+    expect(await outcome(rpc(member, 'octotek_org_get', { p_org: company.id }))).toBe(
+      'org_not_found'
+    )
+    expect(await outcome(rpc(member, 'octotek_org_leave', { p_org: company.id }))).toBe(
+      'org_not_found'
+    )
     const roster = await rpc(company.owner, 'octotek_org_roster', { p_org: company.id })
     expect(roster.members.find((m: { userId: string }) => m.userId === member.id)).toMatchObject({
-      status: 'removed', email: member.email
+      status: 'removed',
+      email: member.email
     })
   })
 
@@ -205,11 +265,18 @@ describe('role rules', () => {
     const member = await join(company, 'member')
     const changed = await setRole(company.owner, company, member, 'admin')
     expect(changed).toMatchObject({
-      userId: member.id, email: member.email, role: 'admin', isPrimaryOwner: false, status: 'active'
+      userId: member.id,
+      email: member.email,
+      role: 'admin',
+      isPrimaryOwner: false,
+      status: 'active'
     })
     expect(typeof changed.name).toBe('string')
     expect(Number.isNaN(Date.parse(changed.joinedAt))).toBe(false)
     const roster = await rpc(company.owner, 'octotek_org_roster', { p_org: company.id })
-    expect(roster.members.map((m: { userId: string }) => m.userId)).toEqual([company.owner.id, member.id])
+    expect(roster.members.map((m: { userId: string }) => m.userId)).toEqual([
+      company.owner.id,
+      member.id
+    ])
   })
 })

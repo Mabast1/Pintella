@@ -39,7 +39,10 @@ describe('invites', () => {
   it('returns the invite without its token and normalizes the address', async () => {
     const company = await makeCompany()
     const hash = tokenHash()
-    const created = await create(company, { p_email: '  New.Person@Example.TEST ', p_token_hash: hash })
+    const created = await create(company, {
+      p_email: '  New.Person@Example.TEST ',
+      p_token_hash: hash
+    })
     expect(created).toMatchObject({
       email: 'new.person@example.test',
       role: 'member',
@@ -48,7 +51,15 @@ describe('invites', () => {
       invitedByStaff: false
     })
     expect(Object.keys(created).sort()).toEqual([
-      'createdAt', 'email', 'expiresAt', 'id', 'invitedByEmail', 'invitedByStaff', 'lastSentAt', 'role', 'status'
+      'createdAt',
+      'email',
+      'expiresAt',
+      'id',
+      'invitedByEmail',
+      'invitedByStaff',
+      'lastSentAt',
+      'role',
+      'status'
     ])
     expect(JSON.stringify(created)).not.toContain(hash)
   })
@@ -85,11 +96,17 @@ describe('invites', () => {
     const member = await join(company, 'member')
     const suspended = await join(company, 'member')
     await rpc(company.owner, 'octotek_org_member_set_status', {
-      p_org: company.id, p_user: suspended.id, p_status: 'suspended'
+      p_org: company.id,
+      p_user: suspended.id,
+      p_status: 'suspended'
     })
     await create(company, { p_email: 'twice@example.test' })
-    expect(await outcome(create(company, { p_email: 'TWICE@example.test' }))).toBe('already_invited')
-    expect(await outcome(create(company, { p_email: member.email.toUpperCase() }))).toBe('already_member')
+    expect(await outcome(create(company, { p_email: 'TWICE@example.test' }))).toBe(
+      'already_invited'
+    )
+    expect(await outcome(create(company, { p_email: member.email.toUpperCase() }))).toBe(
+      'already_member'
+    )
     expect(await outcome(create(company, { p_email: suspended.email }))).toBe('already_member')
     expect(await outcome(create(company, { p_email: company.owner.email }))).toBe('already_member')
   })
@@ -111,7 +128,13 @@ describe('invites', () => {
     expect(await membership(company, unconfirmed)).toBeNull()
 
     const joined = await accept(invited, sent.hash)
-    expect(joined).toMatchObject({ id: company.id, kind: 'team', role: 'admin', isPrimaryOwner: false, slug: company.slug })
+    expect(joined).toMatchObject({
+      id: company.id,
+      kind: 'team',
+      role: 'admin',
+      isPrimaryOwner: false,
+      slug: company.slug
+    })
     expect(await membership(company, invited)).toEqual({ role: 'admin', status: 'active' })
   })
 
@@ -135,14 +158,22 @@ describe('invites', () => {
     expect(await outcome(accept(invited, 'nonsense'))).toBe('invite_not_found')
 
     const expired = await invite(company, company.owner, invited.email, 'member')
-    await sql(`update public.octotek_org_invites set expires_at = now() - interval '1 second' where id = $1`, [expired.id])
+    await sql(
+      `update public.octotek_org_invites set expires_at = now() - interval '1 second' where id = $1`,
+      [expired.id]
+    )
     expect(await outcome(accept(invited, expired.hash))).toBe('invite_not_found')
     for (const name of ['octotek_org_invite_revoke', 'octotek_org_invite_resend']) {
       expect(
-        await outcome(rpc(company.owner, name, {
-          p_org: company.id, p_invite: expired.id,
-          ...(name.endsWith('resend') ? { p_token_hash: tokenHash(), p_expires_at: inDays(14) } : {})
-        })),
+        await outcome(
+          rpc(company.owner, name, {
+            p_org: company.id,
+            p_invite: expired.id,
+            ...(name.endsWith('resend')
+              ? { p_token_hash: tokenHash(), p_expires_at: inDays(14) }
+              : {})
+          })
+        ),
         name
       ).toBe('invite_not_found')
     }
@@ -151,10 +182,15 @@ describe('invites', () => {
 
     // The expired one no longer blocks a new invite to the same address.
     const revoked = await invite(company, company.owner, invited.email, 'member')
-    await rpc(company.owner, 'octotek_org_invite_revoke', { p_org: company.id, p_invite: revoked.id })
+    await rpc(company.owner, 'octotek_org_invite_revoke', {
+      p_org: company.id,
+      p_invite: revoked.id
+    })
     expect(await outcome(accept(invited, revoked.hash))).toBe('invite_not_found')
     expect(
-      await outcome(rpc(company.owner, 'octotek_org_invite_revoke', { p_org: company.id, p_invite: revoked.id }))
+      await outcome(
+        rpc(company.owner, 'octotek_org_invite_revoke', { p_org: company.id, p_invite: revoked.id })
+      )
     ).toBe('invite_not_found')
     expect(await membership(company, invited)).toBeNull()
 
@@ -168,20 +204,29 @@ describe('invites', () => {
     const sent = await invite(company, company.owner, invited.email, 'member')
     const freshHash = tokenHash()
     const resent = await rpc(company.owner, 'octotek_org_invite_resend', {
-      p_org: company.id, p_invite: sent.id, p_token_hash: freshHash, p_expires_at: inDays(14)
+      p_org: company.id,
+      p_invite: sent.id,
+      p_token_hash: freshHash,
+      p_expires_at: inDays(14)
     })
     expect(resent).toMatchObject({ id: sent.id, email: invited.email, status: 'pending' })
     const [row] = await sql<{ send_count: number }>(
-      'select send_count from public.octotek_org_invites where id = $1', [sent.id]
+      'select send_count from public.octotek_org_invites where id = $1',
+      [sent.id]
     )
     expect(row.send_count).toBe(2)
 
     expect(await outcome(accept(invited, sent.hash))).toBe('invite_not_found')
     expect(await outcome(accept(invited, freshHash))).toBe('ok')
     expect(
-      await outcome(rpc(company.owner, 'octotek_org_invite_resend', {
-        p_org: company.id, p_invite: sent.id, p_token_hash: tokenHash(), p_expires_at: inDays(14)
-      }))
+      await outcome(
+        rpc(company.owner, 'octotek_org_invite_resend', {
+          p_org: company.id,
+          p_invite: sent.id,
+          p_token_hash: tokenHash(),
+          p_expires_at: inDays(14)
+        })
+      )
     ).toBe('invite_not_found')
   })
 
@@ -189,7 +234,9 @@ describe('invites', () => {
     const company = await makeCompany()
     const former = await join(company, 'admin')
     await rpc(company.owner, 'octotek_org_member_set_status', {
-      p_org: company.id, p_user: former.id, p_status: 'removed'
+      p_org: company.id,
+      p_user: former.id,
+      p_status: 'removed'
     })
     const sent = await invite(company, company.owner, former.email, 'guest')
     expect(await accept(former, sent.hash)).toMatchObject({ role: 'guest' })
@@ -215,7 +262,9 @@ describe('invites', () => {
     expect(await outcome(accept(member, whileActive))).toBe('invite_not_found')
 
     await rpc(company.owner, 'octotek_org_member_set_status', {
-      p_org: company.id, p_user: member.id, p_status: 'suspended'
+      p_org: company.id,
+      p_user: member.id,
+      p_status: 'suspended'
     })
     const whileSuspended = await plant()
     expect(await outcome(accept(member, whileSuspended))).toBe('forbidden')

@@ -85,14 +85,26 @@ Owner, Admin, Member, Guest. One owner is the primary owner.
 - Membership is looked up live on every request, never read from a token claim, so removal
   applies on the very next request.
 
+## What OctoTEK staff can do
+
+Staff always see a company's name, plan, seat numbers, owner email and their own actions, since
+they set seats and invoice. Member names, pending invites and the company's audit log are
+returned by `octotek_staff_org` only while the company has support access switched on; the same
+grant is required, in the database, for every staff action on members.
+
+With a grant staff act at admin level, not owner level: they cannot change or remove an owner,
+make anyone an owner or invite one. The one exception is the first owner's invite, which staff
+send when they create the company or while it still has no active owner.
+
 ## Row level security
 
 Read policies only, all `to authenticated`, all through `octotek_private` helpers wrapped in
 `(select ...)` so Postgres evaluates them once per statement:
 
 - `octotek_orgs`: organizations where the caller has an active membership.
-- `octotek_org_members`: rows of organizations where the caller is an active non-guest member,
-  plus the caller's own rows.
+- `octotek_org_members`: owners and admins read every row of their organization; other
+  non-guest members read the active rows only (the same list the roster function gives them);
+  everyone reads their own rows. Guests read only their own.
 - `octotek_org_invites`, `octotek_org_audit`, `octotek_org_support_grants`: organizations where
   the caller is an active owner or admin.
 - `octotek_plans`: any signed-in person.
@@ -104,7 +116,8 @@ writes the audit row in the same transaction. Functions meant for people are gra
 
 Refusals are raised with `errcode = 'P0001'` and the message set to one of the codes in
 `src/orgs/types.ts` (`OrgErrorCode`). A person who is not a member always gets `org_not_found`,
-so the existence of a company is never revealed.
+so the existence of a company is never revealed. A Supabase anonymous sign-in (the
+`is_anonymous` claim) is treated as not signed in: it gets no Personal space and can call nothing.
 
 ## Functions
 
@@ -139,6 +152,33 @@ rules (seats, role order, last owner, primary owner) exist once.
 
 All functions return `jsonb` in the camelCase shapes of `src/orgs/types.ts`.
 
+## Limits
+
+The worker rate limits invite calls, but anyone with a token can call the functions directly
+through the Data API, so the bounds that matter live in the database. None adds an error code:
+the first reuses `seat_limit_reached`, the others `rate_limited`.
+
+| Limit | Value | Applies to |
+| --- | --- | --- |
+| Guests plus unexpired pending guest invites | the larger of 10 and twice the seat limit | inviting a guest, changing a member to guest, reactivating a guest |
+| Invites to one address in one organization | 5 per 24 hours | people (staff are exempt) |
+| Invites created in one organization | the larger of 50 and five times the seat limit, per 24 hours | people (staff are exempt) |
+| Resends of one invite | 3 per UTC day | everyone |
+| Support access grants per organization | 10 per 24 hours | people |
+| Changes by one person in one organization | 2,000 per hour | people (staff and system are exempt) |
+
+Pending non-guest invites need no cap of their own: each holds a seat. The audit log grows only
+with successful changes, so the last limit also bounds it: one person can add at most 2,000
+rows an hour to one organization. Free text is length checked before any pattern runs on it
+(email 320, names 400, support reason 500 characters), and names, emails and the support reason
+refuse control and text direction characters.
+
+The audit `context` (ip, user agent, request id) is whatever the caller sent. Through the worker
+that is the address Cloudflare saw; a direct Data API call can put anything there. It is trimmed
+to those three keys and to a fixed length, stored as "as reported by the client", and must never
+be shown or used as evidence of where a change came from. The actor, action, target and time are
+set by the database and can be trusted.
+
 ## Invites
 
 - The link is `https://portal.octotek.io/join/<secret>`. Only the sha256 of the secret is stored.
@@ -171,10 +211,42 @@ organization list is not changed in this phase.
   loses access immediately, the last seat cannot be taken twice by concurrent invites, and
   catalog checks fail the run if any public table lacks row level security or any definer
   function lacks a fixed `search_path` or is callable by `anon`.
-- `test/orgs-*.test.ts`: the API and both consoles against an in-memory store.
-- `scripts/local-stack/`: Postgres, PostgREST and a small stand-in for Supabase Auth, so the
-  whole flow (staff creates a company, owner joins, invites until seats run out, a second
-  company sees nothing) runs in a browser against the real database rules.
+  `hardening.dbtest.ts` covers the limits above, oversized input and the races (accept against
+  revoke, two owners leaving at once, transfer against removal, seats lowered against an invite).
+- `test/orgs-*.test.ts`: the API and both consoles against an in-memory store
+  (`test/orgs-fakes.ts`). The SQL is the source of truth and the store mirrors it: same checks in
+  the same order, same audit actions, same limits, and a refused call changes nothing.
+- `test/orgs-parity.ts`: one long scenario with fixed expectations, run against the in-memory
+  store by `npm test` and against the real functions through `src/orgs/supabase-store.ts` by
+  `npm run test:db`. When the two drift, one of the runs fails. Known gap: the in-memory store
+  takes the staff actor on trust, where the database checks `octotek_staff`.
+- `scripts/local-stack/` (`npm run local`): the real worker code, real Postgres and real
+  PostgREST, with a small stand-in for Supabase Auth, so the whole flow runs in a browser against
+  the real database rules. `npm run test:stack` boots it on free ports and drives it over HTTP:
+  staff create two companies, an owner joins and invites until seats run out, the other
+  company's owner gets 404 on every route, a removed member is shut out with the token they
+  still hold, and a member's token sent straight to PostgREST reads nothing of the other company
+  and cannot call a staff function. It is not a substitute for a Supabase test project.
+- `test/db/perf/perf.mjs`: not part of any test run. Seeds 2,000 companies, 100,000 memberships
+  and 200,000 audit rows and prints timings of the hot paths. On a laptop-class machine every
+  per-request path is under 3 ms except the roster of a 5,000 person company (45 ms, bound by
+  the size of the answer: it needs paging before companies get that large), inviting into that
+  company (8 ms) and the staff list and search (14 to 38 ms, a scan of all companies: add a
+  `pg_trgm` index when there are tens of thousands).
+
+## Security review notes (2026-12-23)
+
+An independent review found no cross-tenant or privilege holes. Fixed from it: staff reads
+gated on the grant (above), staff capped at admin level, a five-try limit on the company
+console's sign-in code, the invite email names the inviter by verified email only, company
+names cannot hold links, the audit page always shows the actor's email, `context` and
+`actor_id` are no longer readable from the audit table, and sealed cookies require a full
+16-byte tag.
+
+Known and left for later: pending invites sent by someone who is later removed stay valid
+until an owner revokes them; a banned login keeps direct read access until its token expires;
+email binding relies on Supabase requiring confirmed emails; the functions are callable through
+the Data API as soon as the migration runs, whatever the worker's flag says.
 
 ## Not in this phase
 

@@ -32,12 +32,22 @@ describe('seats', () => {
   it('counts active non-guest members plus live pending invites, and guests are free', async () => {
     const company = await makeCompany(3)
     expect(await seats(company)).toEqual({
-      limit: 3, members: 1, pendingInvites: 0, used: 1, available: 2, guests: 0
+      limit: 3,
+      members: 1,
+      pendingInvites: 0,
+      used: 1,
+      available: 2,
+      guests: 0
     })
 
     const first = await makePerson('first')
     const firstInvite = await invite(company, company.owner, first.email, 'member')
-    expect(await seats(company)).toMatchObject({ members: 1, pendingInvites: 1, used: 2, available: 1 })
+    expect(await seats(company)).toMatchObject({
+      members: 1,
+      pendingInvites: 1,
+      used: 2,
+      available: 1
+    })
 
     // A pending guest invite holds no seat, and neither does a guest who joined.
     await create(company, company.owner, 'guest')
@@ -54,13 +64,24 @@ describe('seats', () => {
 
     // Accepting turns the held seat into a member seat: the total does not move.
     await rpc(first, 'octotek_org_invite_accept', { p_token_hash: firstInvite.hash })
-    expect(await seats(company)).toMatchObject({ members: 2, pendingInvites: 1, used: 3, available: 0 })
+    expect(await seats(company)).toMatchObject({
+      members: 2,
+      pendingInvites: 1,
+      used: 3,
+      available: 0
+    })
 
     // An invite past its date frees its seat without anyone touching it.
-    await sql(`update public.octotek_org_invites set expires_at = now() - interval '1 second' where id = $1`, [
-      second.id
-    ])
-    expect(await seats(company)).toMatchObject({ members: 2, pendingInvites: 0, used: 2, available: 1 })
+    await sql(
+      `update public.octotek_org_invites set expires_at = now() - interval '1 second' where id = $1`,
+      [second.id]
+    )
+    expect(await seats(company)).toMatchObject({
+      members: 2,
+      pendingInvites: 0,
+      used: 2,
+      available: 1
+    })
     expect(await outcome(create(company, company.owner, 'member'))).toBe('ok')
     const [expired] = await sql<{ status: string }>(
       'select status from public.octotek_org_invites where id = $1',
@@ -79,7 +100,9 @@ describe('seats', () => {
 
     const setStatus = (person: Person, status: string) =>
       rpc(company.owner, 'octotek_org_member_set_status', {
-        p_org: company.id, p_user: person.id, p_status: status
+        p_org: company.id,
+        p_user: person.id,
+        p_status: status
       })
     await setStatus(removed, 'removed')
     expect(await seats(company)).toMatchObject({ members: 3, used: 3, available: 1 })
@@ -100,11 +123,15 @@ describe('seats', () => {
     const guest = await join(company, 'guest')
     const setStatus = (person: Person, status: string) =>
       rpc(company.owner, 'octotek_org_member_set_status', {
-        p_org: company.id, p_user: person.id, p_status: status
+        p_org: company.id,
+        p_user: person.id,
+        p_status: status
       })
     const setRole = (person: Person, role: string) =>
       rpc(company.owner, 'octotek_org_member_set_role', {
-        p_org: company.id, p_user: person.id, p_role: role
+        p_org: company.id,
+        p_user: person.id,
+        p_role: role
       })
 
     expect(await outcome(setRole(guest, 'member'))).toBe('seat_limit_reached')
@@ -116,18 +143,28 @@ describe('seats', () => {
     expect(await outcome(setRole(guest, 'admin'))).toBe('seat_limit_reached')
     // Transfer would make the guest an owner, which takes a seat too.
     expect(
-      await outcome(rpc(company.owner, 'octotek_org_transfer_primary', {
-        p_org: company.id, p_user: guest.id
-      }))
+      await outcome(
+        rpc(company.owner, 'octotek_org_transfer_primary', {
+          p_org: company.id,
+          p_user: guest.id
+        })
+      )
     ).toBe('seat_limit_reached')
 
     await rpc('service', 'octotek_staff_org_update', {
-      ...company.staff, p_org: company.id, p_changes: { seatLimit: 4 }
+      ...company.staff,
+      p_org: company.id,
+      p_changes: { seatLimit: 4 }
     })
     expect(await outcome(setStatus(member, 'active'))).toBe('ok')
     expect(await outcome(setRole(guest, 'member'))).toBe('ok')
     expect(await seats(company)).toEqual({
-      limit: 4, members: 3, pendingInvites: 1, used: 4, available: 0, guests: 0
+      limit: 4,
+      members: 3,
+      pendingInvites: 1,
+      used: 4,
+      available: 0,
+      guests: 0
     })
     // A member who becomes a guest gives the seat back.
     await setRole(guest, 'guest')
@@ -138,17 +175,21 @@ describe('seats', () => {
     const company = await makeCompany(2)
     const member = await join(company, 'member')
     await rpc(company.owner, 'octotek_org_member_set_status', {
-      p_org: company.id, p_user: member.id, p_status: 'removed'
+      p_org: company.id,
+      p_user: member.id,
+      p_status: 'removed'
     })
     const again = await invite(company, company.owner, member.email, 'admin')
     expect(await seats(company)).toMatchObject({ used: 2, available: 0 })
     await rpc(company.owner, 'octotek_org_member_set_status', {
-      p_org: company.id, p_user: member.id, p_status: 'active'
+      p_org: company.id,
+      p_user: member.id,
+      p_status: 'active'
     })
     expect(await seats(company)).toMatchObject({ members: 2, pendingInvites: 0, used: 2 })
-    expect(await outcome(rpc(member, 'octotek_org_invite_accept', { p_token_hash: again.hash }))).toBe(
-      'invite_not_found'
-    )
+    expect(
+      await outcome(rpc(member, 'octotek_org_invite_accept', { p_token_hash: again.hash }))
+    ).toBe('invite_not_found')
   })
 
   it('stops staff from setting fewer seats than are in use', async () => {
@@ -158,7 +199,9 @@ describe('seats', () => {
     await join(company, 'guest')
     const update = (seatLimit: unknown) =>
       rpc('service', 'octotek_staff_org_update', {
-        ...company.staff, p_org: company.id, p_changes: { seatLimit }
+        ...company.staff,
+        p_org: company.id,
+        p_changes: { seatLimit }
       })
     expect(await outcome(update(2))).toBe('seats_below_usage')
     expect(await outcome(update(1))).toBe('seats_below_usage')
@@ -168,7 +211,12 @@ describe('seats', () => {
     expect(await outcome(update(100001))).toBe('invalid_request')
     const detail = await update(3)
     expect(detail.seats).toEqual({
-      limit: 3, members: 2, pendingInvites: 1, used: 3, available: 0, guests: 1
+      limit: 3,
+      members: 2,
+      pendingInvites: 1,
+      used: 3,
+      available: 0,
+      guests: 1
     })
     expect(detail.limits.seats).toBe(3)
   })
@@ -210,7 +258,12 @@ describe('the last seat under concurrency', () => {
         gate.release()
       }
       expect(results.sort()).toEqual(['ok', 'seat_limit_reached'])
-      expect(await seats(company)).toMatchObject({ limit: 2, pendingInvites: 1, used: 2, available: 0 })
+      expect(await seats(company)).toMatchObject({
+        limit: 2,
+        pendingInvites: 1,
+        used: 2,
+        available: 0
+      })
     }
   })
 
@@ -228,9 +281,13 @@ describe('the last seat under concurrency', () => {
     const company = await makeCompany(2)
     const guest = await join(company, 'guest')
     const results = await Promise.all([
-      outcome(rpc(company.owner, 'octotek_org_member_set_role', {
-        p_org: company.id, p_user: guest.id, p_role: 'member'
-      })),
+      outcome(
+        rpc(company.owner, 'octotek_org_member_set_role', {
+          p_org: company.id,
+          p_user: guest.id,
+          p_role: 'member'
+        })
+      ),
       outcome(create(company, company.owner, 'member'))
     ])
     expect(results.sort()).toEqual(['ok', 'seat_limit_reached'])

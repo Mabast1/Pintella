@@ -31,7 +31,13 @@ import {
 } from '../src/orgs/types'
 import { UpstreamError, type SupabaseUser } from '../src/types'
 
-export type FakeUser = { id: string; email: string; name: string | null }
+export type FakeUser = {
+  id: string
+  email: string
+  name: string | null
+  /** Absent means confirmed. An unconfirmed address cannot accept an invite. */
+  emailConfirmed?: boolean
+}
 
 export type FakeOrg = {
   id: string
@@ -73,6 +79,9 @@ export type FakeInvite = {
   lastSentAt: number
   sendCount: number
   acceptedBy: string | null
+  /** UTC day of the last resend and how many happened on it: resends are capped per day. */
+  resendDay?: string
+  resendDayCount?: number
 }
 
 export type FakeGrant = {
@@ -111,11 +120,30 @@ export type OrgFakeState = {
   audit: FakeAudit[]
 }
 
-type Actor = { type: ActorType; id: string; email: string; rank: number; ctx?: RequestContext }
+type Actor = {
+  type: ActorType
+  id: string
+  email: string
+  role: OrgRole
+  rank: number
+  isPrimary: boolean
+  ctx?: RequestContext
+}
 
+// The seeded rows of octotek_plans. Seats on the team plan come from the organization.
 const PLANS: PlanSummary[] = [
-  { key: 'individual', name: 'Individual', kind: 'individual', limits: { seats: 1 } },
-  { key: 'team', name: 'Team', kind: 'team', limits: { seats: 5 } }
+  {
+    key: 'individual',
+    name: 'Individual',
+    kind: 'individual',
+    limits: { seats: 1, storage_bytes: 1073741824, documents: 500 }
+  },
+  {
+    key: 'team',
+    name: 'Team',
+    kind: 'team',
+    limits: { storage_bytes: 107374182400, documents: 50000 }
+  }
 ]
 
 export const STAFF: StaffActor = {
@@ -123,9 +151,62 @@ export const STAFF: StaffActor = {
   email: 'staff@octotek.test'
 }
 
+// The limits of supabase/migrations/0006_octotek_organizations.sql, kept in step by the parity test.
+const HOUR_MS = 3_600_000
+const DAY_MS = 24 * HOUR_MS
+const INVITE_MAX_TTL_MS = 30 * DAY_MS
+const CHANGES_PER_HOUR = 2000
+const INVITES_PER_ADDRESS_PER_DAY = 5
+const RESENDS_PER_INVITE_PER_DAY = 3
+const GRANTS_PER_DAY = 10
+const SEAT_LIMIT_MAX = 100_000
+const NOTES_MAX = 2000
+const REASON_MAX = 500
+const AUDIT_PAGE_DEFAULT = 50
+const AUDIT_PAGE_MAX = 200
+const RESERVED_SLUGS = new Set([
+  'admin',
+  'api',
+  'app',
+  'join',
+  'login',
+  'company',
+  'octotek',
+  'pintella',
+  'support',
+  'www',
+  'staff',
+  'personal',
+  'settings',
+  'new',
+  'static',
+  'assets'
+])
+
+const HIDDEN_TEXT =
+  /[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]/
+const EMAIL_SHAPE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/
+const TOKEN_HASH = /^[0-9a-f]{64}$/
+const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
+
 function refuse(code: OrgErrorCode): never {
   throw new OrgError(code)
 }
+
+function cleanEmail(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 320) return null
+  const email = value.trim().toLowerCase()
+  return email.length <= 254 && EMAIL_SHAPE.test(email) && !HIDDEN_TEXT.test(email) ? email : null
+}
+
+function cleanName(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 400) return null
+  const name = value.trim().replace(/\s+/g, ' ')
+  return name.length >= 1 && name.length <= 80 && !HIDDEN_TEXT.test(name) ? name : null
+}
+
+const isRole = (value: unknown): value is OrgRole =>
+  typeof value === 'string' && Object.hasOwn(ROLE_RANK, value)
 
 /** In-memory OrgStore and StaffOrgStore over one state, with the rules of the database functions. */
 export function createOrgFakes(options: { now?: () => number } = {}) {
@@ -142,6 +223,38 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
   }
   let auditId = 0
   const iso = (at: number) => new Date(at).toISOString()
+  const utcDay = (at: number) => iso(at).slice(0, 10)
+
+  /** One call is one database transaction: a refusal leaves nothing behind. */
+  async function atomic<T>(work: () => Promise<T>): Promise<T> {
+    const orgs = [...state.orgs].map(([id, row]) => ({ id, row, copy: { ...row } }))
+    const members = state.members.map((row) => ({ row, copy: { ...row } }))
+    const invites = state.invites.map((row) => ({ row, copy: { ...row } }))
+    const grants = state.grants.map((row) => ({ row, copy: { ...row } }))
+    const auditLength = state.audit.length
+    const lastAuditId = auditId
+    try {
+      return await work()
+    } catch (error) {
+      state.orgs.clear()
+      for (const { id, row, copy } of orgs) state.orgs.set(id, Object.assign(row, copy))
+      state.members.splice(0, Infinity, ...members.map(({ row, copy }) => Object.assign(row, copy)))
+      state.invites.splice(0, Infinity, ...invites.map(({ row, copy }) => Object.assign(row, copy)))
+      state.grants.splice(0, Infinity, ...grants.map(({ row, copy }) => Object.assign(row, copy)))
+      state.audit.length = auditLength
+      auditId = lastAuditId
+      throw error
+    }
+  }
+
+  function transactional<T extends object>(api: T): T {
+    const wrapped: Record<string, unknown> = {}
+    for (const [name, method] of Object.entries(api)) {
+      wrapped[name] = (...args: unknown[]) =>
+        atomic(() => (method as (...a: unknown[]) => Promise<unknown>)(...args))
+    }
+    return wrapped as T
+  }
 
   // ---- lookups
 
@@ -153,14 +266,17 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
   const memberRow = (orgId: string, userId: string) =>
     state.members.find((m) => m.orgId === orgId && m.userId === userId)
 
+  const emailOf = (userId: string) => state.users.get(userId)?.email ?? ''
+
   const planOf = (org: FakeOrg) => PLANS.find((plan) => plan.key === org.planKey) ?? PLANS[1]
+
+  const isLive = (grant: FakeGrant, at: number) =>
+    grant.revokedAt === null && grant.startsAt <= at && grant.expiresAt > at
 
   function liveGrant(orgId: string): FakeGrant | null {
     const at = now()
-    return (
-      state.grants.find((g) => g.orgId === orgId && g.revokedAt === null && g.expiresAt > at) ??
-      null
-    )
+    const live = state.grants.filter((g) => g.orgId === orgId && isLive(g, at))
+    return live.sort((a, b) => b.expiresAt - a.expiresAt)[0] ?? null
   }
 
   function expireStale(): void {
@@ -198,6 +314,15 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     }
   }
 
+  /** Guests take no seat; guests plus pending guest invites stay under max(10, 2 x seats). */
+  function needGuestPlace(org: FakeOrg): void {
+    const guests = seatUsage(org).guests
+    const invited = pendingInvites(org.id).filter((i) => i.role === 'guest').length
+    if (guests + invited >= Math.max(10, 2 * org.seatLimit)) {
+      refuse('seat_limit_reached')
+    }
+  }
+
   const activeOwners = (orgId: string) =>
     state.members.filter((m) => m.orgId === orgId && m.status === 'active' && m.role === 'owner')
 
@@ -205,13 +330,13 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     return (
       member.role === 'owner' &&
       member.status === 'active' &&
-      activeOwners(member.orgId).length === 1
+      activeOwners(member.orgId).length <= 1
     )
   }
 
   // ---- shapes
 
-  function summary(org: FakeOrg, member: FakeMember): OrgSummary {
+  function summary(org: FakeOrg, role: OrgRole, isPrimaryOwner: boolean): OrgSummary {
     const grant = liveGrant(org.id)
     return {
       id: org.id,
@@ -221,19 +346,19 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       status: org.status,
       planKey: org.planKey,
       planName: planOf(org).name,
-      role: member.role,
-      isPrimaryOwner: member.isPrimaryOwner,
+      role,
+      isPrimaryOwner,
       supportAccessUntil: grant ? iso(grant.expiresAt) : null
     }
   }
 
   const limitsOf = (org: FakeOrg) => ({ ...planOf(org).limits, seats: org.seatLimit })
 
-  function detail(org: FakeOrg, member: FakeMember): OrgDetail {
+  function detail(org: FakeOrg, actor: Actor): OrgDetail {
     return {
-      ...summary(org, member),
+      ...summary(org, actor.role, actor.isPrimary),
       createdAt: iso(org.createdAt),
-      seats: ROLE_RANK[member.role] >= ROLE_RANK.admin ? seatUsage(org) : null,
+      seats: actor.rank >= ROLE_RANK.admin ? seatUsage(org) : null,
       limits: limitsOf(org)
     }
   }
@@ -243,7 +368,7 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     return {
       userId: member.userId,
       email: user?.email ?? '',
-      name: user?.name ?? null,
+      name: user?.name?.trim() || null,
       role: member.role,
       isPrimaryOwner: member.isPrimaryOwner,
       status: member.status,
@@ -256,7 +381,7 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       id: invite.id,
       email: invite.email,
       role: invite.role,
-      status: invite.status,
+      status: invite.status === 'pending' && invite.expiresAt <= now() ? 'expired' : invite.status,
       invitedByEmail: invite.invitedByEmail,
       invitedByStaff: invite.invitedByStaff,
       createdAt: iso(invite.createdAt),
@@ -290,32 +415,68 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     }
   }
 
-  function rosterOf(orgId: string, withInvites: boolean): OrgRoster {
-    return {
-      members: state.members
-        .filter((m) => m.orgId === orgId && m.status !== 'removed')
-        .map(memberOut)
-        .sort((a, b) => a.email.localeCompare(b.email)),
-      invites: withInvites ? pendingInvites(orgId).map(inviteOut) : []
-    }
+  /** Level 2 (owners, admins, staff): everyone and pending invites. 1: active people. 0: self. */
+  function rosterOf(orgId: string, level: number, selfId: string | null): OrgRoster {
+    const members = state.members
+      .filter((m) => m.orgId === orgId)
+      .filter((m) =>
+        level >= 2 ? true : level === 1 ? m.status === 'active' : m.userId === selfId
+      )
+      .sort(
+        (a, b) =>
+          Number(b.isPrimaryOwner) - Number(a.isPrimaryOwner) ||
+          ROLE_RANK[b.role] - ROLE_RANK[a.role] ||
+          emailOf(a.userId).localeCompare(emailOf(b.userId)) ||
+          a.userId.localeCompare(b.userId)
+      )
+      .map(memberOut)
+    const invites =
+      level >= 2
+        ? pendingInvites(orgId)
+            .map((invite, index) => ({ invite, index }))
+            .sort((a, b) => b.invite.createdAt - a.invite.createdAt || b.index - a.index)
+            .map(({ invite }) => inviteOut(invite))
+        : []
+    return { members, invites }
   }
 
-  function auditPage(orgId: string, limit: number, beforeId?: number): OrgAuditEntry[] {
+  function auditPage(orgId: string, limit: number | undefined, beforeId?: number): OrgAuditEntry[] {
+    const size = Math.min(Math.max(Math.trunc(limit ?? AUDIT_PAGE_DEFAULT), 1), AUDIT_PAGE_MAX)
     return state.audit
       .filter((e) => e.orgId === orgId && (beforeId === undefined || e.id < beforeId))
       .sort((a, b) => b.id - a.id)
-      .slice(0, limit)
+      .slice(0, size)
       .map(auditOut)
+  }
+
+  type Target = { type: string; id: string | null; label: string }
+
+  /** Keeps only the three known keys, as short strings, like the database. */
+  function cleanContext(ctx?: RequestContext): RequestContext | null {
+    const kept: RequestContext = {}
+    if (typeof ctx?.ip === 'string') kept.ip = ctx.ip.slice(0, 64)
+    if (typeof ctx?.userAgent === 'string') kept.userAgent = ctx.userAgent.slice(0, 512)
+    if (typeof ctx?.requestId === 'string') kept.requestId = ctx.requestId.slice(0, 128)
+    return Object.keys(kept).length > 0 ? kept : null
   }
 
   function log(
     actor: Actor,
     orgId: string,
     action: string,
-    target: { type: string; id: string; label: string } | null,
+    target: Target | null,
     before: Record<string, unknown> | null,
     after: Record<string, unknown> | null
   ): void {
+    if (actor.type === 'user') {
+      const since = now() - HOUR_MS
+      const recent = state.audit.filter(
+        (e) => e.orgId === orgId && e.actorId === actor.id && e.at > since
+      )
+      if (recent.length >= CHANGES_PER_HOUR) {
+        refuse('rate_limited')
+      }
+    }
     auditId += 1
     state.audit.push({
       id: auditId,
@@ -330,71 +491,109 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       targetLabel: target?.label ?? null,
       before,
       after,
-      context: actor.ctx ?? null
+      context: cleanContext(actor.ctx)
     })
   }
 
   // ---- gates
 
-  type Gate = { write?: boolean; manage?: boolean; team?: boolean }
-
-  /** A non-member, or an unknown id, is always org_not_found: existence is never revealed. */
-  function enter(token: string, orgId: string, gate: Gate, ctx?: RequestContext) {
+  /** The caller as an active member. Anyone else gets org_not_found, whether or not it exists. */
+  function memberActor(token: string, orgId: string, ctx?: RequestContext) {
     const user = userOf(token)
     const org = state.orgs.get(orgId)
     const member = memberRow(orgId, user.id)
     if (!org || !member || member.status !== 'active') {
       refuse('org_not_found')
     }
-    if ((gate.write || gate.team) && org.kind === 'personal') {
-      refuse('personal_org')
-    }
-    if (gate.write && org.status !== 'active') {
-      refuse('org_suspended')
-    }
-    if (gate.manage && ROLE_RANK[member.role] < ROLE_RANK.admin) {
-      refuse('forbidden')
-    }
     const actor: Actor = {
       type: 'user',
       id: user.id,
       email: user.email,
+      role: member.role,
       rank: ROLE_RANK[member.role],
+      isPrimary: member.isPrimaryOwner,
       ctx
     }
     return { user, org, member, actor }
   }
 
+  /** The start of every change a person makes. */
+  function beginChange(token: string, orgId: string, minRank: number, ctx?: RequestContext) {
+    const entered = memberActor(token, orgId, ctx)
+    if (entered.org.kind === 'personal') {
+      refuse('personal_org')
+    }
+    if (entered.org.status !== 'active') {
+      refuse('org_suspended')
+    }
+    if (entered.actor.rank < minRank) {
+      refuse('forbidden')
+    }
+    expireStale()
+    return entered
+  }
+
+  /** The start of every read: these still work on a suspended organization. */
+  function beginRead(token: string, orgId: string, minRank: number, teamOnly: boolean) {
+    const entered = memberActor(token, orgId)
+    if (teamOnly && entered.org.kind === 'personal') {
+      refuse('personal_org')
+    }
+    if (entered.actor.rank < minRank) {
+      refuse('forbidden')
+    }
+    return entered
+  }
+
+  // The database also checks the staff member against its staff table; there is none here.
+  function staffActor(staff: StaffActor): Actor {
+    return {
+      type: 'staff',
+      id: staff.userId,
+      email: staff.email.trim().toLowerCase(),
+      role: 'admin',
+      rank: 2,
+      isPrimary: false
+    }
+  }
+
   function staffEnter(staff: StaffActor, orgId: string, needsGrant: boolean) {
+    const actor = staffActor(staff)
     const org = state.orgs.get(orgId)
-    if (!org || org.kind !== 'team') {
+    if (!org) {
       refuse('org_not_found')
+    }
+    if (org.kind === 'personal') {
+      refuse('personal_org')
     }
     if (needsGrant && !liveGrant(orgId)) {
       refuse('support_access_required')
     }
-    const actor: Actor = { type: 'staff', id: staff.userId, email: staff.email, rank: 3 }
+    expireStale()
     return { org, actor }
   }
 
   // ---- rules shared by people and staff
 
   function ensurePersonal(user: FakeUser): void {
-    if (state.orgs.has(user.id)) {
+    if (memberRow(user.id, user.id)) {
       return
     }
-    state.orgs.set(user.id, {
-      id: user.id,
-      kind: 'personal',
-      name: 'Personal',
-      slug: null,
-      status: 'active',
-      planKey: 'individual',
-      seatLimit: 1,
-      billingEmail: null,
-      notes: null,
-      createdAt: now()
-    })
+    const created = !state.orgs.has(user.id)
+    if (created) {
+      state.orgs.set(user.id, {
+        id: user.id,
+        kind: 'personal',
+        name: 'Personal',
+        slug: null,
+        status: 'active',
+        planKey: 'individual',
+        seatLimit: 1,
+        billingEmail: null,
+        notes: null,
+        createdAt: now()
+      })
+    }
     state.members.push({
       orgId: user.id,
       userId: user.id,
@@ -404,7 +603,29 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       provisionedBy: 'system',
       joinedAt: now()
     })
+    if (created) {
+      const actor: Actor = {
+        type: 'user',
+        id: user.id,
+        email: user.email,
+        role: 'owner',
+        rank: 3,
+        isPrimary: true
+      }
+      log(actor, user.id, 'org.created', { type: 'org', id: user.id, label: 'Personal' }, null, {
+        kind: 'personal',
+        planKey: 'individual'
+      })
+    }
   }
+
+  const validLink = (tokenHash: unknown, expiresAt: unknown): boolean =>
+    typeof tokenHash === 'string' &&
+    TOKEN_HASH.test(tokenHash) &&
+    typeof expiresAt === 'number' &&
+    Number.isFinite(expiresAt) &&
+    expiresAt > now() &&
+    expiresAt <= now() + INVITE_MAX_TTL_MS
 
   function inviteCore(
     actor: Actor,
@@ -417,13 +638,15 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       makePrimaryOwner?: boolean
     }
   ): FakeInvite {
-    const email = invite.email.trim().toLowerCase()
+    const email = cleanEmail(invite.email)
+    if (email === null || !isRole(invite.role) || !validLink(invite.tokenHash, invite.expiresAt)) {
+      refuse('invalid_request')
+    }
     if (ROLE_RANK[invite.role] > actor.rank) {
       refuse('role_not_allowed')
     }
     const holds = state.members.some(
-      (m) =>
-        m.orgId === org.id && m.status !== 'removed' && state.users.get(m.userId)?.email === email
+      (m) => m.orgId === org.id && m.status !== 'removed' && emailOf(m.userId) === email
     )
     if (holds) {
       refuse('already_member')
@@ -431,18 +654,34 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     if (pendingInvites(org.id).some((i) => i.email === email)) {
       refuse('already_invited')
     }
+    const since = now() - DAY_MS
+    const sentToday = state.invites.filter(
+      (i) => i.orgId === org.id && i.email === email && i.createdAt > since
+    ).length
+    if (actor.type === 'user' && sentToday >= INVITES_PER_ADDRESS_PER_DAY) {
+      refuse('rate_limited')
+    }
+    const orgToday = state.invites.filter((i) => i.orgId === org.id && i.createdAt > since).length
+    if (actor.type === 'user' && orgToday >= Math.max(50, 5 * org.seatLimit)) {
+      refuse('rate_limited')
+    }
     if (invite.role !== 'guest') {
       needSeat(org)
+    } else {
+      needGuestPlace(org)
+    }
+    if (state.invites.some((i) => i.tokenHash === invite.tokenHash)) {
+      refuse('invalid_request')
     }
     const row: FakeInvite = {
       id: randomUUID(),
       orgId: org.id,
       email,
       role: invite.role,
-      makePrimaryOwner: invite.makePrimaryOwner ?? false,
+      makePrimaryOwner: (invite.makePrimaryOwner ?? false) && invite.role === 'owner',
       tokenHash: invite.tokenHash,
       status: 'pending',
-      invitedBy: actor.type === 'user' ? actor.id : null,
+      invitedBy: actor.id,
       invitedByEmail: actor.email,
       invitedByStaff: actor.type === 'staff',
       createdAt: now(),
@@ -458,29 +697,60 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     return row
   }
 
-  function target(org: FakeOrg, userId: string): FakeMember {
-    const member = memberRow(org.id, userId)
-    return member && member.status !== 'removed' ? member : refuse('member_not_found')
+  /** A live pending invite of this organization; nobody touches one for a role above their own. */
+  function pendingInvite(actor: Actor, org: FakeOrg, inviteId: string): FakeInvite {
+    const invite = pendingInvites(org.id).find((i) => i.id === inviteId)
+    if (!invite) {
+      refuse('invite_not_found')
+    }
+    if (ROLE_RANK[invite.role] > actor.rank) {
+      refuse('role_not_allowed')
+    }
+    return invite
   }
 
-  const label = (member: FakeMember) => state.users.get(member.userId)?.email ?? member.userId
+  function revokeCore(
+    actor: Actor,
+    org: FakeOrg,
+    invite: FakeInvite,
+    after: Record<string, unknown> | null
+  ): void {
+    invite.status = 'revoked'
+    log(
+      actor,
+      org.id,
+      'invite.revoked',
+      { type: 'invite', id: invite.id, label: invite.email },
+      { role: invite.role },
+      after
+    )
+  }
 
   function setRoleCore(actor: Actor, org: FakeOrg, userId: string, role: OrgRole): FakeMember {
-    const member = target(org, userId)
+    if (!isRole(role)) {
+      refuse('invalid_request')
+    }
+    const member = memberRow(org.id, userId)
+    if (!member || member.status === 'removed') {
+      refuse('member_not_found')
+    }
     if (ROLE_RANK[member.role] > actor.rank || ROLE_RANK[role] > actor.rank) {
       refuse('role_not_allowed')
     }
     if (member.role === role) {
       return member
     }
-    if (role !== 'owner' && isLastOwner(member)) {
-      refuse('last_owner')
-    }
-    if (role !== 'owner' && member.isPrimaryOwner) {
+    if (member.isPrimaryOwner) {
       refuse('primary_owner_protected')
+    }
+    if (isLastOwner(member)) {
+      refuse('last_owner')
     }
     if (member.status === 'active' && member.role === 'guest') {
       needSeat(org)
+    }
+    if (member.status === 'active' && role === 'guest') {
+      needGuestPlace(org)
     }
     const before = { role: member.role }
     member.role = role
@@ -488,7 +758,7 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       actor,
       org.id,
       'member.role_changed',
-      { type: 'member', id: userId, label: label(member) },
+      { type: 'member', id: userId, label: emailOf(userId) },
       before,
       { role }
     )
@@ -507,154 +777,196 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     userId: string,
     status: MemberStatus
   ): FakeMember {
-    const member = target(org, userId)
+    if (!Object.hasOwn(STATUS_ACTION, status)) {
+      refuse('invalid_request')
+    }
+    if (actor.type === 'user' && userId === actor.id) {
+      refuse('forbidden')
+    }
+    const member = memberRow(org.id, userId)
+    if (!member) {
+      refuse('member_not_found')
+    }
     if (ROLE_RANK[member.role] > actor.rank) {
       refuse('role_not_allowed')
     }
     if (member.status === status) {
       return member
     }
+    if (member.status === 'removed' && status === 'suspended') {
+      refuse('invalid_request')
+    }
+    if (member.isPrimaryOwner) {
+      refuse('primary_owner_protected')
+    }
+    if (isLastOwner(member)) {
+      refuse('last_owner')
+    }
+    const email = emailOf(userId)
     if (status === 'active') {
+      for (const invite of pendingInvites(org.id).filter((i) => i.email === email)) {
+        revokeCore(actor, org, invite, { reason: 'member_reactivated' })
+      }
       if (member.role !== 'guest') {
         needSeat(org)
-      }
-    } else {
-      if (isLastOwner(member)) {
-        refuse('last_owner')
-      }
-      if (member.isPrimaryOwner) {
-        refuse('primary_owner_protected')
+      } else {
+        needGuestPlace(org)
       }
     }
-    const before = { status: member.status }
+    const before = { status: member.status, role: member.role }
     member.status = status
     log(
       actor,
       org.id,
       STATUS_ACTION[status],
-      { type: 'member', id: userId, label: label(member) },
+      { type: 'member', id: userId, label: email },
       before,
-      { status }
+      {
+        status
+      }
     )
     return member
   }
 
   // ---- the person's store
 
-  const store: OrgStore = {
+  const store: OrgStore = transactional<OrgStore>({
     async listMine(token) {
       const user = userOf(token)
       ensurePersonal(user)
       return state.members
         .filter((m) => m.userId === user.id && m.status === 'active')
-        .map((m) => summary(state.orgs.get(m.orgId)!, m))
+        .map((m) => summary(state.orgs.get(m.orgId)!, m.role, m.isPrimaryOwner))
         .sort(
           (a, b) =>
             Number(b.kind === 'personal') - Number(a.kind === 'personal') ||
-            a.name.localeCompare(b.name)
+            a.name.toLowerCase().localeCompare(b.name.toLowerCase()) ||
+            a.id.localeCompare(b.id)
         )
     },
 
     async get(token, orgId) {
-      const { org, member } = enter(token, orgId, {})
-      return detail(org, member)
+      const user = userOf(token)
+      if (orgId === user.id) {
+        ensurePersonal(user)
+      }
+      const { org, actor } = memberActor(token, orgId)
+      return detail(org, actor)
     },
 
     async getBySlug(token, slug) {
       const user = userOf(token)
-      const org = [...state.orgs.values()].find((o) => o.slug === slug)
+      const wanted = String(slug ?? '')
+        .trim()
+        .toLowerCase()
+      const org = [...state.orgs.values()].find((o) => o.slug !== null && o.slug === wanted)
       const member = org ? memberRow(org.id, user.id) : undefined
-      return org && member?.status === 'active' ? detail(org, member) : null
+      return org && member?.status === 'active'
+        ? detail(org, memberActor(token, org.id).actor)
+        : null
     },
 
     async rename(token, orgId, name, ctx) {
-      const { org, member, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
-      const before = { name: org.name }
-      org.name = name
-      log(actor, org.id, 'org.renamed', { type: 'org', id: org.id, label: name }, before, { name })
-      return detail(org, member)
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
+      const cleaned = cleanName(name) ?? refuse('invalid_request')
+      if (org.name !== cleaned) {
+        log(
+          actor,
+          org.id,
+          'org.renamed',
+          { type: 'org', id: org.id, label: cleaned },
+          { name: org.name },
+          { name: cleaned }
+        )
+        org.name = cleaned
+      }
+      return detail(org, actor)
     },
 
     async roster(token, orgId) {
-      const { org, member, user } = enter(token, orgId, {})
-      const all = rosterOf(org.id, ROLE_RANK[member.role] >= ROLE_RANK.admin)
-      return member.role === 'guest'
-        ? { members: all.members.filter((m) => m.userId === user.id), invites: [] }
-        : all
+      const { org, actor } = beginRead(token, orgId, 0, true)
+      return rosterOf(org.id, actor.rank, actor.id)
     },
 
     async createInvite(token, orgId, invite, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
       return inviteOut(inviteCore(actor, org, invite))
     },
 
     async resendInvite(token, orgId, inviteId, fresh, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
-      const invite = pendingInvites(org.id).find((i) => i.id === inviteId)
-      if (!invite) {
-        refuse('invite_not_found')
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
+      if (!validLink(fresh.tokenHash, fresh.expiresAt)) {
+        refuse('invalid_request')
       }
-      if (ROLE_RANK[invite.role] > actor.rank) {
-        refuse('role_not_allowed')
+      const invite = pendingInvite(actor, org, inviteId)
+      const today = utcDay(now())
+      const sentToday = invite.resendDay === today ? (invite.resendDayCount ?? 0) : 0
+      if (sentToday >= RESENDS_PER_INVITE_PER_DAY) {
+        refuse('rate_limited')
+      }
+      if (state.invites.some((i) => i !== invite && i.tokenHash === fresh.tokenHash)) {
+        refuse('invalid_request')
       }
       invite.tokenHash = fresh.tokenHash
       invite.expiresAt = fresh.expiresAt
       invite.lastSentAt = now()
       invite.sendCount += 1
+      invite.resendDay = today
+      invite.resendDayCount = sentToday + 1
       log(
         actor,
         org.id,
         'invite.resent',
         { type: 'invite', id: invite.id, label: invite.email },
         null,
-        null
+        { role: invite.role, sendCount: invite.sendCount }
       )
       return inviteOut(invite)
     },
 
     async revokeInvite(token, orgId, inviteId, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
-      const invite = pendingInvites(org.id).find((i) => i.id === inviteId)
-      if (!invite) {
-        refuse('invite_not_found')
-      }
-      if (ROLE_RANK[invite.role] > actor.rank) {
-        refuse('role_not_allowed')
-      }
-      invite.status = 'revoked'
-      log(
-        actor,
-        org.id,
-        'invite.revoked',
-        { type: 'invite', id: invite.id, label: invite.email },
-        null,
-        null
-      )
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
+      revokeCore(actor, org, pendingInvite(actor, org, inviteId), null)
     },
 
     async acceptInvite(token, tokenHash, ctx) {
       const user = userOf(token)
-      expireStale()
-      const invite = state.invites.find((i) => i.tokenHash === tokenHash && i.status === 'pending')
+      const invite = state.invites.find(
+        (i) => i.tokenHash === tokenHash && i.status === 'pending' && i.expiresAt > now()
+      )
       const org = invite ? state.orgs.get(invite.orgId) : undefined
       if (!invite || !org) {
         refuse('invite_not_found')
       }
-      if (invite.email !== user.email) {
+      if (!user.email || invite.email !== user.email || user.emailConfirmed === false) {
         refuse('invite_email_mismatch')
       }
       if (org.status !== 'active') {
         refuse('org_suspended')
       }
       let member = memberRow(org.id, user.id)
-      if (member && member.status !== 'removed') {
-        refuse('already_member')
+      if (member?.status === 'suspended') {
+        // An invite is not a way around a suspension.
+        refuse('forbidden')
+      }
+      invite.status = 'accepted'
+      invite.acceptedBy = user.id
+      if (member?.status === 'active') {
+        // Already in: the invite is used up and their role stays as it is.
+        return summary(org, member.role, member.isPrimaryOwner)
       }
       const primary =
         invite.makePrimaryOwner &&
+        invite.role === 'owner' &&
         !state.members.some((m) => m.orgId === org.id && m.isPrimaryOwner)
       if (member) {
-        Object.assign(member, { role: invite.role, status: 'active', isPrimaryOwner: primary })
+        Object.assign(member, {
+          role: invite.role,
+          status: 'active',
+          isPrimaryOwner: primary,
+          provisionedBy: 'invite',
+          joinedAt: now()
+        })
       } else {
         member = {
           orgId: org.id,
@@ -662,41 +974,52 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
           role: invite.role,
           isPrimaryOwner: primary,
           status: 'active',
-          provisionedBy: invite.invitedByStaff ? 'staff' : 'invite',
+          provisionedBy: 'invite',
           joinedAt: now()
         }
         state.members.push(member)
       }
-      invite.status = 'accepted'
-      invite.acceptedBy = user.id
+      const actor: Actor = {
+        type: 'user',
+        id: user.id,
+        email: user.email,
+        role: invite.role,
+        rank: ROLE_RANK[invite.role],
+        isPrimary: primary,
+        ctx
+      }
       log(
-        { type: 'user', id: user.id, email: user.email, rank: ROLE_RANK[invite.role], ctx },
+        actor,
         org.id,
         'member.joined',
         { type: 'member', id: user.id, label: user.email },
         null,
-        { role: invite.role }
+        {
+          role: invite.role,
+          isPrimaryOwner: primary,
+          inviteId: invite.id
+        }
       )
-      return summary(org, member)
+      return summary(org, invite.role, primary)
     },
 
     async setMemberRole(token, orgId, userId, role, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
       return memberOut(setRoleCore(actor, org, userId, role))
     },
 
     async setMemberStatus(token, orgId, userId, status, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
       return memberOut(setStatusCore(actor, org, userId, status))
     },
 
     async leave(token, orgId, ctx) {
-      const { org, member, actor, user } = enter(token, orgId, { write: true }, ctx)
-      if (isLastOwner(member)) {
-        refuse('last_owner')
-      }
+      const { org, member, actor, user } = beginChange(token, orgId, 0, ctx)
       if (member.isPrimaryOwner) {
         refuse('primary_owner_protected')
+      }
+      if (isLastOwner(member)) {
+        refuse('last_owner')
       }
       member.status = 'removed'
       log(
@@ -704,61 +1027,84 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
         org.id,
         'member.left',
         { type: 'member', id: user.id, label: user.email },
-        { status: 'active' },
+        { status: 'active', role: member.role },
         { status: 'removed' }
       )
     },
 
     async transferPrimaryOwner(token, orgId, toUserId, ctx) {
-      const { org, member, actor } = enter(token, orgId, { write: true }, ctx)
-      if (!member.isPrimaryOwner) {
+      const { org, actor } = beginChange(token, orgId, 3, ctx)
+      const current = state.members.find((m) => m.orgId === org.id && m.isPrimaryOwner)
+      // Any owner may take over when the organization has lost its primary owner.
+      if (current && current.userId !== actor.id) {
         refuse('forbidden')
       }
       const next = memberRow(org.id, toUserId)
       if (!next || next.status !== 'active') {
         refuse('member_not_found')
       }
-      if (next === member) {
-        return
+      if (next.isPrimaryOwner) {
+        refuse('invalid_request')
       }
       if (next.role === 'guest') {
         needSeat(org)
       }
-      member.isPrimaryOwner = false
+      const before = {
+        primaryOwner: current ? emailOf(current.userId) : null,
+        role: next.role
+      }
+      if (current) {
+        current.isPrimaryOwner = false
+      }
       next.isPrimaryOwner = true
       next.role = 'owner'
       log(
         actor,
         org.id,
-        'org.primary_owner_transferred',
-        { type: 'member', id: toUserId, label: label(next) },
-        { primaryOwner: actor.email },
-        { primaryOwner: label(next) }
+        'owner.primary_transferred',
+        { type: 'member', id: toUserId, label: emailOf(toUserId) },
+        before,
+        { primaryOwner: emailOf(toUserId), role: 'owner' }
       )
     },
 
     async supportAccess(token, orgId) {
-      const { org } = enter(token, orgId, { team: true, manage: true })
+      const { org } = beginRead(token, orgId, 2, true)
       const grant = liveGrant(org.id)
       return grant ? grantOut(grant) : null
     },
 
     async grantSupportAccess(token, orgId, grant, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
-      if (!SUPPORT_ACCESS_HOURS.includes(grant.hours) || grant.reason.length > 500) {
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
+      const reason = String(grant.reason ?? '').trim() || null
+      if (
+        !SUPPORT_ACCESS_HOURS.includes(grant.hours) ||
+        (reason !== null &&
+          (reason.length > REASON_MAX || HIDDEN_TEXT.test(reason.replace(/[\n\r\t]/g, ''))))
+      ) {
         refuse('invalid_request')
       }
-      const current = liveGrant(org.id)
-      if (current) {
-        current.revokedAt = now()
+      const at = now()
+      const today = state.grants.filter(
+        (g) => g.orgId === org.id && g.expiresAt > at && g.startsAt > at - DAY_MS
+      )
+      if (today.length >= GRANTS_PER_DAY) {
+        refuse('rate_limited')
+      }
+      const previous = liveGrant(org.id)
+      const before = previous ? { expiresAt: iso(previous.expiresAt) } : null
+      for (const live of state.grants) {
+        if (live.orgId === org.id && live.revokedAt === null && live.expiresAt > at) {
+          live.revokedAt = at
+        }
       }
       const row: FakeGrant = {
         id: randomUUID(),
         orgId: org.id,
         grantedByEmail: actor.email,
-        reason: grant.reason || null,
-        startsAt: now(),
-        expiresAt: now() + grant.hours * 3_600_000,
+        reason,
+        startsAt: at,
+        expiresAt: at + grant.hours * HOUR_MS,
         revokedAt: null
       }
       state.grants.push(row)
@@ -766,35 +1112,40 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
         actor,
         org.id,
         'support_access.granted',
-        { type: 'org', id: org.id, label: org.name },
-        null,
-        { hours: grant.hours, expiresAt: iso(row.expiresAt) }
+        { type: 'support_grant', id: row.id, label: 'OctoTEK Support' },
+        before,
+        { hours: grant.hours, expiresAt: iso(row.expiresAt), reason }
       )
       return grantOut(row)
     },
 
     async revokeSupportAccess(token, orgId, ctx) {
-      const { org, actor } = enter(token, orgId, { write: true, manage: true }, ctx)
+      const { org, actor } = beginChange(token, orgId, 2, ctx)
       const current = liveGrant(org.id)
       if (!current) {
         return
       }
-      current.revokedAt = now()
+      const at = now()
+      for (const live of state.grants) {
+        if (live.orgId === org.id && live.revokedAt === null && live.expiresAt > at) {
+          live.revokedAt = at
+        }
+      }
       log(
         actor,
         org.id,
         'support_access.revoked',
-        { type: 'org', id: org.id, label: org.name },
-        null,
+        { type: 'support_grant', id: null, label: 'OctoTEK Support' },
+        { expiresAt: iso(current.expiresAt) },
         null
       )
     },
 
     async audit(token, orgId, page) {
-      const { org } = enter(token, orgId, { manage: true })
+      const { org } = beginRead(token, orgId, 2, false)
       return auditPage(org.id, page.limit, page.beforeId)
     }
-  }
+  })
 
   // ---- the staff console's store
 
@@ -802,6 +1153,15 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     const rows = state.members.filter((m) => m.orgId === org.id && m.status === 'active')
     const primary = rows.find((m) => m.isPrimaryOwner)
     const grant = liveGrant(org.id)
+    const ownerInvites = pendingInvites(org.id)
+      .filter((i) => i.role === 'owner')
+      .map((invite, index) => ({ invite, index }))
+      .sort(
+        (a, b) =>
+          Number(b.invite.makePrimaryOwner) - Number(a.invite.makePrimaryOwner) ||
+          b.invite.createdAt - a.invite.createdAt ||
+          b.index - a.index
+      )
     return {
       id: org.id,
       name: org.name,
@@ -812,10 +1172,8 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       seatLimit: org.seatLimit,
       seatsUsed: seatUsage(org).used,
       members: rows.length,
-      primaryOwnerEmail: primary ? label(primary) : null,
-      pendingOwnerEmail: primary
-        ? null
-        : (pendingInvites(org.id).find((i) => i.makePrimaryOwner)?.email ?? null),
+      primaryOwnerEmail: primary ? emailOf(primary.userId) : null,
+      pendingOwnerEmail: primary ? null : (ownerInvites[0]?.invite.email ?? null),
       supportAccessUntil: grant ? iso(grant.expiresAt) : null,
       createdAt: iso(org.createdAt)
     }
@@ -823,37 +1181,63 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
 
   function staffDetail(org: FakeOrg): StaffOrgDetail {
     const grant = liveGrant(org.id)
+    const roster = rosterOf(org.id, 2, null)
     return {
       ...staffRow(org),
       seats: seatUsage(org),
       billingEmail: org.billingEmail,
       notes: org.notes,
       limits: limitsOf(org),
-      roster: rosterOf(org.id, true),
+      roster: grant
+        ? roster
+        : { members: [], invites: roster.invites.filter((invite) => invite.invitedByStaff) },
       supportGrant: grant ? grantOut(grant) : null,
-      recentAudit: auditPage(org.id, 20)
+      recentAudit: grant
+        ? auditPage(org.id, 20)
+        : auditPage(org.id, 200)
+            .filter((entry) => entry.actorType === 'staff')
+            .slice(0, 20)
     }
   }
 
-  const staff: StaffOrgStore = {
+  const isTeamPlan = (key: unknown) => PLANS.some((p) => p.key === key && p.kind === 'team')
+  const isSeatLimit = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= SEAT_LIMIT_MAX
+
+  /** Matched on name, address part or an owner's email, like octotek_staff_orgs. */
+  function matchesSearch(org: FakeOrg, needle: string): boolean {
+    if (!needle) {
+      return true
+    }
+    const owners = activeOwners(org.id).map((m) => emailOf(m.userId))
+    const invited = state.invites
+      .filter((i) => i.orgId === org.id && i.role === 'owner' && i.status === 'pending')
+      .map((i) => i.email)
+    return [org.name, org.slug ?? '', ...owners, ...invited].some((text) =>
+      text.toLowerCase().includes(needle)
+    )
+  }
+
+  const staff: StaffOrgStore = transactional<StaffOrgStore>({
     async plans() {
       return PLANS.map((plan) => ({ ...plan, limits: { ...plan.limits } }))
     },
 
     async list(search, limit, offset) {
-      const needle = search.trim().toLowerCase()
+      const needle = String(search ?? '')
+        .trim()
+        .toLowerCase()
+      const size = Math.min(Math.max(Math.trunc(limit ?? 50), 1), 200)
+      const skip = Math.max(Math.trunc(offset ?? 0), 0)
+      // Newest first; the database breaks ties by id, here the later insert wins.
       const rows = [...state.orgs.values()]
-        .filter((org) => org.kind === 'team')
-        .map(staffRow)
-        .filter(
-          (row) =>
-            !needle ||
-            [row.name, row.slug, row.primaryOwnerEmail ?? '', row.pendingOwnerEmail ?? ''].some(
-              (text) => text.toLowerCase().includes(needle)
-            )
-        )
-        .sort((a, b) => a.name.localeCompare(b.name))
-      return { total: rows.length, orgs: rows.slice(offset, offset + limit) }
+        .map((org, index) => ({ org, index }))
+        .filter(({ org }) => org.kind === 'team' && matchesSearch(org, needle))
+        .sort((a, b) => b.org.createdAt - a.org.createdAt || b.index - a.index)
+      return {
+        total: rows.length,
+        orgs: rows.slice(skip, skip + size).map(({ org }) => staffRow(org))
+      }
     },
 
     async get(orgId) {
@@ -862,37 +1246,47 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     },
 
     async create(by, input) {
-      if ([...state.orgs.values()].some((org) => org.slug === input.slug)) {
-        refuse('slug_taken')
-      }
-      const plan = PLANS.find((p) => p.key === input.planKey)
+      const actor = staffActor(by)
+      const name = cleanName(input.name)
+      const slug = String(input.slug ?? '')
+        .trim()
+        .toLowerCase()
+      const billing = String(input.billingEmail ?? '').trim() || null
+      const billingEmail = billing === null ? null : cleanEmail(billing)
+      const notes = String(input.notes ?? '').trim() || null
       if (
-        !plan ||
-        plan.kind !== 'team' ||
-        !Number.isInteger(input.seatLimit) ||
-        input.seatLimit < 1
+        (billing !== null && billingEmail === null) ||
+        name === null ||
+        !SLUG.test(slug) ||
+        !isSeatLimit(input.seatLimit) ||
+        (notes !== null && notes.length > NOTES_MAX) ||
+        !isTeamPlan(input.planKey)
       ) {
         refuse('invalid_request')
+      }
+      if (RESERVED_SLUGS.has(slug) || [...state.orgs.values()].some((org) => org.slug === slug)) {
+        refuse('slug_taken')
       }
       const org: FakeOrg = {
         id: randomUUID(),
         kind: 'team',
-        name: input.name,
-        slug: input.slug,
+        name,
+        slug,
         status: 'active',
         planKey: input.planKey,
         seatLimit: input.seatLimit,
-        billingEmail: input.billingEmail ?? null,
-        notes: input.notes ?? null,
+        billingEmail,
+        notes,
         createdAt: now()
       }
       state.orgs.set(org.id, org)
-      const { actor } = staffEnter(by, org.id, false)
       log(actor, org.id, 'org.created', { type: 'org', id: org.id, label: org.name }, null, {
-        seatLimit: org.seatLimit,
-        planKey: org.planKey
+        name: org.name,
+        slug: org.slug,
+        planKey: org.planKey,
+        seatLimit: org.seatLimit
       })
-      inviteCore(actor, org, {
+      inviteCore({ ...actor, role: 'owner', rank: 3 }, org, {
         email: input.ownerEmail,
         role: 'owner',
         tokenHash: input.tokenHash,
@@ -904,49 +1298,109 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
 
     async update(by, orgId, changes) {
       const { org, actor } = staffEnter(by, orgId, false)
+      const target = { type: 'org', id: org.id, label: org.name }
+      const logs: (() => void)[] = []
+      let name = org.name
+      let planKey = org.planKey
+      let seatLimit = org.seatLimit
+      let billingEmail = org.billingEmail
+      let notes = org.notes
+      let changed = false
+
+      if (changes.name !== undefined) {
+        name = cleanName(changes.name) ?? refuse('invalid_request')
+        if (name !== org.name) {
+          const [before, after] = [{ name: org.name }, { name }]
+          logs.push(() =>
+            log(actor, org.id, 'org.renamed', { ...target, label: name }, before, after)
+          )
+        }
+      }
+      if (changes.planKey !== undefined) {
+        if (!isTeamPlan(changes.planKey)) {
+          refuse('invalid_request')
+        }
+        planKey = changes.planKey
+        if (planKey !== org.planKey) {
+          const [before, after] = [{ planKey: org.planKey }, { planKey }]
+          logs.push(() => log(actor, org.id, 'org.plan_changed', target, before, after))
+        }
+      }
       if (changes.seatLimit !== undefined) {
-        if (!Number.isInteger(changes.seatLimit) || changes.seatLimit < 1) {
+        if (!isSeatLimit(changes.seatLimit)) {
           refuse('invalid_request')
         }
         if (changes.seatLimit < seatUsage(org).used) {
           refuse('seats_below_usage')
         }
+        seatLimit = changes.seatLimit
+        if (seatLimit !== org.seatLimit) {
+          const [before, after] = [{ seatLimit: org.seatLimit }, { seatLimit }]
+          logs.push(() => log(actor, org.id, 'org.seats_changed', target, before, after))
+        }
       }
-      if (changes.planKey !== undefined && !PLANS.some((p) => p.key === changes.planKey)) {
-        refuse('invalid_request')
+      if (changes.billingEmail !== undefined) {
+        billingEmail =
+          changes.billingEmail === null
+            ? null
+            : (cleanEmail(changes.billingEmail) ?? refuse('invalid_request'))
+        if (billingEmail !== org.billingEmail) {
+          const [before, after] = [{ billingEmail: org.billingEmail }, { billingEmail }]
+          logs.push(() => log(actor, org.id, 'org.billing_changed', target, before, after))
+        }
       }
-      const before = { name: org.name, planKey: org.planKey, seatLimit: org.seatLimit }
-      if (changes.name !== undefined) org.name = changes.name
-      if (changes.planKey !== undefined) org.planKey = changes.planKey
-      if (changes.seatLimit !== undefined) org.seatLimit = changes.seatLimit
-      if (changes.billingEmail !== undefined) org.billingEmail = changes.billingEmail
-      if (changes.notes !== undefined) org.notes = changes.notes
-      // Notes and the billing contact are staff only, so they stay out of the company's log.
-      log(actor, org.id, 'org.updated', { type: 'org', id: org.id, label: org.name }, before, {
-        name: org.name,
-        planKey: org.planKey,
-        seatLimit: org.seatLimit
-      })
+      if (changes.notes !== undefined) {
+        // Notes are staff only, so a change to them stays out of the company's log.
+        notes = changes.notes === null ? null : String(changes.notes).trim() || null
+        if (notes !== null && notes.length > NOTES_MAX) {
+          refuse('invalid_request')
+        }
+        changed = notes !== org.notes
+      }
+
+      if (logs.length > 0 || changed) {
+        for (const write of logs) write()
+        Object.assign(org, { name, planKey, seatLimit, billingEmail, notes })
+      }
       return staffDetail(org)
     },
 
     async setStatus(by, orgId, status) {
       const { org, actor } = staffEnter(by, orgId, false)
-      const before = { status: org.status }
-      org.status = status
-      log(
-        actor,
-        org.id,
-        'org.status_changed',
-        { type: 'org', id: org.id, label: org.name },
-        before,
-        { status }
-      )
+      if (!['active', 'suspended', 'scheduled_deletion'].includes(status)) {
+        refuse('invalid_request')
+      }
+      if (org.status !== status) {
+        const before = { status: org.status }
+        org.status = status
+        log(
+          actor,
+          org.id,
+          'org.status_changed',
+          { type: 'org', id: org.id, label: org.name },
+          before,
+          { status }
+        )
+      }
       return staffDetail(org)
     },
 
     async inviteOwner(by, orgId, invite) {
       const { org, actor } = staffEnter(by, orgId, false)
+      if (activeOwners(org.id).length > 0) {
+        // Once the company has an owner, staff need its support access like for any member action.
+        if (!liveGrant(org.id)) {
+          refuse('support_access_required')
+        }
+      } else {
+        actor.role = 'owner'
+        actor.rank = 3
+        for (const earlier of pendingInvites(org.id)) {
+          if (earlier.role === 'owner' && earlier.invitedByStaff) {
+            revokeCore(actor, org, earlier, null)
+          }
+        }
+      }
       return inviteOut(inviteCore(actor, org, { ...invite, role: 'owner', makePrimaryOwner: true }))
     },
 
@@ -966,7 +1420,6 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     },
 
     async invitePreview(tokenHash): Promise<InvitePreview | null> {
-      expireStale()
       const invite = state.invites.find((i) => i.tokenHash === tokenHash)
       const org = invite ? state.orgs.get(invite.orgId) : undefined
       if (!invite || !org) {
@@ -977,19 +1430,25 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
         orgSlug: org.slug,
         email: invite.email,
         role: invite.role,
-        status: invite.status,
+        status: inviteOut(invite).status,
         expiresAt: iso(invite.expiresAt)
       }
     }
-  }
+  })
 
   // ---- seeding
 
-  function addUser(input: { id?: string; email: string; name?: string | null }): FakeUser {
-    const user = {
+  function addUser(input: {
+    id?: string
+    email: string
+    name?: string | null
+    confirmed?: boolean
+  }): FakeUser {
+    const user: FakeUser = {
       id: input.id ?? randomUUID(),
       email: input.email.trim().toLowerCase(),
-      name: input.name ?? null
+      name: input.name ?? null,
+      ...(input.confirmed === false ? { emailConfirmed: false } : {})
     }
     state.users.set(user.id, user)
     return user

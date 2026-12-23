@@ -64,7 +64,10 @@ async function callRpc(
     throw new OrgError(record.message)
   }
   // PGRST3xx is PostgREST rejecting the token itself (expired, malformed, wrong signature).
-  if (asPerson && (response.status === 401 || (response.status === 403 && code?.startsWith('PGRST3')))) {
+  if (
+    asPerson &&
+    (response.status === 401 || (response.status === 403 && code?.startsWith('PGRST3')))
+  ) {
     throw new OrgError('not_signed_in')
   }
   throw new UpstreamError(response.status, code)
@@ -197,7 +200,13 @@ export function createSupabaseStaffOrgStore(
     'content-type': 'application/json'
   }
   const rpc = <T>(name: string, args: Args = {}): Promise<T> =>
-    callRpc(fetchImpl, `${config.supabaseUrl}/rest/v1/rpc/${name}`, headers, args, false) as Promise<T>
+    callRpc(
+      fetchImpl,
+      `${config.supabaseUrl}/rest/v1/rpc/${name}`,
+      headers,
+      args,
+      false
+    ) as Promise<T>
   const by = (staff: StaffActor) => ({ p_staff_user: staff.userId, p_staff_email: staff.email })
 
   return {
@@ -205,11 +214,14 @@ export function createSupabaseStaffOrgStore(
       return (await rpc<PlanSummary[] | null>('octotek_staff_plans')) ?? []
     },
     async list(search, limit, offset) {
-      const body = await rpc<{ total?: number; orgs?: StaffOrgRow[] } | null>('octotek_staff_orgs', {
-        p_search: search || null,
-        p_limit: limit,
-        p_offset: offset
-      })
+      const body = await rpc<{ total?: number; orgs?: StaffOrgRow[] } | null>(
+        'octotek_staff_orgs',
+        {
+          p_search: search || null,
+          p_limit: limit,
+          p_offset: offset
+        }
+      )
       return { total: body?.total ?? 0, orgs: body?.orgs ?? [] }
     },
     get: (orgId) => rpc<StaffOrgDetail | null>('octotek_staff_org', { p_org: orgId }),

@@ -312,6 +312,8 @@ describe('invites', () => {
 
   it('limits how many invites one person can send per minute', async () => {
     const { fakes, call, acme, ownerToken } = setup()
+    // Guests are capped at max(10, 2 x seats); this is about the per-minute limit, not that one.
+    fakes.state.orgs.get(acme.id)!.seatLimit = INVITE_CALLS_PER_MINUTE
     const invite = (n: number, token = ownerToken) =>
       call('POST', `/v1/orgs/${acme.id}/invites`, token, {
         email: `guest${n}@other.test`,
@@ -353,7 +355,7 @@ describe('invites', () => {
         to: 'new@acme.test',
         orgName: 'Acme',
         role: 'admin',
-        invitedBy: 'Olivia Owner',
+        invitedBy: 'olivia@acme.test',
         link: ok.body.link,
         expiresAt: working.fakes.now() + INVITE_TTL_MS
       }
@@ -500,16 +502,30 @@ describe('roles', () => {
   })
 
   it('always keeps one active owner', async () => {
-    const { call, acme, owner, ownerToken } = setup()
+    const { fakes, call, acme, owner, ownerToken } = setup()
+    // The primary owner has its own rule; this one holds for a company that has lost its primary.
+    fakes.state.members.find((m) => m.userId === owner.id)!.isPrimaryOwner = false
     const self = `/v1/orgs/${acme.id}/members/${owner.id}`
     for (const [method, path, body] of [
       ['PATCH', self, { role: 'admin' }],
-      ['PATCH', self, { status: 'suspended' }],
-      ['DELETE', self, undefined],
       ['POST', `/v1/orgs/${acme.id}/leave`, undefined]
     ] as const) {
       const answer = await call(method, path, ownerToken, body)
       expect([answer.status, answer.body]).toEqual([409, { error: 'last_owner' }])
+    }
+    // Nobody changes their own status; leaving is its own action.
+    for (const [method, body] of [
+      ['PATCH', { status: 'suspended' }],
+      ['DELETE', undefined]
+    ] as const) {
+      const answer = await call(method, self, ownerToken, body)
+      expect([answer.status, answer.body]).toEqual([403, { error: 'forbidden' }])
+    }
+    await fakes.store.grantSupportAccess(ownerToken, acme.id, { hours: 24, reason: '' })
+    for (const status of ['suspended', 'removed'] as const) {
+      await expect(fakes.staff.setMemberStatus(STAFF, acme.id, owner.id, status)).rejects.toEqual(
+        new OrgError('role_not_allowed')
+      )
     }
   })
 

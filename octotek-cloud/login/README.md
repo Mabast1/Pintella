@@ -124,6 +124,20 @@ npm test
 npm run typecheck
 ```
 
+`npm run test:db` runs the database tests against a local Postgres (see `test/db/README.md`).
+
+### The whole thing on your machine
+
+```sh
+npm run local -- --reset --seed
+```
+
+starts this service on http://localhost:8788 against a local Postgres and a real PostgREST, with
+a stand-in for Supabase Auth: any email signs in with the code `123456`, and `staff@octotek.io`
+is the staff member. It prints every address and the join links of two demo companies. Leave
+out `--reset` to keep the data from last time. `npm run test:stack` runs the end-to-end test on
+the same stack. What is real and what is not: `scripts/local-stack/README.md`.
+
 `npm run dev` serves it locally (put settings in a `.dev.vars` file). To try the
 app against a local or preview deployment without changing the
 constant, run an unpackaged build with `ORCA_CLOUD_API_URL=<address>` and

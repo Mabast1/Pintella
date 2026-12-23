@@ -143,6 +143,13 @@ create unique index if not exists octotek_org_invites_one_pending
   on public.octotek_org_invites (org_id, email) where status = 'pending';
 create index if not exists octotek_org_invites_org_status
   on public.octotek_org_invites (org_id, status, expires_at);
+-- Resends are capped per invite per UTC day (see invite_resend).
+alter table public.octotek_org_invites add column if not exists resend_day date;
+alter table public.octotek_org_invites
+  add column if not exists resend_day_count integer not null default 0;
+-- "How many invites went to this address today" is asked on every invite (see invite_create).
+create index if not exists octotek_org_invites_org_email
+  on public.octotek_org_invites (org_id, email, created_at desc);
 
 -- Reserved for verified company domains and domain joining. No UI and no access for people yet.
 create table if not exists public.octotek_org_domains (
@@ -195,6 +202,13 @@ create table if not exists public.octotek_org_audit (
   context jsonb
 );
 create index if not exists octotek_org_audit_org on public.octotek_org_audit (org_id, id desc);
+-- "How much has this person changed here lately" is asked on every change (see audit).
+create index if not exists octotek_org_audit_actor
+  on public.octotek_org_audit (org_id, actor_id, id desc) include (at);
+comment on column public.octotek_org_audit.context is
+  'ip, userAgent and requestId as reported by the client. Anyone with a sign-in token can call '
+  'the functions directly and send any value here, so this is a hint for support, never '
+  'evidence. The login service''s own request logs are the record of where a call came from.';
 
 -- ---------------------------------------------------------------------------------------------
 -- 3. Table privileges
@@ -235,7 +249,9 @@ grant select (id, org_id, email, role, make_primary_owner, status, invited_by, i
               send_count, created_at, updated_at)
   on public.octotek_org_invites to authenticated;
 grant select on public.octotek_org_support_grants to authenticated;
-grant select on public.octotek_org_audit to authenticated;
+grant select (id, org_id, at, actor_type, actor_email, action, target_type, target_id, target_label,
+              before, after)
+  on public.octotek_org_audit to authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- 4. Policy helpers and read policies
@@ -279,13 +295,17 @@ create policy "orgs: members read" on public.octotek_orgs
   for select to authenticated
   using (id = any (array(select octotek_private.my_org_ids())));
 
--- Guests see only their own membership. Everyone always sees their own rows, so the console
--- can tell a suspended or removed person what happened.
+-- The same three levels as octotek_org_roster: owners and admins see everyone, including
+-- suspended and removed people; members see active people; guests see only themselves.
+-- Everyone always sees their own rows, so the console can tell a suspended or removed person
+-- what happened.
 drop policy if exists "members: directory read" on public.octotek_org_members;
 create policy "members: directory read" on public.octotek_org_members
   for select to authenticated
   using (
-    org_id = any (array(select octotek_private.my_directory_org_ids()))
+    org_id = any (array(select octotek_private.my_admin_org_ids()))
+    or (status = 'active'
+        and org_id = any (array(select octotek_private.my_directory_org_ids())))
     or user_id = (select auth.uid())
   );
 
@@ -372,15 +392,17 @@ as $$
   select case p_role when 'owner' then 3 when 'admin' then 2 when 'member' then 1 when 'guest' then 0 end
 $$;
 
--- Control and bidi characters could disguise a name or address in a console, the log or an email.
+-- Control, bidi and invisible characters could disguise a name or address in a console, the
+-- log or an email.
 create or replace function octotek_private.is_plain_text(p_text text) returns boolean
 language sql immutable
 set search_path = ''
 as $$
-  select p_text !~ '[\u0001-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]'
+  select p_text !~ '[\u0001-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]'
 $$;
 
--- Lower-cased address, or null when it is not one.
+-- Lower-cased address, or null when it is not one. The length is checked before any pattern
+-- runs, so an oversized input costs nothing.
 create or replace function octotek_private.clean_email(p_email text) returns text
 language sql immutable
 set search_path = ''
@@ -390,7 +412,7 @@ as $$
      and char_length(e) <= 254
      and octotek_private.is_plain_text(e)
     then e end
-  from (select lower(btrim(coalesce(p_email, ''))) as e) x
+  from (select case when char_length(p_email) <= 320 then lower(btrim(p_email)) end as e) x
 $$;
 
 -- Trimmed name with single spaces, or null when it is empty, too long or disguised.
@@ -400,10 +422,12 @@ set search_path = ''
 as $$
   select case
     when char_length(n) between 1 and 80 and octotek_private.is_plain_text(n) then n end
-  from (select regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g') as n) x
+  from (select case when char_length(p_name) <= 400
+                     then regexp_replace(btrim(p_name), '\s+', ' ', 'g') end as n) x
 $$;
 
--- Keeps only the three known keys, as short strings, so a caller cannot stuff the log.
+-- Keeps only the three known keys, as short strings, so a caller cannot stuff the log. The
+-- values are whatever the caller sent: see the comment on octotek_org_audit.context.
 create or replace function octotek_private.clean_context(p_context jsonb) returns jsonb
 language sql immutable
 set search_path = ''
@@ -433,7 +457,23 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_at timestamptz;
 begin
+  -- Every change a person makes writes a row here, so this one check bounds how fast anyone
+  -- can grow any table by calling the functions in a loop: 2,000 changes per person per
+  -- organization per hour. It counts one person's rows only, so nobody can use up the
+  -- allowance of the owners who would remove them. Staff and the system are not limited.
+  if a.kind = 'user' then
+    select e.at into v_at
+      from public.octotek_org_audit e
+     where e.org_id = p_org and e.actor_id = a.id
+     order by e.id desc
+     offset 1999 limit 1;
+    if found and v_at > now() - interval '1 hour' then
+      perform octotek_private.fail('rate_limited');
+    end if;
+  end if;
   insert into public.octotek_org_audit
     (org_id, actor_type, actor_id, actor_email, action, target_type, target_id, target_label,
      before, after, context)
@@ -443,7 +483,8 @@ begin
 end;
 $$;
 
--- The signed-in person, from the token only. A deleted or banned login counts as signed out.
+-- The signed-in person, from the token only. A deleted, banned or anonymous login counts as
+-- signed out.
 create or replace function octotek_private.caller() returns octotek_private.actor
 language plpgsql stable
 security definer
@@ -453,7 +494,9 @@ declare
   uid uuid := auth.uid();
   a octotek_private.actor;
 begin
-  if uid is null then
+  -- Anonymous sign-ins (off by default in Supabase) have no address to invite and would let
+  -- anyone create Personal spaces without limit.
+  if uid is null or coalesce(auth.jwt() ->> 'is_anonymous', 'false') = 'true' then
     perform octotek_private.fail('not_signed_in');
   end if;
   select 'user', u.id, lower(u.email), null, null, false
@@ -504,7 +547,7 @@ as $$
 declare
   a octotek_private.actor;
 begin
-  select 'staff', s.user_id, lower(s.email), 'owner', 3, false
+  select 'staff', s.user_id, lower(s.email), 'admin', 2, false
     into a
     from public.octotek_staff s
    where s.user_id = p_staff_user and lower(s.email) = lower(btrim(coalesce(p_staff_email, '')));
@@ -591,6 +634,33 @@ declare
   usage jsonb := octotek_private.seat_usage(p_org);
 begin
   if (usage ->> 'used')::integer >= (usage ->> 'limit')::integer then
+    perform octotek_private.fail('seat_limit_reached');
+  end if;
+end;
+$$;
+
+-- Guests take no seat, so they get their own ceiling: guests plus unexpired pending guest
+-- invites stay at or under max(10, 2 x seat limit). Without it anyone who may invite could add
+-- rows without end. Refused with the same code as a full organization, because the way out is
+-- the same: more seats. Callers hold the organization row lock.
+create or replace function octotek_private.require_free_guest_place(p_org uuid) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_limit integer;
+  v_used integer;
+begin
+  select greatest(10, 2 * o.seat_limit) into v_limit
+    from public.octotek_orgs o where o.id = p_org;
+  select (select count(*) from public.octotek_org_members m
+           where m.org_id = p_org and m.status = 'active' and m.role = 'guest')
+       + (select count(*) from public.octotek_org_invites i
+           where i.org_id = p_org and i.status = 'pending' and i.expires_at > now()
+             and i.role = 'guest')
+    into v_used;
+  if v_used >= v_limit then
     perform octotek_private.fail('seat_limit_reached');
   end if;
 end;
@@ -776,6 +846,8 @@ $$;
 
 -- p_level 2 (owners, admins, staff): everyone including suspended and removed people, plus
 -- pending invites. 1 (members): active people only. 0 (guests): only the caller's own row.
+-- The member shape is the one of member_json, built here from the rows in hand so that a
+-- roster of thousands does not look every person up a second time.
 create or replace function octotek_private.roster_json(
   p_org uuid,
   p_level integer,
@@ -787,8 +859,18 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'members', coalesce((
-      select jsonb_agg(octotek_private.member_json(m.org_id, m.user_id)
-               order by m.is_primary_owner desc, octotek_private.role_rank(m.role) desc,
+      select jsonb_agg(jsonb_build_object(
+                 'userId', m.user_id,
+                 'email', coalesce(lower(u.email), ''),
+                 'name', nullif(btrim(coalesce(u.raw_user_meta_data ->> 'full_name',
+                                               u.raw_user_meta_data ->> 'name',
+                                               u.raw_user_meta_data ->> 'user_name', '')), ''),
+                 'role', m.role,
+                 'isPrimaryOwner', m.is_primary_owner,
+                 'status', m.status,
+                 'joinedAt', m.joined_at)
+               order by m.is_primary_owner desc,
+                        case m.role when 'owner' then 3 when 'admin' then 2 when 'member' then 1 else 0 end desc,
                         lower(u.email), m.user_id)
         from public.octotek_org_members m
         join auth.users u on u.id = m.user_id
@@ -975,8 +1057,25 @@ begin
   ) then
     perform octotek_private.fail('already_invited');
   end if;
+  -- Each invite can send an email, so one address gets at most 5 invites per organization per
+  -- 24 hours from the company's people, however often they are revoked and sent again.
+  if a.kind = 'user' and (
+    select count(*) from public.octotek_org_invites x
+     where x.org_id = p_org and x.email = v_email
+       and x.created_at > now() - interval '24 hours') >= 5 then
+    perform octotek_private.fail('rate_limited');
+  end if;
+  -- And one company sends at most max(50, 5 x seat limit) invites per 24 hours in total.
+  if a.kind = 'user' and (
+    select count(*) from public.octotek_org_invites x
+     where x.org_id = p_org and x.created_at > now() - interval '24 hours')
+     >= greatest(50, 5 * (select o.seat_limit from public.octotek_orgs o where o.id = p_org)) then
+    perform octotek_private.fail('rate_limited');
+  end if;
   if p_role <> 'guest' then
     perform octotek_private.require_free_seat(p_org);
+  else
+    perform octotek_private.require_free_guest_place(p_org);
   end if;
 
   begin
@@ -1041,6 +1140,7 @@ set search_path = ''
 as $$
 declare
   i public.octotek_org_invites;
+  v_today date := (now() at time zone 'utc')::date;
 begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or p_expires_at is null or p_expires_at <= now()
@@ -1048,10 +1148,16 @@ begin
     perform octotek_private.fail('invalid_request');
   end if;
   i := octotek_private.pending_invite(p_org, a, p_invite);
+  -- Each resend can send an email: at most 3 per invite per UTC day.
+  if i.resend_day = v_today and i.resend_day_count >= 3 then
+    perform octotek_private.fail('rate_limited');
+  end if;
   begin
     update public.octotek_org_invites
        set token_hash = p_token_hash, expires_at = p_expires_at, last_sent_at = now(),
-           send_count = send_count + 1, updated_at = now()
+           send_count = send_count + 1, updated_at = now(),
+           resend_day = v_today,
+           resend_day_count = case when resend_day = v_today then resend_day_count + 1 else 1 end
      where id = i.id
      returning * into i;
   exception when unique_violation then
@@ -1086,7 +1192,7 @@ $$;
 
 -- Role rules: nobody acts on, or grants, a role above their own; the primary owner stays an
 -- owner until they transfer; the organization keeps at least one active owner; a guest who
--- becomes anything else needs a free seat.
+-- becomes anything else needs a free seat, and anyone who becomes a guest a free guest place.
 create or replace function octotek_private.member_set_role(
   p_org uuid,
   a octotek_private.actor,
@@ -1126,6 +1232,9 @@ begin
   end if;
   if m.role = 'guest' and m.status = 'active' then
     perform octotek_private.require_free_seat(p_org);
+  end if;
+  if p_role = 'guest' and m.status = 'active' then
+    perform octotek_private.require_free_guest_place(p_org);
   end if;
 
   update public.octotek_org_members
@@ -1204,6 +1313,8 @@ begin
     end loop;
     if m.role <> 'guest' then
       perform octotek_private.require_free_seat(p_org);
+    else
+      perform octotek_private.require_free_guest_place(p_org);
     end if;
   end if;
 
@@ -1581,7 +1692,8 @@ begin
 end;
 $$;
 
--- 1, 7 or 28 days. Granting while one is live replaces it.
+-- 1, 7 or 28 days. Granting while one is live replaces it. At most 10 grants per organization
+-- per 24 hours.
 create or replace function public.octotek_org_support_grant(
   p_org uuid,
   p_hours integer,
@@ -1600,6 +1712,18 @@ declare
 begin
   if p_hours is null or p_hours not in (24, 168, 672) or char_length(v_reason) > 500 then
     perform octotek_private.fail('invalid_request');
+  end if;
+  -- Line breaks and tabs are fine in a reason; other control, bidi and invisible characters
+  -- could disguise it in the consoles and the log.
+  if v_reason is not null
+     and not octotek_private.is_plain_text(translate(v_reason, E'\n\r\t', '')) then
+    perform octotek_private.fail('invalid_request');
+  end if;
+  -- Every grant adds a row for good: at most 10 per organization per 24 hours.
+  if (select count(*) from public.octotek_org_support_grants x
+       where x.org_id = p_org and x.expires_at > now()
+         and x.created_at > now() - interval '24 hours') >= 10 then
+    perform octotek_private.fail('rate_limited');
   end if;
   v_previous := octotek_private.support_until(p_org);
   update public.octotek_org_support_grants
@@ -1715,9 +1839,25 @@ as $$
     'billingEmail', o.billing_email,
     'notes', o.notes,
     'limits', octotek_private.org_limits(o.id),
-    'roster', octotek_private.roster_json(o.id, 2, null),
+    'roster', case when octotek_private.support_until(o.id) is not null
+                   then octotek_private.roster_json(o.id, 2, null)
+                   else jsonb_build_object(
+                     'members', '[]'::jsonb,
+                     'invites', coalesce((
+                       select jsonb_agg(octotek_private.invite_json(i) order by i.created_at desc, i.id)
+                         from public.octotek_org_invites i
+                        where i.org_id = o.id and i.invited_by_staff
+                          and i.status = 'pending' and i.expires_at > now()), '[]'::jsonb))
+              end,
     'supportGrant', octotek_private.live_grant_json(o.id),
-    'recentAudit', octotek_private.audit_page_json(o.id, 20, null))
+    'recentAudit', case when octotek_private.support_until(o.id) is not null
+                        then octotek_private.audit_page_json(o.id, 20, null)
+                        else coalesce((
+                          select jsonb_agg(octotek_private.audit_json(e) order by e.id desc)
+                            from (select * from public.octotek_org_audit x
+                                   where x.org_id = o.id and x.actor_type = 'staff'
+                                   order by x.id desc limit 20) e), '[]'::jsonb)
+                   end)
   from public.octotek_orgs o
   where o.id = p_org and o.kind = 'team'
 $$;
@@ -1734,7 +1874,11 @@ as $$
    where p.active
 $$;
 
--- One page of companies, newest first, matched on name, address part or an owner's email.
+-- One page of companies, newest first, matched on name, address part or an owner's email
+-- (the address of an active owner, or of a pending owner invite). The match is a plain
+-- "contains", ignoring case, so typed % and _ are matched as themselves. Written as three
+-- separate lookups so that the email one can start from the companies' owners once there are
+-- far more logins than companies.
 create or replace function public.octotek_staff_orgs(
   p_search text default null,
   p_limit integer default 50,
@@ -1745,9 +1889,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_search text := btrim(coalesce(p_search, ''));
-  -- Typed % and _ are matched as themselves.
-  v_like text := '%' || replace(replace(replace(v_search, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  v_needle text := lower(btrim(left(coalesce(p_search, ''), 200)));
   v_total bigint;
   v_orgs jsonb;
 begin
@@ -1755,16 +1897,22 @@ begin
     select o.id, o.created_at
       from public.octotek_orgs o
      where o.kind = 'team'
-       and (v_search = ''
-            or o.name ilike v_like
-            or o.slug ilike v_like
-            or exists (select 1 from public.octotek_org_members m
-                         join auth.users u on u.id = m.user_id
-                        where m.org_id = o.id and m.role = 'owner' and m.status = 'active'
-                          and u.email ilike v_like)
-            or exists (select 1 from public.octotek_org_invites i
-                        where i.org_id = o.id and i.role = 'owner' and i.status = 'pending'
-                          and i.email ilike v_like))
+       and (v_needle = ''
+            or strpos(lower(o.name), v_needle) > 0
+            or strpos(o.slug, v_needle) > 0)
+    union
+    select o.id, o.created_at
+      from public.octotek_orgs o
+      join public.octotek_org_members m
+        on m.org_id = o.id and m.status = 'active' and m.role = 'owner'
+      join auth.users u on u.id = m.user_id
+     where o.kind = 'team' and v_needle <> '' and strpos(lower(u.email), v_needle) > 0
+    union
+    select o.id, o.created_at
+      from public.octotek_org_invites i
+      join public.octotek_orgs o on o.id = i.org_id
+     where o.kind = 'team' and v_needle <> ''
+       and i.role = 'owner' and i.status = 'pending' and strpos(i.email, v_needle) > 0
   ),
   page as (
     select m.id from matched m
@@ -1851,6 +1999,8 @@ begin
   perform octotek_private.audit(o.id, a, 'org.created', 'org', o.id::text, o.name, null,
     jsonb_build_object('name', o.name, 'slug', o.slug, 'planKey', o.plan_key,
                        'seatLimit', o.seat_limit), p_context);
+  a.role := 'owner';
+  a.rank := 3;
   perform octotek_private.invite_create(o.id, a, p_owner_email, 'owner', p_token_hash,
     p_expires_at, true, p_context);
   perform octotek_private.staff_log(a, 'org.create', o.name || ' (' || o.slug || ')');
@@ -2058,6 +2208,9 @@ begin
       perform octotek_private.fail('support_access_required');
     end if;
   else
+    -- Staff act at admin level; the first owner's invite is the one exception.
+    a.role := 'owner';
+    a.rank := 3;
     for i in
       select * from public.octotek_org_invites x
        where x.org_id = p_org and x.status = 'pending' and x.role = 'owner' and x.invited_by_staff

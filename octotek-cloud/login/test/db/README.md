@@ -40,18 +40,25 @@ Postgres 15 or newer.
 
 ## Files
 
-| File | Proves |
-| --- | --- |
+| File                  | Proves                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `isolation.dbtest.ts` | No table row and no function crosses companies; direct writes are refused; signed-out visitors get nothing; guests, members and removed people see only what they should |
-| `catalog.dbtest.ts` | Row level security on every table, every function security definer with a fixed search path, each granted to exactly one role |
-| `seats.dbtest.ts` | Seat counting, and the last seat under concurrent invites |
-| `roles.dbtest.ts` | Role order, last owner, primary owner, transfer, leaving |
-| `invites.dbtest.ts` | Email binding, single use, expiry, revoke, resend |
-| `audit.dbtest.ts` | One audit row per change, append only, paging |
-| `personal.dbtest.ts` | Personal spaces: created once, refuse member functions |
-| `staff.dbtest.ts` | Staff console functions, support access, both logs |
-| `suspended.dbtest.ts` | A suspended organization refuses changes and still answers reads |
-| `store.dbtest.ts` | `src/orgs/supabase-store.ts` against the real functions |
+| `catalog.dbtest.ts`   | Row level security on every table, every function security definer with a fixed search path, each granted to exactly one role                                            |
+| `seats.dbtest.ts`     | Seat counting, and the last seat under concurrent invites                                                                                                                |
+| `roles.dbtest.ts`     | Role order, last owner, primary owner, transfer, leaving                                                                                                                 |
+| `invites.dbtest.ts`   | Email binding, single use, expiry, revoke, resend                                                                                                                        |
+| `audit.dbtest.ts`     | One audit row per change, append only, paging                                                                                                                            |
+| `personal.dbtest.ts`  | Personal spaces: created once, refuse member functions                                                                                                                   |
+| `staff.dbtest.ts`     | Staff console functions, support access, both logs                                                                                                                       |
+| `suspended.dbtest.ts` | A suspended organization refuses changes and still answers reads                                                                                                         |
+| `store.dbtest.ts`     | `src/orgs/supabase-store.ts` against the real functions                                                                                                                  |
+| `parity.dbtest.ts`    | The scenario in `test/orgs-parity.ts`, which `npm test` runs against the in-memory store, gives the same answers on the real functions                                   |
+| `hardening.dbtest.ts` | Limits on growth, oversized input, anonymous sign-ins, what plain members may read, races, recovery after a login is deleted                                             |
+
+`data-api.ts` stands in for PostgREST in the two store tests: it runs each call in a transaction
+with the caller's claims set, the way the Data API does. `perf/perf.mjs` is not a test: run
+`node test/db/perf/perf.mjs` to seed a large scratch database and print timings (`--keep` leaves
+the database in place for `EXPLAIN`).
 
 The table and function lists come from the catalog, not from a list kept by hand. A new table
 without an `org_id` and fixture rows for both companies, or a new people function without an

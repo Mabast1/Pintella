@@ -139,12 +139,12 @@ body.stage { background: #0B090D; color: #F6EDE6; }
 
 const MARK = `<svg viewBox="0 0 770 811" aria-hidden="true"><path fill="#F24E6E" fill-rule="evenodd" d="${OCTOPUS_PATH}"/></svg>`
 
-function doc(title: string, body: string, bodyClass = ''): string {
+function doc(title: string, body: string, bodyClass = '', extraStyle = ''): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow"><title>${e(title)} · ${bodyClass === 'stage' ? 'OctoTEK' : 'OctoTEK Admin'}</title>
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 811"><path fill="#F24E6E" fill-rule="evenodd" d="${OCTOPUS_PATH}"/></svg>`)}">
-<style>${STYLE}</style></head><body${bodyClass ? ` class="${bodyClass}"` : ''}>${body}${bodyClass === 'stage' ? '' : `<script>${COPY_SCRIPT}</script>`}</body></html>`
+<style>${STYLE}${extraStyle}</style></head><body${bodyClass ? ` class="${bodyClass}"` : ''}>${body}${bodyClass === 'stage' ? '' : `<script>${COPY_SCRIPT}</script>`}</body></html>`
 }
 
 function brand(): string {
@@ -155,7 +155,7 @@ function card(title: string, inner: string): string {
   return doc(title, `<div class="center">${brand()}<div class="card">${inner}</div></div>`)
 }
 
-const errorBox = (error?: string) => (error ? `<div class="error">${e(error)}</div>` : '')
+export const errorBox = (error?: string) => (error ? `<div class="error">${e(error)}</div>` : '')
 
 export function signInPage(error?: string): string {
   return card(
@@ -238,16 +238,29 @@ export function adminMessagePage(title: string, message: string): string {
   )
 }
 
-type Section = 'overview' | 'users' | 'resources' | 'staff' | 'audit'
+type Section = 'overview' | 'users' | 'companies' | 'resources' | 'staff' | 'audit'
 
-function shell(section: Section, staffEmail: string, title: string, body: string): string {
+/** Who is looking: the staff email, plus whether the Companies section is switched on. */
+export type Viewer = string | { email: string; companies: boolean }
+
+export function shell(
+  section: Section,
+  viewer: Viewer,
+  title: string,
+  body: string,
+  extraStyle = ''
+): string {
+  const { email, companies } =
+    typeof viewer === 'string' ? { email: viewer, companies: false } : viewer
   const link = (id: Section, href: string, label: string) =>
     `<a href="${href}"${section === id ? ' class="on"' : ''}>${label}</a>`
   return doc(
     title,
-    `<header>${brand()}<nav>${link('overview', '/', 'Overview')}${link('users', '/users', 'Users')}${link('resources', '/resources', 'Resources')}${link('staff', '/staff', 'Staff')}${link('audit', '/audit', 'Audit log')}</nav>
-<div class="who">${e(staffEmail)}<form method="post" action="/sign-out"><button class="link" type="submit">Sign out</button></form></div></header>
-<main>${body}</main>`
+    `<header>${brand()}<nav>${link('overview', '/', 'Overview')}${link('users', '/users', 'Users')}${companies ? link('companies', '/companies', 'Companies') : ''}${link('resources', '/resources', 'Resources')}${link('staff', '/staff', 'Staff')}${link('audit', '/audit', 'Audit log')}</nav>
+<div class="who">${e(email)}<form method="post" action="/sign-out"><button class="link" type="submit">Sign out</button></form></div></header>
+<main>${body}</main>`,
+    '',
+    extraStyle
   )
 }
 
@@ -258,7 +271,7 @@ const s = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : 
 const n = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0)
 const list = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : [])
 
-function when(value: unknown, now: number): string {
+export function when(value: unknown, now: number): string {
   const t = typeof value === 'string' ? Date.parse(value) : NaN
   if (!Number.isFinite(t)) return '<span class="muted">Never</span>'
   const diff = now - t
@@ -324,7 +337,7 @@ function breakdown(
 
 // ---- pages ----
 
-export function overviewPage(staffEmail: string, o: Row): string {
+export function overviewPage(staffEmail: Viewer, o: Row): string {
   const stat = (value: unknown, label: string) =>
     `<div class="stat"><b>${n(value)}</b><span>${e(label)}</span></div>`
   const methodName = (x: string) => PROVIDER_NAMES[x] ?? x
@@ -339,7 +352,7 @@ export function overviewPage(staffEmail: string, o: Row): string {
 }
 
 export function usersPage(args: {
-  staffEmail: string
+  staffEmail: Viewer
   search: string
   page: number
   pageSize: number
@@ -374,7 +387,7 @@ export function usersPage(args: {
   )
 }
 
-export function userPage(staffEmail: string, u: Row, now: number, shareBase: string): string {
+export function userPage(staffEmail: Viewer, u: Row, now: number, shareBase: string): string {
   const identities = list(u.identities)
   const mfa = list(u.mfa)
   const devices = list(u.devices)
@@ -443,7 +456,7 @@ export function userPage(staffEmail: string, u: Row, now: number, shareBase: str
   )
 }
 
-export function staffPage(staffEmail: string, staff: StaffMember[], now: number): string {
+export function staffPage(staffEmail: Viewer, staff: StaffMember[], now: number): string {
   return shell(
     'staff',
     staffEmail,
@@ -469,10 +482,20 @@ const ACTION_NAMES: Record<string, string> = {
   add_resource: 'Added a resource',
   delete_resource: 'Deleted a resource',
   share_resource: 'Turned on a client link',
-  unshare_resource: 'Turned off a client link'
+  unshare_resource: 'Turned off a client link',
+  view_companies: 'Opened the company list',
+  search_companies: 'Searched companies',
+  view_company: 'Opened a company',
+  'org.create': 'Created a company',
+  'org.update': 'Changed a company',
+  'org.status': 'Changed a company status',
+  'org.invite_owner': 'Invited a company owner',
+  'org.invite_member': 'Invited a company member',
+  'org.member_role': 'Changed a company member role',
+  'org.member_status': 'Changed a company member status'
 }
 
-export function auditPage(staffEmail: string, rows: AuditRow[], now: number): string {
+export function auditPage(staffEmail: Viewer, rows: AuditRow[], now: number): string {
   return shell(
     'audit',
     staffEmail,
@@ -511,7 +534,7 @@ function size(b: number): string {
 }
 
 export function resourcesPage(args: {
-  staffEmail: string
+  staffEmail: Viewer
   resources: Resource[]
   publicLink: (slug: string) => string
   flash?: string

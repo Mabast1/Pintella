@@ -286,7 +286,11 @@ export type StaffOrgDetail = StaffOrgRow & {
  */
 export interface StaffOrgStore {
   plans(): Promise<PlanSummary[]>
-  list(search: string, limit: number, offset: number): Promise<{ total: number; orgs: StaffOrgRow[] }>
+  list(
+    search: string,
+    limit: number,
+    offset: number
+  ): Promise<{ total: number; orgs: StaffOrgRow[] }>
   get(orgId: string): Promise<StaffOrgDetail | null>
   /** Creates a Team organization and its first owner invite in one step. */
   create(
