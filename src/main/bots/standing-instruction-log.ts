@@ -1,0 +1,108 @@
+// What standing instructions did, one JSON line each, kept 90 days. It is also the record that
+// stops an action from happening twice, so a line is on disk before the action leaves the app.
+import { appendFileSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
+import { STANDING_LIMITS } from '../../shared/bots/standing-instruction'
+import {
+  type StandingLogEntry,
+  StandingLogEntrySchema
+} from '../../shared/bots/standing-instruction-log-entry'
+import { writeFileAtomically } from '../filesystem/atomic-file-publication'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export function standingInstructionLogFile(userDataPath: string): string {
+  return join(userDataPath, 'bot-standing-instructions-log.jsonl')
+}
+
+type Line = { text: string; entry: StandingLogEntry | null }
+
+/** Null for a line a crash cut short; a newer app's line is kept in the file without being read. */
+function parseLine(text: string): Line | null {
+  try {
+    return { text, entry: StandingLogEntrySchema.safeParse(JSON.parse(text)).data ?? null }
+  } catch {
+    return null
+  }
+}
+
+export class StandingInstructionLog {
+  private entries: StandingLogEntry[] | null = null
+  private lastByKey = new Map<string, StandingLogEntry>()
+
+  constructor(
+    private readonly path: () => string,
+    private readonly now: () => number,
+    private readonly onChange: () => void = () => {}
+  ) {}
+
+  /** Throws when the file is there but can't be read: without it nothing may act. */
+  private all(): StandingLogEntry[] {
+    if (this.entries) {
+      return this.entries
+    }
+    let text = ''
+    try {
+      text = readFileSync(this.path(), 'utf8')
+    } catch (error) {
+      if (!isDefinitiveAbsence(error)) {
+        throw error
+      }
+    }
+    const lines = text.split('\n').filter(Boolean)
+    const oldest = this.now() - STANDING_LIMITS.logDays * DAY_MS
+    const kept = lines
+      .map(parseLine)
+      .filter((line): line is Line => line !== null && (line.entry?.at ?? oldest) >= oldest)
+    // Also ends a line a crash cut short, so the next one starts on its own.
+    if (kept.length !== lines.length || (text && !text.endsWith('\n'))) {
+      writeFileAtomically(this.path(), kept.map(({ text: line }) => `${line}\n`).join(''), {
+        mode: 0o600
+      })
+    }
+    this.entries = kept.flatMap(({ entry }) => (entry ? [entry] : []))
+    this.lastByKey = new Map(this.entries.map((entry) => [entry.key, entry]))
+    return this.entries
+  }
+
+  append(entry: StandingLogEntry): void {
+    const entries = this.all()
+    appendFileSync(this.path(), `${JSON.stringify(entry)}\n`, { mode: 0o600 })
+    entries.push(entry)
+    this.lastByKey.set(entry.key, entry)
+    this.onChange()
+  }
+
+  /** Where one action stands; null when it never began. */
+  last(key: string): StandingLogEntry | null {
+    this.all()
+    return this.lastByKey.get(key) ?? null
+  }
+
+  /** Newest first. */
+  read(instructionId: string, limit: number): StandingLogEntry[] {
+    return this.all()
+      .filter((entry) => entry.instructionId === instructionId)
+      .slice(-limit)
+      .toReversed()
+  }
+
+  /** Actions handed to another app since `since`, each once. */
+  actionsSince(instructionId: string, since: number): number {
+    return new Set(
+      this.all()
+        .filter(
+          (entry) =>
+            entry.instructionId === instructionId && entry.result === 'started' && entry.at >= since
+        )
+        .map((entry) => entry.key)
+    ).size
+  }
+
+  /** Every action still waiting for its owner, oldest first. */
+  waiting(): StandingLogEntry[] {
+    this.all()
+    return [...this.lastByKey.values()].filter((entry) => entry.result === 'waiting')
+  }
+}
