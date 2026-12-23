@@ -50,7 +50,12 @@ async function git(cwd: string, args: string[]): Promise<string | null> {
   }
 }
 
-type FolderState = { mark: string; lines: string[]; files: string[]; size: ChangeSize }
+type FolderState = {
+  mark: string
+  lines: string[]
+  files: string[]
+  size: ChangeSize
+}
 
 /** Files and changed lines from `git diff --numstat`; a binary file counts as a file only. */
 function numstatSize(numstat: string, untracked: number): ChangeSize {
@@ -80,12 +85,15 @@ async function gitState(
     ? await git(folder.path, ['log', '--oneline', '-n', '20', `${from}..HEAD`, ...HERE])
     : null
   const stat = from ? await git(folder.path, ['diff', '--stat', `${from}..HEAD`, ...HERE]) : null
-  const tracked = (await git(folder.path, ['ls-files', ...HERE])) ?? ''
+  // New files nobody added yet are part of the project too; ignored ones are not.
+  const listed =
+    (await git(folder.path, ['ls-files', '--cached', '--others', '--exclude-standard', ...HERE])) ??
+    ''
   // From the last reviewed commit to the files as they are now, committed or not.
   const numstat = (await git(folder.path, ['diff', '--numstat', from ?? 'HEAD', ...HERE])) ?? ''
   const untracked = status.split('\n').filter((row) => row.startsWith('??')).length
   return {
-    files: tracked.split('\n').filter(Boolean).slice(0, MAX_LISTED_FILES),
+    files: listed.split('\n').filter(Boolean).slice(0, MAX_LISTED_FILES),
     size: numstatSize(numstat, untracked),
     mark: `${head}\n${status}\n${dirty}`,
     lines: [
@@ -120,7 +128,10 @@ async function plainState(folder: AlwaysOnFolder, lastAt: number): Promise<Folde
       } else if (entry.isFile()) {
         const stat = await fs.stat(full).catch(() => null)
         if (stat) {
-          files.push({ file: path.relative(folder.path, full), mtime: Math.floor(stat.mtimeMs) })
+          files.push({
+            file: path.relative(folder.path, full),
+            mtime: Math.floor(stat.mtimeMs)
+          })
         }
       }
     }
@@ -129,7 +140,10 @@ async function plainState(folder: AlwaysOnFolder, lastAt: number): Promise<Folde
   return {
     files: files.slice(0, MAX_LISTED_FILES).map((entry) => entry.file),
     // A plain folder has no line counts, so only the number of files touched since then counts.
-    size: { files: files.filter((entry) => entry.mtime > lastAt).length, lines: 0 },
+    size: {
+      files: files.filter((entry) => entry.mtime > lastAt).length,
+      lines: 0
+    },
     mark: files.map((entry) => `${entry.file}:${entry.mtime}`).join('\n'),
     lines: ['Most recently changed files:', ...files.slice(0, 20).map((entry) => entry.file)]
   }

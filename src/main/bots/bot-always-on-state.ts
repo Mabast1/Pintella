@@ -86,8 +86,7 @@ export function reviewSlotSkipped(state: BotLookState, slot: number | null): boo
 export function closeInsight(state: BotLookState, title: string, now: number): BotLookState | null {
   const key = suggestionTitleKey(title)
   const target = state.suggestions.find(
-    (entry) =>
-      entry.status === 'open' && entry.kind !== undefined && suggestionTitleKey(entry.title) === key
+    (entry) => entry.status === 'open' && suggestionTitleKey(entry.title) === key
   )
   return target
     ? {

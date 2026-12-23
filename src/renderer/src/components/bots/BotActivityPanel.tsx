@@ -6,6 +6,7 @@ import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
+import { reviewsProject } from '../../../../shared/bots/bot-always-on'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
@@ -190,7 +191,11 @@ function BotActivityTab({
   const list = useBotItemsShownGroups(bot, shown, filter, clock, seenAtOpen ?? '')
   const scroll = React.useRef<HTMLDivElement | null>(null)
   const canSearch = Boolean(list.read && list.items.length > 0)
-  const search = useBotItemsSearch({ groups: list.groups, panelRef: scroll, enabled: canSearch })
+  const search = useBotItemsSearch({
+    groups: list.groups,
+    panelRef: scroll,
+    enabled: canSearch
+  })
   const walkList = useMemo(
     () =>
       search.result
@@ -257,7 +262,9 @@ function BotActivityTab({
   const hasConnectorNeed = now.needs.some((need) => need.kind === 'connector')
   const rowName = (row: BotAutomationCardRow): string =>
     row.kind === 'look-around'
-      ? t('settings.bots.lookAround.title', 'Look around')
+      ? reviewsProject(bot)
+        ? t('settings.bots.alwaysOn.title', 'Always on')
+        : t('settings.bots.lookAround.title', 'Look around')
       : row.kind === 'automation' || row.kind === 'wait'
         ? row.row.automation.name
         : t('bots.upcoming.tidyUp', 'Tidy memory')

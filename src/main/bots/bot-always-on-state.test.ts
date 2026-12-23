@@ -43,7 +43,11 @@ describe('insight rules', () => {
   })
 
   it('refuses a finding with no proof and accepts one with it', () => {
-    const finding = { ...base, title: 'Totals skip refunds', kind: 'finding' as const }
+    const finding = {
+      ...base,
+      title: 'Totals skip refunds',
+      kind: 'finding' as const
+    }
     expect(insightRefusal(EMPTY_BOT_LOOK, finding, NOW)).toBe(INSIGHT_REFUSALS.proof)
     expect(insightRefusal(EMPTY_BOT_LOOK, { ...finding, proof: '  ' }, NOW)).toBe(
       INSIGHT_REFUSALS.proof
@@ -67,7 +71,12 @@ describe('insight rules', () => {
     expect(
       insightRefusal(
         state,
-        { ...base, title: 'A bug', kind: 'finding', proof: 'a.ts:1 divides by zero' },
+        {
+          ...base,
+          title: 'A bug',
+          kind: 'finding',
+          proof: 'a.ts:1 divides by zero'
+        },
         NOW
       )
     ).toBeNull()
@@ -82,7 +91,13 @@ describe('insight rules', () => {
     const { outcome } = suggest(
       state,
       'run-1',
-      { ...base, title: 'A bug', kind: 'finding', confidence: 'high', proof: 'a.ts:1' },
+      {
+        ...base,
+        title: 'A bug',
+        kind: 'finding',
+        confidence: 'high',
+        proof: 'a.ts:1'
+      },
       NOW
     )
     expect(outcome.ok && outcome.suggestion).toMatchObject({
@@ -94,12 +109,19 @@ describe('insight rules', () => {
 
   it('in a review, refuses a repeat without using a slot, and closes what is no longer true', () => {
     let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
-    const bug = { ...base, title: 'A bug', kind: 'finding' as const, proof: 'a.ts:1' }
+    const bug = {
+      ...base,
+      title: 'A bug',
+      kind: 'finding' as const,
+      proof: 'a.ts:1'
+    }
     state = suggest(state, 'run-1', bug, NOW).state
     expect(insightRefusal(state, bug, NOW, true)).toBe(INSIGHT_REFUSALS.listed)
     expect(closeInsight(state, 'Another title', NOW)).toBeNull()
     const closed = closeInsight(state, ' a BUG ', NOW)
     expect(closed?.suggestions.map((entry) => entry.status)).toEqual(['replaced'])
+    const plain = suggest(state, 'run-1', { ...base, title: 'Plain' }, NOW).state
+    expect(closeInsight(plain, 'plain', NOW)?.suggestions.at(-1)?.status).toBe('replaced')
   })
 
   it('keeps an insight for two weeks, and a review leaves plain suggestions listed', () => {
@@ -112,7 +134,10 @@ describe('insight rules', () => {
       NOW
     ).state
     state = endRun(state, 'run-1', NOW + 1)
-    const review = { ...beginRun(state, 'run-2', NOW + 2), alwaysOn: { reviewSession: 'run-2' } }
+    const review = {
+      ...beginRun(state, 'run-2', NOW + 2),
+      alwaysOn: { reviewSession: 'run-2' }
+    }
     state = endRun(review, 'run-2', NOW + 3)
     expect(state.suggestions.map((entry) => entry.status)).toEqual(['open', 'open'])
     const day = 24 * 60 * 60 * 1000

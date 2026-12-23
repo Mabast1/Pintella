@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { LoaderCircle, RefreshCw, Settings, Eye } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
+import { effectiveLookAround, reviewsProject } from '../../../../shared/bots/bot-always-on'
 import { botLookAround, type UpNextState } from '../../../../shared/bots/bot-look-around'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { BotAutomationCardRow } from './bot-automation-card'
@@ -53,14 +54,21 @@ export function LookAroundRow({
   folded: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const setting = botLookAround(bot)
+  // Always on reviews in Look around's place, on its own days and hours.
+  const reviews = reviewsProject(bot)
+  const setting = reviews ? effectiveLookAround(bot) : botLookAround(bot)
   const { looking, lookNowClicked } = useLooking(bot, state ?? NOT_LOOKED)
   // Its last look stopped on the usage limit: the stop says so in place of Failed.
   const stop = useLastLookStop(bot, looking ? undefined : state?.lastSessionId)
   const rowState: BotRowState | null = !setting.on
     ? paused(t)
     : looking
-      ? { kind: 'running', label: t('bots.upNext.lookingShort', 'Looking around') }
+      ? {
+          kind: 'running',
+          label: reviews
+            ? t('settings.bots.alwaysOn.reviewing', 'Reviewing…')
+            : t('bots.upNext.lookingShort', 'Looking around')
+        }
       : stop
         ? {
             kind: 'alert',
@@ -80,9 +88,13 @@ export function LookAroundRow({
   const every = everyText(setting)
   const dueNow = setting.on && !looking && state?.dueNow === true
   // Due or looking, its next is the panel's clock standing in until the host says: no time to say.
-  const nextAt = setting.on && !looking && state?.dueNow !== true ? row.nextAt : null
-  const name = t('settings.bots.lookAround.title', 'Look around')
-  const setOn = (on: boolean): void => updateBotReporting(bot, { lookAround: { on } })
+  // A review also starts when the project changes, so a clock time would promise too little.
+  const nextAt = setting.on && !looking && !reviews && state?.dueNow !== true ? row.nextAt : null
+  const name = reviews
+    ? t('settings.bots.alwaysOn.title', 'Always on')
+    : t('settings.bots.lookAround.title', 'Look around')
+  const setOn = (on: boolean): void =>
+    updateBotReporting(bot, reviews ? { alwaysOn: { on } } : { lookAround: { on } })
   const toggle = pauseResume(t, setting.on, setOn)
   const lookNow: BotRowMenuItem = {
     icon: <RefreshCw />,

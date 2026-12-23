@@ -2250,12 +2250,13 @@
         "rowOn": "On",
         "rowOff": "Off",
         "rowNeedsProject": "Needs a project",
-        "lookAroundPaused": "Paused while Always on is on. {{name}} reviews its project instead, on the Always on days and hours."
+        "lookAroundPaused": "Paused while Always on is on. {{name}} reviews its project instead, and your Look around settings come back when you turn Always on off."
       },
       "lookAround": {
         "firstLook": "First look: {{time}}",
         "notArmed": "The first look comes a few hours after your first conversation.",
         "took": "took {{value}} min",
+        "tookUnderMinute": "took under a minute",
         "suggestions_one": "{{count}} suggestion",
         "suggestions_other": "{{count}} suggestions",
         "title": "Look around",
@@ -32262,6 +32263,7 @@
       "new": "New",
       "reviewing": "Reviewing the project…",
       "empty": "Nothing to flag yet. {{name}} reviews when the project changes.",
+      "none": "Nothing open. {{name}} reviews again when the project changes.",
       "kind": {
         "finding": "Finding",
         "question": "Open question",

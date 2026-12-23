@@ -26,6 +26,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useBotPermissionRowValue } from '../../settings/bots/BotGeneralSettings'
 import { unlistedModelLabel } from '../../../../../shared/agent-session/options/model-catalog/model-id-label'
 import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
+import { reviewsProject } from '../../../../../shared/bots/bot-always-on'
 import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
 import { BotAlwaysOnRow } from './BotAlwaysOnRow'
 import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
@@ -94,6 +95,7 @@ function ScheduleGroup({
 }): React.JSX.Element {
   const t = useTranslate()
   const lookAround = botLookAround(bot)
+  const paused = reviewsProject(bot)
   const tidyUp = botTidyUp(bot)
   const lookAroundTitle = t('settings.bots.lookAround.title', 'Look around')
   const tidyUpTitle = t('settings.bots.tidyUp.title', 'Memory upkeep')
@@ -104,12 +106,13 @@ function ScheduleGroup({
         <SettingsInsetRow
           icon={<Eye />}
           title={lookAroundTitle}
-          value={lookAroundValue(lookAround)}
+          value={paused ? t('bots.automations.paused', 'Paused') : lookAroundValue(lookAround)}
           page="look-around"
           onOpen={() => open('look-around')}
           end={
             <BotSettingsSwitch
-              checked={lookAround.on}
+              checked={lookAround.on && !paused}
+              disabled={paused}
               aria-label={lookAroundTitle}
               onCheckedChange={() => void update({ lookAround: { on: !lookAround.on } })}
             />

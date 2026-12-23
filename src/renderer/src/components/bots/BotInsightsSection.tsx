@@ -82,7 +82,9 @@ export function BotInsightsSection({
             {newCount > 0 ? (
               <span className="text-foreground">
                 {' · '}
-                {t('bots.insights.newCount', '{{count}} new', { count: newCount })}
+                {t('bots.insights.newCount', '{{count}} new', {
+                  count: newCount
+                })}
               </span>
             ) : null}
           </>
@@ -93,13 +95,17 @@ export function BotInsightsSection({
         <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
           {reviewing
             ? t('bots.insights.reviewing', 'Reviewing the project…')
-            : t(
-                'bots.insights.empty',
-                'Nothing to flag yet. {{name}} reviews when the project changes.',
-                {
-                  name: bot.name
-                }
-              )}
+            : upNext.state.lastLookedAt
+              ? t(
+                  'bots.insights.none',
+                  'Nothing open. {{name}} reviews again when the project changes.',
+                  { name: bot.name }
+                )
+              : t(
+                  'bots.insights.empty',
+                  'Nothing to flag yet. {{name}} reviews when the project changes.',
+                  { name: bot.name }
+                )}
         </p>
       ) : null}
       <InsightGroup

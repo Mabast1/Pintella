@@ -49,6 +49,15 @@ export function alwaysOnActive(bot: { agent: string; alwaysOn?: BotAlwaysOn }): 
   return botAlwaysOn(bot).on && lookAroundSupported(bot.agent)
 }
 
+/** Always on reviews a project, so it only runs for a bot that is in one. */
+export function reviewsProject(bot: {
+  agent: string
+  alwaysOn?: BotAlwaysOn
+  projectId?: string | null
+}): boolean {
+  return alwaysOnActive(bot) && Boolean(bot.projectId)
+}
+
 /** Only the fields an edit names change; turning it on stamps when. */
 export function patchAlwaysOn(
   setting: BotAlwaysOn,
