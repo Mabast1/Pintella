@@ -84,10 +84,20 @@ function harness(reply: (sessionId: string) => Promise<string>) {
       },
       release: async () => {}
     },
-    watchTurns: async () => ({
-      next: async ({ sessionId }) => ({ outcome: 'success', message: await reply(sessionId) }),
-      dispose: () => {}
-    }),
+    watchTurns: async () => {
+      let ended = false
+      return {
+        next: async ({ sessionId }) => {
+          // As the real one: a watch follows one turn.
+          if (ended) {
+            throw new Error('stopped watching')
+          }
+          ended = true
+          return { outcome: 'success', message: await reply(sessionId) }
+        },
+        dispose: () => (ended = true)
+      }
+    },
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a run ignores how its turn stopped.
     stop: { stopTurn: async () => ({ outcome: 'accepted' }) as never, turnRunning: () => false },
     marked: () => {},

@@ -10,6 +10,7 @@ import {
   stepInputError
 } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
+import { brandAgentProse } from '../../shared/branding/product-brand'
 import { errorMessage } from '../../shared/errors/error-message'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import {
@@ -168,7 +169,7 @@ export async function runStandingInstruction(
     try {
       reply = parseStandingReply(await conversation.say(message))
     } catch (error) {
-      return end(errorMessage(error))
+      return end(brandAgentProse(errorMessage(error)))
     }
     if (!reply) {
       misread += 1

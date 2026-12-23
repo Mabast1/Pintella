@@ -17,7 +17,7 @@ import type {
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { awakeClock, type BackgroundRunPower, stopUntilIdle } from './bot-background-run'
 import type { BotRunCompletion } from './bot-run-results'
-import type { BotRunSend, BotTurnWatch } from './bot-run-turn-watch'
+import type { BotRunSend, BotTurnEnd, BotTurnWatch } from './bot-run-turn-watch'
 import type { StandingInstructionRecords } from './standing-instruction-records'
 import {
   runStandingInstruction,
@@ -190,8 +190,7 @@ export class StandingInstructionLauncher {
       }
       return finish({ ok: false, counts: NOTHING, error })
     }
-    const turns = await this.deps.watchTurns()
-    const conversation = this.conversation(bot, title, sessionId, turns, wanted)
+    const conversation = this.conversation(bot, title, sessionId, wanted)
     try {
       const { act, tell } = this.deps.run.actions
       const end = await runStandingInstruction(
@@ -210,7 +209,6 @@ export class StandingInstructionLauncher {
       )
       return finish(end)
     } finally {
-      turns.dispose()
       void this.deps.sessions.release(sessionId)
     }
   }
@@ -219,7 +217,6 @@ export class StandingInstructionLauncher {
     bot: Bot,
     title: string,
     sessionId: string,
-    turns: BotTurnWatch,
     wanted: () => boolean
   ): StandingConversation {
     let begun = false
@@ -253,12 +250,12 @@ export class StandingInstructionLauncher {
         if (!wanted()) {
           throw new Error('This run was stopped.')
         }
-        const turn = send(text).then((sent) => turns.next(sent))
-        const ended = await awakeClock(this.deps.power).limit(turn, TURN_LIMIT_MS)
-        if (ended === 'timed_out') {
-          await stopUntilIdle(this.deps.stop, sessionId, turn)
-          throw new Error('The colleague took too long to answer.')
-        }
+        // A watch follows one turn, and starts before its message so a quick answer still counts.
+        const watch = await this.deps.watchTurns()
+        const ended = await this.turnEnd(
+          sessionId,
+          send(text).then((sent) => watch.next(sent))
+        ).finally(() => watch.dispose())
         if ('unavailable' in ended) {
           throw new Error("The colleague's answer couldn't be read.")
         }
@@ -268,5 +265,14 @@ export class StandingInstructionLauncher {
         return ended.message
       }
     }
+  }
+
+  private async turnEnd(sessionId: string, turn: Promise<BotTurnEnd>): Promise<BotTurnEnd> {
+    const ended = await awakeClock(this.deps.power).limit(turn, TURN_LIMIT_MS)
+    if (ended === 'timed_out') {
+      await stopUntilIdle(this.deps.stop, sessionId, turn)
+      throw new Error('The colleague took too long to answer.')
+    }
+    return ended
   }
 }
