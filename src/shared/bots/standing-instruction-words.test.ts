@@ -23,6 +23,16 @@ it('says what a step still needs before it may run alone', () => {
   ).toBe('always-asks')
 })
 
+it('offers no names for a file the run picks, since names would not settle it', () => {
+  const append = {
+    target: { via: 'google' as const, operation: 'docs.append' as const },
+    pinned: {},
+    open: ['ref', 'text']
+  }
+  expect(aloneProblem(append, '')).toBe('always-asks')
+  expect(takesPeople(append)).toBe(false)
+})
+
 it('still asks who, on a step that already names people', () => {
   expect(takesPeople({ ...SEND, people: ['dana@example.com'] })).toBe(true)
 })

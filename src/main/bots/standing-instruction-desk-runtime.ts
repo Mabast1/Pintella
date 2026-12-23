@@ -7,6 +7,7 @@ import type { StandingInstruction, StandingWatch } from '../../shared/bots/stand
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import type { StandingListView } from '../../shared/bots/standing-instruction-view'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { TRIED_EVENT } from './standing-instruction-actions'
 import { StandingDeskRefused, StandingInstructionDesk } from './standing-instruction-desk'
 import { standingInstructionsOf } from './standing-instruction-runtime'
 import { standingTermsOf } from './standing-instruction-terms'
@@ -96,7 +97,7 @@ async function tryNow(
     triggerId: target.rule.id,
     source: 'gmail',
     event: 'new_email',
-    key: `try:${randomUUID()}`,
+    key: `${TRIED_EVENT}${randomUUID()}`,
     occurredAt: Date.now(),
     actor: mail.from,
     place: `Gmail (${target.account})`,

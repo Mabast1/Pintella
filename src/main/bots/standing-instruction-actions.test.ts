@@ -11,7 +11,8 @@ import {
 import {
   StandingInstructionActions,
   type StandingOutcome,
-  type StandingRun
+  type StandingRun,
+  TRIED_EVENT
 } from './standing-instruction-actions'
 import { StandingInstructionLog } from './standing-instruction-log'
 import { StandingInstructionStore } from './standing-instruction-store'
@@ -172,6 +173,28 @@ describe('a run asking for a step', () => {
     ])
   })
 
+  it('never repeats a step for one event under another name in a later run', async () => {
+    add()
+    await actions.act(run(), 'page', { title: 'A' }, 'invoice-7')
+    await actions.act(run(), 'page', { title: 'B' }, 'invoice-8')
+    const again = await actions.act(run({ runId: 'r2' }), 'page', { title: 'A' }, 'Invoice 7')
+    expect(again.status).toBe('refused')
+    expect(performed).toHaveLength(2)
+  })
+
+  it('fills in the event however deep the owner fixed it', async () => {
+    add({ steps: [{ ...page, pinned: { source: { links: [{ url: EVENT_VALUE }] } } }] })
+    await actions.act(run(), 'page', { title: 'A' })
+    expect(performed[0]?.input.source).toEqual({ links: [{ url: 'gmail:msg:1' }] })
+  })
+
+  it('tells nothing once the owner switched it off', () => {
+    add()
+    store.setPaused(true)
+    expect(actions.tell(run(), 'An invoice came')).toBe(false)
+    expect(log.read('i1', 5)).toEqual([])
+  })
+
   it('may try again after a failure that changed nothing', async () => {
     add()
     outcome = async () => ({ status: 'failed', summary: 'Notion is down' })
@@ -264,9 +287,24 @@ describe('asking the owner', () => {
     expect((await actions.approve(key)).status).toBe('done')
   })
 
-  it('never does an "Only tell me" step', async () => {
+  it('tells the owner about an "Only tell me" step once, and never does it', async () => {
     add({ steps: [{ ...page, permission: 'tell' }] })
     expect((await actions.act(run(), 'page', { title: 'A' })).status).toBe('told')
+    expect(performed).toEqual([])
+    expect(log.read('i1', 5)).toEqual([
+      expect.objectContaining({
+        result: 'told',
+        label: page.label,
+        input: { database: 'Invoices', title: 'A' }
+      })
+    ])
+    expect((await actions.act(run(), 'page', { title: 'A' })).status).toBe('refused')
+  })
+
+  it('asks before anything a try does, since the real run may have done it', async () => {
+    add({ steps: [page] })
+    const tried = run({ occasion: `${TRIED_EVENT}1` })
+    expect((await actions.act(tried, 'page', { title: 'A' })).status).toBe('waiting')
     expect(performed).toEqual([])
   })
 

@@ -5,6 +5,7 @@ import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import { lookAroundSupported } from '../../shared/bots/bot-look-around'
 import {
+  fitsInHeader,
   STANDING_LIMITS,
   type StandingInstruction,
   type StandingStep
@@ -12,6 +13,7 @@ import {
 import {
   type StandingDraft,
   type StandingProposal,
+  type StandingProposalView,
   type StandingTerms,
   StandingTermsSchema
 } from '../../shared/bots/standing-instruction-proposal'
@@ -123,11 +125,11 @@ export class StandingInstructionDesk {
     this.deps.proposals.close(id, 'declined')
   }
 
-  /** The keys a card still needs its owner to type. */
-  async missingKeys(terms: StandingTerms): Promise<{ ref: string; host: string }[]> {
+  /** The keys a card takes: those it still needs, and those it has, which its owner may replace. */
+  async keysToType(terms: StandingTerms): Promise<StandingProposalView['keys']> {
     const keys = keysOf(terms)
     const saved = await this.deps.records.secrets.has(keys.map(({ ref }) => ref))
-    return keys.filter(({ ref }) => !saved.has(ref))
+    return keys.map((key) => (saved.has(key.ref) ? { ...key, saved: true } : key))
   }
 
   confirm(
@@ -139,13 +141,22 @@ export class StandingInstructionDesk {
       const proposal = this.open(id)
       const bot = this.bot(proposal.botId)
       const terms = withChoices(proposal.terms, choices)
-      const missing = await this.missingKeys(terms)
-      for (const { ref, host } of missing) {
-        const key = Object.hasOwn(keys, ref) ? keys[ref].trim() : ''
-        if (!key) {
+      const typed = (await this.keysToType(terms)).map((entry) => ({
+        ...entry,
+        key: Object.hasOwn(keys, entry.ref) ? keys[entry.ref].trim() : ''
+      }))
+      for (const { host, saved, key } of typed) {
+        if (!key && !saved) {
           throw new StandingDeskRefused(`Add the key for ${host}.`)
         }
-        await this.deps.records.secrets.save(ref, key)
+        if (!fitsInHeader(key)) {
+          throw new StandingDeskRefused(`That isn't a key for ${host}. Copy it again.`)
+        }
+      }
+      for (const { ref, key } of typed) {
+        if (key) {
+          await this.deps.records.secrets.save(ref, key)
+        }
       }
       const confirmed = proposal.changes
         ? await this.change(this.instruction(proposal.changes), terms)
@@ -195,7 +206,6 @@ export class StandingInstructionDesk {
     const changed = this.deps.records.store.update(before.id, before.revision, (entry) => ({
       ...entry,
       ...terms,
-      enabled: true,
       confirmedAt: this.deps.now(),
       // New terms, so its first actions ask again.
       trialLeft: STANDING_LIMITS.trialActions

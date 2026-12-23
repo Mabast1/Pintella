@@ -74,8 +74,8 @@ export type StandingProposal = z.infer<typeof StandingProposalSchema>
 /** What the card reads from the host. */
 export type StandingProposalView = {
   proposal: StandingProposal
-  /** API addresses that still need a key, by the reference the key is saved under. */
-  keys: { ref: string; host: string }[]
+  /** API addresses that take a key, by the reference it is saved under. */
+  keys: { ref: string; host: string; saved?: boolean }[]
   /** The webhook to give the other app, once confirmed. */
   hookId?: string
 }

@@ -16,10 +16,9 @@ import {
   runMayContinue,
   type StandingAnswer,
   type StandingInstructionActions,
-  type StandingRun,
-  withEventValue,
-  withRunAccount
+  type StandingRun
 } from './standing-instruction-actions'
+import { withEventValue, withRunAccount } from './standing-instruction-input'
 import type { StandingInstructionLog } from './standing-instruction-log'
 import {
   parseStandingReply,
@@ -161,6 +160,10 @@ export async function runStandingInstruction(
   })
   let misread = 0
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
+    const allowed = runMayContinue(deps.store, run)
+    if ('stopped' in allowed) {
+      return end(allowed.stopped)
+    }
     let reply: StandingReply | null
     try {
       reply = parseStandingReply(await conversation.say(message))
@@ -206,7 +209,7 @@ export async function runStandingInstruction(
 const settled = (status: string): boolean => ['done', 'waiting', 'told', 'unknown'].includes(status)
 
 function count(counts: StandingRunEnd['counts'], { status }: StandingAnswer): void {
-  if (status === 'done' || status === 'waiting') {
+  if (status === 'done' || status === 'waiting' || status === 'told') {
     counts[status] += 1
   } else if (status === 'failed' || status === 'unknown') {
     counts.failed += 1

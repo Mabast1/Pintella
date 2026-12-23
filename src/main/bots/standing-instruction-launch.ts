@@ -7,6 +7,8 @@ import type { Bot } from '../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
 import { lookAroundSupported } from '../../shared/bots/bot-look-around'
 import { STANDING_LIMITS, type StandingInstruction } from '../../shared/bots/standing-instruction'
+import type { StandingResult } from '../../shared/bots/standing-instruction-log-entry'
+import { errorMessage } from '../../shared/errors/error-message'
 import type { BotAutomationSessions } from '../automations/bot-automation-launch'
 import type {
   AutomationBotLauncher,
@@ -44,6 +46,23 @@ export type StandingLaunchDeps = {
   ) => void
 }
 
+const NOTHING: StandingRunEnd['counts'] = { done: 0, waiting: 0, told: 0, failed: 0 }
+/** What a run may have left behind it; nothing else is worth keeping it from starting over for. */
+const ACTED: ReadonlySet<StandingResult> = new Set([
+  'told',
+  'waiting',
+  'started',
+  'done',
+  'unknown'
+])
+const CUT_SHORT =
+  'The app closed in the middle of this run. Check what it did; the rest was not done.'
+
+const completionOf = ({ ok, error }: Pick<StandingRunEnd, 'ok' | 'error'>): BotRunCompletion =>
+  ok
+    ? { status: 'completed', outputSnapshot: null }
+    : { status: 'dispatch_failed', error: error ?? null }
+
 type Work = { automation: Automation; run: AutomationRun; bot: Bot }
 
 export class StandingInstructionLauncher {
@@ -59,26 +78,48 @@ export class StandingInstructionLauncher {
   }: Parameters<AutomationBotLauncher>[0]): Promise<AutomationLaunch> => {
     gate.check()
     const sessionId = randomUUID()
-    const instruction = this.runnable(automation, target.bot)
+    this.runnable(automation, target.bot)
     return {
       sessionKind: 'chat',
       workspaceId: target.workspaceId,
       workspaceDisplayName: target.bot.name,
       terminalSessionId: null,
       chatSessionId: sessionId,
-      completion: this.complete(
-        { automation, run, bot: target.bot },
-        instruction,
-        sessionId,
-        gate.open
-      )
+      completion: this.complete({ automation, run, bot: target.bot }, sessionId, gate.open)
     }
   }
 
-  /** A run the app was closed in the middle of, from its start. */
+  /** A run the app was closed in the middle of: from its start, unless it already did something. */
   async resume({ signal, ...work }: Work & { signal: AbortSignal }): Promise<BotRunCompletion> {
     const instruction = this.runnable(work.automation, work.bot)
-    return this.complete(work, instruction, randomUUID(), () => !signal.aborted)
+    const { log } = this.deps.records
+    const lines = log.ofRun(work.run.id)
+    const ended = lines.find(({ result }) => result === 'ended')
+    if (ended) {
+      return completionOf({ ok: ended.summary === undefined, error: ended.summary })
+    }
+    if (!lines.some(({ result }) => ACTED.has(result))) {
+      return this.complete(work, randomUUID(), () => !signal.aborted)
+    }
+    const end = { ok: false, counts: NOTHING, error: CUT_SHORT }
+    const failed = log.runs(instruction.id, 1)[0]?.summary !== undefined
+    this.noteEnd(instruction, work.run.id, CUT_SHORT)
+    this.deps.ended(work.bot, instruction, end, { failed })
+    return completionOf(end)
+  }
+
+  private noteEnd(instruction: StandingInstruction, runId: string, summary: string): void {
+    this.deps.records.log.append({
+      at: this.deps.run.now(),
+      instructionId: instruction.id,
+      revision: instruction.revision,
+      runId,
+      key: `run:${runId}`,
+      label: 'Run',
+      by: 'colleague',
+      result: 'ended',
+      summary
+    })
   }
 
   private runnable({ standingInstructionId }: Automation, bot: Bot): StandingInstruction {
@@ -97,21 +138,26 @@ export class StandingInstructionLauncher {
   }
 
   private async complete(
-    { run, bot }: Work,
-    instruction: StandingInstruction,
+    { automation, run, bot }: Work,
     sessionId: string,
     wanted: () => boolean
   ): Promise<BotRunCompletion> {
     const before = this.lanes.get(bot.id) ?? Promise.resolve()
     const work = before
       .catch(() => {})
-      .then(() => this.run(bot, instruction, run, sessionId, wanted))
+      .then((): Promise<StandingRunEnd> | StandingRunEnd => {
+        // The owner may have changed or stopped it while this waited its turn.
+        let instruction: StandingInstruction
+        try {
+          instruction = this.runnable(automation, bot)
+        } catch (error) {
+          return { ok: false, counts: NOTHING, error: errorMessage(error) }
+        }
+        return this.run(bot, instruction, run, sessionId, wanted)
+      })
     this.lanes.set(bot.id, work)
     try {
-      const end = await work
-      return end.ok
-        ? { status: 'completed', outputSnapshot: null }
-        : { status: 'dispatch_failed', error: end.error ?? null }
+      return completionOf(await work)
     } finally {
       if (this.lanes.get(bot.id) === work) {
         this.lanes.delete(bot.id)
@@ -136,23 +182,12 @@ export class StandingInstructionLauncher {
       this.deps.ended(bot, instruction, end, { failed })
       return end
     }
-    const nothing = { done: 0, waiting: 0, told: 0, failed: 0 }
     if (ends.filter(({ at }) => at >= since).length >= STANDING_LIMITS.runsPerDay) {
       const error = `It already ran ${STANDING_LIMITS.runsPerDay} times in a day.`
       if (ends[0]?.summary !== error) {
-        log.append({
-          at: this.deps.run.now(),
-          instructionId: instruction.id,
-          revision: instruction.revision,
-          runId: id,
-          key: `run:${id}`,
-          label: 'Run',
-          by: 'colleague',
-          result: 'ended',
-          summary: error
-        })
+        this.noteEnd(instruction, id, error)
       }
-      return finish({ ok: false, counts: nothing, error })
+      return finish({ ok: false, counts: NOTHING, error })
     }
     const turns = await this.deps.watchTurns()
     const conversation = this.conversation(bot, title, sessionId, turns, wanted)

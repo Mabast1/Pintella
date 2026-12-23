@@ -127,7 +127,7 @@ export async function observeBotAutomationRun(
     return null
   }
   if (automation.standingInstructionId) {
-    // Steps already done are on record, so starting over never repeats one.
+    // Starts over only when nothing was done yet; otherwise its owner is told to check.
     const { standingInstructionsOf } = await import('../../bots/standing-instruction-runtime')
     return standingInstructionsOf(runtime).runs.resume({ automation, run, bot: rawBot, signal })
   }

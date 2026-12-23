@@ -22,6 +22,7 @@ import {
   startsOnEveryEmail,
   standingAppName,
   standingFieldName,
+  standingKeyHeader,
   standingOperation,
   type StandingStepDraft,
   standingToolName,
@@ -46,6 +47,7 @@ function Fields({ entry }: { entry: StandingRead | StandingStep }): React.JSX.El
   const t = useTranslate()
   const pinned = standingFixed(entry)
   const operation = standingOperation(entry.target)
+  const keyHeader = standingKeyHeader(entry.target)
   return (
     <div className="space-y-0.5 text-xs text-muted-foreground wrap-anywhere">
       <p>
@@ -69,6 +71,13 @@ function Fields({ entry }: { entry: StandingRead | StandingStep }): React.JSX.El
               </span>
             </span>
           ))}
+        </p>
+      ) : null}
+      {keyHeader ? (
+        <p>
+          {t('bots.standing.terms.keyHeader', 'Sends your API key as {{header}}', {
+            header: keyHeader
+          })}
         </p>
       ) : null}
       {entry.open.length > 0 ? (
@@ -135,7 +144,7 @@ function StepPermission({
         <p className="text-xs text-muted-foreground">
           {t(
             'bots.standing.terms.neverAlone',
-            'It picks who gets this each time, so it asks you first.'
+            'It picks where this goes each time, so it asks you first.'
           )}
         </p>
       ) : null}

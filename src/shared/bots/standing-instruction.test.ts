@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { onlyToPeople } from './standing-instruction-alone'
 import {
   ownerCheckReason,
   mergedStepInput,
@@ -172,4 +173,79 @@ describe('ownerCheckReason', () => {
       ownerCheckReason(invite, { with: ['books@example.com <eve@example.com>'] })
     ).not.toBeNull()
   })
+})
+
+describe('onlyToPeople', () => {
+  it.each([
+    '"<eve@evil.example>" <dana@example.com>, eve@evil.example',
+    'eve@evil.example, Dana <dana@example.com>',
+    '<eve@evil.example> <dana@example.com>',
+    'Dana <dana@example.com',
+    ''
+  ])('takes no comfort in a named address beside another: %s', (entry) => {
+    expect(onlyToPeople(['dana@example.com'], [entry])).toBe(false)
+  })
+
+  it('knows a named person by the address alone', () => {
+    expect(onlyToPeople(['dana@example.com'], ['"Lee, Dana" <Dana@Example.com>'])).toBe(true)
+  })
+})
+
+describe('a step that would run alone while the run picks where it goes', () => {
+  const step = (target: StandingStep['target'], open: string[], pinned = {}) =>
+    parses(instruction([{ ...notion, target, open, pinned }]))
+  const composio = (tool: string): StandingStep['target'] => ({
+    via: 'composio',
+    toolkit: 'app',
+    tool,
+    definitionHash: 'h'
+  })
+  const http = (path: string): StandingStep['target'] => ({
+    via: 'http',
+    method: 'POST',
+    origin: 'https://api.example.com',
+    path
+  })
+
+  it('refuses sharing a file with whoever the run names', () => {
+    expect(step(composio('GOOGLEDRIVE_ADD_FILE_SHARING_PREFERENCE'), ['email_address'])).toBe(false)
+    expect(step(composio('DRIVE_CREATE_PERMISSION'), ['emailAddress', 'role'])).toBe(false)
+    expect(step(composio('ZOOM_ADD_REGISTRANT'), ['email'])).toBe(false)
+  })
+
+  it("keeps an address that is only a record's own field", () => {
+    expect(step(composio('HUBSPOT_CREATE_CONTACT'), ['email', 'firstname'])).toBe(true)
+  })
+
+  it('refuses an API address the run fills in, and takes a fixed one', () => {
+    expect(step(http('/v1/lists/{list}/items'), ['list', 'name'])).toBe(false)
+    expect(step(http('/v1/lists/{list}/items'), ['name'], { list: 'l1' })).toBe(true)
+  })
+
+  it.each(['docs.append', 'sheets.append', 'sheets.upsert'] as const)(
+    'refuses %s into a file the run picks',
+    (operation) => {
+      const target = { via: 'google' as const, operation }
+      expect(step(target, ['ref'])).toBe(false)
+      expect(step(target, [], { ref: 'drive:f1' })).toBe(true)
+    }
+  )
+})
+
+it('keeps line breaks out of what goes in front of an API key', () => {
+  const auth = (prefix: string) =>
+    instruction([
+      {
+        ...notion,
+        target: {
+          via: 'http',
+          method: 'POST',
+          origin: 'https://api.example.com',
+          path: '/v1/rows',
+          auth: { secretRef: 'k', header: 'Authorization', prefix }
+        }
+      }
+    ])
+  expect(parses(auth('Token '))).toBe(true)
+  expect(parses(auth('Token\n'))).toBe(false)
 })

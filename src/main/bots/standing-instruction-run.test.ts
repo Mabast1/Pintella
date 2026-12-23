@@ -137,3 +137,13 @@ it('ends a run that keeps answering in prose', async () => {
   expect(await run()).toMatchObject({ ok: false })
   expect(said).toHaveLength(2)
 })
+
+it('takes no more turns once the owner removes the instruction', async () => {
+  const { run, said, remove, act } = harness(['{"act":[{"id":"file"}]}', '{"done":true}'])
+  act.mockImplementation(async () => {
+    remove()
+    return { status: 'done', summary: 'Done' }
+  })
+  expect(await run()).toMatchObject({ ok: false })
+  expect(said).toHaveLength(1)
+})

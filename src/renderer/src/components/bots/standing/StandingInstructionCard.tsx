@@ -31,11 +31,13 @@ import { useStandingDrafts } from './use-standing-drafts'
 
 function KeyField({
   host,
+  saved,
   value,
   disabled,
   onChange
 }: {
   host: string
+  saved: boolean
   value: string
   disabled: boolean
   onChange: (next: string) => void
@@ -45,7 +47,9 @@ function KeyField({
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-xs text-foreground">
-        {t('bots.standing.card.key', 'API key for {{host}}', { host })}
+        {saved
+          ? t('bots.standing.card.newKey', 'New API key for {{host}}', { host })
+          : t('bots.standing.card.key', 'API key for {{host}}', { host })}
       </label>
       <Input
         id={id}
@@ -54,6 +58,9 @@ function KeyField({
         spellCheck={false}
         value={value}
         disabled={disabled}
+        placeholder={
+          saved ? t('bots.standing.card.keepKey', 'Leave empty to keep the saved one') : undefined
+        }
         className="h-8"
         onChange={(event) => onChange(event.target.value)}
       />
@@ -79,7 +86,7 @@ function OpenCard({
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const missingKey = keys.some(({ ref }) => !typed[ref]?.trim())
+  const missingKey = keys.some(({ ref, saved }) => !saved && !typed[ref]?.trim())
   const run = (work: Promise<unknown>): void => {
     setBusy(true)
     setError(null)
@@ -119,7 +126,12 @@ function OpenCard({
                 run(
                   onConfirm(
                     choice.choices,
-                    Object.fromEntries(keys.map(({ ref }) => [ref, typed[ref].trim()]))
+                    Object.fromEntries(
+                      keys.flatMap(({ ref }) => {
+                        const key = typed[ref]?.trim()
+                        return key ? [[ref, key]] : []
+                      })
+                    )
                   )
                 )
               }
@@ -143,10 +155,11 @@ function OpenCard({
         />
         {keys.length > 0 ? (
           <div className="space-y-2">
-            {keys.map(({ ref, host }) => (
+            {keys.map(({ ref, host, saved }) => (
               <KeyField
                 key={ref}
                 host={host}
+                saved={saved === true}
                 value={typed[ref] ?? ''}
                 disabled={busy}
                 onChange={(next) => setTyped((before) => ({ ...before, [ref]: next }))}

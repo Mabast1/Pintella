@@ -16,6 +16,7 @@ import {
   type StandingTerms,
   StandingTermsSchema
 } from '../../shared/bots/standing-instruction-proposal'
+import { wordsOf } from '../../shared/bots/standing-instruction-alone'
 import { containsSecretLike } from '../../shared/crash-reporting/crash-report-redaction'
 import { composioTool } from './standing-targets/composio-target'
 import { connectorStandingShape } from './standing-targets/connector-target'
@@ -53,6 +54,11 @@ export async function standingTermsOf(
   const prepare = async (entry: StandingDraftEntry, read: boolean) => {
     const { target, shape, mayChange } = await prepareTarget(deps, bot, entry, tools, keys)
     checkFields(entry, shape, hasEventValue)
+    if (read && mayChange && !soundsLikeLookup(String(target.tool))) {
+      throw new StandingTermsRefused(
+        `"${entry.id}": ${String(target.tool)} may change things, so it can't be a read. Put it in "steps", or use a tool that only looks things up.`
+      )
+    }
     return {
       id: entry.id,
       label: entry.label,
@@ -172,6 +178,19 @@ function httpTarget(
   const secretRef = keys.get(place) ?? randomUUID()
   keys.set(place, secretRef)
   return { ...target, auth: { secretRef, header, prefix } }
+}
+
+const LOOKUP_WORDS =
+  /^(get|list|search|find|read|fetch|lookup|retrieve|view|describe|show|count|check|browse)$/
+const CHANGE_WORDS =
+  /^(create|add|insert|append|write|update|edit|modify|set|put|patch|upsert|save|upload|delete|remove|archive|trash|clear|move|copy|send|reply|forward|post|publish|share|invite|notify|message|call|run|execute|query|sql|start|stop|cancel|approve|merge|close|open|assign|mark|book|buy|pay|charge|refund|transfer|sign|submit|respond|sync|import|enable|disable|connect|grant|revoke)$/
+
+/** For an app that doesn't mark which tools only look things up: its name has to say so. */
+function soundsLikeLookup(tool: string): boolean {
+  const words = wordsOf(tool)
+  return (
+    words.some((word) => LOOKUP_WORDS.test(word)) && !words.some((word) => CHANGE_WORDS.test(word))
+  )
 }
 
 const listed = (fields: Iterable<string>) => [...fields].join(', ')

@@ -40,11 +40,11 @@ You can't turn one on, give it a permission or press Do it. Never tell your owne
 ```
 
 - `words`: what your owner asked, in full, in their words. Each run reads it to decide whether this is a match and what to write, so put what to skip here too.
-- `steps`: the only things it may do. `reads`: what it may look up first. The email, event, message or call that started it is already given to the run, so it needs no read.
+- `steps`: the only things it may do. `reads`: what it may look up first. The email, event, message or call that started it is already given to the run, so it needs no read. A read runs without asking, so it takes only tools that look things up; anything that may change something is a step.
 - `label`: what your owner reads on the card. Plain words that name the place: "Add a page to Invoices in Notion", never a tool name.
 - `set`: values that are always the same. Fix everything you can, above all where it goes: the page, sheet, channel or account. `open`: the fields each run fills in. A field in neither is not used.
 - `"{{event}}"` as a value in `set` stands for the email, event, message or issue that started it: `"replyTo": "{{event}}"` answers that email. It works for Gmail, Calendar, Slack, GitHub and Linear events, not for a webhook or a schedule.
-- `permission`: `ask` (your owner presses Do it each time), `do` (without asking) or `tell` (only tells them). Use `ask` unless your owner said it should just do it. Even then, the first three actions of a new instruction ask.
+- `permission`: `ask` (your owner presses Do it each time), `do` (without asking) or `tell` (only tells them). Use `ask` unless your owner said it should just do it. Even then, the first three actions of a new instruction ask. `do` is refused while the run picks where a step goes, so put the file, page, list or recipient in `set`.
 - `id`: a short word of your own, different for each read and step.
 
 ## Targets
@@ -57,7 +57,7 @@ You can't turn one on, give it a permission or press Do it. Never tell your owne
 | `composio`  | A tool of an app connected through Composio                                 | `{"via":"composio","tool":"<TOOL_SLUG>"}`                                             |
 | `http`      | Any other app's API                                                         | `{"via":"http","origin":"https://api.example.com","path":"/v1/rows","method":"POST"}` |
 
-For `http`, a field named in the path (`/v1/lists/{list}/items`) fills that part, and the rest go in the query of a `GET` or `DELETE`, or the JSON body of the others. When the API needs a key, add `"auth": {}` for `Authorization: Bearer <key>`, or name its header: `"auth": {"header":"X-Api-Key","prefix":""}`. Your owner types the key on the card. Never ask for a key in chat and never put one in the file. Other fixed headers, such as a version, go in `"headers"`.
+For `http`, a field named in the path (`/v1/lists/{list}/items`) fills that part, and the rest go in the query of a `GET` or `DELETE`, or the JSON body of the others. When the API needs a key, add `"auth": {}` for `Authorization: Bearer <key>`, or name its header: `"auth": {"header":"X-Api-Key","prefix":""}`. Your owner types the key on the card. Never ask for a key in chat and never put one in the file. When a key stopped working, propose the same instruction again with `--changes`: the card takes a new one. Other fixed headers, such as a version, go in `"headers"`.
 
 It can't drive a browser or a desktop app, or run commands.
 

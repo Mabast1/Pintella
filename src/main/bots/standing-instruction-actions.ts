@@ -1,7 +1,6 @@
 // The one place a standing instruction changes anything. A run asks for a step; the app checks it
 // against what the owner confirmed, then does it, asks the owner, or refuses.
 import {
-  EVENT_VALUE,
   mergedStepInput,
   ownerCheckReason,
   STANDING_LIMITS,
@@ -10,11 +9,15 @@ import {
   stepInputError
 } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
+import { withEventValue, withRunAccount } from './standing-instruction-input'
 import type { StandingInstructionLog } from './standing-instruction-log'
 import type { StandingInstructionStore } from './standing-instruction-store'
 import { endWaiting, waitedTooLong } from './standing-instruction-waiting'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Starts the key of an email a try takes; the real run may have handled that email already. */
+export const TRIED_EVENT = 'try:'
 
 export type StandingRun = {
   runId: string
@@ -49,7 +52,10 @@ export type StandingAnswer = {
 
 export type StandingActionDeps = {
   store: Pick<StandingInstructionStore, 'get' | 'paused' | 'trialActionDone'>
-  log: Pick<StandingInstructionLog, 'append' | 'last' | 'actionsSince' | 'waiting'>
+  log: Pick<
+    StandingInstructionLog,
+    'append' | 'last' | 'actionsSince' | 'actedInAnotherRun' | 'waiting'
+  >
   now: () => number
   /** `hold`: save anything it would send as a draft. */
   perform: (
@@ -81,25 +87,6 @@ export function runMayContinue(
     : { stopped: 'The owner changed this standing instruction while you worked.' }
 }
 
-/** Fixed values with the event filled in; null when a run no event started needs one. */
-export function withEventValue(
-  value: Record<string, unknown>,
-  eventValue: string | undefined
-): Record<string, unknown> | null {
-  let missing = false
-  const fill = (entry: unknown): unknown => {
-    if (entry === EVENT_VALUE) {
-      missing ||= eventValue === undefined
-      return eventValue
-    }
-    return Array.isArray(entry) ? entry.map(fill) : entry
-  }
-  const filled = Object.fromEntries(
-    Object.entries(value).map(([field, entry]) => [field, fill(entry)])
-  )
-  return missing ? null : filled
-}
-
 export class StandingInstructionActions {
   constructor(private readonly deps: StandingActionDeps) {}
 
@@ -128,9 +115,6 @@ export class StandingInstructionActions {
     if (inputError) {
       return this.refuse(run, step.label, inputError)
     }
-    if (step.permission === 'tell') {
-      return { status: 'told', summary: 'The owner only wants to hear about this. Not done.' }
-    }
     const pinned = withEventValue(step.pinned, run.eventValue)
     if (!pinned) {
       return refused('This step works on the email or event that starts a run; nothing did.')
@@ -142,7 +126,11 @@ export class StandingInstructionActions {
         before.result === 'waiting' ? 'The owner was already asked.' : 'This was already done.'
       )
     }
-    if (this.overToday(instruction.id)) {
+    // An item is named by the run, so another run may name the same thing differently.
+    if (run.occasion !== null && log.actedInAnotherRun(actionKey(run, step.id), run.runId)) {
+      return refused('An earlier run already handled this.')
+    }
+    if (step.permission !== 'tell' && this.overToday(instruction.id)) {
       this.refuse(
         run,
         step.label,
@@ -163,8 +151,13 @@ export class StandingInstructionActions {
       ...(item ? { item } : {}),
       input: merged
     }
+    if (step.permission === 'tell') {
+      log.append({ ...entry, at: now(), by: 'colleague', result: 'told', summary: step.label })
+      return { status: 'told', summary: 'The owner only wants to hear about this. Not done.' }
+    }
     const asks =
       step.permission === 'ask' ||
+      run.occasion?.startsWith(TRIED_EVENT) ||
       ownerCheckReason(step, input) !== null ||
       // A draft leaves nothing to approve: only its Send button sends it.
       (instruction.trialLeft > 0 && !isGoogle(step, 'gmail.draft'))
@@ -179,7 +172,10 @@ export class StandingInstructionActions {
 
   /** Notes something for the owner; false when this was already told or the run said too much. */
   tell(run: StandingRun, text: string, item?: string): boolean {
-    const { log, now } = this.deps
+    const { log, now, store } = this.deps
+    if ('stopped' in runMayContinue(store, run)) {
+      return false
+    }
     run.told = (run.told ?? 0) + 1
     // Without an item each line of one event is its own.
     const key = actionKey(run, 'tell', item ?? (run.told > 1 ? `line ${run.told}` : undefined))
@@ -305,7 +301,7 @@ const isGoogle = ({ target }: StandingStep, operation: string): boolean =>
   target.via === 'google' && target.operation === operation
 
 /** One action per step for each event, or for each item where the run names one. */
-function actionKey(run: StandingRun, stepId: string, item: string | undefined): string {
+function actionKey(run: StandingRun, stepId: string, item?: string): string {
   const named = item?.trim().toLowerCase()
   const about =
     run.occasion === null
@@ -314,15 +310,4 @@ function actionKey(run: StandingRun, stepId: string, item: string | undefined): 
         : ['run', run.runId]
       : ['event', run.occasion, ...(named ? [named] : [])]
   return JSON.stringify([run.instructionId, stepId, ...about])
-}
-
-/** Google input that names no account acts in the one the event came on, not the default. */
-export function withRunAccount(
-  { target }: { target: { via: string } },
-  run: Pick<StandingRun, 'account'>,
-  input: Record<string, unknown>
-): Record<string, unknown> {
-  return target.via === 'google' && run.account && input.account === undefined
-    ? { ...input, account: run.account }
-    : input
 }

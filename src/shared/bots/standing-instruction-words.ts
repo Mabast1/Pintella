@@ -113,14 +113,15 @@ export function aloneProblem(
   if (!runsAloneError({ ...step, people: typed })) {
     return null
   }
-  return step.target.via === 'google' ? 'names' : 'always-asks'
+  return takesPeople(step) ? 'names' : 'always-asks'
 }
 
 /** Whether naming people matters to this step at all: it writes to them in Google. */
 export const takesPeople = (
   step: Pick<StandingStep, 'target' | 'pinned' | 'open' | 'people'>
 ): boolean =>
-  step.target.via === 'google' && runsAloneError({ ...step, people: undefined }) !== null
+  runsAloneError({ ...step, people: undefined }) !== null &&
+  runsAloneError({ ...step, people: ['someone@example.com'] }) === null
 
 /** The fields of a waiting action its owner may change first, as text. */
 export function editableFields(entry: StandingLogEntry): [string, string][] {
@@ -183,6 +184,12 @@ export const startsOnEveryEmail = (watch: StandingWatch): boolean =>
       !trigger.subjectContains &&
       !trigger.label
   )
+
+/** The header an API key goes in, as "Authorization: Bearer"; null for a target without one. */
+export const standingKeyHeader = (target: StandingTarget): string | null =>
+  target.via === 'http' && target.auth
+    ? `${target.auth.header}: ${target.auth.prefix}`.trim().replace(/:$/, '')
+    : null
 
 /** The values a card fixes, an API's fixed headers among them. */
 export const standingFixed = (entry: {

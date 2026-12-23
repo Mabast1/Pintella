@@ -6,7 +6,7 @@ import { CONNECTOR_SOURCES } from '../connectors/external-conversation-link'
 import { AutomationEventTriggers } from '../rpc-contract/automation-bot-params'
 import { runsAloneError } from './standing-instruction-alone'
 
-export { ownerCheckReason, runsAloneError } from './standing-instruction-alone'
+export { ownerCheckReason, pathFields, runsAloneError } from './standing-instruction-alone'
 
 export const STANDING_LIMITS = {
   stepsPerRun: 10,
@@ -78,6 +78,10 @@ const HeaderName = lazyZodSchema(() =>
     .refine((name) => !OWN_HEADERS.test(name), 'The app sets that header itself.')
 )
 
+/** What a header can carry; a line break in one could be shown back whole in an error. */
+const PRINTABLE = /^[\x20-\x7e]*$/
+export const fitsInHeader = (value: string): boolean => PRINTABLE.test(value)
+
 const createHttpFields = () => ({
   via: z.literal('http'),
   origin: z.string().max(300).refine(httpsOrigin, 'An API address starts with https://.'),
@@ -86,21 +90,13 @@ const createHttpFields = () => ({
     .max(1000)
     .regex(/^\/(?![/\\])[^\s\\#?]*$/, 'An API path starts with one /.'),
   /** Fixed headers an API asks for, such as its version. */
-  headers: z
-    .record(
-      HeaderName,
-      z
-        .string()
-        .max(500)
-        .regex(/^[\x20-\x7e]*$/)
-    )
-    .optional(),
+  headers: z.record(HeaderName, z.string().max(500).regex(PRINTABLE)).optional(),
   /** Which saved key goes in which header; the key itself is never in this record. */
   auth: z
     .object({
       secretRef: Id,
       header: HeaderName,
-      prefix: z.string().max(20)
+      prefix: z.string().max(20).regex(PRINTABLE)
     })
     .optional()
 })
@@ -242,10 +238,6 @@ export const StandingInstructionSchema = lazyZodSchema(() =>
     })
     .refine((entry) => !repeatedStandingId(entry), 'Two steps share an id.')
 )
-
-/** The `{name}` parts of an API's path, filled in from fields of the same name. */
-export const pathFields = (path: string): string[] =>
-  [...path.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(([, name]) => name)
 
 export type StandingRead = z.infer<typeof StandingReadSchema>
 export type StandingStep = z.infer<typeof StandingStepSchema>

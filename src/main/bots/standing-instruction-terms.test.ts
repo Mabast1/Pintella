@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { makeTestBot } from './bot.test-fixture'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
 import { StandingDraftSchema } from '../../shared/bots/standing-instruction-proposal'
@@ -7,6 +7,10 @@ import { keysOf, standingTermsOf, type StandingTermsDeps } from './standing-inst
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: no target here reads more.
 const bot = makeTestBot({ id: 'b1', name: 'Pip' })
 
+let slug = 'NOTION_ADD_ROW'
+beforeEach(() => {
+  slug = 'NOTION_ADD_ROW'
+})
 const notion = {
   slug: 'NOTION_ADD_ROW',
   description: 'Adds a row',
@@ -22,7 +26,8 @@ const notion = {
 const deps = {
   mcp: { servers: async () => ({ cwd: '/', servers: [] }) },
   composio: {
-    withKey: async (call: (api: unknown) => unknown) => call({ send: async () => notion }),
+    withKey: async (call: (api: unknown) => unknown) =>
+      call({ send: async () => ({ ...notion, slug }) }),
     sessionOf: async () => 's'
   }
 } as unknown as StandingTermsDeps
@@ -72,9 +77,17 @@ describe('standingTermsOf', () => {
   })
 
   it('tells the owner when a lookup may change things', async () => {
-    const read = step({ id: 'look' })
-    expect((await terms({ reads: [read] })).reads[0].mayChange).toBe(true)
+    slug = 'NOTION_GET_ROW'
+    expect((await terms({ reads: [step({ id: 'look' })] })).reads[0].mayChange).toBe(true)
   })
+
+  it.each(['NOTION_ADD_ROW', 'GMAIL_GET_AND_FORWARD', 'DB_QUERY'])(
+    'takes no lookup from a tool that may change things by its name: %s',
+    async (name) => {
+      slug = name
+      await expect(terms({ reads: [step({ id: 'look' })] })).rejects.toThrow('"steps"')
+    }
+  )
 
   it('fills in the event only where an event that has one starts it', async () => {
     const reply = step({

@@ -125,6 +125,26 @@ export class StandingInstructionLog {
     ).size
   }
 
+  /** Whether another run did this step for the same event, for the event whole or any item of it. */
+  actedInAnotherRun(eventKey: string, runId: string): boolean {
+    this.all()
+    // Keys are JSON lists; an item only adds to the end of its event's.
+    const start = eventKey.slice(0, -1)
+    return [...this.lastByKey.values()].some(
+      (entry) =>
+        entry.runId !== runId &&
+        entry.result !== 'failed' &&
+        (entry.key === eventKey || entry.key.startsWith(`${start},`))
+    )
+  }
+
+  /** What one run left on record, newest first. */
+  ofRun(runId: string): StandingLogEntry[] {
+    return this.all()
+      .filter((entry) => entry.runId === runId)
+      .toReversed()
+  }
+
   /** Every action still waiting for its owner, oldest first. */
   waiting(): StandingLogEntry[] {
     this.all()

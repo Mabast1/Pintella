@@ -1,4 +1,5 @@
 // When a confirmed step may run without asking: never while the run itself picks who gets it.
+import { mailboxAddress, splitAddresses } from '../google/email-address-list'
 import type { StandingStep } from './standing-instruction'
 
 type AloneStep = Pick<StandingStep, 'target' | 'pinned' | 'open' | 'people'>
@@ -15,13 +16,41 @@ const PEOPLE_WORDS = new Set([
   'attendees',
   'invitee',
   'invitees',
+  'guest',
+  'guests',
+  'collaborator',
+  'collaborators',
+  'registrant',
+  'registrants',
+  'subscriber',
+  'subscribers',
+  'webhook',
   'channel',
   'channels'
 ])
-// Ordinary data in most tools (a contact's email), but an address in one that messages people.
+const EMAIL_WORDS = new Set(['email', 'emails'])
+// Where an email address is most likely one more fact about a record, not someone to write to.
+const RECORD_WORDS = new Set([
+  'contact',
+  'contacts',
+  'lead',
+  'leads',
+  'customer',
+  'customers',
+  'company',
+  'person',
+  'record',
+  'records',
+  'row',
+  'rows',
+  'page',
+  'pages',
+  'database',
+  'item',
+  'items'
+])
+// Ordinary data in most tools (a contact's phone), but an address in one that reaches people.
 const ADDRESS_WORDS = new Set([
-  'email',
-  'emails',
   'address',
   'addresses',
   'phone',
@@ -50,25 +79,54 @@ const MESSAGING_WORDS = new Set([
   'text',
   'dm',
   'notify',
-  'call'
+  'call',
+  'sharing',
+  'access',
+  'grant',
+  'permission',
+  'permissions',
+  'collaborator',
+  'collaborators',
+  'member',
+  'members',
+  'registrant',
+  'guest',
+  'invitation',
+  'subscribe',
+  'publish'
 ])
 
-const wordsOf = (name: string): string[] =>
+export const wordsOf = (name: string): string[] =>
   name
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
     .split(/[^a-z0-9]+/)
 
-function messages(target: AloneStep['target']): boolean {
-  const name = 'tool' in target ? target.tool : target.via === 'http' ? target.path : ''
-  return wordsOf(name).some((word) => MESSAGING_WORDS.has(word))
-}
+/** The `{name}` parts of an API's path, filled in from fields of the same name. */
+export const pathFields = (path: string): string[] =>
+  [...path.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(([, name]) => name)
+
+const targetWords = (target: AloneStep['target']): string[] =>
+  wordsOf('tool' in target ? target.tool : target.via === 'http' ? target.path : '')
 
 function namesPeople(field: string, target: AloneStep['target']): boolean {
-  const messaging = messages(target)
+  const names = targetWords(target)
+  const reaches = names.some((word) => MESSAGING_WORDS.has(word))
+  const keepsRecords = !reaches && names.some((word) => RECORD_WORDS.has(word))
   return wordsOf(field).some(
-    (word) => PEOPLE_WORDS.has(word) || (messaging && ADDRESS_WORDS.has(word))
+    (word) =>
+      PEOPLE_WORDS.has(word) ||
+      (EMAIL_WORDS.has(word) && !keepsRecords) ||
+      (reaches && ADDRESS_WORDS.has(word))
   )
+}
+
+/** The Google field that says where a step writes, when the run would fill it in. */
+const GOOGLE_PLACES: Partial<Record<string, string>> = {
+  'docs.create': 'folder',
+  'docs.append': 'ref',
+  'sheets.append': 'ref',
+  'sheets.upsert': 'ref'
 }
 
 const has = (step: AloneStep, field: string) =>
@@ -78,6 +136,10 @@ const has = (step: AloneStep, field: string) =>
 export function runsAloneError(step: AloneStep): string | null {
   const { target } = step
   if (target.via === 'google') {
+    const place = GOOGLE_PLACES[target.operation]
+    if (place && step.open.includes(place)) {
+      return 'To write there without asking, name the file or folder.'
+    }
     const writesToPeople =
       target.operation === 'gmail.send' ||
       (target.operation === 'calendar.create' && has(step, 'with'))
@@ -89,6 +151,9 @@ export function runsAloneError(step: AloneStep): string | null {
     return Object.hasOwn(step.pinned, 'ref')
       ? null
       : 'To post without asking, name the place it posts to.'
+  }
+  if (target.via === 'http' && pathFields(target.path).some((field) => step.open.includes(field))) {
+    return 'It picks the address each time, so it has to ask.'
   }
   return step.open.some((field) => namesPeople(field, target))
     ? 'It picks who gets this each time, so it has to ask.'
@@ -129,8 +194,18 @@ export function onlyToPeople(
   addresses: readonly string[]
 ): boolean {
   const named = new Set(people)
-  return addresses.every((entry) => {
-    const bracketed = /<([^<>]*)>\s*$/.exec(entry)?.[1]
-    return named.has((bracketed ?? entry).trim().toLowerCase())
+  return addresses.every((text) => {
+    const entries = splitAddresses(text)
+    return (
+      entries.length > 0 &&
+      entries.every((entry) => {
+        const address = mailboxAddress(entry)
+        return address !== null && named.has(address) && !hasTwoAddresses(entry)
+      })
+    )
   })
 }
+
+/** Two <addresses> in one entry: mail services don't agree on which of them counts. */
+const hasTwoAddresses = (entry: string): boolean =>
+  entry.replaceAll(/"(?:\\.|[^"\\])*"/g, '').split('<').length > 2

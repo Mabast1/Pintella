@@ -102,7 +102,17 @@ function harness(reply: (sessionId: string) => Promise<string>) {
         gate: { open: () => open, check: () => {} }
       } as unknown as Parameters<AutomationBotLauncher>[0]
     )
-  return { launch, store, perform, ended, opened, cancel: () => (open = false) }
+  const resume = (id: string) =>
+    launcher.resume(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the launcher reads only these fields.
+      {
+        automation: { standingInstructionId: 'invoices' },
+        run: { id, title: 'Run' },
+        bot,
+        signal: new AbortController().signal
+      } as unknown as Parameters<StandingInstructionLauncher['resume']>[0]
+    )
+  return { launch, resume, store, log, perform, ended, opened, cancel: () => (open = false) }
 }
 
 const act = '{"act":[{"id":"file","input":{"title":"40"}}],"done":true}'
@@ -149,4 +159,53 @@ it('starts nothing while instructions are paused or gone', async () => {
   store.remove('invoices')
   await expect(launch('run-2')).rejects.toThrow('removed')
   expect(opened).toEqual([])
+})
+
+it('runs a waiting run on the terms as they are when its turn comes', async () => {
+  const { launch, store, perform } = harness(async () => {
+    if (store.get('invoices')?.revision === 1) {
+      store.update('invoices', 1, (entry) => ({ ...entry, words: 'File them' }))
+    }
+    return act
+  })
+  const [first, second] = [await launch('run-1'), await launch('run-2')]
+  expect(await first.completion).toMatchObject({ status: 'dispatch_failed' })
+  expect(await second.completion).toMatchObject({ status: 'completed' })
+  expect(perform).toHaveBeenCalledOnce()
+})
+
+it('spends no turn on a waiting run whose instruction is switched off by then', async () => {
+  const { launch, store, opened } = harness(async () => {
+    store.setPaused(true)
+    return act
+  })
+  const [first, second] = [await launch('run-1'), await launch('run-2')]
+  await first.completion
+  expect(await second.completion).toMatchObject({ status: 'dispatch_failed' })
+  expect(opened).toHaveLength(1)
+})
+
+it('never starts a cut run over once it did something, and says to check it', async () => {
+  const { resume, log, opened, ended } = harness(async () => act)
+  log.append({
+    at: NOW,
+    instructionId: 'invoices',
+    revision: 1,
+    runId: 'run-1',
+    key: 'k',
+    stepId: 'file',
+    label: 'Add a row',
+    by: 'colleague',
+    result: 'started'
+  })
+  expect(await resume('run-1')).toMatchObject({
+    status: 'dispatch_failed',
+    error: expect.stringContaining('Check')
+  })
+  expect(opened).toEqual([])
+  expect(ended).toHaveBeenCalledOnce()
+  expect(await resume('run-2')).toMatchObject({ status: 'completed' })
+  // Its end is on record: only the app's own note of it was lost.
+  expect(await resume('run-2')).toMatchObject({ status: 'completed' })
+  expect(opened).toHaveLength(1)
 })

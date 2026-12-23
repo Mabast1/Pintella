@@ -35,8 +35,9 @@ async function call(
     throw new StandingTargetRefused("That isn't the address you confirmed.")
   }
   const headers: Record<string, string> = { accept: 'application/json', ...target.headers }
+  let key: string | null = null
   if (target.auth) {
-    const key = await deps.secret(target.auth.secretRef)
+    key = await deps.secret(target.auth.secretRef)
     if (key === null) {
       throw new StandingTargetRefused(`The key for ${url.host} is missing.`)
     }
@@ -52,15 +53,21 @@ async function call(
   }
   const send: typeof fetch =
     deps.fetch ?? ((address, init) => getMainHttpClient().fetch(String(address), init))
-  const response = await send(url.href, {
-    method: target.method,
-    headers,
-    ...(inAddress ? {} : { body: JSON.stringify(rest) }),
-    redirect: 'manual',
-    credentials: 'omit',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
+  const answer = async (): Promise<Answer> => {
+    const response = await send(url.href, {
+      method: target.method,
+      headers,
+      ...(inAddress ? {} : { body: JSON.stringify(rest) }),
+      redirect: 'manual',
+      credentials: 'omit',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
+    })
+    return { status: response.status, body: await boundedBody(response, key) }
+  }
+  return answer().catch(() => {
+    // The error itself can quote the header, and so the key.
+    throw new Error(`${url.host} gave no answer.`)
   })
-  return { status: response.status, body: await boundedBody(response) }
 }
 
 /** Puts each `{name}` field in the path as one segment, so it can never lead to another address. */
@@ -86,7 +93,7 @@ function filledPath(
 const textOf = (value: unknown): string =>
   typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
 
-async function boundedBody(response: Response): Promise<unknown> {
+async function boundedBody(response: Response, key: string | null): Promise<unknown> {
   const reader = response.body?.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
@@ -102,7 +109,9 @@ async function boundedBody(response: Response): Promise<unknown> {
     }
     chunks.push(value)
   }
-  const text = Buffer.concat(chunks).toString('utf8')
+  const whole = Buffer.concat(chunks).toString('utf8')
+  // Some APIs answer with what they were sent.
+  const text = key ? whole.replaceAll(key, '(key)') : whole
   try {
     return JSON.parse(text)
   } catch {

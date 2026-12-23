@@ -1579,6 +1579,7 @@
     "bots.standing.terms.event",
     "bots.standing.terms.everyEmail",
     "bots.standing.terms.fills",
+    "bots.standing.terms.keyHeader",
     "bots.standing.terms.mayChange",
     "bots.standing.terms.neverAlone",
     "bots.standing.terms.others",

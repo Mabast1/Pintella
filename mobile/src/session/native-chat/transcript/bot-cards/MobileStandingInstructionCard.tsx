@@ -53,7 +53,8 @@ function OpenCard({
   onAnswered: () => void
 }): React.JSX.Element {
   const t = useMobileTranslation()
-  const { proposal, keys } = view
+  const { proposal } = view
+  const keys = view.keys.filter(({ saved }) => !saved)
   const steps: readonly StandingStep[] = proposal.terms.steps
   const [typed, setTyped] = useState<Record<string, StandingStepDraft>>({})
   const [busy, setBusy] = useState(false)

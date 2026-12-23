@@ -14,6 +14,7 @@ import {
   standingAppName,
   standingFieldName,
   standingFixed,
+  standingKeyHeader,
   standingOperation,
   type StandingStepDraft,
   standingToolName,
@@ -66,6 +67,7 @@ function Fields({
   const t = useMobileTranslation()
   const operation = standingOperation(entry.target)
   const fixed = standingFixed(entry)
+  const keyHeader = standingKeyHeader(entry.target)
   return (
     <>
       <Line tone="muted" fontScale={fontScale}>
@@ -84,6 +86,13 @@ function Fields({
                 }`
             )
             .join('; ')}`}
+        </Line>
+      ) : null}
+      {keyHeader ? (
+        <Line tone="muted" fontScale={fontScale}>
+          {t('bots.standing.terms.keyHeader', 'Sends your API key as {{header}}', {
+            header: keyHeader
+          })}
         </Line>
       ) : null}
       {entry.open.length > 0 ? (
@@ -147,7 +156,7 @@ function StepChoice({
         <Line tone="muted" fontScale={fontScale}>
           {t(
             'bots.standing.terms.neverAlone',
-            'It picks who gets this each time, so it asks you first.'
+            'It picks where this goes each time, so it asks you first.'
           )}
         </Line>
       ) : null}

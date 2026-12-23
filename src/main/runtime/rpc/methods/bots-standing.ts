@@ -157,7 +157,7 @@ export const BOT_STANDING_METHODS = [
       return {
         view: {
           proposal,
-          keys: proposal.status === 'open' ? await desk.missingKeys(proposal.terms) : [],
+          keys: proposal.status === 'open' ? await desk.keysToType(proposal.terms) : [],
           ...(hookId ? { hookId } : {})
         }
       }

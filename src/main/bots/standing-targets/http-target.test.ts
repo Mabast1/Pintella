@@ -65,3 +65,17 @@ it('fills one part of the path from a field, and can never leave the confirmed a
   }
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('keeps the key out of what a run hears, whatever fails or answers', async () => {
+  const secret = async () => 'k-secret'
+  const broken = vi.fn<typeof globalThis.fetch>(async () => {
+    throw new TypeError('Invalid header value: "Bearer k-secret"')
+  })
+  const read = { ...target, method: 'GET' as const }
+  const error = await readFromHttp({ fetch: broken, secret }, read, {}, signal).catch(String)
+  expect(error).toContain('api.example.com')
+  expect(error).not.toContain('k-secret')
+  const { fetch } = api(200, '{"sent":{"authorization":"Bearer k-secret"}}')
+  const echoed = await readFromHttp({ fetch, secret }, read, {}, signal)
+  expect(JSON.stringify(echoed)).not.toContain('k-secret')
+})

@@ -164,6 +164,28 @@ describe('StandingInstructionDesk', () => {
     expect(automations).toHaveLength(1)
   })
 
+  it('takes a new key for one it has, and none with a line break', async () => {
+    const { made, propose, saved } = desk()
+    const { id } = await propose()
+    await expect(made.confirm(id, asked, { k1: 'a\nb' })).rejects.toThrow('api.example.com')
+    const first = await made.confirm(id, asked, { k1: 'old' })
+    const change = await propose(first.id)
+    expect(await made.keysToType(change.terms)).toEqual([
+      { ref: 'k1', host: 'api.example.com', saved: true }
+    ])
+    await made.confirm(change.id, asked, { k1: 'new' })
+    expect(saved.get('k1')).toBe('new')
+  })
+
+  it('leaves a paused instruction paused when its owner saves a change', async () => {
+    const { made, propose, automations } = desk()
+    const first = await made.confirm((await propose()).id, asked, { k1: 's' })
+    await made.setEnabled(first.id, false)
+    const changed = await made.confirm((await propose(first.id)).id, asked, {})
+    expect(changed.enabled).toBe(false)
+    expect(automations[0].enabled).toBe(false)
+  })
+
   it('stops every watcher with one switch', async () => {
     const { made, propose, automations } = desk()
     await made.confirm((await propose()).id, asked, { k1: 's' })

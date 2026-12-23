@@ -62,3 +62,16 @@ it('tells only a write whose answer was cut off not to retry blindly', async () 
   ).rejects.toThrow(UNREACHABLE)
   await expect(api.get('calendar', freeBusy, echo)).rejects.toThrow(UNREACHABLE)
 })
+
+it('says a write may have been made when its answer makes no sense', async () => {
+  const api = await googleApi(EMAIL, {
+    now: () => NOW,
+    http: async () => new Response('{}', { status: 200 })
+  })
+  const url = 'https://docs.googleapis.com/v1/documents'
+  const nothing = () => null
+  await expect(api.send('docs', { method: 'POST', url }, nothing)).rejects.toMatchObject({
+    uncertain: true
+  })
+  await expect(api.get('docs', url, nothing)).rejects.toMatchObject({ uncertain: undefined })
+})

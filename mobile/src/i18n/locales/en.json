@@ -9692,7 +9692,7 @@
         "always": "Always the same.",
         "fills": "Filled in each time: {{fields}}",
         "permissionFor": "What it may do: {{step}}",
-        "neverAlone": "It picks who gets this each time, so it asks you first.",
+        "neverAlone": "It picks where this goes each time, so it asks you first.",
         "people": "Who it may write to without asking",
         "peoplePlaceholder": "dana@example.com, li@example.com",
         "addressWrong": "Use full email addresses, with commas between them.",
@@ -9700,7 +9700,8 @@
         "everyEmail": "Every email you get starts it, up to 100 a day. Ask for a sender or subject to narrow it.",
         "reads": "May look up",
         "mayChange": "{{app}} doesn’t say this only looks things up. It runs without asking you.",
-        "steps": "May do, and nothing else"
+        "steps": "May do, and nothing else",
+        "keyHeader": "Sends your API key as {{header}}"
       },
       "list": {
         "title": "Standing instructions",
