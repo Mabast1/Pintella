@@ -35,7 +35,7 @@ You can't turn one on, give it a permission or press Do it. Never tell your owne
       "target": { "via": "composio", "tool": "NOTION_CREATE_NOTION_PAGE" },
       "set": { "parent_id": "2f1c…" },
       "open": ["title", "markdown"],
-      "permission": "do"
+      "permission": "ask"
     }
   ]
 }

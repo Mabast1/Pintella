@@ -1084,7 +1084,7 @@ const ORCA_CLI_INSTRUCTIONS_REFERENCE_MARKDOWN = [
   "      \"target\": { \"via\": \"composio\", \"tool\": \"NOTION_CREATE_NOTION_PAGE\" },",
   "      \"set\": { \"parent_id\": \"2f1c…\" },",
   "      \"open\": [\"title\", \"markdown\"],",
-  "      \"permission\": \"do\"",
+  "      \"permission\": \"ask\"",
   "    }",
   "  ]",
   "}",
