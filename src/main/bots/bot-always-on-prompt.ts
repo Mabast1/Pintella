@@ -43,8 +43,15 @@ export function alwaysOnPrompt(input: {
   const { findingsPerReview, ideasPerDay } = ALWAYS_ON_LIMITS
   const reads =
     input.agent === 'codex'
-      ? 'Read a file with `cat <path>`, one command per file, using the plain paths listed below with no flags, pipes or other programs; `ls`, `find`, `rg` and `sed` are refused.'
-      : 'Read files with Read, Grep and Glob.'
+      ? "Read a file with `cat '<full path>'`, one command per file: the full path exactly as listed below, inside straight single quotes, with no flags, pipes or other programs. Only files in the project folders can be read; `ls`, `find`, `rg` and `sed` are refused."
+      : 'Read files with Read, Grep and Glob, by full path. Only the project folders and your home folder can be read.'
+  // Codex's sandbox cannot always reach the app; without this it gives up and lists nothing.
+  const escalate =
+    input.agent === 'codex' && process.platform !== 'win32'
+      ? [
+          `If a sandboxed shell reports permission denied or operation not permitted when \`${cli}\` runs or connects, re-run that same command with escalated permissions. Escalation is approved only for the reads above and \`${cli} bot suggest\`, \`${cli} bot brief\`, \`${cli} bot insight close\` and \`${cli} bot review full\`.`
+        ]
+      : []
   return [
     `${ALWAYS_ON_PROMPT_OPENING} on the project you are bound to, and list what is worth their attention under Insights.`,
     ...(input.quick
@@ -55,6 +62,7 @@ export function alwaysOnPrompt(input: {
       : []),
     '',
     `This is a background run and it only reads. ${reads} You may also run these read-only commands (\`gh pr view|list|checks|diff -R owner/repo\`, \`gh issue|run view|list -R owner/repo\`, \`${cli} bot item list|show\`, \`${cli} bot list\`). Anything else is refused; do not retry it. Never edit, run, send or post anything: what should be done goes in an insight, and your owner decides.`,
+    ...escalate,
     ...(process.platform === 'win32'
       ? [
           `${windowsSandboxCliEscalationRule(cli, `\`${cli} bot suggest\`, \`${cli} bot brief\`, \`${cli} bot insight close\` and \`${cli} bot review full\``)} Escalation is approved only for these reads and those four commands.`

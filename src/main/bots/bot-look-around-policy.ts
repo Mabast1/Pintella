@@ -17,6 +17,7 @@ import {
   words
 } from './bot-look-around-shell-syntax'
 
+import { catRefusal, readToolRefusal, reviewRootsOf } from './bot-review-reads'
 export type { LookAroundShell } from './bot-look-around-shell-syntax'
 
 export const LOOK_AROUND_REFUSAL =
@@ -193,6 +194,10 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
   if (program === 'gh' && !ghStaysOnGitHub(args)) {
     return notARead(`"${name}" may only read github.com, without --web`)
   }
+  const cat = program === 'cat' ? catRefusal(args, Date.now()) : null
+  if (cat !== null) {
+    return notARead(cat)
+  }
   if (path[0] === 'branch' && !args.every((word) => GIT_BRANCH_LISTING.has(word))) {
     return notARead('"git branch" may only list branches')
   }
@@ -282,9 +287,16 @@ export function lookAroundShellDecision(
 
 /** Claude's PreToolUse answer: an explicit allow, so a read never waits on a prompt nobody sees;
  *  a refusal names what was refused, so the model doesn't retry variants of it. */
-export function lookAroundToolDecision(toolName: string, input: unknown): LookAroundToolDecision {
+export function lookAroundToolDecision(
+  toolName: string,
+  input: unknown,
+  /** The run's folder: a review running there reads only its project. */
+  cwd?: string
+): LookAroundToolDecision {
   if (READ_TOOLS.has(toolName)) {
-    return { decision: 'allow' }
+    const roots = cwd ? reviewRootsOf(cwd, Date.now()) : null
+    const refusal = roots && cwd ? readToolRefusal(input, roots, cwd) : null
+    return refusal ? { decision: 'deny', reason: refusal } : { decision: 'allow' }
   }
   const shell = SHELL_TOOLS.get(toolName)
   if (shell && typeof input === 'object' && input !== null && 'command' in input) {

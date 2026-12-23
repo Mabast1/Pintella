@@ -4,6 +4,7 @@ import {
   lookAroundShellDecision,
   lookAroundToolDecision
 } from './bot-look-around-policy'
+import { allowReviewReads } from './bot-review-reads'
 
 const ALLOW = 'allow'
 
@@ -264,19 +265,68 @@ describe('lookAroundToolDecision', () => {
   })
 })
 
+// Far ahead of any clock the suite runs on, so the review still counts as running.
+const REVIEW_STARTED = 4_000_000_000_000
+
 describe('reading a file through the shell', () => {
   afterEach(() => hostPlatform && Object.defineProperty(process, 'platform', hostPlatform))
+  const answer = (command: string) =>
+    lookAroundShellDecision(command, codexCommandShells(process.platform)).decision
 
-  it.each(['linux', 'win32'] as const)('allows cat of plain paths only on %s', (platform) => {
-    onPlatform(platform)
-    const answer = (command: string) =>
-      lookAroundShellDecision(command, codexCommandShells(platform)).decision
-    expect(answer('cat src/orders.ts')).toBe('allow')
-    expect(answer("cat 'docs/Café opening hours.md'")).toBe('allow')
-    expect(answer('cat -n src/orders.ts')).toBe('deny')
-    expect(answer('cat src/orders.ts > copy.ts')).toBe('deny')
-    expect(answer('cat src/orders.ts | sh')).toBe('deny')
-    expect(answer('cat $(rm -rf src)')).toBe('deny')
-    expect(answer('ls src')).toBe('deny')
+  it('allows cat only of full paths inside a running review’s folders', () => {
+    onPlatform('linux')
+    allowReviewReads('/bots/casey', ['/work/shop'], REVIEW_STARTED)
+    expect(answer("cat '/work/shop/src/orders.ts'")).toBe('allow')
+    expect(answer("cat '/work/shop/docs/Café opening hours.md'")).toBe('allow')
+    expect(answer('cat /bots/casey/MEMORY.md')).toBe('allow')
+    for (const refused of [
+      'cat',
+      'cat src/orders.ts',
+      'cat /etc/passwd',
+      'cat /work/shop/../../etc/passwd',
+      'cat /work/shop-other/a.ts',
+      "cat '//other-computer/share/file.txt'",
+      "cat '/work/shop/*.env'",
+      'cat -n /work/shop/src/orders.ts',
+      'cat /work/shop/src/orders.ts > /work/shop/copy.ts',
+      'cat /work/shop/src/orders.ts | sh',
+      'cat $(rm -rf /work/shop)',
+      'ls /work/shop'
+    ]) {
+      expect([refused, answer(refused)]).toEqual([refused, 'deny'])
+    }
+  })
+
+  it('holds the same on Windows, in both shells', () => {
+    onPlatform('win32')
+    allowReviewReads('C:\\bots\\casey', ['C:\\work\\shop'], REVIEW_STARTED)
+    expect(answer("cat 'C:\\work\\shop\\src\\orders.ts'")).toBe('allow')
+    for (const refused of [
+      "cat 'C:\\Users\\me\\.ssh\\id_rsa'",
+      "cat 'C:\\work\\shop\\..\\..\\secret.txt'",
+      "cat '\\\\other-computer\\share\\file.txt'",
+      "cat 'Env:PATH'",
+      "cat 'C:\\work\\shop\\*.env'"
+    ]) {
+      expect([refused, answer(refused)]).toEqual([refused, 'deny'])
+    }
+  })
+
+  it('holds Claude’s file tools to the folders of a review running in that home', () => {
+    onPlatform('linux')
+    allowReviewReads('/bots/casey', ['/work/shop'], REVIEW_STARTED)
+    const read = (input: unknown, cwd = '/bots/casey') =>
+      lookAroundToolDecision('Read', input, cwd).decision
+    expect(read({ file_path: '/work/shop/src/orders.ts' })).toBe('allow')
+    expect(read({ file_path: 'MEMORY.md' })).toBe('allow')
+    expect(read({ file_path: '/Users/me/.ssh/id_rsa' })).toBe('deny')
+    expect(lookAroundToolDecision('Glob', { pattern: '/etc/**' }, '/bots/casey').decision).toBe(
+      'deny'
+    )
+    expect(lookAroundToolDecision('Grep', { pattern: 'refund' }, '/bots/casey').decision).toBe(
+      'allow'
+    )
+    // A plain look, in a home with no review, reads as before.
+    expect(read({ file_path: '/Users/me/notes.txt' }, '/bots/other')).toBe('allow')
   })
 })

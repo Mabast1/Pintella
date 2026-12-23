@@ -52,7 +52,11 @@ export class BotAlwaysOnTriggers {
     }
     const last = state.runs.at(-1)
     const limitedUntil = last?.usageLimited?.resetsAt ?? 0
-    const troubled = last?.error !== undefined || last?.usageLimited !== undefined
+    // A review that said something instead of working waits as a failed one does.
+    const troubled =
+      last?.error !== undefined ||
+      last?.usageLimited !== undefined ||
+      state.alwaysOn?.note !== undefined
     const gap = troubled ? CHANGE_RETRY_GAP_MS : CHANGE_REVIEW_GAP_MS
     if (
       reviewBudgetSpent(state, now) ||

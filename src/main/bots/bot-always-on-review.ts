@@ -10,7 +10,9 @@ import { alwaysOnPrompt } from './bot-always-on-prompt'
 import { BotAlwaysOnTriggers } from './bot-always-on-triggers'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import { systemBackgroundRunPower } from './bot-background-run-power'
+import { botHomeFolder } from './bot-home'
 import { botProjectLocalFolders } from './bot-project-session-context'
+import { allowReviewReads } from './bot-review-reads'
 
 type Folders = (bot: Pick<Bot, 'projectId'>) => { name: string; path: string }[]
 
@@ -33,6 +35,11 @@ export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunner
     if (by === 'schedule' && record?.fingerprint === changes.fingerprint) {
       return 'unchanged'
     }
+    allowReviewReads(
+      botHomeFolder(bot),
+      local.map((folder) => folder.path),
+      Date.now()
+    )
     const launch = quickCheck(by, record?.fingerprint === undefined, changes.size)
       ? quickCheckLaunch(bot)
       : undefined

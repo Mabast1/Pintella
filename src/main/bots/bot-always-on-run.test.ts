@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALWAYS_ON_DEFAULTS, ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
-import { reviewSaid, reviewSlot } from './bot-always-on-run'
+import { noteReviewed, reviewSaid, reviewSlot } from './bot-always-on-run'
 import { beginRun, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 
 // A Tuesday at 10 AM, inside the default hours.
@@ -40,5 +40,33 @@ describe('what a review said', () => {
     expect(reviewSaid(end(' Review blocked: no file tools. '))).toBe(
       'Review blocked: no file tools.'
     )
+  })
+})
+
+describe('a finished review', () => {
+  const opening = { text: 'review', fingerprint: 'now' }
+  const end = (message: string) => ({ outcome: 'success' as const, message })
+  function after(alwaysOn: BotLookState['alwaysOn'], message: string) {
+    let state: BotLookState = { ...EMPTY_BOT_LOOK, alwaysOn }
+    const store = {
+      get: () => state,
+      update: <T>(
+        _id: string,
+        change: (was: BotLookState) => { state: BotLookState; result: T }
+      ) => {
+        const next = change(state)
+        state = next.state
+        return next.result
+      }
+    }
+    noteReviewed(store, 'bot', opening, true, end(message))
+    return state.alwaysOn
+  }
+
+  it('counts only when it could work: a brief exists and it did not just talk', () => {
+    expect(after({ brief: 'b', fingerprint: 'old' }, 'NO_REPLY')?.fingerprint).toBe('now')
+    expect(after({ fingerprint: 'old' }, 'NO_REPLY')?.fingerprint).toBe('old')
+    const blocked = after({ brief: 'b', fingerprint: 'old' }, 'Blocked: no file tools.')
+    expect(blocked).toMatchObject({ fingerprint: 'old', note: 'Blocked: no file tools.' })
   })
 })

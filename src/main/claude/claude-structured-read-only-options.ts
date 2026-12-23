@@ -25,7 +25,7 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
     }
     const answer =
       mode === 'look-around'
-        ? lookAroundToolDecision(input.tool_name, input.tool_input)
+        ? lookAroundToolDecision(input.tool_name, input.tool_input, input.cwd)
         : { decision: 'deny' as const, reason: REPLY_ONLY_REFUSAL }
     return {
       hookSpecificOutput: {

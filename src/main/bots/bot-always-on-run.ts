@@ -103,10 +103,17 @@ export function noteReviewed(
   const { fingerprint } = opening
   if (finished && fingerprint !== undefined) {
     const note = reviewSaid(ended)
-    store.update(botId, (state) => ({
-      state: withAlwaysOn(state, { fingerprint, note }),
-      result: null
-    }))
+    store.update(botId, (state) => {
+      const session = state.alwaysOn?.reviewSession
+      const listed = state.suggestions.some((entry) => entry.runSessionId === session)
+      // A review that could not work (no brief yet, or words instead of insights) is not a review:
+      // the project stays unreviewed, so the next one looks at all of it again.
+      const blocked = !state.alwaysOn?.brief || (note !== undefined && !listed)
+      return {
+        state: withAlwaysOn(state, blocked ? { note } : { fingerprint, note }),
+        result: null
+      }
+    })
   }
 }
 
