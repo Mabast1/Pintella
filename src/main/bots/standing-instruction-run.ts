@@ -59,6 +59,10 @@ export type StandingRunRequest = {
   instruction: StandingInstruction
   runId: string
   event: AutomationRunEvent | undefined
+  /** Started with Try it now. */
+  manual: boolean
+  /** When it was due. */
+  due: number
 }
 
 export type StandingRunEnd = {
@@ -81,7 +85,7 @@ export function newStandingRun({
   instruction,
   runId,
   event
-}: Omit<StandingRunRequest, 'bot'>): StandingRun {
+}: Pick<StandingRunRequest, 'instruction' | 'runId' | 'event'>): StandingRun {
   return {
     runId,
     instructionId: instruction.id,
@@ -170,6 +174,8 @@ export async function runStandingInstruction(
     bot,
     instruction,
     event,
+    manual: request.manual,
+    due: new Date(request.due).toString(),
     eventText: await eventText(deps, bot, event),
     eventValue: run.eventValue,
     earlier: event ? [] : earlierLines(deps.log.read(instruction.id, 400), instruction.steps),

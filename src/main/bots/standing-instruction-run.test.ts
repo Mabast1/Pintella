@@ -71,10 +71,10 @@ function harness(
     read,
     now: () => 0
   }
-  const run = (event?: AutomationRunEvent) =>
+  const run = (event?: AutomationRunEvent, started = { manual: false, due: 0 }) =>
     runStandingInstruction(
       deps,
-      { bot, instruction, runId: 'run-1', event },
+      { bot, instruction, runId: 'run-1', event, ...started },
       {
         say: async (text) => {
           said.push(text)
@@ -160,4 +160,18 @@ it('takes no more turns once the owner removes the instruction', async () => {
   })
   expect(await run()).toMatchObject({ ok: false })
   expect(said).toHaveLength(1)
+})
+
+it('never leaves a run to weigh the clock against a time its owner named', async () => {
+  const tried = harness([])
+  await tried.run(undefined, { manual: true, due: 0 })
+  expect(tried.said[0]).toContain('your owner pressed "Try it now"')
+
+  const late = harness([])
+  await late.run(undefined, { manual: false, due: -6 * 60 * 60 * 1000 })
+  expect(late.said[0]).toContain(`its schedule, due ${new Date(-6 * 60 * 60 * 1000).toString()}`)
+  for (const { said } of [tried, late]) {
+    expect(said[0]).toContain('Never skip or wait because of the time of day.')
+    expect(said[0]).not.toContain('First decide whether this is')
+  }
 })

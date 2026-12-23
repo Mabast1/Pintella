@@ -170,7 +170,7 @@ export class StandingInstructionLauncher {
   private async run(
     bot: Bot,
     instruction: StandingInstruction,
-    { id, title, event }: AutomationRun,
+    { id, title, event, trigger, scheduledFor }: AutomationRun,
     sessionId: string,
     wanted: () => boolean
   ): Promise<StandingRunEnd> {
@@ -205,7 +205,7 @@ export class StandingInstructionLauncher {
             tell: (...args) => tell.apply(this.deps.run.actions, args)
           }
         },
-        { bot, instruction, runId: id, event },
+        { bot, instruction, runId: id, event, manual: trigger === 'manual', due: scheduledFor },
         conversation
       )
       return finish(end)
