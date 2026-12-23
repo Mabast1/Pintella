@@ -2,9 +2,10 @@
 // A bare "4 need you" says neither what nor where, so the card names them and opens the bot's Needs you.
 import React from 'react'
 import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lucide-react'
+import { standingHeldText } from './standing/standing-copy'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
+import { useBotWaitingActions, useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
@@ -82,8 +83,10 @@ export function BotHoverNeedsYou({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const now = useBotNow(bot)
-  const items = useListedBotItemsNeedingOwner(bot) ?? 0
-  const total = botNeedsYouCount(now.needsYou, items)
+  const listed = useListedBotItemsNeedingOwner(bot) ?? 0
+  const waiting = useBotWaitingActions(bot)
+  const items = listed - (waiting?.count ?? 0)
+  const total = botNeedsYouCount(now.needsYou, listed)
   if (total === 0) {
     return null
   }
@@ -132,6 +135,12 @@ export function BotHoverNeedsYou({
             count: moreAsks,
             defaultValue_one: '+{{count}} more ask'
           })}
+        </div>
+      ) : null}
+      {waiting ? (
+        <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4">
+          <Shield className={cn(GLYPH, 'text-agent-question')} />
+          <span className="min-w-0 truncate text-foreground">{standingHeldText(waiting)}</span>
         </div>
       ) : null}
       {items > 0 ? (

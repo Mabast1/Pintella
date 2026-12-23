@@ -137,7 +137,8 @@ async function readBoundedFile(resolved: string, limit: InputLimit): Promise<str
   }
 }
 
-async function readCardInput(
+/** Text a caller hands over by path or on stdin (`-`), up to a limit. */
+export async function readCallerTextInput(
   path: string,
   cwd: string,
   limit: InputLimit,
@@ -156,7 +157,7 @@ async function readCardInput(
 }
 
 export function readSlackCardTextFile(path: string, cwd: string): Promise<string> {
-  return readCardInput(path, cwd, CARD_TEXT_LIMIT)
+  return readCallerTextInput(path, cwd, CARD_TEXT_LIMIT)
 }
 
 export async function readSlackCardFile(
@@ -164,7 +165,7 @@ export async function readSlackCardFile(
   cwd: string,
   stdin: NodeJS.ReadableStream & { isTTY?: boolean; destroy?: () => void } = process.stdin
 ): Promise<SlackCard> {
-  const raw = await readCardInput(path, cwd, CARD_FILE_LIMIT, stdin)
+  const raw = await readCallerTextInput(path, cwd, CARD_FILE_LIMIT, stdin)
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)

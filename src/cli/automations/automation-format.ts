@@ -41,6 +41,8 @@ export type AutomationShowPayload = RuleWarnings & {
   automation: Automation
   /** Present only when the authority can project an owner; an older host sends none. */
   owner?: AutomationOwnerPrecondition
+  /** What a colleague tells its owner of one saved switched off for them. */
+  awaitsOwner?: string
 }
 
 /** An event-only automation stores a placeholder schedule so older Orcas never run it; JSON shows none. */
@@ -182,6 +184,7 @@ export function formatAutomationShow(result: AutomationShowPayload): string {
     ...(automation.bot ? [formatBotAgent(automation.bot)] : []),
     ...(automation.extraAgentArgs ? [`extraAgentArgs: ${automation.extraAgentArgs}`] : []),
     `enabled: ${automation.enabled}`,
+    ...(result.awaitsOwner ? [result.awaitsOwner] : []),
     ...ruleWarnings(result, automation),
     ...(automation.bot
       ? [

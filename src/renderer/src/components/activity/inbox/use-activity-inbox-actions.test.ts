@@ -35,7 +35,7 @@ function renderInbox(shownEntries: ActivityInboxEntry[]) {
   )
   const listedOnceRead = (): string[] =>
     filterActivityInboxEntries(
-      shownEntries.map((entry) => ({ ...entry, read: true })),
+      shownEntries.map((entry) => (entry.kind === 'waiting' ? entry : { ...entry, read: true })),
       { unreadsOnly: true, keptWhileUnreadsOnly: kept, statusFilter: 'all', searchQuery: '' }
     ).map((entry) => entry.key)
   return { actions: result.current, markThreadsRead, markAllThreadsRead, listedOnceRead }

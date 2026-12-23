@@ -224,6 +224,8 @@ describe('group room seat automation caller authorization', () => {
             workspaceMode: 'existing',
             rrule: 'FREQ=DAILY',
             dtstart: NOW,
+            // Past the pointer to standing instructions: who may target the seat is what these test.
+            routine: true,
             ...params
           }
         },

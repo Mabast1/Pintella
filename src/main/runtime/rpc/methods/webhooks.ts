@@ -13,6 +13,7 @@ import {
   WebhooksList
 } from '../../../../shared/rpc-contract/webhooks-params'
 import { deleteAutomationRecordingCancelledWait } from '../../../bots/bot-wait-cancel'
+import { assertNotStandingAutomation } from '../../../bots/standing-instruction-automations'
 import type { WebhookHostService } from '../../../webhooks/webhook-host-service'
 import { dropWebhookRule } from '../../../webhooks/webhook-hooks'
 import type { OrcaRuntimeService } from '../../orca-runtime'
@@ -80,6 +81,7 @@ export const WEBHOOK_METHODS = [
     // One hook per automation, so pausing either is the same. pending: the cloud hasn't confirmed yet.
     handler: async ({ hookId, paused }, { runtime }) => {
       const automation = webhooks(runtime).automationOf(hookId)
+      assertNotStandingAutomation(automation)
       await runtime.updateAutomation(automation.id, { enabled: !paused })
       return { paused, pending: await webhooks(runtime).lifecyclePending(hookId) }
     }
@@ -90,8 +92,10 @@ export const WEBHOOK_METHODS = [
     share: 'not-shared',
     params: WebhookDelete,
     handler: async ({ hookId }, { runtime }) => {
+      const automation = webhooks(runtime).automationOf(hookId)
+      assertNotStandingAutomation(automation)
       // The cloud deletes the hook once nothing here lists its rule.
-      await dropWebhookRule<Promise<unknown>>(webhooks(runtime).automationOf(hookId), {
+      await dropWebhookRule<Promise<unknown>>(automation, {
         setTriggers: (id, on) => runtime.updateAutomation(id, { on }),
         remove: (id) => deleteAutomationRecordingCancelledWait(runtime, id, undefined)
       })

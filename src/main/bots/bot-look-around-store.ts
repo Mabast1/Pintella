@@ -136,7 +136,9 @@ export class BotLookAroundStore {
     private readonly io: LookAroundStoreIo,
     /** Called after each `update` that changed state; clients re-read Up next on it. `runSessions`:
      *  the sessions among the bot's look and tidy-up runs on one side of the change only. */
-    private readonly onChange: (runSessions: ReadonlySet<string>) => void
+    private readonly onChange: (runSessions: ReadonlySet<string>) => void,
+    /** Runs kept elsewhere that are held as a tidy-up is: no tools, only a reply. */
+    private readonly replyOnlyRuns?: { botOf(sessionId: string): string | null }
   ) {}
 
   private all(): Map<string, BotLookState> {
@@ -163,9 +165,10 @@ export class BotLookAroundStore {
     return this.owners().look.get(sessionId) ?? null
   }
 
-  /** The bot whose Tidy-up run this session is; null for any other session. */
+  /** The bot whose reply-only run this session is (a Tidy-up or a standing instruction's run);
+   *  null for any other session. */
   botOfTidyUp(sessionId: string): string | null {
-    return this.owners().tidyUp.get(sessionId) ?? null
+    return this.owners().tidyUp.get(sessionId) ?? this.replyOnlyRuns?.botOf(sessionId) ?? null
   }
 
   private owners(): { look: Map<string, string>; tidyUp: Map<string, string> } {
@@ -192,6 +195,10 @@ export class BotLookAroundStore {
     outcome: 'success' | 'failure',
     usageLimited = false
   ): boolean {
+    // The app tells the owner itself what a standing instruction's run did.
+    if (this.replyOnlyRuns?.botOf(sessionId)) {
+      return true
+    }
     const look = this.botOfLook(sessionId)
     const tidy = look === null ? this.botOfTidyUp(sessionId) : null
     const runs = look !== null ? this.get(look) : tidy !== null ? this.get(tidy).tidyUp : undefined

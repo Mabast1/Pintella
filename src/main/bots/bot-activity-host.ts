@@ -29,6 +29,7 @@ import type { BotActivityRead } from '../../shared/bots/bot-activity-schema'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
 import { orchestrationReader } from '../runtime/orchestration/db/reader-worker/orchestration-reader-client'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
+import { withoutStandingAutomations } from './standing-instruction-automations'
 import { recordedAutomationChatNames } from './bot-chat-automation-origin'
 import type { BotChatInputs } from './bot-chat-tree-base'
 
@@ -292,7 +293,7 @@ export function runtimeBotActivityHost(runtime: OrcaRuntimeService): BotActivity
       const { nextAt, dueNow } = upNextTimes(bot, state, now, selected)
       return lookAroundUpNext(runtime.lookAround, bot, now, nextAt, dueNow)
     },
-    automations: () => runtime.listAutomationsForScope().automations,
+    automations: () => withoutStandingAutomations(runtime.listAutomationsForScope()).automations,
     automationRuns: (automationIds) => runtime.listAutomationRunsByAutomation(automationIds),
     recordedWorkers: async (creators) => {
       const created = await orchestrationReader().read(

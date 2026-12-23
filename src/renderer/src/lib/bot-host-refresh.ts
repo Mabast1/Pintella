@@ -1,5 +1,6 @@
 // Reads each bot host's list: one read out per host, a few paired servers at once, never a disconnected one.
 import type { Bot } from '../../../shared/bot-types'
+import { readBotWaitingActions } from '../../../shared/bots/bot-waiting-actions'
 import type { BotListWaits } from '../../../shared/bots/bot-list-waits'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -71,6 +72,7 @@ type BotsListAnswer = {
   needsYouStaleInMs?: number
   // Read loosely: a paired host of another version may send anything.
   needsYouOthersLast?: unknown
+  needsYouWaitingActions?: unknown
   connectorNeedsSignIn?: boolean
   connectorStatus?: BotHostConnectorStatus
 }
@@ -111,6 +113,7 @@ async function readBotHost(hostId: ExecutionHostId, state: HostRefresh): Promise
         needsYouAt: result.needsYouAt,
         needsYouStaleInMs: result.needsYouStaleInMs,
         needsYouOthersLast: readNumbers(result.needsYouOthersLast),
+        needsYouWaitingActions: readBotWaitingActions(result.needsYouWaitingActions),
         connectorNeedsSignIn: result.connectorNeedsSignIn,
         connectorStatus: result.connectorStatus
       },

@@ -72,7 +72,7 @@ export class ComposioApi {
   private async call<T>(
     path: string,
     schema: z.ZodType<T>,
-    init: { method?: string; body?: unknown } = {},
+    init: { method?: string; body?: unknown; timeoutMs?: number } = {},
     retried = false
   ): Promise<T> {
     let response: Response
@@ -85,7 +85,7 @@ export class ComposioApi {
           ...(init.body === undefined ? {} : { 'content-type': 'application/json' })
         },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-        signal: AbortSignal.timeout(TIMEOUT_MS)
+        signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS)
       })
       text = await response.text()
     } catch {
@@ -128,7 +128,11 @@ export class ComposioApi {
   }
 
   /** For the calls kept in their own modules (composio-api-events.ts). */
-  send<T>(path: string, schema: z.ZodType<T>, init?: { method?: string; body?: unknown }) {
+  send<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    init?: { method?: string; body?: unknown; timeoutMs?: number }
+  ) {
     return this.call(path, schema, init)
   }
 

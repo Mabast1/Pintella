@@ -5,7 +5,7 @@ import { ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
 import { SUGGESTION_LIMITS } from '../../shared/bots/bot-look-around'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
-import { BOT_ORCA_CLI } from './bot-preamble'
+import { BOT_ORCA_CLI } from './bot-orca-cli-command'
 import type { ReviewHistory } from './bot-insight-rating'
 import type { LookHistoryEntry } from './bot-look-around-state'
 

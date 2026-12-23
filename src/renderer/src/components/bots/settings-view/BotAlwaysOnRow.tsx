@@ -32,9 +32,7 @@ export function BotAlwaysOnRow({
       value={
         setting.on
           ? t('settings.bots.alwaysOn.rowOn', 'On')
-          : bot.projectId
-            ? t('settings.bots.alwaysOn.rowOff', 'Off')
-            : t('settings.bots.alwaysOn.rowNeedsProject', 'Needs a project')
+          : t('settings.bots.alwaysOn.rowOff', 'Off')
       }
       onOpen={() => open('look-around')}
       end={

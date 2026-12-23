@@ -7,6 +7,7 @@ import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
 import { BOT_ALWAYS_ON_SPECS } from './bot-always-on'
+import { BOT_CHATS_CLOSE_COMMAND_SPEC } from './bot-chats-close'
 
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
 
@@ -88,6 +89,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot asks [--json]',
     allowedFlags: [...GLOBAL_FLAGS]
   },
+  BOT_CHATS_CLOSE_COMMAND_SPEC,
   {
     path: ['bot', 'chats', 'open'],
     summary: "Open one of a bot's chats in its tab bar, by the id `orca bot chats` prints",
@@ -273,30 +275,6 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
       'Run it from the conversation, only when its owner says to forget the work or start fresh.'
-    ]
-  },
-  {
-    path: ['bot', 'look-around', 'set'],
-    hidden: true,
-    summary: 'Change what a bot looks for, how often, or turn Look around on or off',
-    usage:
-      'orca bot look-around set [--bot <name>] [--on|--off] [--every every-4h|every-2h|twice-daily|mornings] [--weekdays-only|--every-day] [--focus <text>] [--json]',
-    allowedFlags: [
-      ...GLOBAL_FLAGS,
-      'bot',
-      'on',
-      'off',
-      'every',
-      'weekdays-only',
-      'every-day',
-      'focus'
-    ],
-    booleanFlags: ['on', 'off', 'weekdays-only', 'every-day'],
-    // Global --focus is a boolean; here it takes text, so `--focus "a b"` and `--focus ""` work.
-    valueFlags: ['focus'],
-    notes: [
-      'Run from a bot’s chat it changes that bot; the chat shows what changed.',
-      '--focus "" clears it, so the bot looks for anything waiting on its owner.'
     ]
   }
 ]

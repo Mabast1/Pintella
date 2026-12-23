@@ -1,5 +1,6 @@
 import '../../../../../shared/remote-runtime/protocol/protocol-version'
 import { AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY } from '../../../../../shared/automations/automation-runtime-capabilities'
+import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
 import type { AutomationOwnerPrecondition } from '../../../../../shared/automations/ownership/automation-owner-precondition'
 import { remoteRpcContentBudget } from '../../../../../shared/remote-runtime/rpc/remote-rpc-content-budget'
 import { defineMethod, type RpcContext, InvalidArgumentError } from '../../core'
@@ -32,6 +33,17 @@ import {
   assertWslMoveAutomationRunsHere,
   withoutWslMoveHostHeldAutomations
 } from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
+import {
+  askedByColleague,
+  colleagueAutomationCreate,
+  colleagueAutomationEditRefusal
+} from '../../../../bots/automation-owner-press'
+import { isPersonRpcCaller } from '../../callers/rpc-caller-identity'
+import {
+  assertNotStandingAutomation,
+  withoutStandingAutomations,
+  withoutStandingRuns
+} from '../../../../bots/standing-instruction-automations'
 
 const userDataPath = (): string => getAppEnvironment().getPath('userData')
 
@@ -67,6 +79,10 @@ function refuseFromLookAround(callerSessionId: string | undefined, context: RpcC
   }
 }
 
+/** A person's own window or phone may name any chat; only the agent in one is held to its owner. */
+const fromColleague = (caller: string | undefined, context: RpcContext): boolean =>
+  !isPersonRpcCaller(context) && askedByColleague(context.runtime.bots, caller)
+
 export const AUTOMATION_METHODS = [
   defineMethod({
     name: 'automation.list',
@@ -77,7 +93,7 @@ export const AUTOMATION_METHODS = [
     handler: async (params, context) => {
       // User-facing only: internal sweeps read the unfiltered list.
       const listed = withoutWslMoveHostHeldAutomations(
-        context.runtime.listAutomationsForScope(params),
+        withoutStandingAutomations(context.runtime.listAutomationsForScope(params)),
         userDataPath
       )
       const fired = firedWaits(context.runtime, listed.automations)
@@ -118,7 +134,10 @@ export const AUTOMATION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: AutomationCreate,
-    handler: async ({ callerSessionId, runsInDefault, waitInCallerChat, ...params }, context) => {
+    handler: async (
+      { callerSessionId, runsInDefault, waitInCallerChat, routine, ...params },
+      context
+    ) => {
       refuseFromLookAround(callerSessionId, context)
       const caller = chatOfCaller(callerSessionId, context)
       const inChat =
@@ -129,8 +148,14 @@ export const AUTOMATION_METHODS = [
           : params.bot
       const bot = inChat && withCallerHome(context.runtime, caller, inChat)
       assertBotGroupRoomAutomationCaller(bot, caller, context)
+      const owned = fromColleague(caller, context)
+        ? colleagueAutomationCreate({ once: params.once, routine })
+        : null
+      if (owned && 'refusal' in owned) {
+        throw new InvalidArgumentError(owned.refusal)
+      }
       const { plugin } = context
-      const input = { ...params, bot }
+      const input = { ...params, bot, ...owned?.held }
       const automation = plugin
         ? await context.runtime.createAutomation(
             // Provenance comes from the in-process caller only; params cannot claim it.
@@ -143,6 +168,7 @@ export const AUTOMATION_METHODS = [
       recordAutomationSavedCard(caller, 'created', automation)
       return {
         automation: automationForClient(automation, context),
+        ...(owned ? { awaitsOwner: owned.awaitsOwner } : {}),
         ...(await triggerOmissions(context, [automation]))
       }
     }
@@ -158,7 +184,12 @@ export const AUTOMATION_METHODS = [
       assertBotGroupRoomAutomationCaller(params.updates.bot, caller, context)
       const expectedOwner = mutationOwner(params.id, params.expectedOwner, context)
       const current = context.runtime.showAutomation(params.id, expectedOwner)
+      assertNotStandingAutomation(current)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
+      const refusal = colleagueAutomationEditRefusal(current, params.updates)
+      if (refusal && fromColleague(caller, context)) {
+        throw new InvalidArgumentError(refusal)
+      }
       const automation = await context.runtime.updateAutomation(params.id, params.updates, {
         expectedOwner,
         destination: params.destination,
@@ -177,12 +208,14 @@ export const AUTOMATION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: AutomationId,
-    handler: (params, context) =>
-      deleteAutomationRecordingCancelledWait(
+    handler: (params, context) => {
+      assertNotStandingAutomation(context.runtime.showAutomation(params.id))
+      return deleteAutomationRecordingCancelledWait(
         context.runtime,
         params.id,
         mutationOwner(params.id, params.expectedOwner, context)
       )
+    }
   }),
   defineMethod({
     name: 'automation.runNow',
@@ -191,7 +224,9 @@ export const AUTOMATION_METHODS = [
     params: AutomationRunNow,
     handler: async (params, context) => {
       const caller = chatOfCaller(params.callerSessionId, context)
-      assertWslMoveAutomationRunsHere(context.runtime.showAutomation(params.id), userDataPath)
+      const automation = context.runtime.showAutomation(params.id)
+      assertNotStandingAutomation(automation)
+      assertWslMoveAutomationRunsHere(automation, userDataPath)
       return {
         run: await context.runtime.runAutomationNow(
           params.id,
@@ -221,6 +256,10 @@ export const AUTOMATION_METHODS = [
     params: AutomationRuns,
     handler: async (params, { runtime, requestId }) => {
       const waitingDeps = { terminals: runtime }
+      const shown = (runs: readonly AutomationRun[]) =>
+        params.automationId === undefined
+          ? withoutStandingRuns(runs, runtime.listAutomationsForScope().automations)
+          : runs
       if (params.runId !== undefined) {
         if (!params.automationId) {
           throw new Error('A run id requires an automation id.')
@@ -242,7 +281,7 @@ export const AUTOMATION_METHODS = [
         return previewAutomationRunsPage(
           {
             ...page,
-            runs: await attachAutomationRunsWaiting(page.runs, waitingDeps)
+            runs: await attachAutomationRunsWaiting(shown(page.runs), waitingDeps)
           },
           remoteRpcContentBudget(requestId ?? '')
         )
@@ -256,12 +295,12 @@ export const AUTOMATION_METHODS = [
         )
         return {
           ...page,
-          runs: await attachAutomationRunsWaiting(page.runs, waitingDeps)
+          runs: await attachAutomationRunsWaiting(shown(page.runs), waitingDeps)
         }
       }
       return {
         runs: await attachAutomationRunsWaiting(
-          runtime.listAutomationRuns(params.automationId, params.expectedOwner),
+          shown(runtime.listAutomationRuns(params.automationId, params.expectedOwner)),
           waitingDeps
         )
       }

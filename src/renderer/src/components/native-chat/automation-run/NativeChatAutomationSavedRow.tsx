@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotAutomation } from '@/components/bots/bot-automation-open'
@@ -77,9 +77,12 @@ export function NativeChatAutomationSavedRow({
   const { automation } = saved
   const { open, setOpen } = useNativeChatDisclosure(
     disclosureId === undefined ? undefined : `${AUTOMATION_CARD_DISCLOSURE}${disclosureId}`,
-    false,
+    // One its owner has yet to turn on opens on its switch.
+    saved.change === 'created' && !automation.enabled,
     AUTOMATION_CARD_DISCLOSURE
   )
+  // As its open card last read it, so turning it on there shows here too.
+  const [enabledNow, setEnabledNow] = useState(automation.enabled)
   const toggle = useRef<HTMLButtonElement>(null)
   const wording = useAutomationRunWording(automation)
   const hookId = automationHookId(automation)
@@ -89,20 +92,22 @@ export function NativeChatAutomationSavedRow({
     when,
     ownAgent(saved),
     results(saved),
-    ...(automation.enabled ? [] : [t('components.native-chat.automationSaved.paused', 'paused')])
+    ...(enabledNow ? [] : [t('components.native-chat.automationSaved.paused', 'paused')])
   ].filter(Boolean)
   const label = wording.say(saved.change === 'updated' ? 'updatedAutomation' : 'createdAutomation')
-  const status = automation.enabled ? when : wording.say('paused')
-  if (hookId && owner) {
-    // Its URL is what the user needs next, so a webhook automation is a card, not a folded row.
-    return (
+  const status = enabledNow ? when : wording.say('paused')
+  // Its URL is what the user needs next, so a webhook automation is a card, not a folded row.
+  const webhook =
+    hookId && owner ? (
       <NativeChatWebhookSetupCard
         target={owner.target}
         hookId={hookId}
         botName={botName}
         name={automation.name}
       />
-    )
+    ) : null
+  if (webhook && automation.enabled) {
+    return webhook
   }
   return (
     <div
@@ -135,6 +140,7 @@ export function NativeChatAutomationSavedRow({
               environmentId={
                 owner?.target.kind === 'environment' ? owner.target.environmentId : null
               }
+              onEnabledRead={setEnabledNow}
               onEditInChat={owner ? () => draftChangeInChat(owner, automation.name) : null}
             />
           ) : null}
@@ -155,6 +161,7 @@ export function NativeChatAutomationSavedRow({
           </div>
         </>
       </NativeChatAutomationRowFrame>
+      {webhook ? <div className="mt-2">{webhook}</div> : null}
     </div>
   )
 }

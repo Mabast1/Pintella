@@ -6,6 +6,7 @@ export type BotPanelFoldId =
   | 'automations'
   | 'suggestions'
   | 'insights'
+  | 'instructions'
   | 'items-needs_you'
   | 'items-working'
   | 'items-waiting'

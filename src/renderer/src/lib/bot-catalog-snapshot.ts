@@ -1,4 +1,5 @@
 // Each listed host's last bot list, held apart from bot-catalog so store code can read it without importing the store.
+import type { BotWaitingActions } from '../../../shared/bots/bot-waiting-actions'
 import { askSet, publishAttention } from './bot-catalog-attention'
 import type { Bot } from '../../../shared/bot-types'
 import { botHasSyncedConnector } from '../../../shared/bots/bot-synced-connector'
@@ -69,6 +70,7 @@ export function publishBots(
     pairedServerAskBotIds?: readonly string[]
     needsYou?: Readonly<Record<string, number>>
     needsYouOthersLast?: Readonly<Record<string, number>>
+    needsYouWaitingActions?: BotWaitingActions
     needsYouAt?: number
     needsYouStaleInMs?: number
     connectorNeedsSignIn?: boolean
@@ -102,6 +104,7 @@ export function publishBots(
       takeBotHostNeedsYou(entry, {
         counts: answer.needsYou,
         othersLast: answer.needsYouOthersLast,
+        waitingActions: answer.needsYouWaitingActions,
         // An older host doesn't say when it counted: its answer stands.
         at: answer.needsYouAt ?? -Infinity,
         ...(answer.needsYouStaleInMs !== undefined ? { staleInMs: answer.needsYouStaleInMs } : {})
@@ -329,6 +332,13 @@ const NO_HOST_BOTS: readonly Bot[] = []
 /** One host's bots as last read; none, the same list every time, for a host that isn't listed. */
 export function readHostBots(hostId: ExecutionHostId): readonly Bot[] {
   return entryOf(hostId)?.bots ?? NO_HOST_BOTS
+}
+
+/** The bot's standing instruction actions waiting for you, which `readBotItemsNeedingOwner` counts too. */
+export function readBotWaitingActionsOf(
+  bot: Pick<Bot, 'id'> & { hostId: ExecutionHostId }
+): BotWaitingActions[string] | null {
+  return entryOf(bot.hostId)?.needsYou?.waitingActions?.[bot.id] ?? null
 }
 
 /** The bot's Needs you items that aren't stale, as its host's last list read counted them; null before

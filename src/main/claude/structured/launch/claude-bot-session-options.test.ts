@@ -158,3 +158,27 @@ it('clears stale Claude needs-auth cache entries for bot-own MCP servers unless 
   await forgetClaudeNeedsAuth(accountHome, ['unrelated'])
   expect(JSON.parse(readFileSync(cacheFile, 'utf8'))).toEqual({ keep: { timestamp: 2 } })
 })
+
+it("takes Claude's own schedulers away from a colleague only", async () => {
+  const options = async (bot: { botId: string; folder: string } | null) =>
+    claudeBotSessionOptions(
+      { instructions: async () => null },
+      [],
+      await SessionMcpTools.for(
+        { grant: async () => ({ origin: 'http://127.0.0.1:1', token: 'fixture-token' }) },
+        { bot, agent: 'claude' },
+        {}
+      ),
+      await resolveClaudeLaunchFlags({}, 'session-1', {
+        command: '/usr/bin/claude',
+        cwd: '/repo',
+        env: {}
+      })
+    )
+  expect((await options({ botId: 'bot-1', folder: '/home' })).disallowedTools).toEqual([
+    'CronCreate',
+    'ScheduleWakeup',
+    'RemoteTrigger'
+  ])
+  expect(await options(null)).not.toHaveProperty('disallowedTools')
+})

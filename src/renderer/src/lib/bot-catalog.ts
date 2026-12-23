@@ -2,6 +2,7 @@
 import { useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotMemoryHistoryView } from '../../../shared/bots/bot-memory-history'
+import type { BotWaitingActions } from '../../../shared/bots/bot-waiting-actions'
 import type { BotListWait } from '../../../shared/bots/bot-list-waits'
 import {
   applyBotUpdates,
@@ -21,6 +22,7 @@ import {
   readBots,
   readBotThreadReplies,
   readBotItemsNeedingOwner,
+  readBotWaitingActionsOf,
   readBotWaits,
   readBotPairedServerAsk,
   readBotWebhooks,
@@ -178,6 +180,11 @@ export function useListedBotItemsNeedingOwner(bot: BotRef | null): number | null
   return useCatalogRead((): number | null => (bot ? readBotItemsNeedingOwner(bot) : null))
 }
 
+/** The bot's standing instruction actions waiting for you; null for none. */
+export function useBotWaitingActions(bot: BotRef): BotWaitingActions[string] | null {
+  return useCatalogRead(() => readBotWaitingActionsOf(bot))
+}
+
 /** Whether results can go to an event's thread: the host's Orca Cloud binds it; false for no host. */
 export function useBotThreadReplies(hostId: ExecutionHostId | null): boolean {
   return useCatalogRead((): boolean => (hostId ? readBotThreadReplies(hostId) : false))
@@ -252,9 +259,10 @@ export async function updateBot(target: BotRef, updates: BotUpdateParams['update
   }
 }
 
-/** Takes a fact out of the bot's MEMORY.md on its host, so no turn end puts it back. */
-export async function forgetBotMemory(bot: BotRef, fact: string): Promise<void> {
-  await callBotRpc(bot, 'bots.memory.forget', { botId: bot.id, fact })
+/** Takes every line stating the words of the fact on `line` out of the bot's MEMORY.md on its
+ *  host, so no turn end puts them back. */
+export async function forgetBotMemory(bot: BotRef, line: string): Promise<void> {
+  await callBotRpc(bot, 'bots.memory.forget', { botId: bot.id, fact: line })
 }
 
 /** A new fact in the bot's MEMORY.md, or `fact` (its words as shown) reworded. */

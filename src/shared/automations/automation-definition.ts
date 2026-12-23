@@ -71,6 +71,9 @@ export type Automation = {
   /** A wait: runs once, on its first event or at `by`, then is deleted. Its schedule stays
    *  EVENT_ONLY_SCHEDULE, so a host that drops this never runs it on time. */
   once?: AutomationOnce
+  /** The bot's standing instruction this only watches for: its runs go through that instead of the
+   *  prompt, and only the instruction's own card or page changes it. */
+  standingInstructionId?: string
   /** @deprecated Legacy repo-id compatibility field. New code should persist
    *  runContext and use getAutomationRunRepoId() for fallback reads. Empty for a bot. */
   projectId: string
@@ -119,6 +122,7 @@ export type AutomationCreateInput = {
   bot?: AutomationBotTarget
   on?: AutomationEventTrigger[]
   once?: AutomationOnce
+  standingInstructionId?: string
   /** @deprecated Legacy repo-id compatibility field required for older stored
    *  automations and clients. Pair it with runContext for new writes. */
   projectId: string

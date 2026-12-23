@@ -38,6 +38,7 @@ export async function listedNeedsYouFacts(
                 : needsYou.othersLast
             }
           : {}),
+        ...(needsYou.waitingActions ? { needsYouWaitingActions: needsYou.waitingActions } : {}),
         ...(needsYou.staleInMs !== undefined ? { needsYouStaleInMs: needsYou.staleInMs } : {})
       }
     : {}

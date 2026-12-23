@@ -14,8 +14,9 @@ import type { ConnectorCloudStatus } from '../../../shared/bots/connector-cloud-
 export type BotHostConnectorStatus = ConnectorCloudStatus
 
 /** A listed host is read while connected; a disconnected one keeps its last read, shown dimmed. A
- *  shared agent accepted moments ago is connecting: not callable yet, but not away either. */
-export type BotHostState = 'live' | 'connecting' | 'offline'
+ *  shared agent accepted moments ago is connecting: not callable yet, but not away either. One
+ *  whose computer has as many connections as it takes is full: on, but it let this computer in no more. */
+export type BotHostState = 'live' | 'connecting' | 'offline' | 'full'
 
 export type BotHostEntry = {
   state: BotHostState
@@ -39,7 +40,7 @@ export type BotHostEntry = {
   // an older host sends none, and a kept list never carries them.
   // With each counted bot's newest event by anyone but its owner among those items (`othersLast`; an older
   // host sends none), so a window tells what is new to the owner without reading the items.
-  needsYou: Pick<BotNeedsYouCounts, 'counts' | 'othersLast'> | undefined
+  needsYou: Pick<BotNeedsYouCounts, 'counts' | 'othersLast' | 'waitingActions'> | undefined
   // When the host counted them (its clock), so an older count landing late never replaces a newer one;
   // and when (this clock) the next counted item goes stale.
   needsYouAt: number | undefined
@@ -131,8 +132,12 @@ export function takeBotHostNeedsYou(
   if (entry.needsYouAt !== undefined && needsYou.at < entry.needsYouAt) {
     return
   }
-  const { counts, othersLast } = needsYou
-  entry.needsYou = reuseEqualJson(entry.needsYou, othersLast ? { counts, othersLast } : { counts })
+  const { counts, othersLast, waitingActions } = needsYou
+  entry.needsYou = reuseEqualJson(entry.needsYou, {
+    counts,
+    ...(othersLast ? { othersLast } : {}),
+    ...(waitingActions ? { waitingActions } : {})
+  })
   entry.needsYouAt = needsYou.at === -Infinity ? undefined : needsYou.at
   entry.needsYouStaleAt =
     needsYou.staleInMs !== undefined ? Date.now() + needsYou.staleInMs : undefined

@@ -392,6 +392,7 @@
     },
     "botWindow": {
       "offlineNotice": "Host is offline. Actions are unavailable until it reconnects.",
+      "hostFullNotice": "{{bot}}’s computer has reached its connection limit. Orca will keep trying.",
       "offlineBot": "Offline bot"
     },
     "tabWindow": {
@@ -2269,7 +2270,7 @@
         "offLine": "Off",
         "description": "{{name}} reviews its project when it changes and lists what it finds under Insights: problems it can prove, plus risks, questions and ideas. It only reads. It never changes files or sends anything.",
         "cost": "The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, up to {{count}} a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.",
-        "needsProject": "Add {{name}} to a project to turn this on. It then reviews that project as it changes.",
+        "needsProject": "With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on. Without one, use standing instructions below.",
         "days": "Days",
         "hours": "Hours",
         "hoursDescription": "Reviews start only between these hours, on the clock of {{name}}’s computer.",
@@ -2284,7 +2285,6 @@
         "reviewNow": "Review now",
         "rowOn": "On",
         "rowOff": "Off",
-        "rowNeedsProject": "Needs a project",
         "lookAroundPaused": "Paused while Always on is on. {{name}} reviews its project instead, and your Look around settings come back when you turn Always on off."
       },
       "lookAround": {
@@ -2400,6 +2400,10 @@
         "link": "Link a project",
         "search": "Search projects",
         "noMatch": "No projects match your search.",
+        "noProjects": "No projects on this bot’s host yet.",
+        "loadingProjects": "Loading projects…",
+        "projectsFailed": "Couldn’t load this host’s projects.",
+        "otherHost": "On another host. {{bot}} can only load skills from projects on its own host.",
         "title": "Skills",
         "listedTitle": "{{agent}} can’t load these skills directly.",
         "listedBody": "{{bot}} gets a list of them in its instructions and reads one when it fits. They won’t appear in its / menu.",
@@ -2516,7 +2520,13 @@
       "askAgentSwitch": "Ask before switching a bot’s agent",
       "askAgentSwitchDescription": "Switching agents in Home Chat also changes the bot’s default agent.",
       "queueFollowUps": "Queue follow-ups while a bot works",
-      "queueFollowUpsDescription": "Wait until the bot finishes. When off, it reads follow-ups at its next step. Slack is unaffected."
+      "queueFollowUpsDescription": "Wait until the bot finishes. When off, it reads follow-ups at its next step. Slack is unaffected.",
+      "standing": {
+        "run": "Run standing instructions",
+        "title": "Standing instructions",
+        "description": "Tell {{name}} in chat what to watch and what to do, in any app it can reach. No project needed. For example: “When a customer emails me a question, add it to our Notion list and draft a reply.” You confirm each step on a card before anything runs.",
+        "runDescription": "Turn this off to stop every bot’s standing instructions on this bot’s computer."
+      }
     },
     "windowMaterial": {
       "description": "What shows behind translucent terminals. Requires restart.",
@@ -3853,7 +3863,9 @@
             "gitStatusUnavailable": "Orca couldn't check this workspace's git status. Try again, or delete it from its host-specific sidebar or project list.",
             "gitStatusUnavailableOlderPeer": "Orca couldn't match this git-status failure to a host. Update the older connected peer, or delete the workspace from its host-specific sidebar or project list.",
             "forceNeedsApproval": "Review and confirm this workspace before force deleting it.",
-            "agentStartedSinceConfirmation": "An agent is running in this workspace. Delete it again to review stopping the agent."
+            "agentStartedSinceConfirmation": "An agent is running in this workspace. Delete it again to review stopping the agent.",
+            "hostCollisionUpdateNamedServer": "This workspace exists on multiple hosts at the same path. Update Orca on {{server}} to remove it safely.",
+            "hostCollisionUpdateServer": "This workspace exists on multiple hosts at the same path. Update Orca on the paired server to remove it safely."
           }
         },
         "worktrees": {
@@ -15870,6 +15882,7 @@
             "updateAnyway": "Update anyway",
             "notNow": "Not now",
             "forceUpdate": "Terminals keep running and reconnect after the server restarts.",
+            "forceUpdateLegacyChats": "Current chats and terminals can keep running. This older server could interrupt messages sent during the update. Wait until it finishes to send more.",
             "forceUpdateUncounted": "Orca couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals Orca’s server runs itself will end."
           },
           "description": "Orca installs itself on an empty SSH host and keeps itself up to date.",
@@ -15938,8 +15951,9 @@
           },
           "loadFailed": "Orca couldn’t load SSH hosts and unfinished moves. Reopen Settings to try again.",
           "outcome": {
-            "chatsRunning": "Not done yet: chats are running on this host. Update when they finish.",
-            "chatsUncounted": "Not done yet: this host’s server can’t say whether chats are running, and updating would end them. Update when the host is idle.",
+            "chatInterrupted": "Updating could interrupt “{{title}}”. Retry when the chat is idle. Older servers may need the agent to stop first.",
+            "chatsRunning": "Updating restarts the server and could interrupt a chat. Try again when agents finish. Older servers may count idle chats too.",
+            "chatsUncounted": "Orca couldn’t tell whether a restart would interrupt a chat. Try updating again when this host is idle.",
             "live": "Not done: terminals or kept chats on this server are still active. Close them and try again.",
             "unverifiable": "Not done: Orca couldn’t confirm what is running on this server. Try again when the host is reachable.",
             "migration": "Not done: a move onto this server is unfinished. Resume it first.",
@@ -24784,7 +24798,9 @@
         "deleted": "This automation was deleted",
         "loadFailed": "Couldn’t read this automation",
         "openFullPage": "Open page",
-        "onAgent": "on {{name}}"
+        "onAgent": "on {{name}}",
+        "offUntilYou": "It is off. It starts on its own only after you turn it on.",
+        "turnOn": "Turn on"
       },
       "botContext": {
         "soul": "Updated soul applied",
@@ -31202,6 +31218,7 @@
       "settings": "Bot settings…",
       "share": "Share…",
       "disconnected": "Disconnected",
+      "hostFull": "Connection limit reached",
       "connecting": "Connecting…",
       "runsOn": "Runs on {{host}}",
       "permissionNeeded": "Permission needed"
@@ -31950,7 +31967,6 @@
     "automations": {
       "paused": "Paused",
       "pause": "Pause {{name}}",
-      "resume": "Resume {{name}}",
       "newDraft": "Set up an automation that ",
       "new": "New automation",
       "on": {
@@ -32357,10 +32373,7 @@
       "lookNowPaused": "Turn the bot on to look around.",
       "lookNowFailed": "Could not start a look. Try again.",
       "startFailed": "That suggestion is no longer listed.",
-      "newSuggestions_one": "{{count}} new suggestion · click to see",
-      "newSuggestions_other": "{{count}} new suggestions · click to see",
       "newCount": "{{count}} new",
-      "newSuggestions": "{{count}} new suggestions · click to see",
       "lookingShort": "Looking around"
     },
     "firstScreen": {
@@ -34373,7 +34386,8 @@
       "sharingOn": "On",
       "project": "Project",
       "standaloneBot": "None (standalone)",
-      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs."
+      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
+      "alwaysOnAndLookAround": "Always on and Look around"
     },
     "items": {
       "activity": {
@@ -34875,6 +34889,9 @@
       "notDelivered": "\"{{automation}}\" couldn't deliver its result.",
       "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
       "sessionRefused": "\"{{automation}}\" couldn't start.",
+      "standingWaiting": "{{bot}} needs your OK",
+      "standingWaitingBody": "\"{{name}}\" has something waiting for you.",
+      "standingTold": "{{bot}} on \"{{name}}\"",
       "askedYou": "{{bot}} asked you",
       "accessAsked": "{{person}} asked to use {{bot}}",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
@@ -35756,6 +35773,157 @@
       "unavailable": "No pending decisions available.",
       "activity": "View activity",
       "loadFailed": "Could not load pending decisions."
+    },
+    "standing": {
+      "card": {
+        "key": "API key for {{host}}",
+        "changeHeading": "Change to a standing instruction",
+        "heading": "Standing instruction",
+        "open": "Needs your OK",
+        "notNow": "Not now",
+        "saving": "Saving…",
+        "save": "Save change",
+        "turnOn": "Turn on",
+        "keyOnHost": "It stays on {{host}} and is only sent to that address. {{name}} never sees it.",
+        "keyHere": "It stays on this computer and is only sent to that address. {{name}} never sees it.",
+        "confirmed": "Confirmed",
+        "declined": "Not turned on",
+        "replaced": "Replaced by a newer card",
+        "where": "What it has to tell you shows in Activity and stays in {{name}}’s Home chat. See what it does, pause it or change it on the Activity panel.",
+        "webhook": "Paste this URL in the other app’s webhook settings. It starts the instruction.",
+        "retry": "Try again",
+        "unread": "Couldn’t reach {{name}}’s computer.",
+        "gone": "This card is no longer available.",
+        "loading": "Loading…",
+        "newKey": "New API key for {{host}}",
+        "keepKey": "Leave empty to keep the saved one",
+        "removed": "Removed",
+        "trialFirst": "The first {{count}} actions ask you, whatever you pick above.",
+        "messages": "What it has to tell you shows in Activity and stays in {{name}}’s Home chat.",
+        "runs": "It runs while the computer is on and the app is open, catches up after, and each run counts toward your {{agent}} plan limits.",
+        "staysPaused": "It is paused. Saving keeps it paused until you turn it on in Activity.",
+        "paused": "It is paused. Turn it on in Activity."
+      },
+      "detail": {
+        "recent": "Lately",
+        "none": "Nothing yet.",
+        "open": "Open: {{label}}",
+        "trial_one": "Its next action asks you first. Then it follows your choices below.",
+        "trial_other": "Its next {{count}} actions ask you first. Then it follows your choices below.",
+        "change": "To change what it watches or does, tell {{name}} in chat.",
+        "save": "Save choices",
+        "cancel": "Cancel",
+        "lastError": "Last time it couldn’t finish: {{error}}",
+        "remove": "Remove",
+        "tried": "Started. What it does shows here in a minute or so. If nothing needs doing, only the time of its last run changes.",
+        "try": "Try it now",
+        "lastRun": "Last ran {{time}}.",
+        "nothingNeeded": "Nothing needed doing."
+      },
+      "list": {
+        "pause": "Pause {{name}}",
+        "resume": "Resume {{name}}",
+        "paused": "Paused",
+        "failed": "Couldn’t finish last time",
+        "title": "Standing instructions",
+        "unreadable": "The saved instructions can’t be read, so none of them run. Updating the app may fix this.",
+        "allPaused": "All standing instructions are paused.",
+        "resumeAll": "Resume all"
+      },
+      "remove": {
+        "title": "Remove “{{name}}”?",
+        "description": "It stops watching, and anything still waiting for you is dropped."
+      },
+      "terms": {
+        "always": "Always the same.",
+        "event": "whatever started it",
+        "fills": "Filled in each time: {{fields}}",
+        "permissionFor": "What it may do: {{step}}",
+        "neverAlone": "It picks where this goes each time, so it asks you first.",
+        "people": "Who it may write to without asking",
+        "peoplePlaceholder": "dana@example.com, li@example.com",
+        "addressWrong": "Use full email addresses, with commas between them.",
+        "others": "Anything to someone else waits for you.",
+        "asked": "Asked",
+        "when": "Starts",
+        "everyEmail": "Every email you get starts it, up to 100 a day. Ask for a sender or subject to narrow it.",
+        "reads": "May look up",
+        "mayChange": "{{app}} doesn’t say this only looks things up. It runs without asking you.",
+        "steps": "May do, and nothing else",
+        "keyHeader": "Sends your API key as {{header}}",
+        "onlyTells": "It only tells you. It changes nothing."
+      },
+      "waiting": {
+        "failed": "That didn’t work.",
+        "busy": "Working…",
+        "send": "Send",
+        "do": "Do it",
+        "edit": "Edit",
+        "openDraft": "Edit in Gmail",
+        "open": "Open",
+        "skip": "Skip",
+        "count_one": "{{count}} action waits for your OK",
+        "count_other": "{{count}} actions wait for your OK",
+        "title": "Waiting for your OK"
+      },
+      "permission": {
+        "do": "Do it without asking",
+        "ask": "Ask me each time",
+        "tell": "Only tell me"
+      },
+      "result": {
+        "done": "Done",
+        "told": "Told you",
+        "waiting": "Waiting for you",
+        "started": "Doing it now",
+        "failed": "Didn’t work",
+        "unknown": "May have worked. Check the app",
+        "skipped": "Skipped",
+        "expired": "Dropped after waiting too long",
+        "refused": "Stopped by the app",
+        "read": "Looked up",
+        "ended": "Finished"
+      },
+      "operation": {
+        "gmailSearch": "searches email",
+        "gmailRead": "reads an email",
+        "gmailDraft": "saves a draft",
+        "gmailSend": "sends an email",
+        "gmailModify": "labels or archives email",
+        "calendarList": "lists events",
+        "calendarGet": "reads an event",
+        "calendarCreate": "creates an event",
+        "calendarRespond": "answers an invite",
+        "driveSearch": "searches files",
+        "driveRead": "reads a file",
+        "docsRead": "reads a document",
+        "docsCreate": "creates a document",
+        "docsAppend": "adds to a document",
+        "sheetsRead": "reads a sheet",
+        "sheetsAppend": "adds rows to a sheet",
+        "sheetsUpsert": "adds or updates rows in a sheet",
+        "contactsFind": "finds a contact",
+        "read": "reads a thread",
+        "find": "searches",
+        "check": "checks an item",
+        "post": "posts a message",
+        "react": "adds a reaction",
+        "edit": "edits its own message",
+        "set": "changes an item"
+      },
+      "when": {
+        "minutes_one": "Every minute",
+        "minutes_other": "Every {{count}} minutes",
+        "hours_one": "Every hour",
+        "hours_other": "Every {{count}} hours"
+      },
+      "news": {
+        "gotIt": "Got it",
+        "title": "For you to know",
+        "gotAll": "Got all of it",
+        "count_one": "{{count}} message for you",
+        "count_other": "{{count}} messages for you"
+      }
     }
   },
   "plugins": {
@@ -36468,7 +36636,8 @@
           "workspaceMissing": "Workspace no longer exists",
           "forceNeedsApproval": "Needs confirmation before force delete",
           "hostOwnerUnclear": "Host owner unclear",
-          "removalFailed": "Removal failed"
+          "removalFailed": "Removal failed",
+          "pairedServerUpdateRequired": "Paired server needs an update"
         }
       }
     }

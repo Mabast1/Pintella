@@ -126,6 +126,11 @@ export async function observeBotAutomationRun(
   if (!rawBot) {
     return null
   }
+  if (automation.standingInstructionId) {
+    // Starts over only when nothing was done yet; otherwise its owner is told to check.
+    const { standingInstructionsOf } = await import('../../bots/standing-instruction-runtime')
+    return standingInstructionsOf(runtime).runs.resume({ automation, run, bot: rawBot, signal })
+  }
   const setup = botAutomationSetup(botTarget, rawBot)
   const bot = setup.own ? botOnSetup(rawBot, setup) : rawBot
   await runtime.ensureStructuredAgentSessionHost()

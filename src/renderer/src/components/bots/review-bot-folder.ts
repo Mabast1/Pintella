@@ -16,7 +16,8 @@ import { botRefKey, botTarget, callBotRpc } from '@/lib/bot-hosts'
 import {
   readBotHostState,
   readBotItemsNeedingOwner,
-  readBotPairedServerAsk
+  readBotPairedServerAsk,
+  readBotWaitingActionsOf
 } from '@/lib/bot-catalog-snapshot'
 import { botItemActivityAt, isBotItemSnoozed } from '../../../../shared/bots/bot-items'
 import type { BotItemsListRead } from '../../../../shared/bots/bot-item-schema'
@@ -143,6 +144,7 @@ export async function folderDecisions(
     const publishedAsks = (readPublishedBotNeedsYou(key) ?? 0) - itemCount
     const missingAsk = readBotPairedServerAsk(bot) && !needs.some((n) => n.kind === 'paired-ask')
     if (
+      readBotWaitingActionsOf(bot) ||
       missingAsk ||
       publishedAsks > needs.length ||
       (!needs.length && permissions.has(key)) ||

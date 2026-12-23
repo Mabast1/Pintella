@@ -184,7 +184,8 @@ export class RuntimeAutomationController {
           dtstart: input.dtstart,
           enabled: input.enabled,
           missedRunGraceMinutes: input.missedRunGraceMinutes,
-          createdBy: input.createdBy
+          createdBy: input.createdBy,
+          standingInstructionId: input.standingInstructionId
         },
         { destination: chosen, id, resolvedRepo: target.repo ?? undefined }
       )

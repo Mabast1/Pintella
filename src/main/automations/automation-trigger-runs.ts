@@ -198,7 +198,10 @@ async function admitEvent(
     return null
   }
   const seen = eventRun(ctx.store, automationId, event)
-  const folded = seen ?? (await ctx.runs.foldEvent(automationId, event))
+  // A standing instruction handles each email or message on its own, never two as one.
+  const folded =
+    seen ??
+    (automation.standingInstructionId ? null : await ctx.runs.foldEvent(automationId, event))
   if (folded) {
     return { run: folded }
   }

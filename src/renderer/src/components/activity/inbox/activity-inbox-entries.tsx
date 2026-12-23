@@ -1,11 +1,10 @@
 // One notification in the flat inbox, and how each kind draws: an agent (or a bot's own chat), a bot's item in
-// Needs you, or an access request. Every row has one shape: avatar, who, when, what, and where.
+// Needs you, its actions waiting for your OK, or an access request. Every row has one shape: avatar, who, when, what, and where.
 import React, { useSyncExternalStore } from 'react'
-import { CircleHelp, UserPlus } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { reviewAccessRequest, type HostAccessRequest } from '@/lib/bot-access-requests'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import type { HostAccessRequest } from '@/lib/bot-access-requests'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { openBotHomePanelFromSidebar } from '@/components/bots/BotRow'
@@ -33,12 +32,15 @@ import { markdownPlainText } from '../../../../../shared/markdown/markdown-plain
 import { formatBotItemNumber, type BotItem } from '../../../../../shared/bots/bot-items'
 import {
   activityThreadRowCopy,
+  activityThreadRowIdentity,
   activityThreadStatusId,
   threadAgentStateLabel
 } from '../threads/activity-thread-presentation'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
-import { ActivityInboxRow, RowTimeLeft } from './ActivityInboxRow'
+import { ActivityInboxRow } from './ActivityInboxRow'
+import { AccessEntryRow, WaitingEntryRow } from './ActivityInboxRequestRows'
 import { ActivityInboxBotItemPopover } from './ActivityInboxBotItemPopover'
+import { ThreadAgentMark, ThreadProjectMark } from './ActivityInboxThreadMarks'
 import { useActivityInboxRowControls } from './ActivityInboxRowControls'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 
@@ -72,6 +74,19 @@ export type ActivityInboxEntry =
       openedOnly?: true
     }
   | {
+      /** What a bot's standing instructions hold for you: it stays until answered or seen. */
+      kind: 'waiting'
+      key: string
+      at: number
+      bot: Bot
+      count: number
+      news?: number
+      read: false
+      todo: true
+      gone?: true
+      openedOnly?: true
+    }
+  | {
       kind: 'access'
       key: string
       at: number
@@ -82,11 +97,11 @@ export type ActivityInboxEntry =
       openedOnly?: true
     }
 
-const botAvatar = (bot: Bot): React.JSX.Element => (
+export const botAvatar = (bot: Bot): React.JSX.Element => (
   <BotAvatar bot={bot} className="size-4 rounded-full" />
 )
 
-type RowProps<Kind extends ActivityInboxEntry['kind']> = {
+export type RowProps<Kind extends ActivityInboxEntry['kind']> = {
   entry: Extract<ActivityInboxEntry, { kind: Kind }>
   isFirst?: boolean
   selected: boolean
@@ -126,6 +141,8 @@ function sameEntry(a: ActivityInboxEntry, b: ActivityInboxEntry): boolean {
       )
     case 'item':
       return b.kind === 'item' && a.bot === b.bot && a.item === b.item && a.todo === b.todo
+    case 'waiting':
+      return b.kind === 'waiting' && a.bot === b.bot && a.count === b.count && a.news === b.news
     case 'access':
       return b.kind === 'access' && a.request === b.request && a.bot === b.bot
   }
@@ -176,6 +193,10 @@ export const ActivityInboxEntryRow = React.memo(function ActivityInboxEntryRow({
           onClosePopover={onClosePopover}
           onOpened={onOpened}
         />
+      )
+    case 'waiting':
+      return (
+        <WaitingEntryRow entry={entry} isFirst={isFirst} selected={selected} onOpened={onOpened} />
       )
     case 'access':
       return (
@@ -253,21 +274,24 @@ function AgentEntryRow({
   const { thread, bot } = entry
   const t = useTranslate()
   const { taskTitle, statusLine, statusKind, workspaceLabel } = activityThreadRowCopy(thread, t)
-  const where = bot ? taskTitle : workspaceLabel
+  const { showWorkspace } = activityThreadRowIdentity(thread, 'none')
+  const where = bot ? taskTitle : showWorkspace ? workspaceLabel : null
   const controls = useActivityInboxRowControls(entry)
   return (
     <ActivityInboxRow
       rowKey={entry.key}
       isFirst={isFirst}
       {...controls}
-      avatar={bot ? botAvatar(bot) : <AgentTypeIcon agentType={thread.agentType} size={14} />}
+      avatar={bot ? botAvatar(bot) : <ThreadProjectMark thread={thread} />}
+      eyebrow={bot ? undefined : thread.repo?.displayName.trim()}
       title={bot ? bot.name : taskTitle}
       timestamp={thread.latestTimestamp}
       line={statusKind === 'message' ? markdownPlainText(statusLine) : statusLine}
       contextIcon={
         <AgentStateDot state={activityThreadStatusId(thread)} size="sm" unread={thread.unread} />
       }
-      context={`${threadAgentStateLabel(thread, t)} · ${where}`}
+      context={[threadAgentStateLabel(thread, t), where].filter(Boolean).join(' · ')}
+      contextEnd={bot ? undefined : <ThreadAgentMark thread={thread} />}
       badge={entry.todo && !entry.gone ? t('activityInbox.toDo', 'To do') : undefined}
       selected={selected}
       onOpen={() => {
@@ -378,56 +402,6 @@ function ItemEntryRow({
           }}
         />
       )}
-    />
-  )
-}
-
-function AccessEntryRow({
-  entry,
-  isFirst,
-  selected,
-  onOpened
-}: RowProps<'access'>): React.JSX.Element {
-  const { request, bot } = entry
-  const t = useTranslate()
-  // The name can be empty; the request toast falls back to the handle the same way.
-  const requester = request.requester.name || request.requester.handle
-  const source = request.source === 'slack' ? 'Slack' : 'Linear'
-  return (
-    <ActivityInboxRow
-      rowKey={entry.key}
-      isFirst={isFirst}
-      avatar={bot ? botAvatar(bot) : <UserPlus className="size-3.5 text-muted-foreground" />}
-      title={bot?.name ?? requester}
-      timestamp={request.createdAt}
-      line={t('activityInbox.accessRequest', '{{name}} asked for access', { name: requester })}
-      contextIcon={<UserPlus className="size-3" aria-hidden />}
-      context={
-        // Kept after it was decided or expired: no time left to count.
-        entry.gone ? (
-          t('activityInbox.accessContext', 'Access request · {{source}}', { source })
-        ) : (
-          <RowTimeLeft at={request.expiresAt}>
-            {(left) =>
-              t(
-                'activityInbox.accessContextExpires',
-                'Access request · {{source}} · Expires in {{left}}',
-                { source, left }
-              )
-            }
-          </RowTimeLeft>
-        )
-      }
-      // A decision, not news: it stays until you decide it or it expires.
-      badge={entry.gone ? undefined : t('activityInbox.toDo', 'To do')}
-      selected={selected}
-      onOpen={() => {
-        onOpened(entry)
-        // Answered since you opened it: reviewing it again would bring the closed request back.
-        if (!entry.gone) {
-          reviewAccessRequest(request)
-        }
-      }}
     />
   )
 }

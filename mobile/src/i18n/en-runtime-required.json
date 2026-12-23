@@ -373,6 +373,7 @@
         "reddit": "Posts, comments and subreddits",
         "salesforce": "Accounts, leads and opportunities",
         "sentry": "Issues, events and releases",
+        "share_point": "Sites, lists and document libraries",
         "stripe": "Payments, customers and invoices",
         "trello": "Boards, lists and cards",
         "zendesk": "Tickets, users and help center articles",
@@ -577,6 +578,14 @@
     "skills": {
       "count_one": "{{count}} skill",
       "count_other": "{{count}} skills"
+    },
+    "standing": {
+      "when": {
+        "hours_one": "Every hour",
+        "hours_other": "Every {{count}} hours",
+        "minutes_one": "Every minute",
+        "minutes_other": "Every {{count}} minutes"
+      }
     },
     "templates": {
       "originTemplateNamed": "From the {{template}} template"

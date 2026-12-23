@@ -7,6 +7,7 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
       'bot list',
       'bot chats',
       'bot asks',
+      'bot chats close',
       'bot chats open',
       'bot new-chat',
       'bot memory forget'
@@ -33,6 +34,17 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
       'bot look-around set'
     ],
     load: async () => (await import('./bot-look-around.js')).BOT_LOOK_AROUND_HANDLERS
+  },
+  {
+    name: 'bot-instruction',
+    keys: [
+      'bot instruction list',
+      'bot instruction show',
+      'bot instruction tools',
+      'bot instruction propose',
+      'bot instruction pause'
+    ],
+    load: async () => (await import('./bot-instruction.js')).BOT_INSTRUCTION_HANDLERS
   },
   {
     name: 'bot-work',

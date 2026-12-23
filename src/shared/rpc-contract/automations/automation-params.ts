@@ -136,7 +136,9 @@ export const AutomationCreate = lazyZodSchema(() =>
       // The default target (also a wait's plain `chat`) can bind to the bot's calling chat.
       runsInDefault: z.literal(true).optional(),
       // What a CLI from before runsInDefault sends for a wait given no --runs-in.
-      waitInCallerChat: z.literal(true).optional()
+      waitInCallerChat: z.literal(true).optional(),
+      // A colleague's word that this is no standing instruction; its owner still switches it on.
+      routine: z.literal(true).optional()
     })
     .superRefine(refuseUnknownNamedZone)
 )

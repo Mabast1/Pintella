@@ -148,7 +148,9 @@ async function routeAutomationCreate(
 export async function createRepoAutomation(
   client: RuntimeClient,
   target: AutomationDestinationTarget,
-  create: AutomationCreateParams
+  create: AutomationCreateParams,
+  /** `--routine`: see the create command's notes. */
+  routine = false
 ) {
   const clientCapabilities = await assertAutomationFieldsSupported(client, create)
   const { writer, params } = await routeAutomationCreate(client, target, create)
@@ -162,8 +164,9 @@ export async function createRepoAutomation(
     )
   const { extraAgentArgs: _blank, ...rest } = params
   // The caller's chat lives on this client's host, so only a local write names it.
-  return writer.call<{ automation: Automation }>('automation.create', {
+  return writer.call<{ automation: Automation; awaitsOwner?: string }>('automation.create', {
     ...(useTerminalPatch ? { ...rest, launchSetupPatch: { surface: 'terminal' } } : params),
-    ...(writer === client ? callerChat() : {})
+    ...(writer === client ? callerChat() : {}),
+    ...(routine ? { routine: true } : {})
   })
 }

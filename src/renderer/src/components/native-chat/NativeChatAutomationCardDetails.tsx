@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useNativeChatViewGuard } from './pane/ownership/native-chat-view-memory'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -193,7 +193,20 @@ function ReadyDetails({
           {automation.prompt}
         </p>
       ) : null}
-      <div className="mt-3 flex items-center gap-1.5">
+      {automation.enabled ? null : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t(
+            'components.native-chat.automationSaved.offUntilYou',
+            'It is off. It starts on its own only after you turn it on.'
+          )}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {automation.enabled ? null : (
+          <Button type="button" size="xs" disabled={saving} onClick={() => setEnabled(true)}>
+            {t('components.native-chat.automationSaved.turnOn', 'Turn on')}
+          </Button>
+        )}
         <Button type="button" variant="outline" size="xs" disabled={running} onClick={runNow}>
           {t('components.native-chat.automationSaved.runNow', 'Run now')}
         </Button>
@@ -202,21 +215,15 @@ function ReadyDetails({
             {t('automations.botEvents.editInChat', 'Edit in chat')}
           </Button>
         ) : null}
-        <Switch
-          className="ml-auto"
-          checked={automation.enabled}
-          disabled={saving}
-          onCheckedChange={setEnabled}
-          aria-label={
-            automation.enabled
-              ? t('bots.automations.pause', 'Pause {{name}}', {
-                  name: automation.name
-                })
-              : t('bots.automations.resume', 'Resume {{name}}', {
-                  name: automation.name
-                })
-          }
-        />
+        {automation.enabled ? (
+          <Switch
+            className="ml-auto"
+            checked
+            disabled={saving}
+            onCheckedChange={setEnabled}
+            aria-label={t('bots.automations.pause', 'Pause {{name}}', { name: automation.name })}
+          />
+        ) : null}
       </div>
     </>
   )
@@ -226,16 +233,25 @@ function ReadyDetails({
 export function NativeChatAutomationCardDetails({
   automationId,
   environmentId,
-  onEditInChat
+  onEditInChat,
+  onEnabledRead
 }: {
   automationId: string
   /** The chat's host; null for this computer. */
   environmentId: string | null
   /** Null outside a chat, where there is no chat box to draft into. */
   onEditInChat: (() => void) | null
+  /** Told whether it is on now, which the row's saved copy may no longer match. */
+  onEnabledRead?: (enabled: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { details, reload, replace } = useAutomationCardDetails(environmentId, automationId)
+  const enabledNow = details.status === 'ready' ? details.automation.enabled : null
+  useEffect(() => {
+    if (enabledNow !== null) {
+      onEnabledRead?.(enabledNow)
+    }
+  }, [enabledNow, onEnabledRead])
   const target: AutomationHostTarget =
     environmentId === null ? { kind: 'local' } : { kind: 'environment', environmentId }
   return (

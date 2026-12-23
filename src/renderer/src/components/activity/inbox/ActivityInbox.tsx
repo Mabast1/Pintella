@@ -1,6 +1,6 @@
-// Activity with the app rail on: one flat list of notifications, unread above read, newest first in each. Read rows
-// stay, at a lighter title weight, until you clear them; Unreads hides read news but keeps to-dos and every bot
-// item still in Needs you. Never a monitor of what is running.
+// Activity with the app rail on: one flat list of notifications, newest first. Read rows stay, at a lighter title
+// weight, until you clear them; Unreads hides read news but keeps to-dos and every bot item still in Needs you, and
+// lists unread above read. Never a monitor of what is running.
 import { recomputeOn } from '@/lib/recompute-on'
 import React, {
   useCallback,
@@ -35,6 +35,7 @@ import type { AgentPaneThread } from '../threads/activity-thread-types'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botOfWorkspace } from './activity-inbox-bot-workspace'
 import { withOpenedEntry } from './activity-inbox-opened'
+import { requestEntries } from './activity-inbox-request-entries'
 import { agentEntriesOf, type AgentEntryCache } from './activity-inbox-agent-entries'
 import { ActivityInboxBotItemsReader, useActivityInboxBotSources } from './ActivityInboxBotRows'
 import { ActivityInboxEntryRow, type ActivityInboxEntry } from './activity-inbox-entries'
@@ -69,8 +70,8 @@ import { appStoreActions } from '@/store/actions'
 
 const NO_BOTS: readonly Bot[] = []
 const NO_KEYS: ReadonlySet<string> = new Set()
-// Title, two body lines and the context line; rows measure themselves once mounted.
-const ROW_HEIGHT_ESTIMATE_PX = 96
+// Project, title, two body lines and the context line; rows measure themselves once mounted.
+const ROW_HEIGHT_ESTIMATE_PX = 120
 const getActivityInboxRowKey = (entry: ActivityInboxEntry): string => entry.key
 
 /**
@@ -146,19 +147,9 @@ export default function ActivityInbox({
       recomputeOn([seenVersion], () => {
         const all: ActivityInboxEntry[] = [
           ...agentEntries,
-          ...buildBotItemEntries(itemsByBot, countedBotsByKey, itemMarks, openedKey)
+          ...buildBotItemEntries(itemsByBot, countedBotsByKey, itemMarks, openedKey),
+          ...requestEntries(sources, bots)
         ]
-        // A request is a to-do: listed until it is decided or expires, opened or not.
-        for (const request of sources.requests) {
-          all.push({
-            kind: 'access',
-            key: `access:${request.hostId}:${request.requestId}`,
-            at: request.createdAt,
-            request,
-            bot:
-              bots.find((bot) => bot.id === request.botId && bot.hostId === request.hostId) ?? null
-          })
-        }
         const botOfThread = (thread: AgentPaneThread): Bot | null =>
           botOfWorkspace(useAppStore.getState(), bots, thread.worktree)
         return withOpenedEntry(all, opened, allThreads, botOfThread)
@@ -169,7 +160,7 @@ export default function ActivityInbox({
       countedBotsByKey,
       itemMarks,
       seenVersion,
-      sources.requests,
+      sources,
       bots,
       opened,
       openedKey,
@@ -216,8 +207,8 @@ export default function ActivityInbox({
   )
   // On every entry, filtered or not, so a filter or search never drops a row's group.
   const ordering = useMemo(
-    () => orderActivityInboxEntries(committedRanks, entries),
-    [committedRanks, entries]
+    () => orderActivityInboxEntries(committedRanks, entries, unreadsOnly),
+    [committedRanks, entries, unreadsOnly]
   )
   useEffect(() => {
     // Only a change commits: committing equal ranks would render again for nothing.

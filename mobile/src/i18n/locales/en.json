@@ -380,6 +380,7 @@
       "serverUpdateAnyway": "Update {{server}} anyway?",
       "updateAnyway": "Update anyway",
       "notNow": "Not now",
+      "updateAnywayLegacyChats": "Current chats and terminals can keep running. This older server could interrupt messages sent during the update. Wait until it finishes to send more.",
       "updateAnywayUncounted": "Orca couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals Orca’s server runs itself will end.",
       "updateAnywayCounted": "Terminals are running on this host. They keep running through the update, and their panes reconnect when Orca’s server restarts.",
       "serverUpdatedTo": "{{server}} updated to {{version}}",
@@ -897,7 +898,12 @@
       "cloudModelNeedsKey": "Needs an OpenAI key",
       "openAiCompatibleLabel": "OpenAI-compatible",
       "inUseNeedsUpdate": "Dictation is already in use on another device. {{update}} to dictate from both.",
-      "connectionTooSlow": "Connection is too slow for voice dictation. Try again when the connection improves."
+      "connectionTooSlow": "Connection is too slow for voice dictation. Try again when the connection improves.",
+      "modelInUse": "This speech model is busy. Wait a moment and try again.",
+      "modelNotDownloadable": "This speech model cannot be downloaded.",
+      "modelUnknown": "This speech model is no longer available.",
+      "modelNotDeletable": "This speech model cannot be deleted.",
+      "dictationUnavailable": "Voice dictation is unavailable right now."
     },
     "controls": {
       "start": "Dictate",
@@ -5197,6 +5203,26 @@
         "cantReach": "Can’t reach {{tool}}",
         "unsupported": "{{tool}} isn’t supported yet",
         "updateNeeded": "{{tool}} needs a newer Orca"
+      },
+      "standing": {
+        "saving": "Saving…",
+        "turnOn": "Turn on",
+        "save": "Save change",
+        "notNow": "Not now",
+        "keyOnComputer": "It needs an API key for {{host}}. Open this chat on your computer to add it.",
+        "open": "Needs your OK",
+        "confirmed": "Confirmed",
+        "declined": "Not turned on",
+        "replaced": "Replaced by a newer card",
+        "heading": "Standing instruction",
+        "gone": "This card is no longer available.",
+        "unread": "Couldn’t load this card.",
+        "loading": "Loading…",
+        "retry": "Try again",
+        "removed": "Removed",
+        "trialFirst": "The first {{count}} actions ask you, whatever you pick above.",
+        "runs": "It runs while the computer is on and the app is open, and each run counts toward your plan limits.",
+        "staysPaused": "It is paused. Saving keeps it paused until you turn it on in Activity."
       }
     },
     "eventRow": {
@@ -6582,7 +6608,8 @@
       "openIssues": "Open issues",
       "closedIssues": "Closed issues",
       "closedPullRequests": "Closed pull requests",
-      "mergedPullRequests": "Merged pull requests"
+      "mergedPullRequests": "Merged pull requests",
+      "showMore": "Show more"
     },
     "itemDetailPage": {
       "checkPassed": "Passed",
@@ -9658,6 +9685,92 @@
         "groupsHeading": "{{service}} groups",
         "peopleIn": "People in {{org}}",
         "noMatchWithGroups": "No group or person matching “{{query}}”"
+      }
+    },
+    "standing": {
+      "waiting": {
+        "failed": "That didn’t work.",
+        "busy": "Working…",
+        "send": "Send",
+        "do": "Do it",
+        "openDraft": "Edit in Gmail",
+        "open": "Open",
+        "skip": "Skip"
+      },
+      "terms": {
+        "event": "whatever started it",
+        "always": "Always the same.",
+        "fills": "Filled in each time: {{fields}}",
+        "permissionFor": "What it may do: {{step}}",
+        "neverAlone": "It picks where this goes each time, so it asks you first.",
+        "people": "Who it may write to without asking",
+        "peoplePlaceholder": "dana@example.com, li@example.com",
+        "addressWrong": "Use full email addresses, with commas between them.",
+        "others": "Anything to someone else waits for you.",
+        "everyEmail": "Every email you get starts it, up to 100 a day. Ask for a sender or subject to narrow it.",
+        "reads": "May look up",
+        "mayChange": "{{app}} doesn’t say this only looks things up. It runs without asking you.",
+        "steps": "May do, and nothing else",
+        "keyHeader": "Sends your API key as {{header}}",
+        "onlyTells": "It only tells you. It changes nothing."
+      },
+      "list": {
+        "title": "Standing instructions",
+        "paused": "Paused",
+        "allPaused": "All standing instructions are paused."
+      },
+      "phone": {
+        "starts": "Starts: {{when}}",
+        "newEmail": "On a new email",
+        "beforeEvent": "{{count}} min before a calendar event",
+        "only": "only {{filters}}",
+        "yours": "your own too",
+        "onYours": "on your messages",
+        "except": "except {{people}}"
+      },
+      "operation": {
+        "gmailSearch": "searches email",
+        "gmailRead": "reads an email",
+        "gmailDraft": "saves a draft",
+        "gmailSend": "sends an email",
+        "gmailModify": "labels or archives email",
+        "calendarList": "lists events",
+        "calendarGet": "reads an event",
+        "calendarCreate": "creates an event",
+        "calendarRespond": "answers an invite",
+        "driveSearch": "searches files",
+        "driveRead": "reads a file",
+        "docsRead": "reads a document",
+        "docsCreate": "creates a document",
+        "docsAppend": "adds to a document",
+        "sheetsRead": "reads a sheet",
+        "sheetsAppend": "adds rows to a sheet",
+        "sheetsUpsert": "adds or updates rows in a sheet",
+        "contactsFind": "finds a contact",
+        "read": "reads a thread",
+        "find": "searches",
+        "check": "checks an item",
+        "post": "posts a message",
+        "react": "adds a reaction",
+        "edit": "edits its own message",
+        "set": "changes an item"
+      },
+      "permission": {
+        "do": "Do it without asking",
+        "ask": "Ask me each time",
+        "tell": "Only tell me"
+      },
+      "when": {
+        "minutes_one": "Every minute",
+        "minutes_other": "Every {{count}} minutes",
+        "hours_one": "Every hour",
+        "hours_other": "Every {{count}} hours"
+      },
+      "result": {
+        "unknown": "May have worked. Check the app"
+      },
+      "news": {
+        "gotIt": "Got it"
       }
     }
   },
