@@ -32264,6 +32264,8 @@
       "reviewing": "Reviewing the project…",
       "empty": "Nothing to flag yet. {{name}} reviews when the project changes.",
       "none": "Nothing open. {{name}} reviews again when the project changes.",
+      "feedDescription": "What your Always on colleagues found, by project.",
+      "feedNone": "Nothing open.",
       "helpful": "Helpful",
       "notHelpful": "Not helpful",
       "kind": {

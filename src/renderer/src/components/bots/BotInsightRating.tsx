@@ -2,7 +2,6 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import type { InsightRating } from '../../../../shared/bots/bot-insight'
 import { rateInsight } from './bot-up-next-actions'
@@ -23,9 +22,10 @@ export function InsightRatingButtons({
   const t = useTranslate()
   const button = (value: InsightRating, label: string, icon: React.JSX.Element) => (
     <Button
-      variant="ghost-on-accent"
+      // The set one reads as pressed.
+      variant={rating === value ? 'outline-on-accent' : 'ghost-on-accent'}
       size="icon-xs"
-      className={cn(className, rating === value && 'text-foreground')}
+      className={className}
       disabled={disabled}
       aria-label={label}
       aria-pressed={rating === value}

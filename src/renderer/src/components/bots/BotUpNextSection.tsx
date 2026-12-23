@@ -195,6 +195,7 @@ export function UpNextRow({
         className={cn(!offline && REVEALED_POINTER)}
         disabled={offline}
         aria-describedby={offline ? offlineId : undefined}
+        data-insight-start=""
         onClick={() => void startSuggestion(bot, item.id)}
       >
         {t('bots.upNext.start', 'Start')}

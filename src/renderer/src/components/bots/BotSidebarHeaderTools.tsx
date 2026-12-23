@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS } from '@/components/sidebar/sidebar-header-reveal'
 import type { HostedEntry } from '../../../../shared/bots/bot-sidebar-host-filter'
+import { BotInsightsFeedButton } from './BotInsightsFeed'
 import { BotSidebarOptionsMenu } from './BotSidebarOptionsMenu'
 import { BotSidebarSearchButton } from './BotSidebarSearch'
 
@@ -31,6 +32,7 @@ export function BotSidebarHeaderTools({
       >
         <BotSidebarOptionsMenu entries={entries} onMenuOpenChange={setOptionsMenuOpen} />
       </div>
+      <BotInsightsFeedButton />
       {showSearch ? (
         <BotSidebarSearchButton
           open={searchOpen}
