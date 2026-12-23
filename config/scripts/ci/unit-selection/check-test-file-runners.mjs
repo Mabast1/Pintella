@@ -102,7 +102,21 @@ const NON_UNIT_TEST_RUNNERS = [
     include: [`${dir}/test/**/*.test.ts`],
     sources: [`${dir}/package.json`],
     mirrors: ['vitest run']
-  }))
+  })),
+  {
+    name: 'octotek-cloud/login database rules (npm run test:db there, needs Postgres)',
+    manual: true,
+    include: ['octotek-cloud/login/test/db/**/*.dbtest.ts'],
+    sources: ['octotek-cloud/login/test/db/vitest.config.ts'],
+    mirrors: ["'test/db/**/*.dbtest.ts'"]
+  },
+  {
+    name: 'octotek-cloud/login full stack (npm run test:stack there, needs Postgres)',
+    manual: true,
+    include: ['octotek-cloud/login/test/stack/**/*.stacktest.ts'],
+    sources: ['octotek-cloud/login/test/stack/vitest.config.ts'],
+    mirrors: ["'test/stack/**/*.stacktest.ts'"]
+  }
 ]
 
 const DEDICATED_UNIT_FILES = UNIT_EXCLUDE.filter((glob) => !defaultExclude.includes(glob))

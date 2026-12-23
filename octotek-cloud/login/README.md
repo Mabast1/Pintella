@@ -10,19 +10,19 @@ domain.
 
 ## What it does
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /v1/desktop/auth/authorize` | Sign-in page: email code, plus GitHub/Google if enabled |
-| `POST /v1/desktop/auth/session` | Swaps the one-time code (with PKCE) for tokens, profile and capabilities |
-| `POST /v1/desktop/auth/refresh` | Renews tokens (Supabase refresh token rotation) |
-| `POST /v1/desktop/auth/capabilities` | Profile, personal workspace and feature flags |
-| `POST /v1/desktop/auth/profile`, `/org` | Rename yourself; one personal workspace per person |
-| `POST /v1/desktop/auth/logout` | Revokes the session |
-| `POST /v1/desktop/auth/relay-token` | Phone relay token (ES256, checked against `/.well-known/jwks.json`) |
-| `POST /v1/desktop/auth/connector-token` | Connector token and wake token for `octotek-cloud/connector` (same key) |
-| `GET`/`PUT /v1/octotek/settings` | Synced settings, newest change wins per setting |
-| `GET /v1/octotek/colleagues` | The account's colleagues (bots), without their data |
-| `GET`/`PUT /v1/octotek/colleagues/<syncId>` | One colleague; newest change wins, deletes are kept |
+| Endpoint                                    | Purpose                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `GET /v1/desktop/auth/authorize`            | Sign-in page: email code, plus GitHub/Google if enabled                  |
+| `POST /v1/desktop/auth/session`             | Swaps the one-time code (with PKCE) for tokens, profile and capabilities |
+| `POST /v1/desktop/auth/refresh`             | Renews tokens (Supabase refresh token rotation)                          |
+| `POST /v1/desktop/auth/capabilities`        | Profile, personal workspace and feature flags                            |
+| `POST /v1/desktop/auth/profile`, `/org`     | Rename yourself; one personal workspace per person                       |
+| `POST /v1/desktop/auth/logout`              | Revokes the session                                                      |
+| `POST /v1/desktop/auth/relay-token`         | Phone relay token (ES256, checked against `/.well-known/jwks.json`)      |
+| `POST /v1/desktop/auth/connector-token`     | Connector token and wake token for `octotek-cloud/connector` (same key)  |
+| `GET`/`PUT /v1/octotek/settings`            | Synced settings, newest change wins per setting                          |
+| `GET /v1/octotek/colleagues`                | The account's colleagues (bots), without their data                      |
+| `GET`/`PUT /v1/octotek/colleagues/<syncId>` | One colleague; newest change wins, deletes are kept                      |
 
 The app's access token is the Supabase access token, so settings reads and
 writes run as that user under row level security.
@@ -56,15 +56,16 @@ writes run as that user under row level security.
    `https://octotek-login.<you>.workers.dev`.
 3. Open the worker's **Settings > Variables and Secrets** and add:
 
-   | Name | Type | Value |
-   | --- | --- | --- |
-   | `SUPABASE_URL` | Text | The Project URL |
-   | `SUPABASE_PUBLISHABLE_KEY` | Text | The publishable key |
-   | `SUPABASE_SECRET_KEY` | Secret | The secret key |
-   | `OCTOTEK_CODE_SECRET` | Secret | A long random string, e.g. from `openssl rand -base64 48` |
-   | `OCTOTEK_OAUTH_PROVIDERS` | Text | Optional: `github`, `google` or `github,google` |
+   | Name                       | Type   | Value                                                     |
+   | -------------------------- | ------ | --------------------------------------------------------- |
+   | `SUPABASE_URL`             | Text   | The Project URL                                           |
+   | `SUPABASE_PUBLISHABLE_KEY` | Text   | The publishable key                                       |
+   | `SUPABASE_SECRET_KEY`      | Secret | The secret key                                            |
+   | `OCTOTEK_CODE_SECRET`      | Secret | A long random string, e.g. from `openssl rand -base64 48` |
+   | `OCTOTEK_OAUTH_PROVIDERS`  | Text   | Optional: `github`, `google` or `github,google`           |
 
    Then deploy again so they take effect.
+
 4. Check `https://<address>/v1/health` shows `{"ok":true}`. If a setting is
    missing it shows which one, for example `missing_env_SUPABASE_URL`.
 5. Back in Supabase, **Authentication > URL Configuration**: set **Site URL** to
@@ -123,6 +124,20 @@ npm install
 npm test
 npm run typecheck
 ```
+
+`npm run test:db` runs the database tests against a local Postgres (see `test/db/README.md`).
+
+### The whole thing on your machine
+
+```sh
+npm run local -- --reset --seed
+```
+
+starts this service on http://localhost:8788 against a local Postgres and a real PostgREST, with
+a stand-in for Supabase Auth: any email signs in with the code `123456`, and `staff@octotek.io`
+is the staff member. It prints every address and the join links of two demo companies. Leave
+out `--reset` to keep the data from last time. `npm run test:stack` runs the end-to-end test on
+the same stack. What is real and what is not: `scripts/local-stack/README.md`.
 
 `npm run dev` serves it locally (put settings in a `.dev.vars` file). To try the
 app against a local or preview deployment without changing the

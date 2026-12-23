@@ -47,10 +47,10 @@ export function seal(plaintext: string, secret: string): string {
 
 export function unseal(sealed: string, secret: string): string {
   const [iv, tag, body] = sealed.split('.').map((part) => Buffer.from(part, 'base64url'))
-  if (!iv || !tag || !body) {
+  if (!iv || !tag || !body || iv.length !== 12 || tag.length !== 16) {
     throw new Error('sealed_value_malformed')
   }
-  const decipher = createDecipheriv('aes-256-gcm', keyFrom(secret), iv)
+  const decipher = createDecipheriv('aes-256-gcm', keyFrom(secret), iv, { authTagLength: 16 })
   decipher.setAuthTag(tag)
   return Buffer.concat([decipher.update(body), decipher.final()]).toString('utf8')
 }

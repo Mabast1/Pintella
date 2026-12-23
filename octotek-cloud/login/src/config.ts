@@ -17,6 +17,11 @@ export type LoginConfig = {
   shareUrl: string
   /** Extra sign-in buttons shown under the email form, e.g. ["github", "google"]. */
   oauthProviders: OAuthProvider[]
+  /** Organizations, seats and invites (/v1/orgs); off keeps those routes answering 404. */
+  orgsEnabled: boolean
+  /** Resend key for invite emails; without it the consoles show the link to send by hand. */
+  resendApiKey?: string
+  inviteFrom: string
 }
 
 export type OAuthProvider = 'github' | 'google'
@@ -48,6 +53,9 @@ export function readLoginConfig(
     codeSecret: required(env, 'OCTOTEK_CODE_SECRET'),
     clientId: env.OCTOTEK_CLIENT_ID?.trim() || 'octotek-desktop',
     shareUrl: (env.OCTOTEK_SHARE_URL ?? 'https://share.octotek.io').trim().replace(/\/+$/, ''),
-    oauthProviders: [...new Set(providers)]
+    oauthProviders: [...new Set(providers)],
+    orgsEnabled: ['1', 'true'].includes((env.OCTOTEK_ORGS_ENABLED ?? '').trim().toLowerCase()),
+    resendApiKey: env.RESEND_API_KEY?.trim() || undefined,
+    inviteFrom: env.OCTOTEK_INVITE_FROM?.trim() || 'Pintella <login@octotek.io>'
   }
 }
