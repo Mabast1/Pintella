@@ -81,6 +81,11 @@ writes run as that user under row level security.
 Prefer the command line? From this folder: `npm install`, `npx wrangler login`,
 `npx wrangler deploy`, then `npx wrangler secret put <NAME>` for each row above.
 
+Text settings (the Supabase URL and publishable key, `OCTOTEK_PUBLIC_URL`,
+`OCTOTEK_OAUTH_PROVIDERS`) are kept in `[vars]` in `wrangler.toml`. Change them there,
+not in the dashboard: every `wrangler deploy` replaces dashboard text settings with that
+file's, even with `--keep-vars`. Secrets are not affected.
+
 ### 3. Optional: GitHub and Google buttons
 
 In Supabase, **Authentication > Sign In / Providers**, turn on GitHub and/or

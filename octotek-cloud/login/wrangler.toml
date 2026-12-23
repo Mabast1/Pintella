@@ -5,8 +5,14 @@ main = "src/worker.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
-
-# Settings live in Cloudflare (Settings > Variables and Secrets), not here: see README.
+# Public settings. They must live here: `wrangler deploy` replaces dashboard text variables with
+# this file's, so leaving them out takes the service down. Secrets stay in Cloudflare (see README).
+# The publishable key is safe to publish; row level security protects the data.
+[vars]
+SUPABASE_URL = "https://lcturzkgyednxcheivwn.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LrypN-G67-sMYlXedbZKPQ_SDrm3Mm8"
+OCTOTEK_PUBLIC_URL = "https://portal.octotek.io"
+OCTOTEK_OAUTH_PROVIDERS = "github,google"
 
 # Portal resources (videos and files for clients). Create once: npx wrangler r2 bucket create octotek-resources
 [[r2_buckets]]
