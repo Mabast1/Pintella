@@ -7,7 +7,13 @@ import {
   withOwnerBrief
 } from './bot-always-on-state'
 import { noteDismissReason, rateInsight, reviewHistory } from './bot-insight-rating'
-import { readProjectIntent, saveProjectIntent, type ProjectIntentIo } from './bot-project-intent'
+import {
+  projectIntentTurnNote,
+  readProjectIntent,
+  saveProjectIntent,
+  withProjectIntent,
+  type ProjectIntentIo
+} from './bot-project-intent'
 import {
   beginRun,
   EMPTY_BOT_LOOK,
@@ -216,5 +222,30 @@ describe('a project’s intent', () => {
     expect(await readProjectIntent('p1', io)).toBe('Sell classes online.')
     await saveProjectIntent('p1', '', io)
     expect(JSON.parse(file ?? '')).toEqual({ projects: { p2: 'Internal tool' } })
+  })
+
+  it('reaches a new chat in its instructions and a resumed or open chat on its next turn', async () => {
+    let file: string | null = null
+    const io: ProjectIntentIo = {
+      read: async () => file,
+      write: async (text) => {
+        file = text
+      }
+    }
+    await saveProjectIntent('p1', 'Sell classes online', io)
+    expect(await withProjectIntent('rules', 'new-chat', 'p1', true, io)).toContain(
+      'Sell classes online'
+    )
+    expect(await projectIntentTurnNote('new-chat', io)).toBeNull()
+    await withProjectIntent('rules', 'resumed-chat', 'p1', false, io)
+    expect(await projectIntentTurnNote('resumed-chat', io)).toContain('Sell classes online')
+    expect(await projectIntentTurnNote('resumed-chat', io)).toBeNull()
+    await saveProjectIntent('p1', 'Sell classes and gift cards', io)
+    expect(await projectIntentTurnNote('new-chat', io)).toContain('gift cards')
+    await saveProjectIntent('p1', '', io)
+    expect(await projectIntentTurnNote('new-chat', io)).toContain('removed')
+    // A bot with no project, or a chat this host never launched, is told nothing.
+    expect(await withProjectIntent('rules', 'plain', undefined, true, io)).toBe('rules')
+    expect(await projectIntentTurnNote('plain', io)).toBeNull()
   })
 })

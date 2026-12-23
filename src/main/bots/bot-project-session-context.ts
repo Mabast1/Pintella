@@ -10,7 +10,6 @@ import type { Repo } from '../../shared/repository/repo-types'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { isCanonicalPathContained } from '../runtime/workspaces/task-folder/task-folder-symlink'
 import type { BotProjectRuntimeEnvStore } from './bot-project-runtime-env'
-import { projectIntentSection } from './bot-project-intent'
 
 const MAX_PROJECT_INSTRUCTIONS_BYTES = 32_768
 
@@ -301,9 +300,5 @@ export async function appendBotBoundProjectInstructions(
     return base
   }
   const projectBlock = await buildBotBoundProjectInstructions(bot, store)
-  if (!projectBlock) {
-    return base
-  }
-  const intent = await projectIntentSection(bot.projectId)
-  return [base, projectBlock, ...(intent ? [intent] : [])].join('\n\n')
+  return projectBlock ? `${base}\n\n${projectBlock}` : base
 }

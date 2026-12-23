@@ -40,9 +40,9 @@ export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunner
       local.map((folder) => folder.path),
       Date.now()
     )
-    const launch = quickCheck(by, record?.fingerprint === undefined, changes.size)
-      ? quickCheckLaunch(bot)
-      : undefined
+    // The brief lasts, so a review that has to write one is a full review on the bot's own model.
+    const first = record?.fingerprint === undefined || !record.brief
+    const launch = quickCheck(by, first, changes.size) ? quickCheckLaunch(bot) : undefined
     return {
       ...(launch ? { launch } : {}),
       text: alwaysOnPrompt({
