@@ -12,7 +12,8 @@ import { reviewBudgetSpent, reviewSlotSkipped, withAlwaysOn } from './bot-always
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import { lookAroundPrompt } from './bot-look-around-prompt'
 import { lookAroundDueAt } from './bot-look-around-schedule'
-import { lookHistory, type BotLookState } from './bot-look-around-state'
+import { reviewHistory } from './bot-insight-rating'
+import type { BotLookState } from './bot-look-around-state'
 
 export { effectiveLookAround }
 
@@ -62,7 +63,7 @@ export async function lookOpening(
   slot: number | undefined,
   now: number
 ): Promise<LookOpening | null> {
-  const history = lookHistory(deps.store.get(bot.id), now)
+  const history = reviewHistory(deps.store.get(bot.id), now)
   const pending = deps.store.get(bot.id).alwaysOn?.pending
   const by = pending === 'full' ? 'full' : slot !== undefined ? 'schedule' : (pending ?? 'manual')
   const review = alwaysOnActive(bot)

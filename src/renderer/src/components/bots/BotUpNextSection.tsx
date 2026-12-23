@@ -25,6 +25,7 @@ import { dismissSuggestion, lookNow, startSuggestion } from './bot-up-next-actio
 import { BotLookSteps } from './BotLookSteps'
 import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
 import { InsightKindTag, InsightMeta } from './BotInsightMeta'
+import { InsightRatingButtons } from './BotInsightRating'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNativeChatComposerGlow } from '@/components/native-chat/native-chat-composer-glow'
@@ -179,6 +180,15 @@ export function UpNextRow({
         offline && `cursor-not-allowed ${REVEALED_POINTER}`
       )}
     >
+      {item.kind ? (
+        <InsightRatingButtons
+          bot={bot}
+          id={item.id}
+          rating={item.rating}
+          disabled={offline}
+          className={cn(!offline && REVEALED_POINTER)}
+        />
+      ) : null}
       <Button
         variant="outline-on-accent"
         size="xs"

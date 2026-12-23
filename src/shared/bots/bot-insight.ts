@@ -7,6 +7,10 @@ export type InsightKind = (typeof INSIGHT_KINDS)[number]
 export const INSIGHT_CONFIDENCE = ['high', 'medium', 'low'] as const
 export type InsightConfidence = (typeof INSIGHT_CONFIDENCE)[number]
 
+/** The owner's thumbs on an insight. */
+export const INSIGHT_RATINGS = ['up', 'down'] as const
+export type InsightRating = (typeof INSIGHT_RATINGS)[number]
+
 /** The two lists the owner sees. */
 export type InsightList = 'findings' | 'ideas'
 
@@ -20,6 +24,8 @@ export type InsightFields = {
   confidence?: InsightConfidence
   /** Where and how it was shown to be true: the place, the failing input, the quoted source. */
   proof?: string
+  /** Set by the owner, never by a review. */
+  rating?: InsightRating
 }
 
 /** Only the insight fields that are set, so a plain suggestion's record gains nothing. */
@@ -27,7 +33,8 @@ export function insightFields(from: InsightFields): InsightFields {
   return {
     ...(from.kind ? { kind: from.kind } : {}),
     ...(from.confidence ? { confidence: from.confidence } : {}),
-    ...(from.proof ? { proof: from.proof } : {})
+    ...(from.proof ? { proof: from.proof } : {}),
+    ...(from.rating ? { rating: from.rating } : {})
   }
 }
 

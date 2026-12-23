@@ -5,7 +5,7 @@ import type { BotAutomationSessions } from '../automations/bot-automation-launch
 import type { BackgroundRunPower, BackgroundRunStop } from './bot-background-run'
 import type { LookUsageLimit } from './bot-background-run-history'
 import type { BotLookAroundStore } from './bot-look-around-store'
-import type { lookHistory } from './bot-look-around-state'
+import type { ReviewHistory } from './bot-insight-rating'
 import type { BotTurnWatch } from './bot-run-turn-watch'
 import type { UnsettledBotSessions } from './bot-unsettled-sessions'
 
@@ -35,7 +35,7 @@ export type BotLookAroundRunnerDeps = {
    *  scheduled slot over; null (no project folder here) leaves a plain look. */
   review?: (
     bot: Bot,
-    input: { history: ReturnType<typeof lookHistory>; by: ReviewStartedBy }
+    input: { history: ReviewHistory; by: ReviewStartedBy }
   ) => Promise<{ text: string; fingerprint: string; launch?: BotLaunch } | 'unchanged' | null>
   power: BackgroundRunPower
   now: () => number

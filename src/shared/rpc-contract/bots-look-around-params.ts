@@ -61,6 +61,15 @@ export const BotSuggestionAct = lazyZodSchema(() =>
   })
 )
 
+/** The owner's thumbs on one insight; none takes it back. */
+export const BotInsightRate = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    suggestionId: requiredString('Missing suggestion id'),
+    rating: z.enum(['up', 'down', 'none'])
+  })
+)
+
 /** Settings' Look now, and a new bot's onboarding: start a look without waiting for its hours. */
 export const BotLookNow = lazyZodSchema(() => z.object({ botId: requiredString('Missing bot id') }))
 

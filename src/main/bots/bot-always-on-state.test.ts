@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { closeInsight, INSIGHT_REFUSALS, insightRefusal } from './bot-always-on-state'
+import { rateInsight, reviewHistory } from './bot-insight-rating'
 import {
   beginRun,
   EMPTY_BOT_LOOK,
@@ -147,5 +148,21 @@ describe('insight rules', () => {
       ['A bug', 'open']
     ])
     expect(expired(later, NOW + 15 * day).suggestions.every((e) => e.status !== 'open')).toBe(true)
+  })
+
+  it('keeps the owner’s rating on an insight only, and tells the next review', () => {
+    let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    state = suggest(state, 'run-1', { ...base, title: 'Plain' }, NOW).state
+    const bugInput = { ...base, title: 'A bug', kind: 'finding' as const, proof: 'a.ts:1' }
+    state = suggest(state, 'run-1', bugInput, NOW).state
+    const [plain, bug] = state.suggestions
+    expect(rateInsight(state, plain.id, 'up')).toBeNull()
+    const rated = rateInsight(state, bug.id, 'down')!
+    const day = 24 * 60 * 60 * 1000
+    const history = reviewHistory(rated, NOW + 5 * day)
+    expect(history.rated).toEqual({ helpful: [], notHelpful: [{ title: 'A bug' }] })
+    // An insight outlives a plain suggestion, so it is still told as listed.
+    expect(history.open).toEqual([{ title: 'A bug' }])
+    expect(reviewHistory(rateInsight(rated, bug.id, null)!, NOW).rated.notHelpful).toEqual([])
   })
 })

@@ -6,7 +6,8 @@ import { SUGGESTION_LIMITS } from '../../shared/bots/bot-look-around'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
 import { BOT_ORCA_CLI } from './bot-preamble'
-import type { lookHistory, LookHistoryEntry } from './bot-look-around-state'
+import type { ReviewHistory } from './bot-insight-rating'
+import type { LookHistoryEntry } from './bot-look-around-state'
 
 /** How every review's prompt opens; a review is known by it. */
 export const ALWAYS_ON_PROMPT_OPENING = 'Always on review: think alongside your owner'
@@ -32,7 +33,7 @@ export function alwaysOnPrompt(input: {
   files: string
   /** The expert brief this bot wrote for itself; empty before its first review. */
   brief: string
-  history: ReturnType<typeof lookHistory>
+  history: ReviewHistory
   /** A quick check of a small change, on a lighter model. */
   quick?: boolean
 }): string {
@@ -106,6 +107,16 @@ export function alwaysOnPrompt(input: {
     ...historyLines(
       'They dismissed these: never list them again, in any wording:',
       input.history.dismissed
+    ),
+    '',
+    ...historyLines(
+      'They marked these insights helpful. List more of this kind and at this level:',
+      input.history.rated.helpful
+    ),
+    '',
+    ...historyLines(
+      'They marked these not helpful. Work out what they have in common and list nothing like them:',
+      input.history.rated.notHelpful
     ),
     '',
     `List each insight with \`${cli} bot suggest --kind <kind> --confidence <high|medium|low> --title '...' --why '...' --ask '...' [--proof '...'] [--link <url>]\`:`,
