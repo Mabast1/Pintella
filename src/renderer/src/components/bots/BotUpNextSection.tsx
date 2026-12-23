@@ -265,9 +265,7 @@ export function UpNextRow({
               </span>
             ) : null}
           </span>
-          {item.kind === 'risk' || item.kind === 'question' ? (
-            <InsightKindTag kind={item.kind} />
-          ) : null}
+          {item.kind && item.kind !== 'finding' ? <InsightKindTag kind={item.kind} /> : null}
           {unseen ? (
             <>
               <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
