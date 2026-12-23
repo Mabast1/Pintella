@@ -134,7 +134,8 @@ export function createResendMailer(options: {
           authorization: `Bearer ${options.apiKey}`,
           'content-type': 'application/json'
         },
-        body: JSON.stringify({ from: options.from, to: [message.to], subject, html, text })
+        body: JSON.stringify({ from: options.from, to: [message.to], subject, html, text }),
+        signal: AbortSignal.timeout(8000)
       })
       if (!response.ok) {
         // Status only: the answer body can echo the message, which holds the invite link.

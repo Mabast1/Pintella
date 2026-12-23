@@ -30,7 +30,14 @@ import {
   type StaffOrgDetail,
   type StaffOrgStore
 } from './types'
-import { isUuid, parseEmail, parseMemberStatus, parseOrgName, parseRole } from './validate'
+import {
+  isUuid,
+  parseEmail,
+  parseMemberStatus,
+  parseOrgName,
+  parseRole,
+  readLimitedText
+} from './validate'
 
 export type StaffConsoleDeps = {
   config: LoginConfig
@@ -145,7 +152,7 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     (req.request.headers.get('cookie') ?? '').includes(`${ONCE_COOKIE}=`)
 
   async function readForm(request: Request): Promise<URLSearchParams> {
-    return new URLSearchParams((await request.text()).slice(0, FORM_MAX))
+    return new URLSearchParams((await readLimitedText(request, 4 * FORM_MAX)) ?? '')
   }
 
   const text = (form: URLSearchParams, name: string, max: number) =>

@@ -458,6 +458,9 @@ function memberControls(base: string, member: OrgMember): string {
   if (member.role === 'owner') {
     return '<span class="muted" title="Owners can only be changed by the company\'s own owners.">Protected</span>'
   }
+  if (member.status === 'removed') {
+    return '<span class="muted" title="Invite them again to bring them back.">Removed</span>'
+  }
   const action = `${base}/members/${encodeURIComponent(member.userId)}`
   const roles = STAFF_ROLES.map(
     (role) =>

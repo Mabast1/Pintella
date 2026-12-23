@@ -1304,6 +1304,9 @@ begin
        where x.org_id = p_org and x.email = v_email and x.status = 'pending'
        for update
     loop
+      if octotek_private.role_rank(v_invite.role) > a.rank then
+        perform octotek_private.fail('role_not_allowed');
+      end if;
       update public.octotek_org_invites
          set status = 'revoked', revoked_at = now(), updated_at = now()
        where id = v_invite.id;

@@ -279,4 +279,22 @@ describe('role rules', () => {
       member.id
     ])
   })
+
+  it('do not let an admin cancel an owner invite by reactivating the invited person', async () => {
+    const company = await makeCompany(6)
+    const admin = await join(company, 'admin')
+    const member = await join(company, 'member')
+    const status = (by: Person, value: string) =>
+      rpc(by, 'octotek_org_member_set_status', {
+        p_org: company.id,
+        p_user: member.id,
+        p_status: value
+      })
+    await status(company.owner, 'removed')
+    const sent = await invite(company, company.owner, member.email, 'owner')
+    expect(await outcome(status(admin, 'active'))).toBe('role_not_allowed')
+    expect(
+      await rpc(member, 'octotek_org_invite_accept', { p_token_hash: sent.hash })
+    ).toMatchObject({ role: 'owner' })
+  })
 })

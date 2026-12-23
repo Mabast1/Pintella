@@ -706,6 +706,7 @@ export function canActOn(org: OrgSummary, viewer: Viewer, member: OrgMember): bo
     canManage(org) &&
     member.userId !== viewer.id &&
     !member.isPrimaryOwner &&
+    member.status !== 'removed' &&
     ROLE_RANK[member.role] <= ROLE_RANK[org.role]
   )
 }

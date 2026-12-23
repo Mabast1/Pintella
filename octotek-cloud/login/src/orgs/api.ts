@@ -12,6 +12,7 @@ import {
 } from './types'
 import {
   createRateLimiter,
+  readLimitedText,
   isUuid,
   parseAuditPage,
   parseEmail,
@@ -67,8 +68,8 @@ function refuse(code: OrgErrorCode): never {
 }
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
-  const text = await request.text()
-  if (text.length > MAX_BODY_BYTES) {
+  const text = await readLimitedText(request, MAX_BODY_BYTES)
+  if (text === null) {
     refuse('invalid_request')
   }
   let value: unknown

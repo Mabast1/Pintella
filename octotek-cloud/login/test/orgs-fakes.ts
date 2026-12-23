@@ -805,6 +805,9 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     const email = emailOf(userId)
     if (status === 'active') {
       for (const invite of pendingInvites(org.id).filter((i) => i.email === email)) {
+        if (ROLE_RANK[invite.role] > actor.rank) {
+          refuse('role_not_allowed')
+        }
         revokeCore(actor, org, invite, { reason: 'member_reactivated' })
       }
       if (member.role !== 'guest') {
@@ -1194,9 +1197,11 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
       supportGrant: grant ? grantOut(grant) : null,
       recentAudit: grant
         ? auditPage(org.id, 20)
-        : auditPage(org.id, 200)
-            .filter((entry) => entry.actorType === 'staff')
+        : state.audit
+            .filter((entry) => entry.orgId === org.id && entry.actorType === 'staff')
+            .sort((a, b) => b.id - a.id)
             .slice(0, 20)
+            .map(auditOut)
     }
   }
 

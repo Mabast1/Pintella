@@ -43,6 +43,7 @@ import {
 import {
   AUDIT_PAGE_DEFAULT,
   createRateLimiter,
+  readLimitedText,
   isUuid,
   parseEmail,
   parseMemberStatus,
@@ -79,7 +80,7 @@ export const JOIN_VIEWS_PER_MINUTE = 30
 export const SIGN_IN_EMAILS_PER_MINUTE = 10
 const RATE_WINDOW_MS = 60_000
 const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
-const MAX_FORM_CHARS = 8192
+const MAX_FORM_BYTES = 16 * 1024
 
 type Session = { a: string; r: string; e: number; s: number }
 type Pending = {
@@ -124,7 +125,7 @@ function redirect(location: string): Response {
 }
 
 async function readForm(request: Request): Promise<URLSearchParams> {
-  return new URLSearchParams((await request.text()).slice(0, MAX_FORM_CHARS))
+  return new URLSearchParams((await readLimitedText(request, MAX_FORM_BYTES)) ?? '')
 }
 
 function viewerOf(user: SupabaseUser): Viewer {
@@ -181,7 +182,8 @@ export function createCompanyConsole(deps: CompanyDeps) {
         current = { a: fresh.accessToken, r: fresh.refreshToken, e: fresh.expiresAt, s: session.s }
         visit.cookies.push(sessionCookie(fresh, session.s))
       } catch (error) {
-        if (error instanceof UpstreamError && error.status < 500) return end()
+        const gone = error instanceof UpstreamError && error.status < 500 && error.status !== 429
+        if (gone) return end()
         throw error
       }
     }
