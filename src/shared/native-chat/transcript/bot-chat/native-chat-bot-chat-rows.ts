@@ -30,6 +30,7 @@ export const NATIVE_CHAT_BOT_CARD_ROW_KIND: Record<NativeChatBotCardKind, 'updat
   importPlan: 'kept',
   googleSetup: 'kept',
   composioSetup: 'kept',
+  standingInstruction: 'kept',
   createOffer: 'kept',
   webhook: 'kept'
 }

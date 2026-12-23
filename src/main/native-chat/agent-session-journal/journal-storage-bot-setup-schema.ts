@@ -16,6 +16,9 @@ export const storedBotSetupNotes = {
       })
       .optional()
   ),
+  standingInstruction: lazyZodSchema(() =>
+    z.object({ botId: z.string(), proposalId: z.string(), name: z.string() }).optional()
+  ),
   composioSetup: lazyZodSchema(() =>
     z
       .object({

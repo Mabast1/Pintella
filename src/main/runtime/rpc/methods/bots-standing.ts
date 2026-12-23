@@ -130,6 +130,7 @@ export const BOT_STANDING_METHODS = [
         }
         return {
           id: proposal.id,
+          botId: bot.id,
           message:
             'Your owner now sees a card with exactly these steps. Nothing runs until they press Turn on. Say in one short line that the card is ready; do not repeat its steps.'
         }

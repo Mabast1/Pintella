@@ -24,16 +24,16 @@ const createDraftFields = () => ({
   open: z.array(z.string()).default([])
 })
 
-/** What a colleague writes. */
+/** What a colleague writes; a misspelled part is refused, never dropped. */
 export const StandingDraftSchema = lazyZodSchema(() =>
-  z.object({
+  z.strictObject({
     name: z.string().trim().min(1).max(80),
     words: z.string().trim().min(1).max(2000),
     watch: StandingWatchSchema,
-    reads: z.array(z.object(createDraftFields())).max(20).default([]),
+    reads: z.array(z.strictObject(createDraftFields())).max(20).default([]),
     steps: z
       .array(
-        z.object({
+        z.strictObject({
           ...createDraftFields(),
           permission: z.enum(STANDING_PERMISSIONS).default('ask'),
           people: z.array(z.string()).optional()
