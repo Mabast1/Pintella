@@ -20,6 +20,7 @@ import { alwaysOnActive } from '../../shared/bots/bot-always-on'
 import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
+import { reconcileStandingInstructionsOnce } from './standing-instruction-reconcile'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
 import { alwaysOnChangeTick, alwaysOnReview } from './bot-always-on-review'
 
@@ -162,6 +163,7 @@ export function bindLookAroundToAutomations(
     if (hasEnabledBots()) {
       void Promise.resolve()
         .then(() => runtime.standing.expireWaiting(Date.now()))
+        .then(() => reconcileStandingInstructionsOnce(runtime))
         .catch((error: unknown) => console.warn('[bots] standing instruction tick failed', error))
     }
     // A usage-limit wait whose reset passed with no continue scheduled ends on this minute.

@@ -324,6 +324,18 @@ import {
   BotShareStatusParams,
   BotShareStop
 } from './bots-share-params'
+import {
+  StandingAnswer,
+  StandingChoose,
+  StandingConfirm,
+  StandingInstructionRef,
+  StandingList,
+  StandingProposalRef,
+  StandingPropose,
+  StandingSetAllPaused,
+  StandingSetEnabled,
+  StandingTools
+} from './bots-standing-params'
 import { BotTeamSharesAdd, BotTeamSharesRemove } from './bots-team-shares-params'
 import {
   BotToolAdd,
@@ -1662,6 +1674,18 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.slack.setUpApp': BotSlackSetUp,
   'bots.slack.setUpAppForAccount': BotSlackSetUpForAccount,
   'bots.slack.state': BotSlackBot,
+  'bots.standing.answer': StandingAnswer,
+  'bots.standing.choose': StandingChoose,
+  'bots.standing.confirm': StandingConfirm,
+  'bots.standing.decline': StandingProposalRef,
+  'bots.standing.list': StandingList,
+  'bots.standing.proposal': StandingProposalRef,
+  'bots.standing.propose': StandingPropose,
+  'bots.standing.remove': StandingInstructionRef,
+  'bots.standing.setAllPaused': StandingSetAllPaused,
+  'bots.standing.setEnabled': StandingSetEnabled,
+  'bots.standing.tools': StandingTools,
+  'bots.standing.tryNow': StandingInstructionRef,
   'bots.suggest': BotSuggest,
   'bots.suggestions.dismiss': BotSuggestionAct,
   'bots.suggestions.start': BotSuggestionAct,

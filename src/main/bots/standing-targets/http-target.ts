@@ -1,6 +1,10 @@
 // A standing instruction's calls to an API the owner named: a fixed address, and no redirects, so a
 // saved key only ever reaches the place on the card.
-import type { StandingRead, StandingStep } from '../../../shared/bots/standing-instruction'
+import {
+  pathFields,
+  type StandingRead,
+  type StandingStep
+} from '../../../shared/bots/standing-instruction'
 import { getMainHttpClient } from '../../network/http-client'
 import type { StandingOutcome } from '../standing-instruction-actions'
 import { StandingTargetRefused } from './standing-target-refused'
@@ -25,11 +29,12 @@ async function call(
   input: Record<string, unknown>,
   signal: AbortSignal
 ): Promise<Answer> {
-  const url = new URL(target.path, target.origin)
+  const { path, rest } = filledPath(target.path, input)
+  const url = new URL(path, target.origin)
   if (url.origin !== target.origin) {
     throw new StandingTargetRefused("That isn't the address you confirmed.")
   }
-  const headers: Record<string, string> = { accept: 'application/json' }
+  const headers: Record<string, string> = { accept: 'application/json', ...target.headers }
   if (target.auth) {
     const key = await deps.secret(target.auth.secretRef)
     if (key === null) {
@@ -39,7 +44,7 @@ async function call(
   }
   const inAddress = target.method === 'GET' || target.method === 'DELETE'
   if (inAddress) {
-    Object.entries(input).forEach(([field, value]) =>
+    Object.entries(rest).forEach(([field, value]) =>
       [value].flat().forEach((entry) => url.searchParams.append(field, textOf(entry)))
     )
   } else {
@@ -50,12 +55,32 @@ async function call(
   const response = await send(url.href, {
     method: target.method,
     headers,
-    ...(inAddress ? {} : { body: JSON.stringify(input) }),
+    ...(inAddress ? {} : { body: JSON.stringify(rest) }),
     redirect: 'manual',
     credentials: 'omit',
     signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
   })
   return { status: response.status, body: await boundedBody(response) }
+}
+
+/** Puts each `{name}` field in the path as one segment, so it can never lead to another address. */
+function filledPath(
+  path: string,
+  input: Record<string, unknown>
+): { path: string; rest: Record<string, unknown> } {
+  const names = new Set(pathFields(path))
+  const filled = path.replace(/\{([A-Za-z0-9_]+)\}/g, (_whole, name: string) => {
+    const value = Object.hasOwn(input, name) ? input[name] : undefined
+    const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
+    if (!text || text === '.' || text === '..') {
+      throw new StandingTargetRefused(`"${name}" is missing from the address.`)
+    }
+    return encodeURIComponent(text)
+  })
+  return {
+    path: filled,
+    rest: Object.fromEntries(Object.entries(input).filter(([field]) => !names.has(field)))
+  }
 }
 
 const textOf = (value: unknown): string =>

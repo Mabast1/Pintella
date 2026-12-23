@@ -1,6 +1,5 @@
 // API keys the owner typed on a standing instruction's card, sealed by the computer's own key store.
 // The instruction keeps only a reference, and no run, chat or log ever sees the key.
-import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -20,17 +19,21 @@ export class StandingInstructionSecrets {
 
   constructor(private readonly path: () => string) {}
 
-  /** Saves a key; answers the reference an instruction names it by. */
-  async save(value: string): Promise<string> {
-    const ref = randomUUID()
+  /** Saves a key under the reference its instruction names it by. */
+  async save(ref: string, value: string): Promise<void> {
     const sealed = await sealProjectSecretString(value)
     await this.change((keys) => ({ ...keys, [ref]: sealed }))
-    return ref
   }
 
   async read(ref: string): Promise<string | null> {
     const keys = await this.all()
     return Object.hasOwn(keys, ref) ? unsealProjectSecretString(keys[ref]) : null
+  }
+
+  /** Which of these have a key. */
+  async has(refs: readonly string[]): Promise<ReadonlySet<string>> {
+    const keys = await this.all()
+    return new Set(refs.filter((ref) => Object.hasOwn(keys, ref)))
   }
 
   /** Lets go of every key no instruction names any more. */

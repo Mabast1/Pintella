@@ -4,6 +4,10 @@ import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { BotLookAroundStore, lookAroundFileIo, lookAroundStoreFile } from './bot-look-around-store'
 import { StandingInstructionLog, standingInstructionLogFile } from './standing-instruction-log'
 import {
+  StandingInstructionProposals,
+  standingProposalsFile
+} from './standing-instruction-proposals'
+import {
   StandingInstructionSecrets,
   standingInstructionSecretsFile
 } from './standing-instruction-secrets'
@@ -22,6 +26,7 @@ export type StandingInstructionRecords = {
   log: StandingInstructionLog
   sessions: StandingInstructionSessions
   secrets: StandingInstructionSecrets
+  proposals: StandingInstructionProposals
   forgetBot(botId: string): void
   /** Lets go of what waited longer than its owner is given. */
   expireWaiting(now: number): void
@@ -36,6 +41,7 @@ export function runtimeStandingRecords(onChange: () => void): StandingInstructio
     log,
     sessions: new StandingInstructionSessions(at(standingInstructionSessionsFile)),
     secrets: new StandingInstructionSecrets(at(standingInstructionSecretsFile)),
+    proposals: new StandingInstructionProposals(at(standingProposalsFile), onChange),
     forgetBot: (botId) => store.list(botId).forEach(({ id }) => store.remove(id)),
     expireWaiting: (now) => {
       if (store.all().length > 0) {

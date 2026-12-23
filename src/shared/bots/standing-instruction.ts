@@ -69,6 +69,13 @@ function httpsOrigin(value: string): boolean {
   }
 }
 
+// The app sets these itself; a card that set one could change where or how the request goes.
+const OWN_HEADERS = /^(host|cookie|content-.*|transfer-encoding|connection|upgrade|proxy-.*)$/i
+const HeaderName = z
+  .string()
+  .regex(/^[A-Za-z0-9-]{1,80}$/)
+  .refine((name) => !OWN_HEADERS.test(name), 'The app sets that header itself.')
+
 const HttpFields = {
   via: z.literal('http'),
   origin: z.string().max(300).refine(httpsOrigin, 'An API address starts with https://.'),
@@ -76,11 +83,21 @@ const HttpFields = {
     .string()
     .max(1000)
     .regex(/^\/(?![/\\])[^\s\\#?]*$/, 'An API path starts with one /.'),
+  /** Fixed headers an API asks for, such as its version. */
+  headers: z
+    .record(
+      HeaderName,
+      z
+        .string()
+        .max(500)
+        .regex(/^[\x20-\x7e]*$/)
+    )
+    .optional(),
   /** Which saved key goes in which header; the key itself is never in this record. */
   auth: z
     .object({
       secretRef: Id,
-      header: z.string().regex(/^[A-Za-z0-9-]{1,80}$/),
+      header: HeaderName,
       prefix: z.string().max(20)
     })
     .optional()
@@ -144,7 +161,12 @@ const bothPinnedAndOpen = ({ pinned, open }: InputFields) =>
 
 export const StandingReadSchema = lazyZodSchema(() =>
   z
-    .object({ ...createInputFields(), target: ReadTarget })
+    .object({
+      ...createInputFields(),
+      target: ReadTarget,
+      /** Its own app doesn't say it only looks things up, and the card tells the owner so. */
+      mayChange: z.boolean().optional()
+    })
     .refine((read) => !bothPinnedAndOpen(read), 'A field is either fixed or open.')
 )
 
@@ -217,6 +239,10 @@ export const StandingInstructionSchema = lazyZodSchema(() =>
     })
     .refine((entry) => !repeatedStandingId(entry), 'Two steps share an id.')
 )
+
+/** The `{name}` parts of an API's path, filled in from fields of the same name. */
+export const pathFields = (path: string): string[] =>
+  [...path.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(([, name]) => name)
 
 export type StandingRead = z.infer<typeof StandingReadSchema>
 export type StandingStep = z.infer<typeof StandingStepSchema>

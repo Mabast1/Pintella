@@ -88,6 +88,29 @@ export class StandingInstructionLog {
       .toReversed()
   }
 
+  /** How its runs ended, newest first. */
+  runs(instructionId: string, limit: number): StandingLogEntry[] {
+    return this.all()
+      .filter((entry) => entry.instructionId === instructionId && entry.result === 'ended')
+      .slice(-limit)
+      .toReversed()
+  }
+
+  /** What these instructions did, newest first: each action once, where it stands now. */
+  recent(instructionIds: ReadonlySet<string>, limit: number): StandingLogEntry[] {
+    this.all()
+    return [...this.lastByKey.values()]
+      .filter(
+        ({ instructionId, result }) =>
+          instructionIds.has(instructionId) &&
+          result !== 'read' &&
+          result !== 'ended' &&
+          result !== 'waiting'
+      )
+      .sort((a, b) => b.at - a.at)
+      .slice(0, limit)
+  }
+
   /** Actions done or asked for since `since`, each once. */
   actionsSince(instructionId: string, since: number): number {
     return new Set(

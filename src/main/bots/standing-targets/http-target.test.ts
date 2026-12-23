@@ -52,3 +52,16 @@ it('never calls without the key the card names', async () => {
   await expect(stepInHttp(deps, other, {}, signal)).rejects.toThrow('key')
   expect(fetch).not.toHaveBeenCalled()
 })
+
+it('fills one part of the path from a field, and can never leave the confirmed address', async () => {
+  const { fetch, deps } = api(200)
+  const page = { ...target, path: '/v1/pages/{id}/rows', headers: { 'Api-Version': '2' } }
+  await stepInHttp(deps, page, { id: '../../admin?x', name: 'Dana' }, signal)
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe('https://api.example.com/v1/pages/..%2F..%2Fadmin%3Fx/rows')
+  expect(init).toMatchObject({ body: '{"name":"Dana"}', headers: { 'Api-Version': '2' } })
+  for (const id of ['..', '.', '', undefined]) {
+    await expect(stepInHttp(deps, page, { id }, signal)).rejects.toThrow('address')
+  }
+  expect(fetch).toHaveBeenCalledTimes(1)
+})

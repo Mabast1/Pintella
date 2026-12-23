@@ -1,5 +1,5 @@
 // A standing instruction's Google reads and steps, as the colleague's own Google access allows.
-import type { z } from 'zod'
+import * as z from 'zod'
 import type { Bot } from '../../../shared/bot-types'
 import {
   CalendarGetParams,
@@ -40,22 +40,29 @@ import { botGoogleAccount } from '../../runtime/rpc/google-caller-api'
 import { botGoogleRefusal } from '../bot-google-access'
 import type { StandingOutcome } from '../standing-instruction-actions'
 import { StandingTargetRefused } from './standing-target-refused'
+import { shapeOfJsonSchema, type StandingShape } from './standing-tool-definition'
 
 type GoogleRead = Extract<StandingRead['target'], { via: 'google' }>['operation']
 type GoogleStep = Extract<StandingStep['target'], { via: 'google' }>['operation']
-type Operation = (api: GoogleApi, input: Record<string, unknown>) => Promise<unknown>
+type Operation = {
+  schema: z.ZodType
+  run: (api: GoogleApi, input: Record<string, unknown>) => Promise<unknown>
+}
 
 function operation<Schema extends z.ZodType>(
   schema: Schema,
   run: (api: GoogleApi, params: z.output<Schema>) => Promise<unknown>
 ): Operation {
-  return async (api, input) => {
-    const parsed = schema.safeParse(input)
-    if (!parsed.success) {
-      const [issue] = parsed.error.issues
-      throw new StandingTargetRefused(`${issue?.path.join('.') || 'Input'}: ${issue?.message}`)
+  return {
+    schema,
+    run: async (api, input) => {
+      const parsed = schema.safeParse(input)
+      if (!parsed.success) {
+        const [issue] = parsed.error.issues
+        throw new StandingTargetRefused(`${issue?.path.join('.') || 'Input'}: ${issue?.message}`)
+      }
+      return run(api, parsed.data)
     }
-    return run(api, parsed.data)
   }
 }
 
@@ -93,6 +100,31 @@ const STEPS: Record<Exclude<GoogleStep, 'gmail.draft' | 'gmail.send'>, Operation
   'sheets.upsert': operation(SheetsUpsertParams, upsertSheet)
 }
 
+// Not a run's to fill in: a file, or another draft than the one it makes.
+const HELD_BACK = new Set(['draft', 'attachments'])
+
+/** What a Google read or step takes; null for one there isn't. */
+export function googleStandingShape(name: string): StandingShape | null {
+  const operations: Record<string, Pick<Operation, 'schema'>> = {
+    ...READS,
+    ...STEPS,
+    'gmail.draft': { schema: GmailDraftParams },
+    'gmail.send': { schema: GmailDraftParams }
+  }
+  if (!Object.hasOwn(operations, name)) {
+    return null
+  }
+  const { schema } = operations[name]
+  const shape = shapeOfJsonSchema(z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }))
+  return {
+    ...shape,
+    closed: true,
+    properties: Object.fromEntries(
+      Object.entries(shape.properties).filter(([field]) => !HELD_BACK.has(field))
+    )
+  }
+}
+
 const accountOf = (input: Record<string, unknown>) =>
   typeof input.account === 'string' ? input.account.trim().toLowerCase() : undefined
 
@@ -119,7 +151,7 @@ export async function readFromGoogle(
   target: Extract<StandingRead['target'], { via: 'google' }>,
   input: Record<string, unknown>
 ): Promise<unknown> {
-  return READS[target.operation](await apiOf(bot, accountOf(input)), input)
+  return READS[target.operation].run(await apiOf(bot, accountOf(input)), input)
 }
 
 export async function stepInGoogle(
@@ -132,7 +164,7 @@ export async function stepInGoogle(
 ): Promise<StandingOutcome> {
   const google = api ?? (await apiOf(bot, accountOf(input)))
   if (operationName !== 'gmail.draft' && operationName !== 'gmail.send') {
-    const link = linkOf(await STEPS[operationName](google, input))
+    const link = linkOf(await STEPS[operationName].run(google, input))
     return { status: 'done', summary: 'Done', ...(link ? { link } : {}) }
   }
   const { draft: _never, ...fields } = input

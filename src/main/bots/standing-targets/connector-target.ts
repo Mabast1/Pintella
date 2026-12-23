@@ -1,5 +1,6 @@
 // A standing instruction's reads and steps in the chat and issue apps a colleague is connected to.
 import { randomUUID } from 'node:crypto'
+import * as z from 'zod'
 import type { Bot } from '../../../shared/bot-types'
 import {
   ConnectorActionArgs,
@@ -23,6 +24,7 @@ import {
 } from '../../local-connectors/chat-actions'
 import type { StandingOutcome } from '../standing-instruction-actions'
 import { StandingTargetRefused } from './standing-target-refused'
+import { shapeOfJsonSchema, type StandingShape } from './standing-tool-definition'
 
 type ConnectorTarget = Extract<
   StandingRead['target'] | StandingStep['target'],
@@ -39,6 +41,24 @@ export const CONNECTOR_STANDING_FIELDS: Record<Verb, readonly string[]> = {
   react: ['ref', 'emoji'],
   edit: ['ref', 'text'],
   set: ['ref', 'fields']
+}
+
+/** What a chat or issue app's read or step takes; null for a verb there isn't. */
+export function connectorStandingShape(verb: string): StandingShape | null {
+  if (!Object.hasOwn(CONNECTOR_STANDING_FIELDS, verb)) {
+    return null
+  }
+  const fields: Record<string, readonly string[]> = CONNECTOR_STANDING_FIELDS
+  const args = shapeOfJsonSchema(
+    z.toJSONSchema(ConnectorActionArgs, { io: 'input', unrepresentable: 'any' })
+  )
+  return {
+    closed: true,
+    required: verb === 'find' ? [] : ['ref'],
+    properties: Object.fromEntries(
+      fields[verb].map((field) => [field, args.properties[field] ?? { type: 'string' }])
+    )
+  }
 }
 
 export type ConnectorCloud = ConnectorTransport & {
