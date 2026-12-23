@@ -10,7 +10,10 @@ import { openCodexThread } from '../threads/codex-structured-thread-open'
 import { CODEX_STRUCTURED_AGENT } from './codex-structured-agent-definition'
 import { codexStructuredLaunchPart } from './codex-structured-launch-resolution'
 
-const SCHEDULER = 'apps.connector_openai_automations.enabled'
+const SCHEDULERS_OFF = {
+  'apps.connector_openai_automations.enabled': false,
+  'apps.connector_20205bf7d4e99a89d7154bb849718324.tools.create_schedule.enabled': false
+}
 const roots: string[] = []
 afterEach(() => {
   for (const root of roots.splice(0)) {
@@ -65,10 +68,10 @@ async function resolve(bot: { botId: string; folder: string } | null) {
 }
 
 describe("a Codex colleague's launch", () => {
-  it("turns ChatGPT's own scheduler off for a colleague, and leaves other chats alone", async () => {
-    expect((await resolve({ botId: 'bot-1', folder: '/home' })).threadConfig).toEqual({
-      [SCHEDULER]: false
-    })
+  it("turns ChatGPT's own schedulers off for a colleague, and leaves other chats alone", async () => {
+    expect((await resolve({ botId: 'bot-1', folder: '/home' })).threadConfig).toEqual(
+      SCHEDULERS_OFF
+    )
     expect((await resolve(null)).threadConfig).toBeUndefined()
   })
 })
