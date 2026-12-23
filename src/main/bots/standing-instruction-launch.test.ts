@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { makeTestBot } from './bot.test-fixture'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
+import { parseAgentSessionOperationTimestamp } from '../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { AutomationBotLauncher } from '../automations/launch/automation-launch'
 import { StandingInstructionActions } from './standing-instruction-actions'
 import { StandingInstructionLauncher } from './standing-instruction-launch'
@@ -74,11 +75,13 @@ function harness(reply: (sessionId: string) => Promise<string>) {
         opened.push(records.sessions.botOf(sessionId) === of.id ? sessionId : null)
         return { sessionId, clientMessageId: run?.messageId ?? '', fingerprint: '' }
       },
-      sendToSession: async (_bot, sessionId) => ({
-        sessionId,
-        clientMessageId: '',
-        fingerprint: ''
-      }),
+      sendToSession: async (_bot, sessionId, _text, run) => {
+        // As the chat host does, before it takes a message.
+        if (parseAgentSessionOperationTimestamp(run?.messageId ?? '') === null) {
+          throw new Error('agent_session_operation_invalid')
+        }
+        return { sessionId, clientMessageId: '', fingerprint: '' }
+      },
       release: async () => {}
     },
     watchTurns: async () => ({
@@ -208,4 +211,10 @@ it('never starts a cut run over once it did something, and says to check it', as
   // Its end is on record: only the app's own note of it was lost.
   expect(await resume('run-2')).toMatchObject({ status: 'completed' })
   expect(opened).toHaveLength(1)
+})
+
+it('keeps talking to its session for as many turns as a run takes', async () => {
+  const replies = ['{"act":[{"id":"file","input":{"title":"40"}}]}', '{"done":true}']
+  const { launch } = harness(async () => replies.shift() ?? '')
+  expect(await (await launch('run-1')).completion).toMatchObject({ status: 'completed' })
 })

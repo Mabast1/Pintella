@@ -14,6 +14,7 @@ import type {
   AutomationBotLauncher,
   AutomationLaunch
 } from '../automations/launch/automation-launch'
+import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { awakeClock, type BackgroundRunPower, stopUntilIdle } from './bot-background-run'
 import type { BotRunCompletion } from './bot-run-results'
 import type { BotRunSend, BotTurnWatch } from './bot-run-turn-watch'
@@ -225,7 +226,8 @@ export class StandingInstructionLauncher {
     const send = (text: string): Promise<BotRunSend> => {
       const everything: [number, number] = [0, text.length]
       const fields = {
-        messageId: randomUUID(),
+        // The chat host takes no other kind of id.
+        messageId: mintAgentSessionOperationId(this.deps.run.now()),
         beforeDelivery: wanted,
         // Nothing in it is the owner speaking now.
         quoted: [everything]

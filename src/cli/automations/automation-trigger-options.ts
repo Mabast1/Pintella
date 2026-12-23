@@ -107,6 +107,11 @@ export function formatAutomationTriggerOptions(
   })
   // A bot reads "you" as itself.
   return [
+    ...(bot
+      ? [
+          'Stop if your owner wants something done in an app, or to be told, every time something happens: that is a standing instruction, not an automation. Read `orca skills get orca-cli --reference instructions` and propose its card (Claude and Codex bots). One-time waits, reports and work that needs your own tools stay automations.'
+        ]
+      : []),
     '"You" below is the bot\'s owner.',
     ...(bot
       ? [
