@@ -1,6 +1,10 @@
 // The owner's thumbs on insights: kept on the insight, and told to the next review so it lists
 // more of what helped and less of what did not.
-import { staysOpen, type InsightRating } from '../../shared/bots/bot-insight'
+import {
+  staysOpen,
+  type InsightDismissReason,
+  type InsightRating
+} from '../../shared/bots/bot-insight'
 import {
   lookHistory,
   OPEN_FOR_MS,
@@ -29,8 +33,29 @@ export function rateInsight(
   }
 }
 
+/** Notes why a dismissed insight was dismissed; null when it is not a dismissed insight. */
+export function noteDismissReason(
+  state: BotLookState,
+  id: string,
+  reason: InsightDismissReason
+): BotLookState | null {
+  const target = state.suggestions.find(
+    (entry) => entry.id === id && entry.kind !== undefined && entry.status === 'dismissed'
+  )
+  return target
+    ? {
+        ...state,
+        suggestions: state.suggestions.map((entry) =>
+          entry === target ? { ...entry, dismissReason: reason } : entry
+        )
+      }
+    : null
+}
+
 export type ReviewHistory = ReturnType<typeof lookHistory> & {
   rated: { helpful: LookHistoryEntry[]; notHelpful: LookHistoryEntry[] }
+  /** Dismissed insights the owner gave a reason for, by reason. */
+  dismissedFor: Record<InsightDismissReason, LookHistoryEntry[]>
 }
 
 /** A look's history, with every insight still open (they outlive a plain suggestion) and the ratings. */
@@ -42,11 +67,21 @@ export function reviewHistory(state: BotLookState, now: number): ReviewHistory {
       .filter((item) => item.rating === rating && now - item.createdAt <= RATED_FOR_MS)
       .slice(-MAX_RATED)
       .map(entry)
+  const dismissedFor = (reason: InsightDismissReason): LookHistoryEntry[] =>
+    state.suggestions
+      .filter((item) => item.dismissReason === reason && now - item.createdAt <= RATED_FOR_MS)
+      .slice(-MAX_RATED)
+      .map(entry)
   return {
     ...lookHistory(state, now),
     open: state.suggestions
       .filter((item) => item.status === 'open' && staysOpen(item, now, OPEN_FOR_MS))
       .map(entry),
-    rated: { helpful: rated('up'), notHelpful: rated('down') }
+    rated: { helpful: rated('up'), notHelpful: rated('down') },
+    dismissedFor: {
+      wrong: dismissedFor('wrong'),
+      known: dismissedFor('known'),
+      notRelevant: dismissedFor('notRelevant')
+    }
   }
 }

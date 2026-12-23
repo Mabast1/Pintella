@@ -6,7 +6,7 @@ import {
   SUGGESTION_LIMITS
 } from '../bots/bot-look-around'
 import { ALWAYS_ON_LIMITS } from '../bots/bot-always-on'
-import { INSIGHT_CONFIDENCE, INSIGHT_KINDS } from '../bots/bot-insight'
+import { INSIGHT_CONFIDENCE, INSIGHT_DISMISS_REASONS, INSIGHT_KINDS } from '../bots/bot-insight'
 import { OFFER_SOURCES } from '../bots/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
@@ -68,6 +68,28 @@ export const BotInsightRate = lazyZodSchema(() =>
     suggestionId: requiredString('Missing suggestion id'),
     rating: z.enum(['up', 'down', 'none'])
   })
+)
+
+/** The owner's own wording of a bot's expert brief; empty text resets it. */
+export const BotOwnerBriefSet = lazyZodSchema(() =>
+  z.object({ botId: requiredString('Missing bot id'), text: z.string().max(4000) })
+)
+
+/** Why the owner dismissed an insight, said after Dismiss. */
+export const BotInsightDismissReason = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    suggestionId: requiredString('Missing suggestion id'),
+    reason: z.enum(INSIGHT_DISMISS_REASONS)
+  })
+)
+
+export const ProjectIntentGet = lazyZodSchema(() =>
+  z.object({ projectId: requiredString('Missing project id') })
+)
+
+export const ProjectIntentSet = lazyZodSchema(() =>
+  z.object({ projectId: requiredString('Missing project id'), text: z.string().max(8000) })
 )
 
 /** Settings' Look now, and a new bot's onboarding: start a look without waiting for its hours. */

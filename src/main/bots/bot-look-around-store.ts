@@ -7,7 +7,12 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { writeFileAtomically } from '../filesystem/atomic-file-publication'
 import { SUGGESTION_SOURCES } from '../../shared/bots/bot-look-around'
-import { INSIGHT_CONFIDENCE, INSIGHT_RATINGS, INSIGHT_KINDS } from '../../shared/bots/bot-insight'
+import {
+  INSIGHT_CONFIDENCE,
+  INSIGHT_DISMISS_REASONS,
+  INSIGHT_RATINGS,
+  INSIGHT_KINDS
+} from '../../shared/bots/bot-insight'
 import { backgroundRunSessionIds, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 import { lookFailureIsQuiet, usageLimitNotedBefore } from './bot-look-around-failures'
 import { backgroundRunSlept } from './bot-background-run'
@@ -30,6 +35,7 @@ const SuggestionSchema = lazyZodSchema(() =>
     confidence: z.enum(INSIGHT_CONFIDENCE).optional().catch(undefined),
     proof: z.string().optional().catch(undefined),
     rating: z.enum(INSIGHT_RATINGS).optional().catch(undefined),
+    dismissReason: z.enum(INSIGHT_DISMISS_REASONS).optional().catch(undefined),
     runSessionId: z.string(),
     status: z.enum(['open', 'started', 'dismissed', 'replaced']),
     resolvedAt: z.number().optional()
@@ -73,6 +79,7 @@ const BotLookSchema = lazyZodSchema(() =>
     alwaysOn: z
       .object({
         brief: z.string().optional(),
+        briefByOwner: z.literal(true).optional().catch(undefined),
         fingerprint: z.string().optional(),
         skippedSlot: z.number().optional(),
         reviewSession: z.string().optional(),

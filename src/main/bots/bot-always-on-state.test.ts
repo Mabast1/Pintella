@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { closeInsight, INSIGHT_REFUSALS, insightRefusal } from './bot-always-on-state'
-import { rateInsight, reviewHistory } from './bot-insight-rating'
+import {
+  closeInsight,
+  INSIGHT_REFUSALS,
+  insightRefusal,
+  withAlwaysOn,
+  withOwnerBrief
+} from './bot-always-on-state'
+import { noteDismissReason, rateInsight, reviewHistory } from './bot-insight-rating'
+import { readProjectIntent, saveProjectIntent, type ProjectIntentIo } from './bot-project-intent'
 import {
   beginRun,
   EMPTY_BOT_LOOK,
   endRun,
   expired,
+  resolve,
   suggest,
   type BotLookState
 } from './bot-look-around-state'
@@ -164,5 +172,49 @@ describe('insight rules', () => {
     // An insight outlives a plain suggestion, so it is still told as listed.
     expect(history.open).toEqual([{ title: 'A bug' }])
     expect(reviewHistory(rateInsight(rated, bug.id, null)!, NOW).rated.notHelpful).toEqual([])
+  })
+
+  it('keeps why an insight was dismissed, only once it is dismissed, and tells the next review', () => {
+    let state = beginRun(EMPTY_BOT_LOOK, 'run-1', NOW)
+    const input = { ...base, title: 'A bug', kind: 'finding' as const, proof: 'a.ts:1' }
+    state = suggest(state, 'run-1', input, NOW).state
+    const [bug] = state.suggestions
+    expect(noteDismissReason(state, bug.id, 'wrong')).toBeNull()
+    const dismissed = resolve(state, bug.id, 'dismissed', NOW).state
+    const noted = noteDismissReason(dismissed, bug.id, 'wrong')!
+    expect(reviewHistory(noted, NOW).dismissedFor).toEqual({
+      wrong: [{ title: 'A bug' }],
+      known: [],
+      notRelevant: []
+    })
+  })
+
+  it('keeps the owner’s wording of the brief, and resets it when emptied', () => {
+    const reviewed = withAlwaysOn(EMPTY_BOT_LOOK, { brief: 'old', fingerprint: 'f' })
+    const edited = withOwnerBrief(reviewed, ' Check refunds\n first. ')
+    expect(edited.alwaysOn).toEqual({
+      brief: 'Check refunds first.',
+      briefByOwner: true,
+      fingerprint: 'f'
+    })
+    expect(withOwnerBrief(edited, '  ').alwaysOn).toEqual({ fingerprint: 'f' })
+  })
+})
+
+describe('a project’s intent', () => {
+  it('is kept per project, survives an unreadable file, and is removed when emptied', async () => {
+    let file: string | null = 'not json'
+    const io: ProjectIntentIo = {
+      read: async () => file,
+      write: async (text) => {
+        file = text
+      }
+    }
+    expect(await readProjectIntent('p1', io)).toBe('')
+    await saveProjectIntent('p1', ' Sell classes online. ', io)
+    await saveProjectIntent('p2', 'Internal tool', io)
+    expect(await readProjectIntent('p1', io)).toBe('Sell classes online.')
+    await saveProjectIntent('p1', '', io)
+    expect(JSON.parse(file ?? '')).toEqual({ projects: { p2: 'Internal tool' } })
   })
 })

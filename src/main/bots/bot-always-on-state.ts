@@ -9,6 +9,8 @@ import type { BotLookState, SuggestInput } from './bot-look-around-state'
 export type BotAlwaysOnState = {
   /** The expert brief the bot wrote for itself. */
   brief?: string
+  /** The owner edited the brief: a review keeps their wording and only adds to it. */
+  briefByOwner?: true
   /** The project as its last finished review saw it. */
   fingerprint?: string
   /** A scheduled slot passed over because nothing had changed. */
@@ -71,6 +73,13 @@ export function insightRefusal(
 
 export function withAlwaysOn(state: BotLookState, patch: BotAlwaysOnState): BotLookState {
   return { ...state, alwaysOn: { ...state.alwaysOn, ...patch } }
+}
+
+/** The owner's own wording of the brief; empty text resets it, and the next review writes one. */
+export function withOwnerBrief(state: BotLookState, text: string): BotLookState {
+  const { brief: _brief, briefByOwner: _owner, ...rest } = state.alwaysOn ?? {}
+  const brief = text.replace(/\s+/g, ' ').trim().slice(0, ALWAYS_ON_LIMITS.brief)
+  return { ...state, alwaysOn: brief ? { ...rest, brief, briefByOwner: true } : rest }
 }
 
 /** Background runs started today, on the host's clock; reviews stop at the day's budget. */

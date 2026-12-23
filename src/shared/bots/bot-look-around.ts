@@ -135,6 +135,9 @@ export type Suggestion = {
 } & InsightFields
 
 export type UpNextState = {
+  /** The Always on expert brief, and whether the owner edited it. */
+  brief?: string
+  briefByOwner?: true
   /** What the last Always on review told its owner instead of staying quiet. */
   reviewNote?: string
   lastLookedAt?: number

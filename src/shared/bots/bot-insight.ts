@@ -11,6 +11,10 @@ export type InsightConfidence = (typeof INSIGHT_CONFIDENCE)[number]
 export const INSIGHT_RATINGS = ['up', 'down'] as const
 export type InsightRating = (typeof INSIGHT_RATINGS)[number]
 
+/** Why the owner dismissed an insight, when they say. */
+export const INSIGHT_DISMISS_REASONS = ['wrong', 'known', 'notRelevant'] as const
+export type InsightDismissReason = (typeof INSIGHT_DISMISS_REASONS)[number]
+
 /** The two lists the owner sees. */
 export type InsightList = 'findings' | 'ideas'
 
@@ -26,6 +30,8 @@ export type InsightFields = {
   proof?: string
   /** Set by the owner, never by a review. */
   rating?: InsightRating
+  /** Set by the owner after Dismiss, never by a review. */
+  dismissReason?: InsightDismissReason
 }
 
 /** Only the insight fields that are set, so a plain suggestion's record gains nothing. */
@@ -34,7 +40,8 @@ export function insightFields(from: InsightFields): InsightFields {
     ...(from.kind ? { kind: from.kind } : {}),
     ...(from.confidence ? { confidence: from.confidence } : {}),
     ...(from.proof ? { proof: from.proof } : {}),
-    ...(from.rating ? { rating: from.rating } : {})
+    ...(from.rating ? { rating: from.rating } : {}),
+    ...(from.dismissReason ? { dismissReason: from.dismissReason } : {})
   }
 }
 

@@ -26,6 +26,7 @@ import { botAgentLabel } from '@/components/bots/bot-presentation'
 import { lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
+import { ExpertBriefEditor, ProjectIntentEditor } from './BotAlwaysOnBrief'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
@@ -133,6 +134,7 @@ export function BotAlwaysOnSection({
           )}
         </p>
       ) : null}
+      {bound ? <ProjectIntentEditor bot={bot} /> : null}
       {setting.on ? (
         <>
           <SettingsRow
@@ -228,6 +230,7 @@ export function BotAlwaysOnSection({
               </Button>
             }
           />
+          <ExpertBriefEditor bot={bot} />
         </>
       ) : null}
     </section>

@@ -52,6 +52,7 @@ export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunner
         changes: changes.summary,
         files: changes.files,
         brief: record?.brief ?? '',
+        briefByOwner: record?.briefByOwner === true,
         history
       }),
       fingerprint: changes.fingerprint

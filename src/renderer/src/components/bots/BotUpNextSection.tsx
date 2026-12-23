@@ -26,6 +26,7 @@ import { BotLookSteps } from './BotLookSteps'
 import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
 import { InsightKindTag, InsightMeta } from './BotInsightMeta'
 import { InsightRatingButtons } from './BotInsightRating'
+import { askDismissReason } from './BotInsightDismissReason'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNativeChatComposerGlow } from '@/components/native-chat/native-chat-composer-glow'
@@ -207,7 +208,13 @@ export function UpNextRow({
         disabled={offline}
         aria-label={t('bots.upNext.dismiss', 'Dismiss')}
         aria-describedby={offline ? offlineId : undefined}
-        onClick={() => void dismissSuggestion(bot, item.id)}
+        onClick={() => {
+          void dismissSuggestion(bot, item.id).then(() => {
+            if (item.kind) {
+              askDismissReason(bot, item.id)
+            }
+          })
+        }}
       >
         <X />
       </Button>

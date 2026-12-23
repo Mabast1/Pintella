@@ -39,6 +39,9 @@ export const ALWAYS_ON_LIMITS = {
   brief: 1500
 } as const
 
+/** A project's intent, as its owner writes it for every colleague on the project. */
+export const PROJECT_INTENT_MAX = 2000
+
 /** The bot's setting, or off with the defaults when it was never turned on. */
 export function botAlwaysOn(bot: { alwaysOn?: BotAlwaysOn }): BotAlwaysOn {
   return bot.alwaysOn ?? ALWAYS_ON_DEFAULTS
