@@ -80,7 +80,7 @@ export function runsAloneError(step: AloneStep): string | null {
   if (target.via === 'google') {
     const writesToPeople =
       target.operation === 'gmail.send' ||
-      (target.operation === 'calendar.create' && has(step, 'attendees'))
+      (target.operation === 'calendar.create' && has(step, 'with'))
     return writesToPeople && !step.people?.length
       ? 'To send without asking, name the people it may write to.'
       : null
@@ -107,9 +107,30 @@ function peopleFieldWithin(value: unknown, target: AloneStep['target']): boolean
   )
 }
 
-/** Why this input needs the owner even on a step that runs alone: it names someone inside a field. */
+/** Why this input needs the owner even on a step that runs alone: it names someone the card
+ *  doesn't. A sent email is checked by its saved draft instead, which holds who it really goes to. */
 export function ownerCheckReason(step: AloneStep, input: Record<string, unknown>): string | null {
-  return step.target.via !== 'google' && peopleFieldWithin(Object.values(input), step.target)
-    ? 'It names who gets this.'
+  const { target } = step
+  if (target.via !== 'google') {
+    return peopleFieldWithin(Object.values(input), target) ? 'It names who gets this.' : null
+  }
+  return target.operation === 'calendar.create' &&
+    !onlyToPeople(step.people, stringsOf({ ...input, ...step.pinned }.with))
+    ? "It invites someone the card doesn't name."
     : null
+}
+
+const stringsOf = (value: unknown): string[] =>
+  value === undefined ? [] : (Array.isArray(value) ? value : [value]).map(String)
+
+/** Whether every address is one the card names; "Dana <dana@example.com>" counts by its address. */
+export function onlyToPeople(
+  people: readonly string[] | undefined,
+  addresses: readonly string[]
+): boolean {
+  const named = new Set(people)
+  return addresses.every((entry) => {
+    const bracketed = /<([^<>]*)>\s*$/.exec(entry)?.[1]
+    return named.has((bracketed ?? entry).trim().toLowerCase())
+  })
 }

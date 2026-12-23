@@ -2,6 +2,7 @@
 // where it stands.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { StandingStepSchema } from './standing-instruction'
 
 export const STANDING_RESULTS = [
   /** Looked something up; names only, never what it found. */
@@ -41,6 +42,8 @@ export const StandingLogEntrySchema = lazyZodSchema(() =>
     cause: z.string().optional(),
     /** The exact values, fixed and filled in; Do it performs these and nothing else. */
     input: z.record(z.string(), z.unknown()).optional(),
+    /** While it waits: the step as it was confirmed, so a later change to the terms can't bend it. */
+    step: StandingStepSchema.optional(),
     summary: z.string().optional(),
     link: z.string().optional(),
     /** A saved Gmail draft that Send sends. */

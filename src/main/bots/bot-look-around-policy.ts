@@ -24,7 +24,7 @@ export const LOOK_AROUND_REFUSAL =
   'Looking around can only read. Suggest this as a next step instead.'
 
 /** How a read-only session is held: a look reads through the allow-list below; a reply-only run
- *  (a tidy-up, whose inputs are all in its prompt) gets no tools, hooks or Orca commands at all. */
+ *  (a tidy-up or a standing instruction, whose inputs are all in its prompt) gets no tools, hooks or Orca commands at all. */
 export type ReadOnlySessionMode = 'look-around' | 'reply-only'
 
 /** A reply-only run needs no tools at all, so every agent runs it tool-free: launches that can't
@@ -33,7 +33,7 @@ export function toolFreeSession(mode: ReadOnlySessionMode | null): boolean {
   return mode === 'reply-only'
 }
 
-export const REPLY_ONLY_REFUSAL = 'A tidy-up only replies: everything it needs is in its prompt.'
+export const REPLY_ONLY_REFUSAL = 'This run only replies: everything it needs is in its prompt.'
 
 /** Read-only commands, by program then subcommand words; the subcommand must come first. */
 const READ_COMMANDS: Record<string, readonly (readonly string[])[]> = reviewCommands({

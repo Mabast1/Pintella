@@ -88,13 +88,15 @@ export class StandingInstructionLog {
       .toReversed()
   }
 
-  /** Actions handed to another app since `since`, each once. */
+  /** Actions done or asked for since `since`, each once. */
   actionsSince(instructionId: string, since: number): number {
     return new Set(
       this.all()
         .filter(
           (entry) =>
-            entry.instructionId === instructionId && entry.result === 'started' && entry.at >= since
+            entry.instructionId === instructionId &&
+            (entry.result === 'started' || entry.result === 'waiting') &&
+            entry.at >= since
         )
         .map((entry) => entry.key)
     ).size

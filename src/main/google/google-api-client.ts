@@ -19,9 +19,14 @@ const REQUEST_TIMEOUT_MS = 20_000
 export class GoogleToolError extends Error {
   /** Google's HTTP status, when Google answered; a checker backs off on 429. */
   readonly status?: number
-  constructor(message: string, status?: number) {
+  /** Google may have acted: it never answered, or its answer was cut off. */
+  readonly uncertain?: true
+  constructor(message: string, status?: number, uncertain?: true) {
     super(message)
     this.name = 'GoogleToolError'
+    if (uncertain) {
+      this.uncertain = true
+    }
     if (status !== undefined) {
       this.status = status
     }
@@ -30,13 +35,15 @@ export class GoogleToolError extends Error {
 
 // For a failed request, or a read whose body broke (fetch resolves on headers; the timeout keeps running).
 function throwGoogleUnreachable(): never {
-  throw new GoogleToolError("Couldn't reach Google. Try again in a moment.")
+  throw new GoogleToolError("Couldn't reach Google. Try again in a moment.", undefined, true)
 }
 
 // A write's 2xx means Google already acted, so a blind retry could repeat it (a second email).
 function throwWriteAnswerCutOff(): never {
   throw new GoogleToolError(
-    'Google made the change, but its answer was cut off. Check the result before trying again.'
+    'Google made the change, but its answer was cut off. Check the result before trying again.',
+    undefined,
+    true
   )
 }
 

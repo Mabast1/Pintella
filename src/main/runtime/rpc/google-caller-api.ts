@@ -14,6 +14,7 @@ import {
   botMayUseGoogleAccount,
   googleAccountNotAllowed
 } from '../../../shared/google/google-bot-accounts'
+import type { Bot } from '../../../shared/bot-types'
 import { InvalidArgumentError, type RpcContext } from './core'
 import { readBotWriteTurn } from './methods/bot-write-turn'
 
@@ -61,17 +62,23 @@ export async function googleCallerAccount(
   context: Pick<RpcContext, 'runtime' | 'pairedDeviceId'>
 ): Promise<string | undefined> {
   const caller = botOfToken(context.runtime, params.botToken, context.pairedDeviceId)
-  const access = caller.kind === 'bot' ? botGoogleAccess(caller.bot) : null
-  if (caller.kind !== 'bot' || access?.kind !== 'some') {
-    return params.account
+  return caller.kind === 'bot' ? botGoogleAccount(caller.bot, params.account) : params.account
+}
+
+/** The account a bot acts as: the one named when it may use it, else its own default. */
+export async function botGoogleAccount(
+  bot: Bot,
+  account: string | undefined
+): Promise<string | undefined> {
+  const access = botGoogleAccess(bot)
+  if (access.kind !== 'some') {
+    return account
   }
-  if (params.account) {
-    if (!botMayUseGoogleAccount(access, params.account)) {
-      throw new InvalidArgumentError(
-        googleAccountNotAllowed(caller.bot.name, params.account, access)
-      )
+  if (account) {
+    if (!botMayUseGoogleAccount(access, account)) {
+      throw new InvalidArgumentError(googleAccountNotAllowed(bot.name, account, access))
     }
-    return params.account
+    return account
   }
   const fallback = botGoogleDefault(access, await readGoogleDefaultAccount())
   if ('unreadable' in fallback) {
@@ -79,13 +86,12 @@ export async function googleCallerAccount(
       `Couldn't read this computer's default Google account. ${fallback.unreadable} Name one with --account: ${access.accounts.join(', ')}.`
     )
   }
-  const account = fallback.email
-  if (!account) {
+  if (!fallback.email) {
     throw new InvalidArgumentError(
-      `No Google account is chosen for ${caller.bot.name}. Ask your owner to choose one in Orca.`
+      `No Google account is chosen for ${bot.name}. Ask your owner to choose one in Orca.`
     )
   }
-  return account
+  return fallback.email
 }
 
 /** The calling bot's turn for a write it makes as its owner; null for the owner, when unreadable, or

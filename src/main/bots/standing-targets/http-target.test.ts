@@ -1,0 +1,54 @@
+import { expect, it, vi } from 'vitest'
+import type { StandingStep } from '../../../shared/bots/standing-instruction'
+import { readFromHttp, stepInHttp } from './http-target'
+
+type HttpTarget = Extract<StandingStep['target'], { via: 'http' }>
+const target: HttpTarget = {
+  via: 'http',
+  origin: 'https://api.example.com',
+  path: '/v1/rows',
+  method: 'POST',
+  auth: { secretRef: 'key-1', header: 'Authorization', prefix: 'Bearer ' }
+}
+const signal = new AbortController().signal
+
+function api(status: number, body = '{}') {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(body, { status }))
+  return { fetch, deps: { fetch, secret: async (ref: string) => (ref === 'key-1' ? 'k' : null) } }
+}
+
+it('sends the fields and the saved key to the confirmed address only', async () => {
+  const { fetch, deps } = api(201)
+  expect((await stepInHttp(deps, target, { name: 'Dana' }, signal)).status).toBe('done')
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe('https://api.example.com/v1/rows')
+  expect(init).toMatchObject({
+    redirect: 'manual',
+    body: '{"name":"Dana"}',
+    headers: { Authorization: 'Bearer k' }
+  })
+})
+
+it('puts a read into the address and gives back what it answered', async () => {
+  const { fetch, deps } = api(200, '{"rows":[1]}')
+  const read = { ...target, method: 'GET' as const }
+  expect(await readFromHttp(deps, read, { q: 'a&b' }, signal)).toEqual({ rows: [1] })
+  expect(fetch.mock.calls[0][0]).toBe('https://api.example.com/v1/rows?q=a%26b')
+})
+
+it.each([
+  [400, 'failed'],
+  [302, 'unknown'],
+  [408, 'unknown'],
+  [500, 'unknown']
+])('reads a %i as %s', async (status, result) => {
+  const { deps } = api(status, '')
+  expect((await stepInHttp(deps, target, {}, signal)).status).toBe(result)
+})
+
+it('never calls without the key the card names', async () => {
+  const { fetch, deps } = api(200)
+  const other = { ...target, auth: { ...target.auth!, secretRef: 'gone' } }
+  await expect(stepInHttp(deps, other, {}, signal)).rejects.toThrow('key')
+  expect(fetch).not.toHaveBeenCalled()
+})

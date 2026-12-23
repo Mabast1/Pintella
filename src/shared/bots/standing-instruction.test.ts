@@ -155,4 +155,20 @@ describe('ownerCheckReason', () => {
       ownerCheckReason(notion, { body: { message: { recipients: ['x@example.com'] } } })
     ).not.toBeNull()
   })
+
+  it('asks before inviting someone the card does not name', () => {
+    const invite: StandingStep = {
+      ...send(),
+      target: { via: 'google', operation: 'calendar.create' },
+      pinned: {},
+      open: ['title', 'with']
+    }
+    expect(
+      ownerCheckReason(invite, { title: 'Call', with: ['Books <Books@Example.com>'] })
+    ).toBeNull()
+    expect(ownerCheckReason(invite, { title: 'Call', with: ['eve@example.com'] })).not.toBeNull()
+    expect(
+      ownerCheckReason(invite, { with: ['books@example.com <eve@example.com>'] })
+    ).not.toBeNull()
+  })
 })

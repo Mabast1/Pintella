@@ -30,14 +30,21 @@ export const GOOGLE_STANDING_READS = [
   'calendar.list',
   'calendar.get',
   'drive.search',
-  'drive.read'
+  'drive.read',
+  'docs.read',
+  'sheets.read',
+  'contacts.find'
 ] as const
 export const GOOGLE_STANDING_STEPS = [
   'gmail.draft',
   'gmail.send',
   'gmail.modify',
   'calendar.create',
-  'calendar.respond'
+  'calendar.respond',
+  'docs.create',
+  'docs.append',
+  'sheets.append',
+  'sheets.upsert'
 ] as const
 export const CONNECTOR_STANDING_READS = ['read', 'find', 'check'] as const
 export const CONNECTOR_STANDING_STEPS = ['post', 'react', 'edit', 'set'] as const
