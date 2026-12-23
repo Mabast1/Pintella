@@ -2125,11 +2125,6 @@
       "detail": {
         "trial_one": "Its next action asks you first. Then it follows your choices below.",
         "trial_other": "Its next {{count}} actions ask you first. Then it follows your choices below."
-      },
-      "terms": {
-        "always": "Always the same:",
-        "asked": "You asked",
-        "event": "what started it"
       }
     },
     "upNext": {

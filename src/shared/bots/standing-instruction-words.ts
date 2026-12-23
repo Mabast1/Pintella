@@ -5,7 +5,8 @@ import {
   EVENT_VALUE,
   type StandingPermission,
   type StandingStep,
-  type StandingTarget
+  type StandingTarget,
+  type StandingWatch
 } from './standing-instruction'
 import type { StandingLogEntry } from './standing-instruction-log-entry'
 
@@ -151,4 +152,92 @@ export function editableFields(entry: StandingLogEntry): [string, string][] {
         const value = entry.input?.[field]
         return typeof value === 'string' ? [[field, value]] : []
       })
+}
+
+/** Everything that narrows a trigger, by name where its source gave one. */
+export function standingTriggerFilters(
+  trigger: Extract<StandingWatch, { kind: 'event' }>['triggers'][number]
+): { only: string[]; except: string[] } {
+  const rule: {
+    account?: string
+    calendar?: string
+    in?: string[]
+    project?: string[]
+    from?: string[]
+    to?: string[]
+    exceptFrom?: string[]
+    subject?: string
+    subjectContains?: string
+    textContains?: string
+    label?: string
+    run?: string
+    names?: Record<string, string>
+  } = trigger
+  const named = (value: string): string => rule.names?.[value] ?? value
+  const quoted = (text: string | undefined): string[] => (text ? [`“${text}”`] : [])
+  return {
+    only: [
+      ...[rule.account, rule.calendar].flatMap((value) => value ?? []),
+      ...[
+        ...(rule.in ?? []),
+        ...(rule.project ?? []),
+        ...(rule.from ?? []),
+        ...(rule.to ?? [])
+      ].map(named),
+      ...(rule.subject ? [named(rule.subject)] : []),
+      ...quoted(rule.subjectContains),
+      ...quoted(rule.textContains),
+      ...[rule.label, rule.run].flatMap((value) => value ?? [])
+    ],
+    except: (rule.exceptFrom ?? []).map(named)
+  }
+}
+
+/** An email rule with nothing to narrow it starts on every email that arrives. */
+export const startsOnEveryEmail = (watch: StandingWatch): boolean =>
+  watch.kind === 'event' &&
+  watch.triggers.some(
+    (trigger) =>
+      trigger.source === 'gmail' &&
+      !trigger.from?.length &&
+      !trigger.to?.length &&
+      !trigger.subjectContains &&
+      !trigger.label
+  )
+
+/** The values a card fixes, an API's fixed headers among them. */
+export const standingFixed = (entry: {
+  target: StandingTarget
+  pinned: Record<string, unknown>
+}): [string, unknown][] => [
+  ...Object.entries(entry.pinned),
+  ...(entry.target.via === 'http' ? Object.entries(entry.target.headers ?? {}) : [])
+]
+
+export type StandingStepChoice = { id: string; permission: StandingPermission; people?: string[] }
+
+export const standingDraftOf = (step: StandingStep): StandingStepDraft => ({
+  permission: step.permission,
+  people: step.people?.join(', ') ?? ''
+})
+
+/** What the owner's drafts save as; null while a step still needs something. */
+export function standingStepChoices(
+  steps: readonly StandingStep[],
+  drafts: Record<string, StandingStepDraft>
+): StandingStepChoice[] | null {
+  const ready = steps.every(
+    (step) =>
+      drafts[step.id].permission !== 'do' || aloneProblem(step, drafts[step.id].people) === null
+  )
+  return ready
+    ? steps.map((step) => {
+        const { permission, people } = drafts[step.id]
+        return {
+          id: step.id,
+          permission,
+          ...(takesPeople(step) && permission === 'do' ? { people: typedPeople(people) } : {})
+        }
+      })
+    : null
 }

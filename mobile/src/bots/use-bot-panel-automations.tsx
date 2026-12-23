@@ -7,6 +7,7 @@ import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { useHostBotsEntry } from './host-bot-store'
 import { MobileBotAutomationsTab } from './MobileBotAutomationsTab'
+import { MobileBotStanding } from './standing/MobileBotStanding'
 import type { RouteBot } from './use-route-bot'
 
 export function useBotPanelAutomations(
@@ -27,21 +28,24 @@ export function useBotPanelAutomations(
   const { present, host: sheets } = useAutomationSheet()
   const { bot, activity } = props.routeBot
   const tab = activity ? (
-    <MobileBotAutomationsTab
-      client={props.client}
-      bot={bot}
-      rows={activity.automations ?? null}
-      waits={activity.waits}
-      showToast={showToast}
-      onNewAutomation={props.onNewAutomation}
-      actions={{
-        onEdit: (id) => pager.open(`automation:${id}`),
-        onAskInChat: props.onAskInChat,
-        onViewRuns: props.onViewRuns,
-        present
-      }}
-      online={props.online}
-    />
+    <>
+      <MobileBotStanding botId={bot.id} client={props.client} disabled={!props.online} />
+      <MobileBotAutomationsTab
+        client={props.client}
+        bot={bot}
+        rows={activity.automations ?? null}
+        waits={activity.waits}
+        showToast={showToast}
+        onNewAutomation={props.onNewAutomation}
+        actions={{
+          onEdit: (id) => pager.open(`automation:${id}`),
+          onAskInChat: props.onAskInChat,
+          onViewRuns: props.onViewRuns,
+          present
+        }}
+        online={props.online}
+      />
+    </>
   ) : null
   const page = (automationId: string) => (
     <View style={styles.page}>

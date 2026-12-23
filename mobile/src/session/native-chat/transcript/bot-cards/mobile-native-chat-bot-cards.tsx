@@ -22,6 +22,7 @@ import { MobileBotToolAddedCard } from './MobileBotToolAddedCard'
 import { MobileBotWebhookCard } from './MobileBotWebhookCard'
 import { MobileComposioSetupCard } from './MobileComposioSetupCard'
 import { MobileGoogleSetupCard } from './MobileGoogleSetupCard'
+import { MobileStandingInstructionCard } from './MobileStandingInstructionCard'
 
 export type MobileBotCardContext = {
   /** The transcript row carrying the card: its fold and its offer answer key. */
@@ -61,6 +62,9 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
   ),
   composioSetup: (card, { fallback, fontScale }) => (
     <MobileComposioSetupCard card={card} fallback={fallback} fontScale={fontScale} />
+  ),
+  standingInstruction: (card, { fallback, fontScale }) => (
+    <MobileStandingInstructionCard card={card} fallback={fallback} fontScale={fontScale} />
   ),
   createOffer: (offer, { cardId, fallback, fontScale }) => (
     <MobileBotCreateOfferCard

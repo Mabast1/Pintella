@@ -2,11 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
-import type { StandingPermission } from '../../../../../shared/bots/standing-instruction'
 import type { StandingProposalView } from '../../../../../shared/bots/standing-instruction-proposal'
+import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import type { StandingListView } from '../../../../../shared/bots/standing-instruction-view'
-
-export type StandingStepChoice = { id: string; permission: StandingPermission; people?: string[] }
 
 export type StandingAnswerResult = { status: string; summary?: string }
 

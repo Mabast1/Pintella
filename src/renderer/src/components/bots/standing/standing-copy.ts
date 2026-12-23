@@ -15,22 +15,17 @@ import { formatUiAutomationSchedule } from '../../automations/details/automation
 export function standingWhen(watch: StandingWatch): string {
   return watch.kind === 'schedule'
     ? formatUiAutomationSchedule(watch.rrule)
-    : watch.triggers.map(eventTriggerLine).join('; ')
-}
-
-/** An email rule with nothing to narrow it starts on every email that arrives. */
-export function startsOnEveryEmail(watch: StandingWatch): boolean {
-  return (
-    watch.kind === 'event' &&
-    watch.triggers.some(
-      (trigger) =>
-        trigger.source === 'gmail' &&
-        !trigger.from?.length &&
-        !trigger.to?.length &&
-        !trigger.subjectContains &&
-        !trigger.label
-    )
-  )
+    : watch.triggers
+        .map((trigger) =>
+          [
+            eventTriggerLine(trigger),
+            ...('label' in trigger && trigger.source !== 'gmail' ? [trigger.label] : []),
+            ...('account' in trigger ? [trigger.account] : [])
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        )
+        .join('; ')
 }
 
 const OPERATIONS: Record<StandingOperation, () => string> = {

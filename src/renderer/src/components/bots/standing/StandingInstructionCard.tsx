@@ -20,16 +20,12 @@ import type {
   StandingCardRef,
   StandingProposalView
 } from '../../../../../shared/bots/standing-instruction-proposal'
+import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import { botAgentLabel } from '../bot-presentation'
 import { botToolErrorMessage } from '../bot-tools-client'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
-import {
-  confirmStanding,
-  declineStanding,
-  type StandingStepChoice,
-  useStandingProposal
-} from './standing-client'
+import { confirmStanding, declineStanding, useStandingProposal } from './standing-client'
 import { StandingTermsView } from './StandingTerms'
 import { useStandingDrafts } from './use-standing-drafts'
 

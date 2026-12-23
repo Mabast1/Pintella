@@ -5197,6 +5197,23 @@
         "cantReach": "Can’t reach {{tool}}",
         "unsupported": "{{tool}} isn’t supported yet",
         "updateNeeded": "{{tool}} needs a newer Orca"
+      },
+      "standing": {
+        "trial": "The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, and each run counts toward your plan limits.",
+        "saving": "Saving…",
+        "turnOn": "Turn on",
+        "save": "Save change",
+        "notNow": "Not now",
+        "keyOnComputer": "It needs an API key for {{host}}. Open this chat on your computer to add it.",
+        "open": "Needs your OK",
+        "confirmed": "Confirmed",
+        "declined": "Not turned on",
+        "replaced": "Replaced by a newer card",
+        "heading": "Standing instruction",
+        "gone": "This card is no longer available.",
+        "unread": "Couldn’t load this card.",
+        "loading": "Loading…",
+        "retry": "Try again"
       }
     },
     "eventRow": {
@@ -8565,7 +8582,6 @@
       "invalid": "That picture could not be used. Pick a PNG or JPG image.",
       "permissionDenied": "Photo permission denied",
       "unreadable": "Orca can't read that image. Try PNG or JPEG.",
-      "colorSky": "Sky",
       "colorNone": "No background",
       "colorWhite": "White",
       "colorLavender": "Lavender",
@@ -9658,6 +9674,78 @@
         "groupsHeading": "{{service}} groups",
         "peopleIn": "People in {{org}}",
         "noMatchWithGroups": "No group or person matching “{{query}}”"
+      }
+    },
+    "standing": {
+      "waiting": {
+        "failed": "That didn’t work.",
+        "busy": "Working…",
+        "send": "Send",
+        "do": "Do it",
+        "openDraft": "Edit in Gmail",
+        "open": "Open",
+        "skip": "Skip"
+      },
+      "terms": {
+        "event": "whatever started it",
+        "always": "Always the same.",
+        "fills": "Filled in each time: {{fields}}",
+        "permissionFor": "What it may do: {{step}}",
+        "neverAlone": "It picks who gets this each time, so it asks you first.",
+        "people": "Who it may write to without asking",
+        "peoplePlaceholder": "dana@example.com, li@example.com",
+        "addressWrong": "Use full email addresses, with commas between them.",
+        "others": "Anything to someone else waits for you.",
+        "everyEmail": "Every email you get starts it, up to 100 a day. Ask for a sender or subject to narrow it.",
+        "reads": "May look up",
+        "mayChange": "{{app}} doesn’t say this only looks things up. It runs without asking you.",
+        "steps": "May do, and nothing else"
+      },
+      "list": {
+        "title": "Standing instructions",
+        "paused": "Paused",
+        "allPaused": "All standing instructions are paused."
+      },
+      "phone": {
+        "starts": "Starts: {{when}}",
+        "newEmail": "On a new email",
+        "beforeEvent": "{{count}} min before a calendar event",
+        "only": "only {{filters}}",
+        "yours": "your own too",
+        "onYours": "on your messages",
+        "except": "except {{people}}"
+      },
+      "operation": {
+        "gmailSearch": "searches email",
+        "gmailRead": "reads an email",
+        "gmailDraft": "saves a draft",
+        "gmailSend": "sends an email",
+        "gmailModify": "labels or archives email",
+        "calendarList": "lists events",
+        "calendarGet": "reads an event",
+        "calendarCreate": "creates an event",
+        "calendarRespond": "answers an invite",
+        "driveSearch": "searches files",
+        "driveRead": "reads a file",
+        "docsRead": "reads a document",
+        "docsCreate": "creates a document",
+        "docsAppend": "adds to a document",
+        "sheetsRead": "reads a sheet",
+        "sheetsAppend": "adds rows to a sheet",
+        "sheetsUpsert": "adds or updates rows in a sheet",
+        "contactsFind": "finds a contact",
+        "read": "reads a thread",
+        "find": "searches",
+        "check": "checks an item",
+        "post": "posts a message",
+        "react": "adds a reaction",
+        "edit": "edits its own message",
+        "set": "changes an item"
+      },
+      "permission": {
+        "do": "Do it without asking",
+        "ask": "Ask me each time",
+        "tell": "Only tell me"
       }
     }
   },

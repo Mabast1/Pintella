@@ -18,6 +18,8 @@ import {
 import type { StandingTerms as Terms } from '../../../../../shared/bots/standing-instruction-proposal'
 import {
   aloneProblem,
+  standingFixed,
+  startsOnEveryEmail,
   standingAppName,
   standingFieldName,
   standingOperation,
@@ -26,7 +28,7 @@ import {
   standingValueText,
   takesPeople
 } from '../../../../../shared/bots/standing-instruction-words'
-import { operationLabel, permissionLabel, standingWhen, startsOnEveryEmail } from './standing-copy'
+import { operationLabel, permissionLabel, standingWhen } from './standing-copy'
 
 export type StandingDrafts = Record<string, StandingStepDraft>
 
@@ -42,7 +44,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 /** The exact values a card fixes and the names of those a run fills in. */
 function Fields({ entry }: { entry: StandingRead | StandingStep }): React.JSX.Element {
   const t = useTranslate()
-  const pinned = Object.entries(entry.pinned)
+  const pinned = standingFixed(entry)
   const operation = standingOperation(entry.target)
   return (
     <div className="space-y-0.5 text-xs text-muted-foreground wrap-anywhere">

@@ -35819,8 +35819,8 @@
         "description": "It stops watching, and anything still waiting for you is dropped."
       },
       "terms": {
-        "always": "Always the same:",
-        "event": "what started it",
+        "always": "Always the same.",
+        "event": "whatever started it",
         "fills": "Filled in each time: {{fields}}",
         "permissionFor": "What it may do: {{step}}",
         "neverAlone": "It picks who gets this each time, so it asks you first.",
@@ -35828,7 +35828,7 @@
         "peoplePlaceholder": "dana@example.com, li@example.com",
         "addressWrong": "Use full email addresses, with commas between them.",
         "others": "Anything to someone else waits for you.",
-        "asked": "You asked",
+        "asked": "Asked",
         "when": "Starts",
         "everyEmail": "Every email you get starts it, up to 100 a day. Ask for a sender or subject to narrow it.",
         "reads": "May look up",

@@ -1,0 +1,232 @@
+// A standing instruction to confirm, as the computer's card: drawn from what the host holds. A card
+// that needs an API key is confirmed on the computer, where the key is typed.
+import { useCallback, useState } from 'react'
+import { Text } from 'react-native'
+import { Eye } from 'lucide-react-native'
+import {
+  STANDING_LIMITS,
+  type StandingStep
+} from '../../../../../../src/shared/bots/standing-instruction'
+import type {
+  StandingCardRef,
+  StandingProposalView
+} from '../../../../../../src/shared/bots/standing-instruction-proposal'
+import {
+  standingDraftOf,
+  type StandingStepDraft,
+  standingStepChoices
+} from '../../../../../../src/shared/bots/standing-instruction-words'
+import { errorMessage } from '../../../../../../src/shared/errors/error-message'
+import { useHostBotById } from '../../../../bots/host-bot-store'
+import { MobileStandingTerms } from '../../../../bots/standing/MobileStandingTerms'
+import {
+  standingConfirm,
+  standingDecline,
+  standingProposalRead,
+  useStandingRead
+} from '../../../../bots/standing/standing-operations'
+import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
+import { typography } from '../../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
+import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
+import { scaledType } from '../messages/mobile-native-chat-message-styles'
+import { MobileNativeChatNoticePill } from '../notices/MobileNativeChatNoticePill'
+import { MobileBotCardActions } from './MobileBotCardFrame'
+import {
+  MobileGoogleSetupError,
+  MobileGoogleSetupFrame,
+  MobileGoogleSetupMuted,
+  MobileGoogleSetupOnComputer
+} from './MobileGoogleSetupCardParts'
+import { useMobileBotCardHost } from './mobile-bot-card-host'
+
+function OpenCard({
+  client,
+  view,
+  fontScale,
+  onAnswered
+}: {
+  client: RpcClient
+  view: StandingProposalView
+  fontScale: number
+  onAnswered: () => void
+}): React.JSX.Element {
+  const t = useMobileTranslation()
+  const { proposal, keys } = view
+  const steps: readonly StandingStep[] = proposal.terms.steps
+  const [typed, setTyped] = useState<Record<string, StandingStepDraft>>({})
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const drafts = Object.fromEntries(
+    steps.map((step) => [step.id, typed[step.id] ?? standingDraftOf(step)])
+  )
+  const choices = standingStepChoices(steps, drafts)
+  const run = async (work: () => Promise<unknown>): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+      onAnswered()
+    } catch (caught) {
+      setError(errorMessage(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <MobileStandingTerms
+        terms={proposal.terms}
+        drafts={drafts}
+        disabled={busy}
+        fontScale={fontScale}
+        onDraft={(id, next) => setTyped((before) => ({ ...before, [id]: next }))}
+      />
+      <MobileGoogleSetupMuted
+        text={t(
+          'chat.botCards.standing.trial',
+          'The first {{count}} actions ask you, whatever you pick above. It runs while the computer is on and the app is open, and each run counts toward your plan limits.',
+          { count: STANDING_LIMITS.trialActions }
+        )}
+        fontScale={fontScale}
+      />
+      <MobileGoogleSetupError text={error} fontScale={fontScale} />
+      <MobileBotCardActions>
+        {keys.length > 0 ? null : (
+          <MobileNativeChatNoticePill
+            primary
+            label={
+              busy
+                ? t('chat.botCards.standing.saving', 'Saving…')
+                : proposal.changes === undefined
+                  ? t('chat.botCards.standing.turnOn', 'Turn on')
+                  : t('chat.botCards.standing.save', 'Save change')
+            }
+            disabled={busy || !choices}
+            onPress={() =>
+              void run(async () =>
+                standingConfirm.interpret(
+                  await standingConfirm.request(client, {
+                    id: proposal.id,
+                    steps: choices ?? [],
+                    keys: {}
+                  })
+                )
+              )
+            }
+          />
+        )}
+        <MobileNativeChatNoticePill
+          label={t('chat.botCards.standing.notNow', 'Not now')}
+          disabled={busy}
+          onPress={() =>
+            void run(async () =>
+              standingDecline.interpret(await standingDecline.request(client, { id: proposal.id }))
+            )
+          }
+        />
+      </MobileBotCardActions>
+      {keys.length > 0 ? (
+        <MobileGoogleSetupOnComputer
+          text={t(
+            'chat.botCards.standing.keyOnComputer',
+            'It needs an API key for {{host}}. Open this chat on your computer to add it.',
+            { host: keys.map(({ host }) => host).join(', ') }
+          )}
+          fontScale={fontScale}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function LoadedCard({
+  card,
+  client,
+  fontScale
+}: {
+  card: StandingCardRef
+  client: RpcClient
+  fontScale: number
+}): React.JSX.Element {
+  const t = useMobileTranslation()
+  const colors = useMobileColors()
+  const read = useCallback(
+    (from: RpcClient) =>
+      standingProposalRead
+        .request(from, { id: card.proposalId })
+        .then((response) => standingProposalRead.interpret(response)),
+    [card.proposalId]
+  )
+  const { value, failed, reread } = useStandingRead(client, card.botId, read)
+  const view = value?.view
+  const status = view?.proposal.status
+  const state =
+    status === 'open'
+      ? t('chat.botCards.standing.open', 'Needs your OK')
+      : status === 'confirmed'
+        ? t('chat.botCards.standing.confirmed', 'Confirmed')
+        : status === 'declined'
+          ? t('chat.botCards.standing.declined', 'Not turned on')
+          : status === 'replaced'
+            ? t('chat.botCards.standing.replaced', 'Replaced by a newer card')
+            : null
+  return (
+    <MobileGoogleSetupFrame
+      avatar={<Eye size={14} color={colors.textMuted} />}
+      heading={t('chat.botCards.standing.heading', 'Standing instruction')}
+      trailing={state}
+      {...(status === 'open' ? { trailingTone: 'ask' as const } : {})}
+      title={view?.proposal.terms.name ?? card.name}
+      titleLines={2}
+      fontScale={fontScale}
+    >
+      {view && status === 'open' ? (
+        <OpenCard client={client} view={view} fontScale={fontScale} onAnswered={reread} />
+      ) : view ? null : (
+        <>
+          <MobileGoogleSetupMuted
+            text={
+              value
+                ? t('chat.botCards.standing.gone', 'This card is no longer available.')
+                : failed
+                  ? t('chat.botCards.standing.unread', 'Couldn’t load this card.')
+                  : t('chat.botCards.standing.loading', 'Loading…')
+            }
+            fontScale={fontScale}
+          />
+          {failed && !value ? (
+            <MobileBotCardActions>
+              <MobileNativeChatNoticePill
+                label={t('chat.botCards.standing.retry', 'Try again')}
+                onPress={reread}
+              />
+            </MobileBotCardActions>
+          ) : null}
+        </>
+      )}
+    </MobileGoogleSetupFrame>
+  )
+}
+
+export function MobileStandingInstructionCard({
+  card,
+  fallback,
+  fontScale
+}: {
+  card: StandingCardRef
+  fallback: string
+  fontScale: number
+}): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  const host = useMobileBotCardHost()
+  const bot = useHostBotById(card.botId)
+  return host?.client && bot ? (
+    <LoadedCard card={card} client={host.client} fontScale={fontScale} />
+  ) : (
+    <Text style={[styles.fallback, scaledType(typography.bodySize, fontScale)]}>{fallback}</Text>
+  )
+}
+
+const stylesSheet = themedStyleSheet((colors) => ({ fallback: { color: colors.textMuted } }))

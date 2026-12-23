@@ -10,6 +10,7 @@ import type {
   StandingInstructionView,
   StandingListView
 } from '../../../../../shared/bots/standing-instruction-view'
+import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import { BotPanelSection } from '../BotPanelSection'
 import { botToolErrorMessage } from '../bot-tools-client'
 import { useBotPanelFold } from '../use-bot-panel-fold'
@@ -19,7 +20,6 @@ import {
   removeStanding,
   setAllStandingPaused,
   setStandingEnabled,
-  type StandingStepChoice,
   tryStandingNow,
   useStandingList
 } from './standing-client'

@@ -18,7 +18,7 @@ import type { StandingLogEntry } from '../../../../../shared/bots/standing-instr
 import type { StandingInstructionView } from '../../../../../shared/bots/standing-instruction-view'
 import { botToolErrorMessage } from '../bot-tools-client'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
-import type { StandingStepChoice } from './standing-client'
+import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import { resultLabel } from './standing-copy'
 import { StandingTermsView } from './StandingTerms'
 import { useStandingDrafts } from './use-standing-drafts'
