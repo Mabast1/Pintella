@@ -6,6 +6,11 @@ import type { Database } from './supabase'
 export const MAX_FILE_BYTES = 25 * 1024 * 1024
 const MAX_JSON_BYTES = 16 * 1024
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+/** How many found passages the second pass chooses from. */
+const RERANK_POOL = 30
+type Found = { title?: string; heading?: string | null; content?: string }
+const rerankText = (found: Found): string =>
+  [found.title, found.heading, found.content].filter(Boolean).join('\n')
 const VIA = ['app', 'cli', 'agent', 'mcp', 'console']
 
 export type ApiDeps = {
@@ -261,15 +266,35 @@ export function createApi(deps: ApiDeps) {
       }
       // The embedding service is down: answer by keywords alone, and say so.
     }
-    const found = await call<{ results: unknown[] }>('search', {
+    const rerank = embedder.rerank?.bind(embedder)
+    const found = await call<{ results: Found[] }>('search', {
       p_query: query,
       p_embedding: embedding,
       p_model: embedding ? embedder.model : null,
-      p_limit: limit,
+      // A wider net when a second pass will pick the best of it.
+      p_limit: rerank ? RERANK_POOL : limit,
       p_via: via(body.via),
       p_min_similarity: embedder.minSimilarity
     })
-    return json(200, { results: found.results, keywordsOnly: embedding === null })
+    let results = found.results
+    let reranked = false
+    if (rerank && results.length > 1) {
+      try {
+        const order = await rerank(query, results.map(rerankText))
+        results = order.map((index) => results[index])
+        reranked = true
+      } catch (error) {
+        if (!(error instanceof EmbedError)) {
+          throw error
+        }
+        // The second pass is down: the first ranking stands.
+      }
+    }
+    return json(200, {
+      results: results.slice(0, limit),
+      keywordsOnly: embedding === null,
+      reranked
+    })
   }
 
   async function receive(request: Request, call: Call, p_version: string): Promise<Response> {

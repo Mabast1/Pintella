@@ -66,6 +66,7 @@ export function kbKindLabel(item: Pick<KbItem, 'kind' | 'name'>, t: Translate): 
       return t('octotek.knowledge.kind.markdown', 'Markdown')
     case 'txt':
       return t('octotek.knowledge.kind.text', 'Text')
+    case null:
     default:
       return t('octotek.knowledge.kind.file', 'File')
   }
@@ -98,6 +99,8 @@ export function kbReadFailureText(code: string | null | undefined, t: Translate)
         'octotek.knowledge.readFailed.retryLater',
         'Reading did not finish. Upload it again later'
       )
+    case null:
+    case undefined:
     default:
       return t('octotek.knowledge.readFailed.other', 'This file could not be read')
   }

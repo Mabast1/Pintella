@@ -118,11 +118,7 @@ export function KnowledgeUploadPanel({
           <X className="size-3.5" />
         </Button>
       </header>
-      <Progress
-        value={(ended / rows.length) * 100}
-        aria-label={title}
-        className="h-0.5 shrink-0 rounded-none"
-      />
+      <Progress value={(ended / rows.length) * 100} aria-label={title} className="h-0.5 shrink-0" />
       {folded ? null : (
         <ul className="scrollbar-sleek min-h-0 overflow-y-auto py-1">
           {rows.map((row) => (

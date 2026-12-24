@@ -1,7 +1,7 @@
+import { kbNotAvailable, type KbFailure } from '../../../../../shared/octotek/knowledge'
 import type { OctotekKnowledgeApi } from '../../../../../shared/octotek/knowledge-bridge'
 
-const NOT_AVAILABLE = { ok: false as const, error: 'not_available' }
-const refuse = async (): Promise<typeof NOT_AVAILABLE> => NOT_AVAILABLE
+const refuse = async (): Promise<KbFailure> => kbNotAvailable()
 
 // Knowledge runs in the desktop app only; the page shows "not available" in the browser fallback.
 export const webOctotekKnowledgeApi: OctotekKnowledgeApi = {

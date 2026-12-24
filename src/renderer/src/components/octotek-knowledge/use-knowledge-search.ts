@@ -1,6 +1,6 @@
 // OctoTEK: search as the person types, a moment after they stop.
 import { useEffect, useState } from 'react'
-import type { KbSearchAnswer } from '../../../../shared/octotek/knowledge'
+import { kbServerError, type KbSearchAnswer } from '../../../../shared/octotek/knowledge'
 import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { kb } from './knowledge-client'
 
@@ -37,7 +37,7 @@ export function useKnowledgeSearch(
     const timer = setTimeout(() => {
       void kb()
         .search(scope, query)
-        .catch(() => ({ ok: false as const, error: 'server_error' }))
+        .catch(kbServerError)
         .then((result) => {
           if (!stale) {
             setSettled(

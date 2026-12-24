@@ -12,13 +12,14 @@ import {
 import { DialogError } from '@/components/ui/dialog-parts'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  KbAccess,
-  KbAccessEntry,
-  KbItem,
-  KbLevel,
-  KbPerson,
-  KbResult
+import {
+  kbServerError,
+  type KbAccess,
+  type KbAccessEntry,
+  type KbItem,
+  type KbLevel,
+  type KbPerson,
+  type KbResult
 } from '../../../../shared/octotek/knowledge'
 import type { KbGrantTarget, KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { KnowledgeLevelSelect } from './KnowledgeLevelSelect'
@@ -77,7 +78,7 @@ export function KnowledgeShareDialog({
   const change = async (call: () => Promise<KbResult<KbAccess>>): Promise<void> => {
     setWorking(true)
     setError(null)
-    const result = await call().catch(() => ({ ok: false as const, error: 'server_error' }))
+    const result = await call().catch(kbServerError)
     setWorking(false)
     if (result.ok) {
       setAccess(result.value)

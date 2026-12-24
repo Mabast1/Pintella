@@ -1779,7 +1779,7 @@ set search_path = ''
 as $$
 declare
   a octotek_private.actor := octotek_kb_private.enter(p_org, false);
-  v_limit integer := least(greatest(coalesce(p_limit, 8), 1), 20);
+  v_limit integer := least(greatest(coalesce(p_limit, 8), 1), 30);
   v_query text := btrim(coalesce(p_query, ''));
   v_lists uuid[];
   v_q extensions.halfvec(1024);

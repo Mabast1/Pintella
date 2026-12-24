@@ -83,7 +83,10 @@ export function useKnowledgeActions(options: {
             changed()
           })
           return
-        default:
+        case 'rename':
+        case 'move':
+        case 'share':
+        case 'deleteForever':
           openDialog({ kind: action, item })
       }
     },

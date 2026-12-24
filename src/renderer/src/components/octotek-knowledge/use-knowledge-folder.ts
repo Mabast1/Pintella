@@ -1,5 +1,6 @@
 // OctoTEK: the rows of one folder (or the trash), kept fresh while files are still being read.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type { KbItem } from '../../../../shared/octotek/knowledge'
 import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { kb } from './knowledge-client'
@@ -61,13 +62,12 @@ export function useKnowledgeFolder(
     if (!reading) {
       return
     }
-    const timer = setInterval(() => {
-      // A hidden page asks nothing; the next tick after it shows again catches up.
-      if (document.visibilityState === 'visible') {
-        void load(true)
-      }
-    }, POLL_MS)
-    return () => clearInterval(timer)
+    // A hidden page asks nothing; the next tick after it shows again catches up.
+    return installWindowVisibilityInterval({
+      intervalMs: POLL_MS,
+      runOnVisible: () => {},
+      run: () => void load(true)
+    })
   }, [load, reading])
 
   const reload = useCallback(() => void load(true), [load])

@@ -7,6 +7,8 @@ export interface Embedder {
   /** The passages of one document, in order. */
   embedDocument(texts: string[]): Promise<number[][]>
   embedQuery(text: string): Promise<number[]>
+  /** Re-sorts found passages by how well each answers the question: best first, as indexes. */
+  rerank?(query: string, documents: string[]): Promise<number[]>
 }
 
 export const DIMENSIONS = 1024
@@ -71,6 +73,8 @@ type VoyageResponse = { data?: Array<{ data?: Array<{ embedding?: number[]; inde
 export const voyageBaseUrl = (apiKey: string): string =>
   apiKey.startsWith('al-') ? 'https://ai.mongodb.com/v1' : 'https://api.voyageai.com/v1'
 
+const RERANK_MODEL = 'rerank-3'
+
 export function voyageEmbedder(
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
@@ -102,7 +106,8 @@ export function voyageEmbedder(
   }
   return {
     model,
-    minSimilarity: 0.3,
+    // Right passages scored as low as 0.27 on real documents.
+    minSimilarity: 0.25,
     async embedDocument(texts) {
       const vectors: number[][] = []
       let window: string[] = []
@@ -126,7 +131,27 @@ export function voyageEmbedder(
       await send()
       return vectors
     },
-    embedQuery: async (text) => (await call([[text]], 'query'))[0]
+    embedQuery: async (text) => (await call([[text]], 'query'))[0],
+    async rerank(query, documents) {
+      const response = await fetchImpl(`${baseUrl}/rerank`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ model: RERANK_MODEL, query, documents }),
+        signal: AbortSignal.timeout(8_000)
+      })
+      if (!response.ok) {
+        throw new EmbedError('embedding_busy', `voyage rerank ${response.status}`)
+      }
+      const body = (await response.json()) as { data?: { index?: number }[] }
+      const order = (body.data ?? []).map((entry) => entry.index)
+      const valid = order.every(
+        (index) => Number.isInteger(index) && index! >= 0 && index! < documents.length
+      )
+      if (!valid || new Set(order).size !== documents.length) {
+        throw new EmbedError('embedding_failed', 'voyage rerank returned an incomplete order')
+      }
+      return order as number[]
+    }
   }
 }
 

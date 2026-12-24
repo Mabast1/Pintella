@@ -91,12 +91,22 @@ async function call<T>(
     return refusal(response)
   }
   const value: unknown = await response.json().catch(() => undefined)
-  return value === undefined ? fail('server_error') : { ok: true, value: value as T }
+  if (value === undefined) {
+    return fail('server_error')
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the service answers each route with the shape its caller names; nothing here can check a generic T.
+  return { ok: true, value: value as T }
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
 
 const id = (value: string): string => encodeURIComponent(value)
 
 export type KnowledgeHealth = { ok: boolean; model: string; maxFileBytes: number }
+
+const isKnowledgeHealth = (body: unknown): body is KnowledgeHealth =>
+  isRecord(body) && 'maxFileBytes' in body
 
 /** Null when the service has knowledge switched off or cannot be reached. */
 export async function knowledgeHealth(
@@ -110,9 +120,7 @@ export async function knowledgeHealth(
       signal: AbortSignal.timeout(JSON_TIMEOUT_MS)
     })
     const body: unknown = response.ok ? await response.json() : null
-    return typeof body === 'object' && body !== null && 'maxFileBytes' in body
-      ? (body as KnowledgeHealth)
-      : null
+    return isKnowledgeHealth(body) ? body : null
   } catch {
     return null
   }
@@ -130,10 +138,10 @@ export async function organizationPeople(
   if (!roster.ok) {
     return roster
   }
-  const members = Array.isArray(roster.value.members) ? roster.value.members : []
+  const members: unknown[] = Array.isArray(roster.value.members) ? roster.value.members : []
   const people: KbPerson[] = []
-  for (const member of members as Record<string, unknown>[]) {
-    if (typeof member?.userId === 'string' && member.status === 'active') {
+  for (const member of members) {
+    if (isRecord(member) && typeof member.userId === 'string' && member.status === 'active') {
       people.push({
         userId: member.userId,
         email: typeof member.email === 'string' ? member.email : null,

@@ -42,6 +42,7 @@ export function KnowledgeItemIcon({
     case 'html':
     case 'htm':
       return <Globe {...props} />
+    case null:
     default:
       return <File {...props} />
   }

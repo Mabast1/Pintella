@@ -11,7 +11,7 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import type { KbResult } from '../../../../shared/octotek/knowledge'
+import { kbServerError, type KbResult } from '../../../../shared/octotek/knowledge'
 import { KB_NAME_MAX_LENGTH } from '../../../../shared/octotek/knowledge-bridge'
 import { kbErrorText } from './knowledge-labels'
 
@@ -46,10 +46,7 @@ export function KnowledgeNameDialog({
     }
     setSaving(true)
     setError(null)
-    const result = await onSubmit(trimmed).catch(() => ({
-      ok: false as const,
-      error: 'server_error'
-    }))
+    const result = await onSubmit(trimmed).catch(kbServerError)
     if (result.ok) {
       onClose()
       return

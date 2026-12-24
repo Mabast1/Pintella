@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { useTranslate } from '@/i18n/use-translate'
-import type { KbResult } from '../../../../shared/octotek/knowledge'
+import { kbServerError, type KbResult } from '../../../../shared/octotek/knowledge'
 import { kbErrorText } from './knowledge-labels'
 
 /** A yes-or-no question before something that changes access or cannot be undone. */
@@ -37,7 +37,7 @@ export function KnowledgeConfirmDialog({
   const confirm = async (): Promise<void> => {
     setWorking(true)
     setError(null)
-    const result = await onConfirm().catch(() => ({ ok: false as const, error: 'server_error' }))
+    const result = await onConfirm().catch(kbServerError)
     if (result.ok) {
       onClose()
       return

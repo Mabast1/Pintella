@@ -58,15 +58,19 @@ export function KnowledgeShareAdd({
               aria-expanded={open}
               aria-label={t('octotek.knowledge.share.addLabel', 'Add a person')}
               disabled={disabled}
-              className="min-w-0 flex-1 justify-between font-normal"
+              className="min-w-0 flex-1 justify-between"
             >
-              <span className={picked ? 'truncate' : 'truncate text-muted-foreground'}>
+              <span
+                className={
+                  picked ? 'truncate font-normal' : 'truncate font-normal text-muted-foreground'
+                }
+              >
                 {picked?.label ?? t('octotek.knowledge.share.addLabel', 'Add a person')}
               </span>
               <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
+          <PopoverContent align="start" className="w-(--radix-popover-trigger-width)">
             <Command>
               <CommandInput
                 placeholder={t('octotek.knowledge.share.searchPeople', 'Search by name or email')}

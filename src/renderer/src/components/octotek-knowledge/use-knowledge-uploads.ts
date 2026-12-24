@@ -1,6 +1,11 @@
 // OctoTEK: the upload queue. A few files travel at a time; each row tells its own story to the end.
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { KB_MAX_FILE_BYTES, kbMimeForName } from '../../../../shared/octotek/knowledge'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import {
+  KB_MAX_FILE_BYTES,
+  kbMimeForName,
+  kbServerError
+} from '../../../../shared/octotek/knowledge'
 import type {
   KbLocalFile,
   KbScope,
@@ -37,6 +42,44 @@ function refusalBeforeSending(file: KbLocalFile, maxBytes: number): string | nul
   return file.bytes === 0 ? 'file_unreadable' : null
 }
 
+type Pump = {
+  queue: RefObject<Job[]>
+  running: RefObject<number>
+  alive: RefObject<boolean>
+  changed: RefObject<() => void>
+  patch: (id: number, change: Partial<KbUploadRow>) => void
+  scope: KbScope
+}
+
+/** Starts waiting uploads up to the limit; each one that ends starts the next. */
+function pumpUploads(pump: Pump): void {
+  const { queue, running, alive, changed, patch, scope } = pump
+  while (running.current < PARALLEL_UPLOADS && queue.current.length > 0) {
+    const job = queue.current.shift()
+    if (!job) {
+      return
+    }
+    running.current += 1
+    patch(job.id, { state: 'uploading' })
+    void kb()
+      .upload(scope, job.target, job.path)
+      .catch(kbServerError)
+      .then((result) => {
+        running.current -= 1
+        if (result.ok) {
+          const ready = result.value.version.status === 'ready'
+          patch(job.id, { state: ready ? 'done' : 'reading', itemId: result.value.item.id })
+          changed.current()
+        } else {
+          patch(job.id, { state: 'failed', error: result.error })
+        }
+        if (alive.current) {
+          pumpUploads(pump)
+        }
+      })
+  }
+}
+
 export type KbUploads = {
   rows: KbUploadRow[]
   add: (files: readonly KbLocalFile[], target: KbUploadTarget) => void
@@ -71,38 +114,17 @@ export function useKnowledgeUploads(
     }
   }, [])
 
-  const pump = useCallback(() => {
-    while (running.current < PARALLEL_UPLOADS && queue.current.length > 0) {
-      const job = queue.current.shift()
-      if (!job) {
-        return
-      }
-      running.current += 1
-      patch(job.id, { state: 'uploading' })
-      void kb()
-        .upload(scope, job.target, job.path)
-        .catch(() => ({ ok: false as const, error: 'server_error' }))
-        .then((result) => {
-          running.current -= 1
-          if (result.ok) {
-            const ready = result.value.version.status === 'ready'
-            patch(job.id, { state: ready ? 'done' : 'reading', itemId: result.value.item.id })
-            changed.current()
-          } else {
-            patch(job.id, { state: 'failed', error: result.error })
-          }
-          if (alive.current) {
-            pump()
-          }
-        })
-    }
-  }, [patch, scope])
+  const pump = useCallback(
+    () => pumpUploads({ queue, running, alive, changed, patch, scope }),
+    [patch, scope]
+  )
 
   const add = useCallback(
     (files: readonly KbLocalFile[], target: KbUploadTarget) => {
       const limit = maxFileBytes ?? KB_MAX_FILE_BYTES
       const added: KbUploadRow[] = files.map((file) => {
-        const id = nextId.current++
+        const id = nextId.current
+        nextId.current += 1
         const error = refusalBeforeSending(file, limit)
         if (!error) {
           queue.current.push({ id, path: file.path, target })
@@ -131,24 +153,25 @@ export function useKnowledgeUploads(
       const [id, itemId] = entry.split(':')
       return { id: Number(id), itemId }
     })
-    const timer = setInterval(() => {
-      if (document.visibilityState !== 'visible') {
-        return
+    // Runs only while a file is still being read, and pauses while the window is hidden.
+    return installWindowVisibilityInterval({
+      intervalMs: POLL_MS,
+      runOnVisible: () => {},
+      run: () => {
+        for (const { id, itemId } of watched) {
+          void kb()
+            .get(scope, itemId)
+            .then((answer) => {
+              const file = answer.ok ? answer.value.file : null
+              if (file?.status === 'ready') {
+                patch(id, { state: 'done' })
+              } else if (file?.status === 'failed') {
+                patch(id, { state: 'failed', error: file.errorCode ?? '', readFailure: true })
+              }
+            })
+        }
       }
-      for (const { id, itemId } of watched) {
-        void kb()
-          .get(scope, itemId)
-          .then((answer) => {
-            const file = answer.ok ? answer.value.file : null
-            if (file?.status === 'ready') {
-              patch(id, { state: 'done' })
-            } else if (file?.status === 'failed') {
-              patch(id, { state: 'failed', error: file.errorCode ?? '', readFailure: true })
-            }
-          })
-      }
-    }, POLL_MS)
-    return () => clearInterval(timer)
+    })
   }, [patch, readingKey, scope])
 
   const clearFinished = useCallback(

@@ -141,6 +141,16 @@ export type KbLocalError =
 
 export type KbResult<T> = { ok: true; value: T } | { ok: false; error: string }
 
+export type KbFailure = { ok: false; error: string }
+
+const kbFailure = (error: KbLocalError): KbFailure => ({ ok: false, error })
+
+/** The refusal for a call that broke before the service could answer. */
+export const kbServerError = (): KbFailure => kbFailure('server_error')
+
+/** The refusal where knowledge does not run, such as the browser fallback. */
+export const kbNotAvailable = (): KbFailure => kbFailure('not_available')
+
 export type KbUploadResult = { item: KbItem; version: KbFileVersion }
 
 export const KB_FILE_EXTENSIONS = [

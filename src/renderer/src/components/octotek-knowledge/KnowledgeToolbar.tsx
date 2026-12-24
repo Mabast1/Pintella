@@ -36,11 +36,16 @@ export function KnowledgeToolbar({
   const inputRef = useRef<HTMLInputElement>(null)
   const tail =
     place === 'trash'
-      ? [t('octotek.knowledge.trash', 'Trash')]
+      ? [{ key: 'place:trash', name: t('octotek.knowledge.trash', 'Trash') }]
       : place === 'search'
-        ? [t('octotek.knowledge.search.resultsLabel', 'Search results')]
-        : trail.map((crumb) => crumb.name)
-  const steps = [rootName, ...tail]
+        ? [
+            {
+              key: 'place:search',
+              name: t('octotek.knowledge.search.resultsLabel', 'Search results')
+            }
+          ]
+        : trail.map((crumb) => ({ key: `folder:${crumb.id}`, name: crumb.name }))
+  const steps = [{ key: 'root', name: rootName }, ...tail]
   return (
     <RailPageToolbar
       start={
@@ -49,12 +54,10 @@ export function KnowledgeToolbar({
           className="-ml-1 flex min-w-0 items-center"
         >
           <ol className="flex min-w-0 items-center gap-0.5">
-            {steps.map((name, index) => {
+            {steps.map(({ key, name }, index) => {
               const last = index === steps.length - 1
               return (
-                // Names can repeat along a path, so the position is part of the key.
-                // eslint-disable-next-line react/no-array-index-key
-                <li key={`${index}:${name}`} className="flex min-w-0 items-center gap-0.5">
+                <li key={key} className="flex min-w-0 items-center gap-0.5">
                   {index > 0 ? (
                     <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                   ) : null}

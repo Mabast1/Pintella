@@ -53,14 +53,16 @@ function Result({
             type="button"
             variant="link-muted"
             size="inline"
-            className="mt-0.5 text-xs"
+            className="mt-0.5"
             aria-expanded={open}
             aria-controls={passageId}
             onClick={() => setOpen((value) => !value)}
           >
-            {open
-              ? t('octotek.knowledge.search.showLess', 'Show less')
-              : t('octotek.knowledge.search.showMore', 'Show more')}
+            <span className="text-xs">
+              {open
+                ? t('octotek.knowledge.search.showLess', 'Show less')
+                : t('octotek.knowledge.search.showMore', 'Show more')}
+            </span>
           </Button>
         ) : null}
       </div>

@@ -10,8 +10,10 @@ export type Env = {
   SUPABASE_ANON_KEY?: string
   SUPABASE_SECRET_KEY?: string
   SUPABASE_SERVICE_ROLE_KEY?: string
-  /** `workers-ai` (default), `voyage` (needs VOYAGE_API_KEY) or `local-hash` (tests only). */
+  /** `voyage` (default once VOYAGE_API_KEY is set), `workers-ai` or `local-hash` (tests only). */
   KNOWLEDGE_EMBEDDER?: string
+  /** `off` skips the second ranking pass; anything else leaves it on. */
+  KNOWLEDGE_RERANK?: string
   VOYAGE_API_KEY?: string
   /** Overrides where Voyage is called; by default the key's own kind decides. */
   VOYAGE_API_URL?: string
@@ -27,9 +29,12 @@ type Deps = IngestDeps & { blobs: Blobs; embedder: Embedder }
 const localBlobs = memoryBlobs()
 
 function chooseEmbedder(env: Env): Embedder {
-  const choice = (env.KNOWLEDGE_EMBEDDER ?? 'workers-ai').trim().toLowerCase()
+  const fallback = env.VOYAGE_API_KEY ? 'voyage' : 'workers-ai'
+  const choice = (env.KNOWLEDGE_EMBEDDER || fallback).trim().toLowerCase()
   if (choice === 'voyage' && env.VOYAGE_API_KEY) {
-    return voyageEmbedder(env.VOYAGE_API_KEY, fetch, env.VOYAGE_API_URL || undefined)
+    const voyage = voyageEmbedder(env.VOYAGE_API_KEY, fetch, env.VOYAGE_API_URL || undefined)
+    const rerankOff = (env.KNOWLEDGE_RERANK ?? '').trim().toLowerCase() === 'off'
+    return rerankOff ? { ...voyage, rerank: undefined } : voyage
   }
   if (choice === 'local-hash') {
     return hashEmbedder()
