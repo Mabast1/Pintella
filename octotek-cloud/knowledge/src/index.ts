@@ -13,6 +13,8 @@ export type Env = {
   /** `workers-ai` (default), `voyage` (needs VOYAGE_API_KEY) or `local-hash` (tests only). */
   KNOWLEDGE_EMBEDDER?: string
   VOYAGE_API_KEY?: string
+  /** Overrides where Voyage is called; by default the key's own kind decides. */
+  VOYAGE_API_URL?: string
   FILES?: R2Bucket
   AI?: { run(model: string, input: unknown): Promise<unknown> }
   INGEST?: Queue<IngestMessage>
@@ -27,7 +29,7 @@ const localBlobs = memoryBlobs()
 function chooseEmbedder(env: Env): Embedder {
   const choice = (env.KNOWLEDGE_EMBEDDER ?? 'workers-ai').trim().toLowerCase()
   if (choice === 'voyage' && env.VOYAGE_API_KEY) {
-    return voyageEmbedder(env.VOYAGE_API_KEY)
+    return voyageEmbedder(env.VOYAGE_API_KEY, fetch, env.VOYAGE_API_URL || undefined)
   }
   if (choice === 'local-hash') {
     return hashEmbedder()

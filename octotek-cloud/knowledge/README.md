@@ -71,8 +71,9 @@ CSV, HTML, Markdown and plain text, up to 25 MB each. Scanned PDFs have no text 
 `KNOWLEDGE_EMBEDDER` picks one. All give 1024 numbers.
 
 - `workers-ai` (default): bge-m3 on Cloudflare Workers AI. Nothing leaves Cloudflare.
-- `voyage`: voyage-context-4, needs `VOYAGE_API_KEY`. Turn off training on your data in the
-  Voyage dashboard first (that needs a payment method on file).
+- `voyage`: voyage-context-4, needs `VOYAGE_API_KEY`: a model API key from MongoDB Atlas
+  (Organization, AI Model APIs, Model API Keys), served at `ai.mongodb.com`. Before any real
+  document is sent, "Help Improve Voyage AI Models" must be off in Atlas Organization Settings.
 - `local-hash`: no model, words hashed into a vector. Tests and the local stack only.
 
 Passages remember which model embedded them, and a search by meaning only compares passages of

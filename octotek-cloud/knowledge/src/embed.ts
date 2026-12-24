@@ -67,12 +67,20 @@ type VoyageResponse = { data?: Array<{ data?: Array<{ embedding?: number[]; inde
  * Voyage AI, voyage-context-4: each passage is embedded together with the rest of its document.
  * Used only when a key is set; the account must have training on its data switched off.
  */
-export function voyageEmbedder(apiKey: string, fetchImpl: typeof fetch = fetch): Embedder {
+/** Keys made in MongoDB Atlas (they start with `al-`) are served by Atlas; older Voyage keys by Voyage. */
+export const voyageBaseUrl = (apiKey: string): string =>
+  apiKey.startsWith('al-') ? 'https://ai.mongodb.com/v1' : 'https://api.voyageai.com/v1'
+
+export function voyageEmbedder(
+  apiKey: string,
+  fetchImpl: typeof fetch = fetch,
+  baseUrl: string = voyageBaseUrl(apiKey)
+): Embedder {
   const model = 'voyage-context-4'
   // One request holds one window of a document: under the model's 32,000 tokens of context.
   const WINDOW_TOKENS = 24_000
   const call = async (inputs: string[][], inputType: 'document' | 'query'): Promise<number[][]> => {
-    const response = await fetchImpl('https://api.voyageai.com/v1/contextualizedembeddings', {
+    const response = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/contextualizedembeddings`, {
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ inputs, model, input_type: inputType, output_dimension: DIMENSIONS }),
