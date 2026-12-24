@@ -176,6 +176,22 @@
           "identitySha256": "ae3875c314600af1388a68f8dea0878e8b5267ac53150a58e671ea73aa28d162"
         }
       ]
+    },
+    {
+      "name": "organization-knowledge",
+      "sourcePath": "skills/organization-knowledge",
+      "packageDigest": "f83f225e8ee56217ba38a7e37f1b54bb5d72a058c8611ae370d5ab3703d3a035",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3651,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "4ca5d0e13eacb2ba753b2de1548df786e00ebae7fb979b7b5177ce0280b4b435",
+          "textNormalizedSha256": "4ca5d0e13eacb2ba753b2de1548df786e00ebae7fb979b7b5177ce0280b4b435",
+          "identitySha256": "4ca5d0e13eacb2ba753b2de1548df786e00ebae7fb979b7b5177ce0280b4b435"
+        }
+      ]
     }
   ]
 }

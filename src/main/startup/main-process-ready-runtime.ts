@@ -28,6 +28,7 @@ import { isNativeUpdateInstallUnderWay } from '../updater/updater-service-slot'
 import { initializeMainProcessObservers, startUsageBackend } from './main-process-observers'
 import { runAfterFirstWindowShown } from './main-window/first-window-deferral'
 import { startOctotekSettingsSyncLater } from '../octotek/settings-sync/start-settings-sync-later'
+import { installKnowledgeForRpc } from '../octotek/knowledge/knowledge-rpc-slot'
 import {
   composeDesktopCore,
   type DesktopCoreNative
@@ -143,6 +144,8 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   }, fallbackMs)
   // OctoTEK: signed-in people get their look and preferences on every computer.
   startOctotekSettingsSyncLater(store, fallbackMs)
+  // OctoTEK: the CLI's knowledge commands read through this desktop's sign-in, loaded on first use.
+  installKnowledgeForRpc(() => import('../octotek/knowledge/desktop-knowledge'))
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 

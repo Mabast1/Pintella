@@ -178,6 +178,21 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforeMobile
       })),
+    openKnowledgePage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'knowledge' })
+        return
+      }
+      set((state) => ({
+        activeView: 'knowledge',
+        previousViewBeforeKnowledge:
+          state.activeView === 'knowledge' ? state.previousViewBeforeKnowledge : state.activeView
+      }))
+    },
+    closeKnowledgePage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeKnowledge
+      })),
     openPluginsPage: () => {
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'plugins' })

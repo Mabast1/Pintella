@@ -6,6 +6,7 @@ import {
 import { noopUnsubscribe } from '../web-storage'
 import type { OctotekSyncStatus } from '../../../../../shared/octotek/octotek-sync-status'
 import type { OctotekWorkspacesStatus } from '../../../../../shared/octotek/workspaces'
+import { webOctotekKnowledgeApi } from './web-octotek-knowledge-api'
 
 const MEETINGS_OFF = 'unsupported'
 
@@ -86,6 +87,7 @@ export function createWebOrcaProfilesApi(): Partial<PreloadApi> {
       octotekWorkspacesSelect: async () => webOctotekWorkspacesStatus,
       octotekWorkspacesOpenConsole: async () => false,
       onOctotekWorkspacesStatusChanged: () => noopUnsubscribe,
+      octotekKnowledge: webOctotekKnowledgeApi,
       // Meetings run in the desktop app only.
       meetingsStatus: async () => ({ available: false, reason: MEETINGS_OFF }),
       meetingDetail: async () => ({ ok: false, error: MEETINGS_OFF }),

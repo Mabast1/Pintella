@@ -49,6 +49,7 @@ import type {
 
 import type { OctotekSyncStatus } from '../../../shared/octotek/octotek-sync-status'
 import type { OctotekWorkspacesStatus } from '../../../shared/octotek/workspaces'
+import type { OctotekKnowledgeApi } from '../../../shared/octotek/knowledge-bridge'
 
 export type OrcaProfileApi = {
   /** True when main detected an OS managed policy at birth, before async authStatus resolves. */
@@ -95,6 +96,8 @@ export type OrcaProfileApi = {
   onOctotekWorkspacesStatusChanged: (
     callback: (status: OctotekWorkspacesStatus) => void
   ) => () => void
+  /** OctoTEK: the Knowledge page (the organization's files and the person's own library). */
+  octotekKnowledge: OctotekKnowledgeApi
   /** Pintella: a colleague's Meetings tab. */
   meetingsStatus: (botId: string) => Promise<ColleagueMeetingsStatus>
   meetingDetail: (meetingId: string) => Promise<MeetingsActionResult<MeetingDetail>>

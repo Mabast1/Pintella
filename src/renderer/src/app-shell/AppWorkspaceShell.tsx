@@ -45,6 +45,7 @@ const Settings = lazy(() => import('../components/settings/Settings'))
 const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
 const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
+const KnowledgePage = lazy(() => import('../components/octotek-knowledge/KnowledgePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
 const Terminal = lazy(
@@ -125,6 +126,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}
+      {activeView === 'knowledge' ? <KnowledgePage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
       <BotDialogMounts />
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
@@ -251,18 +253,11 @@ export function AppWorkspaceShell(props: {
                 ) : null}
                 {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
-                  {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
+                  {/* Use the window edge and account for the open header's bottom border. */}
                   {showsFloatingRightSidebarToggle(layout) && (
                     <div
                       data-window-controls-inset=""
-                      className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
-                      style={
-                        {
-                          // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.
-                          right: 'var(--window-controls-width)',
-                          WebkitAppRegion: 'no-drag'
-                        } as React.CSSProperties
-                      }
+                      className="fixed top-0 right-(--window-controls-width) z-10 flex h-(--app-header-height) items-center pb-px right-sidebar-header-no-drag"
                     >
                       <RightSidebarToggle />
                     </div>

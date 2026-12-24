@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The organization knowledge service: stores uploads, reads them into passages, answers searches.
+  // It has no public address: the login service (portal.octotek.io) forwards /v1/knowledge to it.
+  "name": "octotek-knowledge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Reading a large PDF takes real CPU time; the default 30 seconds is not enough.
+  "limits": { "cpu_ms": 300000 },
+  // Create once: npx wrangler r2 bucket create octotek-knowledge
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "octotek-knowledge" }],
+  "ai": { "binding": "AI" },
+  // Create once: npx wrangler queues create octotek-knowledge-ingest (and -dlq)
+  "queues": {
+    "producers": [{ "binding": "INGEST", "queue": "octotek-knowledge-ingest" }],
+    "consumers": [
+      {
+        "queue": "octotek-knowledge-ingest",
+        "max_batch_size": 1,
+        "max_retries": 5,
+        "max_concurrency": 4,
+        "dead_letter_queue": "octotek-knowledge-ingest-dlq"
+      }
+    ]
+  },
+  // Picks up anything left waiting and removes the stored files of deleted items.
+  "triggers": { "crons": ["*/5 * * * *"] }
+  // Secrets (npx wrangler secret put <NAME>): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+  // SUPABASE_SECRET_KEY. Optional: VOYAGE_API_KEY with KNOWLEDGE_EMBEDDER=voyage.
+}

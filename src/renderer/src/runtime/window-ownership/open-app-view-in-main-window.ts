@@ -49,6 +49,9 @@ function applyMainWindowViewRequest(
     case 'plugins':
       store.openPluginsPage()
       return
+    case 'knowledge':
+      store.openKnowledgePage()
+      return
     case 'activity':
       store.openActivityPage()
       return

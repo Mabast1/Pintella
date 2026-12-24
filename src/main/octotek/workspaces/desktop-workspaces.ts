@@ -29,7 +29,8 @@ const NOT_AVAILABLE: OctotekWorkspacesStatus = {
   lastLoadedAt: null
 }
 
-async function currentAccount(): Promise<WorkspacesAccount | null> {
+/** The signed-in OctoTEK account with a way to run calls on a fresh token; null when signed out. */
+export async function currentAccount(): Promise<WorkspacesAccount | null> {
   const configState = getOrcaCloudAuthConfig()
   const startup = state.activeOrcaProfile
   if (!configState.configured || !startup) {

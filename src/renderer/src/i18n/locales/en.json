@@ -1960,6 +1960,12 @@
       }
     },
     "general": {
+      "ambiguousCharactersTitle": "Highlight ambiguous characters",
+      "ambiguousCharactersDescription": "Box letters that look like common ASCII ones, such as the Turkish dotless i. Markdown is never boxed.",
+      "ambiguousCharactersKeywordUnicode": "unicode",
+      "ambiguousCharactersKeywordAmbiguous": "ambiguous",
+      "ambiguousCharactersKeywordConfusable": "confusable",
+      "ambiguousCharactersKeywordHighlight": "highlight",
       "openInMenu": {
         "keyword": {
           "windsurf": "windsurf",
@@ -2774,6 +2780,7 @@
         "description": "Count workspaces with unread activity. Off by default.",
         "search": {
           "dock": "dock",
+          "taskbar": "taskbar",
           "badge": "badge",
           "unread": "unread"
         }
@@ -3569,6 +3576,19 @@
           "cards": "cards",
           "bots": "bots",
           "items": "items"
+        }
+      },
+      "macTerminalHostIdentity": {
+        "title": "Keep local network access in terminals",
+        "description": "Stops terminals on this Mac from losing your local network after an Orca update or crash.",
+        "copy": "Without this, terminals on this Mac can lose your local network (“No route to host”) after Orca updates or its terminal service crashes. Turning it on or off applies after you restart the terminal service. That ends running sessions; quitting Orca isn’t enough.",
+        "restartBanner": "Restart the terminal service to apply the change. This ends running sessions.",
+        "restart": "Restart terminals",
+        "kw": {
+          "localNetwork": "local network",
+          "lan": "lan",
+          "noRoute": "no route to host",
+          "terminal": "terminal"
         }
       }
     },
@@ -9679,9 +9699,12 @@
           "34f03eb0de": "Board settings",
           "26cbc92150": "Workspace board settings",
           "87d24a0c2f": "Sync board and issue status",
-          "4c2eaa78cc": "Moving a linked workspace updates its Linear issue status when a matching workflow state exists."
+          "4c2eaa78cc": "Moving a linked workspace updates its Linear issue status when a matching workflow state exists.",
+          "hostManagedStatuses": "Host-managed statuses",
+          "hostManagedStatusesReadOnly": "Read-only here. Edit these statuses on their paired hosts."
         },
         "WorkspaceKanbanStatusLane": {
+          "hostManagedReadOnly": "Read-only here. Edit this status on the paired host.",
           "8ad104642b": "Empty",
           "3611d1ae7f": "Resize workspace board columns",
           "2df01a03ff": "No matches",
@@ -10205,6 +10228,8 @@
           "create": "Create workspace"
         },
         "WorkspaceKanbanDrawer": {
+          "statusDropRefused": "This status belongs to a different host.",
+          "statusDropPartiallyRefused": "Some workspaces cannot use a status from another host.",
           "1975a4e480": "Task status sync failed",
           "e02b0d92ff": "Task status sync skipped",
           "c1d2e3f4a5": "Linear issue {{value0}} could not be read.",
@@ -15262,7 +15287,7 @@
           "description": "Open web links in Orca. Sign-in pages and {{shortcut}} use your system browser.",
           "descriptionBase": "Open web links in Orca. Sign-in pages still use your system browser.",
           "shortcutMac": "⇧⌘-click",
-          "shortcutOther": "Shift+Ctrl+click"
+          "shortcutOther": "⇧+Ctrl+click"
         },
         "BrowserLinkRoutingModifierSetting": {
           "titleSystem": "Hold Shift to open in your web browser",
@@ -24425,9 +24450,9 @@
         "expand": "Show full goal",
         "pause": "Pause goal",
         "resume": "Resume goal",
-        "pursuing": "Pursuing goal",
-        "set": "Goal set",
-        "paused": "Paused goal",
+        "pursuing": "Goal",
+        "set": "Goal",
+        "paused": "Goal paused",
         "blocked": "Goal blocked",
         "limited": "Goal limited",
         "attachmentsUnsupported": "Remove attachments before setting a goal.",
@@ -26223,6 +26248,8 @@
         "promptSuggestionsPredictorCopy": "Which enabled agent generates sidecar follow-ups when available. Claude and Codex chats always keep their native suggestions.",
         "promptSuggestionsPredictorAuto": "Automatic (fastest available)",
         "promptSuggestionsPredictorDisabled": "{{agent}} (disabled)",
+        "promptSuggestionsPredictorDisabledNote": "{{agent}} is disabled. Sidecar suggestions are paused until you re-enable it or pick another predictor.",
+        "promptSuggestionsPredictorDisabledRemoteNote": "{{agent}} is disabled on {{host}}. Sidecar suggestions are paused until you re-enable it or pick another predictor.",
         "promptSuggestionsSearchAgents": "ACP Antigravity OpenCode Grok",
         "promptSuggestionsSearchNext": "next prompt",
         "promptSuggestionsSearchGhost": "ghost text",
@@ -29701,6 +29728,16 @@
       "exportIncompletePreview": "Some saved state in these projects can't move yet:",
       "tooLarge": "These projects have too much saved state to move in one step. Move fewer projects at a time.",
       "pauseFailed": "Orca could not pause the terminals in these projects, so nothing was moved. Paused terminals start again when you open them. Try again.",
+      "terminalsStillOpen": "Nothing was moved, because these terminals are still open in the projects’ folders: {{names}}. Close them, then try again.",
+      "unknownTerminalsNamed": "Nothing was moved, because Orca can’t tell which folder these terminals are in: {{names}}. Close them, then try again.",
+      "unknownTerminals": "Nothing was moved, because Orca can’t tell which folder some open terminals are in. Close any floating, setup and sign-in terminals, then try again.",
+      "outsideTerminalsNamed": "Nothing was moved, because Orca can’t tell which folder these terminals are in: {{names}}. Close them, or restart Orca to close them, then try again.",
+      "outsideTerminals": "Nothing was moved, because Orca can’t tell which folder some open terminals are in. Restart Orca to close them, then try again.",
+      "terminalServiceSilent": "Nothing was moved, because Orca’s terminal service did not answer. Try again in a minute. If this keeps happening, restart Orca.",
+      "newerTerminalService": "Nothing was moved, because terminals from a newer version of Orca are still running. Reopen them from a terminal that says it was opened in a newer version, or update Orca. Then try again.",
+      "newerTerminalServiceChats": "Nothing was moved, because a newer version of Orca is still running terminals and chats. Update Orca, or end those chats, then try again.",
+      "olderTerminalService": "Nothing was moved, because terminals from an older version of Orca are still running. Restart Orca to reconnect to them, then try again.",
+      "unknownTerminalService": "Nothing was moved, because Orca can’t tell whether another version of its terminal service is still running. Try again in a minute. If this keeps happening, restart your computer.",
       "scopeChanged": "A project changed while the move was getting ready, so nothing was moved. Check the projects and try again.",
       "cancelled": "Move cancelled. Nothing was moved.",
       "finishedEarlierMove": "Orca first finished an earlier move into {{distro}}. Reload the window, then start this move again.",
@@ -30542,7 +30579,9 @@
       "importGhosttyConfig": "Import Ghostty Config",
       "importKittyConfig": "Import Kitty Config",
       "pickAppIcon": "Choose app icon",
-      "appIconImage": "App icon image"
+      "appIconImage": "App icon image",
+      "knowledgeUpload": "Upload to Knowledge",
+      "knowledgeDocuments": "Documents"
     },
     "pet": {
       "openOrca": "Open Orca",
@@ -31686,6 +31725,12 @@
         "continue": "Continue in Slack",
         "ownApproval": "Slack wants {{name}} approved separately.",
         "adding": "Adding {{name}} to Slack…"
+      },
+      "admin": {
+        "ask": "Ask your admin",
+        "asked": "Your Slack admin has been notified.",
+        "check": "Check again",
+        "denied": "Slack didn’t allow this. Only your Slack admin can change that."
       }
     },
     "whoCanAsk": {
@@ -36865,6 +36910,239 @@
       "colorTitle": "Badge color",
       "colorAuto": "Auto",
       "colorHint": "Auto gives each role its own color."
+    },
+    "knowledge": {
+      "share": {
+        "everyoneIn": "Everyone in {{organization}}",
+        "unknownPerson": "Former member",
+        "addLabel": "Add a person",
+        "searchPeople": "Search by name or email",
+        "noPeople": "Nobody found.",
+        "levelLabel": "What they can do",
+        "add": "Add",
+        "guestsNote": "Guests are not included.",
+        "modeRestricted": "Only the people listed here have access.",
+        "modeShared": "Has the access of its folder, plus the people added here.",
+        "modeInherited": "Has the same access as its folder.",
+        "from": "From {{folder}}",
+        "aFolderAbove": "a folder above",
+        "levelFor": "What {{name}} can do",
+        "remove": "Remove {{name}}",
+        "restrictTitle": "Restrict access to \"{{name}}\"?",
+        "inheritTitle": "Use the folder's access again?",
+        "title": "Share \"{{name}}\"",
+        "restrictBody": "It stops following its folder. It starts as a copy of the people who have access now, and from then on only changes you make here apply.",
+        "inheritBody": "The list made for this item is removed. Everyone with access to its folder gets access again, and people added only here lose it.",
+        "whoHasAccess": "Who has access",
+        "restrict": "Restrict access",
+        "inherit": "Use the folder's access again",
+        "done": "Done"
+      },
+      "move": {
+        "confirmTitle": "Moving changes who has access",
+        "title": "Move \"{{name}}\"",
+        "confirmBody": "\"{{name}}\" will follow the access of \"{{folder}}\".",
+        "body": "Choose the folder to move it to.",
+        "gains": "Will get access",
+        "loses": "Will lose access",
+        "levelsChange": "The same people keep access, but what some of them can do will change.",
+        "back": "Back",
+        "folders": "Folders",
+        "noFolders": "No folders in here.",
+        "cannotAdd": "You cannot add to this folder.",
+        "confirm": "Move anyway",
+        "here": "Move here"
+      },
+      "title": "Knowledge",
+      "column": {
+        "name": "Name",
+        "type": "Type",
+        "trashed": "Trashed",
+        "updated": "Updated",
+        "actions": "Actions"
+      },
+      "sharedWithMe": "Shared with me",
+      "allFolders": "Folders",
+      "newFolder": "New folder",
+      "folderName": "Folder name",
+      "createFolder": "Create folder",
+      "renameTitle": "Rename",
+      "nameLabel": "Name",
+      "action": {
+        "rename": "Rename",
+        "deleteForever": "Delete forever",
+        "download": "Download",
+        "restore": "Restore",
+        "uploadVersion": "Upload new version",
+        "open": "Open",
+        "move": "Move",
+        "share": "Share",
+        "trash": "Move to trash"
+      },
+      "toast": {
+        "moved": "Moved \"{{name}}\"",
+        "downloaded": "Downloaded \"{{name}}\"",
+        "trashed": "Moved \"{{name}}\" to the trash",
+        "restored": "Restored \"{{name}}\""
+      },
+      "delete": {
+        "title": "Delete \"{{name}}\" forever?",
+        "fileBody": "The file and all its versions are removed for everyone. This cannot be undone.",
+        "folderBody": "The folder and everything in it are removed for everyone. This cannot be undone."
+      },
+      "upload": {
+        "waiting": "Waiting",
+        "done": "Done",
+        "notRead": "Could not read",
+        "failed": "Not uploaded",
+        "progress": "Uploading {{done}} of {{total}}",
+        "endedWithFailures": "{{failed}} of {{total}} not added",
+        "allDone": "Uploads finished",
+        "label": "Uploads",
+        "show": "Show uploads",
+        "hide": "Hide uploads",
+        "close": "Close uploads",
+        "action": "Upload",
+        "viewerHint": "You can view this folder, not add to it",
+        "topHint": "Open a folder to upload files into it"
+      },
+      "badge": {
+        "uploading": "Uploading",
+        "reading": "Reading",
+        "shared": "Shared",
+        "restricted": "Restricted"
+      },
+      "search": {
+        "showLess": "Show less",
+        "showMore": "Show more",
+        "emptyTitle": "Nothing found for \"{{query}}\"",
+        "emptyBody": "Try other words. Files that are still being read cannot be found yet.",
+        "count_one": "{{count}} result",
+        "count_other": "{{count}} results, best match first",
+        "keywordsOnly": "Showing keyword matches only right now",
+        "resultsLabel": "Search results",
+        "short": "Search",
+        "placeholder": "Search in {{place}}"
+      },
+      "downloadNamed": "Download {{name}}",
+      "loading": "Loading Knowledge",
+      "signedOut": {
+        "title": "Sign in to open Knowledge",
+        "action": "Sign in",
+        "body": "Knowledge holds the files your organization shares, and your own library. Sign in to browse, upload and search them."
+      },
+      "notAvailable": {
+        "title": "Knowledge is not available right now",
+        "body": "The service could not be reached, or it is not turned on for your account yet."
+      },
+      "retry": "Retry",
+      "suspended": {
+        "title": "This organization is paused",
+        "body": "Its files are kept, but nobody can open them until the organization is turned back on. Contact OctoTEK or your admin."
+      },
+      "forbidden": {
+        "title": "You do not have access to this",
+        "body": "Ask a manager of this folder to share it with you."
+      },
+      "offline": {
+        "title": "You appear to be offline",
+        "body": "Check your connection, then try again."
+      },
+      "loadFailed": {
+        "title": "This could not be loaded"
+      },
+      "supportedTypes": "PDF, Word, PowerPoint, Excel, CSV, web pages, Markdown and text files, up to 25 MB each.",
+      "empty": {
+        "trashTitle": "The trash is empty",
+        "trashBody": "Files and folders you move to the trash show here.",
+        "topTitle": "Nothing here yet",
+        "topBodyCreate": "Start with a folder, then upload files into it.",
+        "topBodyWait": "Folders shared with you will show here. An owner or admin can create the first one.",
+        "folderTitle": "This folder is empty",
+        "folderBody": "Drop files here, or choose them from your computer.",
+        "folderBodyViewer": "Nothing has been added here yet."
+      },
+      "chooseFiles": "Choose files",
+      "usage": {
+        "documents_one": "{{count}} document",
+        "documents_other": "{{count}} documents",
+        "documentsOf": "{{used}} of {{limit}} documents",
+        "storage": "{{used}} used",
+        "storageOf": "{{used}} of {{limit}} used",
+        "storageLabel": "Storage used"
+      },
+      "myLibrary": "My library",
+      "drop": {
+        "needFolder": "Open a folder you can add to, then drop the files there.",
+        "hint": "Drop to upload to \"{{folder}}\""
+      },
+      "trash": "Trash",
+      "close": "Close Knowledge",
+      "closeTooltip": "Close",
+      "onlyYou": "Only you can see your library",
+      "refresh": "Refresh",
+      "couldNotRead": "Could not read: {{reason}}",
+      "moreFor": "More actions for {{name}}",
+      "libraryLabel": "Library",
+      "path": "Path",
+      "level": {
+        "viewer": "Viewer",
+        "editor": "Editor",
+        "manager": "Manager",
+        "viewerHint": "Can open and download",
+        "editorHint": "Can also add, rename and move",
+        "managerHint": "Can also share and delete"
+      },
+      "kind": {
+        "department": "Department",
+        "folder": "Folder",
+        "pdf": "PDF",
+        "word": "Word document",
+        "powerpoint": "PowerPoint",
+        "excel": "Excel sheet",
+        "csv": "CSV",
+        "html": "Web page",
+        "markdown": "Markdown",
+        "text": "Text",
+        "file": "File"
+      },
+      "readFailed": {
+        "noText": "This PDF has no text layer (it looks scanned)",
+        "encrypted": "This file is protected with a password",
+        "unreadable": "This file is damaged or empty",
+        "tooLarge": "This file holds too much to read",
+        "missing": "The upload did not finish. Upload it again",
+        "retryLater": "Reading did not finish. Upload it again later",
+        "other": "This file could not be read"
+      },
+      "error": {
+        "notSignedIn": "Sign in to use Knowledge.",
+        "notAvailable": "Knowledge is not available right now.",
+        "offline": "Could not reach the service. Check your connection and try again.",
+        "suspended": "This organization is paused. Contact OctoTEK to turn it back on.",
+        "forbidden": "You do not have access to do that.",
+        "orgNotFound": "This organization could not be found.",
+        "itemNotFound": "This is no longer here. It may have been moved or deleted.",
+        "memberNotFound": "That person is no longer in the organization.",
+        "grantNotFound": "That person is not on this list.",
+        "notAFolder": "Choose a folder.",
+        "unsupportedType": "This type of file is not supported.",
+        "fileTooLarge": "This file is larger than 25 MB.",
+        "fileUnreadable": "This file is empty or could not be opened on this computer.",
+        "uploadMismatch": "The file changed while it was uploading. Try again.",
+        "nameTaken": "Something with this name is already here.",
+        "duplicateFile": "This exact file is already here.",
+        "tooDeep": "Folders cannot go this many levels deep.",
+        "parentTrashed": "That folder is in the trash.",
+        "lastManager": "There must always be at least one manager. Make someone else a manager first.",
+        "storageLimit": "The storage for this plan is full. Delete files you no longer need, or ask an admin about a larger plan.",
+        "documentLimit": "This plan has reached its number of documents. Delete files you no longer need, or ask an admin about a larger plan.",
+        "rateLimited": "Too much at once. Wait a moment and try again.",
+        "searchUnavailable": "Search is not available right now. Try again in a moment.",
+        "notReady": "This file is still being read. Try again soon.",
+        "invalid": "That did not work. Check the name and try again.",
+        "other": "Something went wrong. Try again."
+      }
     }
   },
   "orcaProfiles": {

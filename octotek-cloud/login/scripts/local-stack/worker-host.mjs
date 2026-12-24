@@ -7,14 +7,16 @@ import { build } from 'esbuild'
 
 const CACHE = fileURLToPath(new URL('./.cache/', import.meta.url))
 const ENTRY = fileURLToPath(new URL('../../src/worker.ts', import.meta.url))
-const MAX_BODY = 8 * 1024 * 1024
+const KNOWLEDGE_ENTRY = fileURLToPath(new URL('../../../knowledge/src/index.ts', import.meta.url))
+// Above the knowledge service's own 25 MB limit, so that limit is the one that answers.
+const MAX_BODY = 27 * 1024 * 1024
 
 /** Bundles the worker once per start, so the stack always runs the source as it is now. */
-async function loadWorker() {
+async function loadWorker(entry = ENTRY) {
   mkdirSync(CACHE, { recursive: true })
   const outfile = `${CACHE}worker-${process.pid}-${Date.now()}.mjs`
   await build({
-    entryPoints: [ENTRY],
+    entryPoints: [entry],
     outfile,
     bundle: true,
     format: 'esm',
@@ -26,6 +28,26 @@ async function loadWorker() {
     return (await import(pathToFileURL(outfile).href)).default
   } finally {
     rmSync(outfile, { force: true })
+  }
+}
+
+/**
+ * The knowledge service as the login worker sees it in production: a bound service. Files are
+ * kept in memory and read right after the upload answers; there is no queue here.
+ */
+export async function loadKnowledgeService(env) {
+  const knowledge = await loadWorker(KNOWLEDGE_ENTRY)
+  const pending = new Set()
+  return {
+    fetch: (request) =>
+      knowledge.fetch(request, env, {
+        waitUntil(work) {
+          pending.add(work)
+          work.finally(() => pending.delete(work))
+        }
+      }),
+    sweep: () => knowledge.scheduled({}, env),
+    idle: () => Promise.allSettled([...pending])
   }
 }
 

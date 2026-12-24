@@ -8,7 +8,7 @@ import { ANON_KEY, SERVICE_KEY } from './keys.mjs'
 import { StackError, dropDatabase, prepareDatabase } from './postgres.mjs'
 import { startPostgrest } from './postgrest.mjs'
 import { seed } from './seed.mjs'
-import { createWorkerServer } from './worker-host.mjs'
+import { createWorkerServer, loadKnowledgeService } from './worker-host.mjs'
 
 export { StackError, DEV_CODE, ANON_KEY, SERVICE_KEY }
 
@@ -94,6 +94,15 @@ export async function startStack(options = {}) {
       OCTOTEK_ORGS_ENABLED: '1',
       ...options.env
     }
+    const knowledge = await loadKnowledgeService({
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
+      SUPABASE_SECRET_KEY: SERVICE_KEY,
+      // No model runs locally: words are hashed, which is enough to try the whole flow.
+      KNOWLEDGE_EMBEDDER: 'local-hash',
+      ...options.knowledgeEnv
+    })
+    env.KNOWLEDGE = knowledge
     const worker = await createWorkerServer({ env, publicUrl })
     await listen(worker, ports.worker)
     stops.push(() => close(worker))
@@ -108,6 +117,7 @@ export async function startStack(options = {}) {
       anonKey: ANON_KEY,
       serviceKey: SERVICE_KEY,
       seeded,
+      knowledge,
       stop
     }
   } catch (error) {

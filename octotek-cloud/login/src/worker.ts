@@ -6,8 +6,14 @@ import { isR2Bucket, r2ResourceFiles } from './resources'
 import { createResendMailer } from './orgs/mailer'
 import { createSupabaseOrgStore, createSupabaseStaffOrgStore } from './orgs/supabase-store'
 
-/** Text settings, plus the RESOURCES R2 bucket binding (see wrangler.toml). */
+/** Text settings, plus the RESOURCES bucket and KNOWLEDGE service bindings (see wrangler.toml). */
 type Env = Record<string, unknown>
+
+type Service = { fetch(request: Request): Promise<Response> }
+
+function isService(value: unknown): value is Service {
+  return typeof (value as Service | undefined)?.fetch === 'function'
+}
 
 type Handle = ReturnType<typeof createHandler>
 
@@ -36,6 +42,9 @@ function handlerFor(env: Env) {
                 ? createResendMailer({ apiKey: config.resendApiKey, from: config.inviteFrom })
                 : undefined
             }
+          : undefined,
+        knowledge: isService(env.KNOWLEDGE)
+          ? (request) => (env.KNOWLEDGE as Service).fetch(request)
           : undefined
       })
     }

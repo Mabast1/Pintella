@@ -81,6 +81,7 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   path: '--path <path>          Path argument for the command',
   pr: '--pr <number|null>     Linked GitHub pull request number; null clears on set',
   prompt: '--prompt <text>        Prompt text for agent-backed commands',
+  private: '--private              Use your own private library instead of the organization',
   query: '--query <text>        Search text for matching refs',
   ref: '--ref <ref>            Base ref to persist for the repo',
   repo: '--repo <selector>      Repo selector such as id:<id>, name:<name>, or path:<path>',
