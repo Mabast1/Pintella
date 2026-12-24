@@ -194,6 +194,37 @@ export function kbErrorText(code: string, t: Translate): string {
       )
     case 'not_ready':
       return t('octotek.knowledge.error.notReady', 'This file is still being read. Try again soon.')
+    case 'group_not_found':
+      return t('octotek.knowledge.error.groupNotFound', 'That group no longer exists.')
+    case 'imports_not_available':
+      return t(
+        'octotek.knowledge.error.importsNotAvailable',
+        'Importing folders is not available yet.'
+      )
+    case 'import_plan_expired':
+      return t(
+        'octotek.knowledge.error.importPlanExpired',
+        'This preview is too old. Choose the folder or ZIP file again.'
+      )
+    case 'import_empty':
+      return t('octotek.knowledge.error.importEmpty', 'There are no files to import there.')
+    case 'import_too_many_files':
+      return t(
+        'octotek.knowledge.error.importTooManyFiles',
+        'There are more than 20,000 files there. Import a smaller folder, or its subfolders one at a time.'
+      )
+    case 'import_too_big':
+      return t(
+        'octotek.knowledge.error.importTooBig',
+        'The files there add up to more than 5 GB. Import a smaller folder, or its subfolders one at a time.'
+      )
+    case 'too_many_entries':
+      return t(
+        'octotek.knowledge.error.tooManyEntries',
+        'Too many files in one import. Import a smaller folder.'
+      )
+    case 'import_not_found':
+      return t('octotek.knowledge.error.importNotFound', 'This import is no longer kept.')
     case 'invalid_request':
       return t(
         'octotek.knowledge.error.invalid',

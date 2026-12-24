@@ -180,16 +180,16 @@
     {
       "name": "organization-knowledge",
       "sourcePath": "skills/organization-knowledge",
-      "packageDigest": "f83f225e8ee56217ba38a7e37f1b54bb5d72a058c8611ae370d5ab3703d3a035",
+      "packageDigest": "2bbdb8cd04e07079e1ec6d04b78dee58e28af8b470dbbd4ac01bc2ca3abffc1e",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3651,
+          "size": 3672,
           "executable": false,
           "classification": "text",
-          "exactSha256": "4ca5d0e13eacb2ba753b2de1548df786e00ebae7fb979b7b5177ce0280b4b435",
-          "textNormalizedSha256": "4ca5d0e13eacb2ba753b2de1548df786e00ebae7fb979b7b5177ce0280b4b435",
-          "identitySha256": "4ca5d0e13eacb2ba753b2de1548df786e00ebae7fb979b7b5177ce0280b4b435"
+          "exactSha256": "22f0ed560781dc9052f273e81a12e14ca92472ce0d20f405f5a3597f0391cc51",
+          "textNormalizedSha256": "22f0ed560781dc9052f273e81a12e14ca92472ce0d20f405f5a3597f0391cc51",
+          "identitySha256": "22f0ed560781dc9052f273e81a12e14ca92472ce0d20f405f5a3597f0391cc51"
         }
       ]
     }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Users, X } from 'lucide-react'
+import { ExternalLink, Users, UsersRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,9 +22,11 @@ import {
   type KbResult
 } from '../../../../shared/octotek/knowledge'
 import type { KbGrantTarget, KbScope } from '../../../../shared/octotek/knowledge-bridge'
+import type { KbGroup } from '../../../../shared/octotek/knowledge-imports'
 import { KnowledgeLevelSelect } from './KnowledgeLevelSelect'
 import { KnowledgeShareAdd } from './KnowledgeShareAdd'
 import { kb } from './knowledge-client'
+import { kbGroupName } from './knowledge-import-labels'
 import { kbErrorText, kbLevelLabel, kbPersonName } from './knowledge-labels'
 
 const targetOf = (entry: KbAccessEntry): KbGrantTarget => ({
@@ -41,28 +43,38 @@ export function KnowledgeShareDialog({
   scope,
   item,
   orgName,
+  groups: groupOptions,
   onChanged,
   onClose
 }: {
   scope: KbScope
   item: KbItem
   orgName: string
+  /** Left out where groups do not exist: a private library, or a service without them. */
+  groups?: { canManage: boolean }
   onChanged: () => void
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [access, setAccess] = useState<KbAccess | null>(null)
   const [people, setPeople] = useState<KbPerson[]>([])
+  const [groups, setGroups] = useState<KbGroup[]>([])
+  const withGroups = groupOptions !== undefined
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [question, setQuestion] = useState<Question | null>(null)
 
   useEffect(() => {
     let stale = false
-    void Promise.all([kb().access(scope, item.id), kb().people()]).then(([list, roster]) => {
+    void Promise.all([
+      kb().access(scope, item.id),
+      kb().people(),
+      withGroups ? kb().groups().catch(kbServerError) : null
+    ]).then(([list, roster, teams]) => {
       if (stale) {
         return
       }
+      setGroups(teams?.ok ? teams.value : [])
       if (list.ok) {
         setAccess(list.value)
       } else {
@@ -73,7 +85,7 @@ export function KnowledgeShareDialog({
     return () => {
       stale = true
     }
-  }, [item.id, scope])
+  }, [item.id, scope, withGroups])
 
   const change = async (call: () => Promise<KbResult<KbAccess>>): Promise<void> => {
     setWorking(true)
@@ -111,12 +123,19 @@ export function KnowledgeShareDialog({
             name: everyone,
             detail: t('octotek.knowledge.share.guestsNote', 'Guests are not included.')
           }
-        : kbPersonName(entry, people, t)
-    const source = entry.inherited
+        : entry.principalType === 'group'
+          ? kbGroupName(entry, groups, t)
+          : kbPersonName(entry, people, t)
+    const from = entry.inherited
       ? t('octotek.knowledge.share.from', 'From {{folder}}', {
           folder: entry.fromItemName ?? t('octotek.knowledge.share.aFolderAbove', 'a folder above')
         })
-      : person.detail
+      : null
+    // A group keeps its size next to where the entry comes from.
+    const source =
+      from && entry.principalType === 'group' && person.detail
+        ? `${person.detail} · ${from}`
+        : (from ?? person.detail)
     return (
       <li
         key={`${entry.inherited ? 'in' : 'own'}:${takenKey(entry)}`}
@@ -124,6 +143,8 @@ export function KnowledgeShareDialog({
       >
         {entry.principalType === 'everyone' ? (
           <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        ) : entry.principalType === 'group' ? (
+          <UsersRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         ) : null}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium">{person.name}</p>
@@ -194,6 +215,7 @@ export function KnowledgeShareDialog({
           <div className="grid min-w-0 gap-3">
             <KnowledgeShareAdd
               people={people}
+              groups={groups}
               orgName={orgName}
               taken={taken}
               disabled={working}
@@ -201,6 +223,18 @@ export function KnowledgeShareDialog({
                 void change(() => kb().share(scope, item.id, target, level))
               }
             />
+            {groupOptions?.canManage ? (
+              <Button
+                type="button"
+                variant="link"
+                size="inlineText"
+                className="w-fit"
+                onClick={() => void kb().openGroupsConsole()}
+              >
+                {t('octotek.knowledge.share.manageGroups', 'Manage groups')}
+                <ExternalLink />
+              </Button>
+            ) : null}
             <div>
               <h3 className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('octotek.knowledge.share.whoHasAccess', 'Who has access')}

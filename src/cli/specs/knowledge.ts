@@ -107,5 +107,41 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
     ...SCOPE,
     positionalArgs: ['item'],
     notes: ['Never writes over a file that is already there.', OWNER_NOTE]
+  },
+  {
+    path: ['knowledge', 'import'],
+    summary: 'Import a folder or a ZIP file from this computer into a folder, keeping its folders',
+    usage: 'orca knowledge import <folder-or-zip> --to <folderId> [--dry-run] [--private] [--json]',
+    allowedFlags: [...SCOPE_FLAGS, 'to', 'dry-run', 'source'],
+    booleanFlags: ['private', 'dry-run'],
+    positionalArgs: ['source'],
+    notes: [
+      'Only when the owner asked for it. Everyone who can open the folder can then find the files.',
+      '--dry-run prints the plan and changes nothing: folders to create, files to upload, files skipped and why, and who will see them.',
+      'A folder is made again under the target with its own name. A ZIP file is never unpacked to disk. Links are not followed.',
+      'Up to 20,000 files and 5 GB in one import, 25 MB per file. Exits with 1 when any file failed.',
+      OWNER_NOTE
+    ],
+    examples: [
+      'orca knowledge import ./policies --to 3f9a2c1d --dry-run',
+      'orca knowledge import ./policies.zip --to 3f9a2c1d'
+    ]
+  },
+  {
+    path: ['knowledge', 'imports'],
+    summary: 'List recent imports with their totals',
+    usage: 'orca knowledge imports [--private] [--json]',
+    allowedFlags: SCOPE_FLAGS,
+    ...SCOPE,
+    notes: [OWNER_NOTE]
+  },
+  {
+    path: ['knowledge', 'import-status'],
+    summary: 'Show one import with the files that failed or were skipped',
+    usage: 'orca knowledge import-status <importId> [--private] [--json]',
+    allowedFlags: [...SCOPE_FLAGS, 'import'],
+    ...SCOPE,
+    positionalArgs: ['import'],
+    notes: ['Ids come from `knowledge imports`.', OWNER_NOTE]
   }
 ]

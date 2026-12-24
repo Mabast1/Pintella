@@ -54,6 +54,18 @@ const REFUSALS: Record<string, string> = {
   not_ready: 'That file is still being read. Try again in a moment.',
   search_unavailable: 'Search is not available right now. Try again in a moment.',
   personal_org: 'A private library has no departments or sharing, so that does not apply.',
+  imports_not_available:
+    'Importing folders is not available yet. The knowledge service needs an update first.',
+  import_plan_expired: 'That plan is no longer kept. Run the import again.',
+  import_job_not_found: 'That import is not running on this computer. Use `knowledge imports`.',
+  import_not_found:
+    'No import has that id, or you cannot see it. Find ids with `knowledge imports`.',
+  import_empty: 'There are no files to import there.',
+  import_too_many_files:
+    'There are more than 20,000 files there. Import a smaller folder, or its subfolders one at a time.',
+  import_too_big:
+    'The files there add up to more than 5 GB. Import a smaller folder, or its subfolders one at a time.',
+  too_many_entries: 'Too many files in one import. Import a smaller folder.',
   network_error: 'The knowledge service could not be reached. Check the connection and try again.',
   server_error: 'The knowledge service had a problem. Try again in a moment.'
 }

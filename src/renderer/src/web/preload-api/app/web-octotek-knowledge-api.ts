@@ -34,5 +34,17 @@ export const webOctotekKnowledgeApi: OctotekKnowledgeApi = {
   search: refuse,
   chooseFiles: async () => [],
   upload: refuse,
-  download: refuse
+  download: refuse,
+  groups: refuse,
+  openGroupsConsole: async () => false,
+  chooseImportSource: async () => null,
+  importSources: async () => [],
+  importPlan: refuse,
+  importStart: refuse,
+  importJobs: async () => [],
+  importJobReport: async () => [],
+  importCancel: async () => {},
+  importDismiss: async () => {},
+  imports: refuse,
+  importReport: refuse
 }

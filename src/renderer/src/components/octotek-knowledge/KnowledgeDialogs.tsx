@@ -14,6 +14,7 @@ export function KnowledgeDialogs({
   scope,
   parentId,
   orgName,
+  groups,
   changed,
   onClose
 }: {
@@ -22,6 +23,8 @@ export function KnowledgeDialogs({
   /** Where a new folder goes; null is the top level. */
   parentId: string | null
   orgName: string
+  /** Set where items can be shared with groups. */
+  groups?: { canManage: boolean }
   changed: () => void
   onClose: () => void
 }): React.JSX.Element | null {
@@ -80,6 +83,7 @@ export function KnowledgeDialogs({
           scope={scope}
           item={dialog.item}
           orgName={orgName}
+          groups={groups}
           onChanged={changed}
           onClose={onClose}
         />
