@@ -69,6 +69,10 @@ export async function rpc<T = any>(
   const list = keys.map((key, index) => `${key} => $${index + 1}`).join(', ')
   const values = keys.map((key) => {
     const value = args[key]
+    // p_users is a uuid[]: the driver sends an array as one. Everything else structured is JSON.
+    if (key === 'p_users' && Array.isArray(value)) {
+      return value
+    }
     return value !== null && typeof value === 'object' ? JSON.stringify(value) : value
   })
   const rows = await as(who, (query) =>

@@ -14,6 +14,8 @@ describe('knowledge catalog gates', () => {
       'octotek_kb_access_lists',
       'octotek_kb_blob_deletes',
       'octotek_kb_chunks',
+      'octotek_kb_import_entries',
+      'octotek_kb_imports',
       'octotek_kb_items',
       'octotek_kb_retrievals',
       'octotek_kb_usage',
@@ -66,6 +68,8 @@ describe('knowledge catalog gates', () => {
       'octotek_kb_access_grants',
       'octotek_kb_access_lists',
       'octotek_kb_chunks',
+      'octotek_kb_import_entries',
+      'octotek_kb_imports',
       'octotek_kb_items',
       'octotek_kb_retrievals',
       'octotek_kb_usage',
@@ -81,7 +85,7 @@ describe('knowledge catalog gates', () => {
 
   it('makes every function fix its search_path, and every public one security definer', async () => {
     const functions = await kbFunctions()
-    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(30)
+    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(35)
     for (const fn of functions) {
       expect(fn.config ?? [], fn.signature).toContain('search_path=""')
       if (fn.schema === 'public') {
@@ -116,6 +120,15 @@ describe('knowledge catalog gates', () => {
               has_schema_privilege('authenticated', 'octotek_kb_private', 'create') as auth_create`
     )
     expect(usage).toEqual({ anon: false, authenticated: true, service: false, auth_create: false })
+  })
+
+  it('has one upload function, so the Data API never has two to choose from', async () => {
+    const rows = await sql<{ args: number }>(
+      `select p.pronargs::int as args from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'octotek_kb_upload_begin'`
+    )
+    expect(rows).toEqual([{ args: 8 }])
   })
 
   it('still has the organization grants after the knowledge migration ran twice', async () => {

@@ -22,6 +22,8 @@ describe('catalog gates', () => {
     expect(tables).toEqual([
       'octotek_org_audit',
       'octotek_org_domains',
+      'octotek_org_group_members',
+      'octotek_org_groups',
       'octotek_org_invites',
       'octotek_org_members',
       'octotek_org_support_grants',
@@ -60,7 +62,7 @@ describe('catalog gates', () => {
          from pg_policies where schemaname = 'public' and tablename = any ($1)`,
       [await orgTables()]
     )
-    expect(policies.length).toBe(6)
+    expect(policies.length).toBe(8)
     for (const policy of policies) {
       expect(policy, JSON.stringify(policy)).toMatchObject({
         command: 'SELECT',
@@ -71,7 +73,7 @@ describe('catalog gates', () => {
 
   it('makes every function security definer with a fixed, empty search_path', async () => {
     const functions = await orgFunctions()
-    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(28)
+    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(34)
     for (const fn of functions) {
       expect(fn.config ?? [], fn.signature).toContain('search_path=""')
       // The trigger function and the pure helpers need no elevated rights.
@@ -142,7 +144,9 @@ describe('catalog gates', () => {
       ['octotek_org_invites', 'org_id'],
       ['octotek_org_support_grants', 'org_id'],
       ['octotek_org_audit', 'org_id'],
-      ['octotek_org_domains', 'org_id']
+      ['octotek_org_domains', 'org_id'],
+      ['octotek_org_groups', 'org_id'],
+      ['octotek_org_group_members', 'org_id']
     ]
     for (const [table, column] of needed) {
       expect((await indexed(table, column)).length, `${table}.${column}`).toBeGreaterThan(0)

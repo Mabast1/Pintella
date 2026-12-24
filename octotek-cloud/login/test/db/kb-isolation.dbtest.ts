@@ -13,7 +13,17 @@ import {
   type Organization,
   type Person
 } from './helpers'
-import { department, file, folder, search, share, type Item, type Uploaded } from './kb-helpers'
+import {
+  department,
+  file,
+  folder,
+  importArgs,
+  importBegin,
+  search,
+  share,
+  type Item,
+  type Uploaded
+} from './kb-helpers'
 
 afterAll(closePool)
 
@@ -25,6 +35,7 @@ type World = {
   dept: Item
   sub: Item
   doc: Uploaded
+  importId: string
 }
 
 const PARTITION = /^octotek_kb_chunks_p\d+$/
@@ -46,7 +57,11 @@ async function makeWorld(): Promise<World> {
   const gone = await file(owner, organization.id, sub.id, 'old.txt', [{ content: 'old', axis: 2 }])
   await rpc(owner, 'octotek_kb_item_trash', { p_org: organization.id, p_item: gone.item.id })
   await rpc(owner, 'octotek_kb_item_delete', { p_org: organization.id, p_item: gone.item.id })
-  return { organization, admin, member, guest, dept, sub, doc }
+  const begun = await importBegin(owner, organization.id, sub.id, [
+    { path: 'Imported/notes.txt', bytes: 10 },
+    { path: 'Imported/photo.png', bytes: 10 }
+  ])
+  return { organization, admin, member, guest, dept, sub, doc, importId: begun.importId }
 }
 
 let a: World
@@ -189,7 +204,12 @@ describe('knowledge functions across organizations', () => {
       octotek_kb_upload_abort: { p_org, p_version: b.doc.versionId },
       octotek_kb_file_get: { p_org, p_item },
       octotek_kb_search: { p_org, p_query: 'annual leave' },
-      octotek_kb_section_read: { p_org, p_item, p_chunk_index: 0 }
+      octotek_kb_section_read: { p_org, p_item, p_chunk_index: 0 },
+      octotek_kb_import_plan: importArgs(p_org, b.sub.id, [{ path: 'planted.txt', bytes: 10 }]),
+      octotek_kb_import_begin: importArgs(p_org, b.sub.id, [{ path: 'planted.txt', bytes: 10 }]),
+      octotek_kb_import_get: { p_org, p_import: b.importId },
+      octotek_kb_import_list: { p_org },
+      octotek_kb_import_finish: { p_org, p_import: b.importId, p_canceled: true }
     }
   }
 
@@ -221,7 +241,10 @@ describe('knowledge functions across organizations', () => {
         continue
       }
       const result = await outcome(rpc(a.organization.owner, name, { ...args, p_org }))
-      expect(['item_not_found', 'version_not_found'], `${name}: ${result}`).toContain(result)
+      expect(
+        ['item_not_found', 'version_not_found', 'import_not_found'],
+        `${name}: ${result}`
+      ).toContain(result)
     }
     // Moving A's own file into B's folder is refused too.
     expect(
