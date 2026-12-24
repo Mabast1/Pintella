@@ -8,7 +8,7 @@ import type { Database } from './supabase'
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024
 /** What this version can do beyond the first release, so the app can tell before it offers it. */
-const FEATURES = ['groups', 'imports']
+const FEATURES = ['groups', 'imports', 'trash-30-days']
 export type ApiDeps = {
   db: Database
   blobs: Blobs

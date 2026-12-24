@@ -91,7 +91,8 @@ export function voyageEmbedder(
       signal: AbortSignal.timeout(60_000)
     })
     if (!response.ok) {
-      const busy = response.status === 429 || response.status >= 500
+      // Only these are about the document. A refused key or an empty balance is ours to fix.
+      const busy = ![400, 413, 422].includes(response.status)
       throw new EmbedError(
         busy ? 'embedding_busy' : 'embedding_failed',
         `voyage ${response.status}`

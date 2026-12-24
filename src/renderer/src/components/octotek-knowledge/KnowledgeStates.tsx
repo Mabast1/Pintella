@@ -210,6 +210,15 @@ export function KnowledgeSupportedTypes(): React.JSX.Element {
   )
 }
 
+export function KnowledgeTrashNotice(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <p className="px-(--rail-page-gutter) py-2 text-xs text-muted-foreground">
+      {t('octotek.knowledge.trashNotice', 'Items are deleted for good after 30 days in the trash.')}
+    </p>
+  )
+}
+
 export function KnowledgeEmpty({
   place,
   canUpload,

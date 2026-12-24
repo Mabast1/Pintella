@@ -37339,7 +37339,8 @@
         "moreOf": "and {{more}} more",
         "replaces": "Files that could not be read last time are uploaded again: {{files}}",
         "cancelingBody": "Canceling… Files that were already uploaded stay in the folder."
-      }
+      },
+      "trashNotice": "Items are deleted for good after 30 days in the trash."
     }
   },
   "orcaProfiles": {

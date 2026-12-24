@@ -1,4 +1,4 @@
-// Plain sentences for the knowledge base actions in the audit log (kb.* from migrations 0007 and 0008).
+// Plain sentences for the knowledge base actions in the audit log (kb.* from migrations 0007 to 0009).
 import { escapeHtml as e } from '../pages'
 import type { OrgAuditEntry } from './types'
 
@@ -49,6 +49,9 @@ export function knowledgeAuditSentence(entry: OrgAuditEntry): string | null {
       return `restored ${item} from the knowledge Trash${oversight}`
     case 'kb.item_deleted': {
       const files = count(before.files, 'file')
+      if (after.reason === 'trash_expired') {
+        return `deleted ${item} from Knowledge for good after 30 days in the Trash${files ? ` (${e(files)})` : ''}`
+      }
       return `deleted ${item} from Knowledge for good${files ? ` (${e(files)})` : ''}${oversight}`
     }
     case 'kb.access_shared': {

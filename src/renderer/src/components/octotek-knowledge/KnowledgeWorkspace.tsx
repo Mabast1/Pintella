@@ -22,7 +22,12 @@ import { KnowledgeDialogs } from './KnowledgeDialogs'
 import { KnowledgeImportMenu } from './KnowledgeImportMenu'
 import { KnowledgeItemList } from './KnowledgeItemList'
 import { KnowledgeSearchResults } from './KnowledgeSearchResults'
-import { KnowledgeEmpty, KnowledgeLoadError, KnowledgeSkeleton } from './KnowledgeStates'
+import {
+  KnowledgeEmpty,
+  KnowledgeLoadError,
+  KnowledgeSkeleton,
+  KnowledgeTrashNotice
+} from './KnowledgeStates'
 import { KnowledgeToolbar } from './KnowledgeToolbar'
 import { kbDropKind, type KbDropKind } from './knowledge-drop-hint'
 import { KnowledgeUploadPanel } from './KnowledgeUploadPanel'
@@ -210,15 +215,18 @@ export function KnowledgeWorkspace({
       onNewFolder={() => setDialog({ kind: 'newFolder' })}
     />
   ) : (
-    <KnowledgeItemList
-      label={listLabel}
-      items={folder.items}
-      shared={folder.shared}
-      personal={personal}
-      trashed={trashed}
-      highlightId={highlightId}
-      onAction={onAction}
-    />
+    <>
+      {trashed && kbHasFeature(status, 'trashExpires') ? <KnowledgeTrashNotice /> : null}
+      <KnowledgeItemList
+        label={listLabel}
+        items={folder.items}
+        shared={folder.shared}
+        personal={personal}
+        trashed={trashed}
+        highlightId={highlightId}
+        onAction={onAction}
+      />
+    </>
   )
 
   return (

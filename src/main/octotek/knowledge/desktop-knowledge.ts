@@ -44,7 +44,11 @@ async function serviceHealth(apiBaseUrl: string): Promise<Health> {
     health = {
       at: Date.now(),
       maxFileBytes: answer?.maxFileBytes ?? null,
-      features: { groups: listed.includes('groups'), imports: listed.includes('imports') }
+      features: {
+        groups: listed.includes('groups'),
+        imports: listed.includes('imports'),
+        trashExpires: listed.includes('trash-30-days')
+      }
     }
   }
   return health
