@@ -1859,4 +1859,19 @@ begin
 end;
 $$;
 
+-- Items unshared before this migration kept an empty own list and still showed as shared.
+do $$
+declare
+  l record;
+begin
+  for l in
+    select x.org_id, x.id from public.octotek_kb_access_lists x
+     where x.parent_list_id is not null and x.item_id is not null
+       and not exists (select 1 from public.octotek_kb_access_grants g where g.list_id = x.id)
+  loop
+    perform octotek_kb_private.fold_empty_list(l.org_id, l.id);
+  end loop;
+end;
+$$;
+
 commit;
