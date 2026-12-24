@@ -158,6 +158,7 @@ describe('planning an import', () => {
     expect(plan.totals).toEqual({
       foldersToCreate: 9,
       filesToUpload: 8,
+      filesToReplace: 0,
       filesSkipped: 20,
       bytesToUpload: 2000 + 3000 + 100 + 10 + 10 + 10 + 26214400 + 10
     })
@@ -442,7 +443,191 @@ describe('running an import', () => {
     })
     expect(
       (await get(editor, begun.importId)).report.map((row: { reason: string }) => row.reason)
-    ).toEqual(['not_uploaded', 'not_uploaded'])
+    ).toEqual(['not_uploaded', 'canceled'])
+  })
+
+  it('retries a file whose read failed on the next import, as a new version of the same file', async () => {
+    const target = await folder(owner, org, dept.id, 'Retry')
+    const entries = [
+      { path: 'broken.txt', bytes: 1000 },
+      { path: 'fine.txt', bytes: 1000 },
+      { path: 'locked.txt', bytes: 1000 }
+    ]
+    const first = await importBegin(editor, org, target.id, entries)
+    const sent = await Promise.all(first.files.map((row) => send(editor, first.importId, row)))
+    await rpc('service', 'octotek_kb_worker_fail', {
+      p_version: sent[0].versionId,
+      p_code: 'no_text'
+    })
+    await process(sent[1].versionId, [{ content: 'fine the first time', axis: 66 }])
+    await rpc('service', 'octotek_kb_worker_fail', {
+      p_version: sent[2].versionId,
+      p_code: 'no_text'
+    })
+    await rpc(editor, 'octotek_kb_import_finish', { p_org: org, p_import: first.importId })
+    // The importer may not change locked.txt: it stays a duplicate for them.
+    await rpc(owner, 'octotek_kb_access_restrict', { p_org: org, p_item: sent[2].item.id })
+    await rpc(owner, 'octotek_kb_access_unshare', {
+      p_org: org,
+      p_item: sent[2].item.id,
+      p_principal_type: 'user',
+      p_principal_id: editor.id
+    })
+    const usage = async () =>
+      (
+        await sql<{ documents: number }>(
+          'select documents from public.octotek_kb_usage where org_id = $1',
+          [org]
+        )
+      )[0].documents
+    const documents = await usage()
+
+    const plan = await importPlan(editor, org, target.id, entries)
+    expect(plan.files).toEqual([
+      { path: 'broken.txt', action: 'upload', replaces: true },
+      { path: 'fine.txt', action: 'skip', reason: 'duplicate' },
+      { path: 'locked.txt', action: 'skip', reason: 'duplicate' }
+    ])
+    expect(plan.totals).toMatchObject({ filesToUpload: 1, filesToReplace: 1, filesSkipped: 2 })
+    const second = await importBegin(editor, org, target.id, entries)
+    const retry = second.files[0] as PlannedFile & { itemId: string }
+    expect(retry).toMatchObject({ action: 'upload', itemId: sent[0].item.id, name: 'broken.txt' })
+    // Announcing it as a new file is still refused: the name is taken by the file being replaced.
+    expect(await outcome(send(editor, second.importId, retry))).toBe('import_not_found')
+    // Someone else cannot use the import, and a file the import did not plan cannot ride along.
+    expect(
+      await outcome(
+        beginUpload(
+          owner,
+          org,
+          { item: retry.itemId },
+          'broken.txt',
+          1000,
+          undefined,
+          second.importId
+        )
+      )
+    ).toBe('import_not_found')
+    expect(
+      await outcome(
+        beginUpload(
+          editor,
+          org,
+          { item: sent[1].item.id },
+          'fine.txt',
+          1000,
+          undefined,
+          second.importId
+        )
+      )
+    ).toBe('import_not_found')
+    const again = await beginUpload(
+      editor,
+      org,
+      { item: retry.itemId },
+      'broken.txt',
+      1000,
+      undefined,
+      second.importId
+    )
+    expect(again.item.id).toBe(sent[0].item.id)
+    expect(await usage()).toBe(documents)
+    await rpc(editor, 'octotek_kb_upload_complete', { p_org: org, p_version: again.versionId })
+    expect((await get(editor, second.importId)).totals).toMatchObject({
+      filesWaiting: 0,
+      filesProcessing: 1
+    })
+    await process(again.versionId, [{ content: 'readable on the second try', axis: 67 }])
+    const done = await rpc(editor, 'octotek_kb_import_finish', {
+      p_org: org,
+      p_import: second.importId
+    })
+    expect(done.totals).toMatchObject({ filesDone: 1, filesFailed: 0, filesSkipped: 2 })
+    expect((await search(editor, org, 'second try', 67)).map((hit) => hit.title)).toEqual([
+      'broken.txt'
+    ])
+    // A retry that is given up before its bytes arrive counts as failed, and the file stays.
+    await rpc('service', 'octotek_kb_worker_fail', {
+      p_version: again.versionId,
+      p_code: 'no_text'
+    })
+    const third = await importBegin(editor, org, target.id, [entries[0]])
+    expect(third.totals.filesPlanned).toBe(0)
+    const stuck = await folder(owner, org, target.id, 'Stuck')
+    const one = await importBegin(editor, org, stuck.id, [entries[0]])
+    const dropped = await send(editor, one.importId, one.files[0])
+    await rpc('service', 'octotek_kb_worker_fail', {
+      p_version: dropped.versionId,
+      p_code: 'no_text'
+    })
+    const two = await importBegin(editor, org, stuck.id, [entries[0]])
+    const given = await beginUpload(
+      editor,
+      org,
+      { item: dropped.item.id },
+      'broken.txt',
+      1000,
+      undefined,
+      two.importId
+    )
+    await rpc(editor, 'octotek_kb_upload_abort', { p_org: org, p_version: given.versionId })
+    expect((await get(editor, two.importId)).totals).toMatchObject({
+      filesProcessing: 0,
+      filesFailed: 1
+    })
+    expect(await children(owner, org, stuck.id)).toEqual(['broken.txt'])
+  })
+
+  it('saves the files the app skipped itself with the import, and refuses anything else there', async () => {
+    const target = await folder(owner, org, dept.id, 'Local skips')
+    const begin = (skips: unknown) =>
+      rpc(editor, 'octotek_kb_import_begin', {
+        ...importArgs(org, target.id, [
+          { path: 'kept.txt', bytes: 1000 },
+          { path: 'photo.png', bytes: 1000 }
+        ]),
+        p_local_skips: skips
+      })
+    for (const bad of [
+      { path: 'a', reason: 'link' },
+      [{ path: 'a', reason: 'made_up' }],
+      [{ path: '', reason: 'link' }],
+      [{ reason: 'link' }],
+      ['link']
+    ]) {
+      expect(await outcome(begin(bad))).toBe('invalid_request')
+    }
+    expect(
+      await outcome(
+        begin(Array.from({ length: 2001 }, (_, n) => ({ path: `f${n}`, reason: 'link' })))
+      )
+    ).toBe('too_many_entries')
+    expect(await children(owner, org, target.id)).toEqual([])
+
+    const begun = await begin([
+      { path: '../../etc/passwd', reason: 'unsafe_path' },
+      { path: 'shortcut', reason: 'link' },
+      { path: 'x'.repeat(1500), reason: 'name_invalid' }
+    ])
+    expect(begun.files.map((row: PlannedFile) => row.path)).toEqual(['kept.txt', 'photo.png'])
+    expect(begun.totals).toMatchObject({ filesPlanned: 1, filesSkipped: 4 })
+    const saved = await get(editor, begun.importId)
+    expect(
+      saved.report.map((row: { path: string; reason: string }) => [
+        row.path.slice(0, 20),
+        row.reason
+      ])
+    ).toEqual([
+      ['photo.png', 'unsupported_type'],
+      ['../../etc/passwd', 'unsafe_path'],
+      ['shortcut', 'link'],
+      ['x'.repeat(20), 'name_invalid']
+    ])
+    expect(saved.report[3].path).toHaveLength(1000)
+    const listed = await rpc(editor, 'octotek_kb_import_list', { p_org: org })
+    expect(
+      listed.imports.find((row: { id: string }) => row.id === begun.importId).totals.filesSkipped
+    ).toBe(4)
   })
 
   it('keeps imported folders and files on the access of the target, through search and direct reads', async () => {

@@ -488,4 +488,104 @@ describe('groups on knowledge access lists', () => {
       )
     ).toBe('ok')
   })
+
+  it('goes back to inherited when the last share is removed, by hand or with a deleted group', async () => {
+    const dept = await department(owner, org, 'Harbor wall', false)
+    const sub = await folder(owner, org, dept.id, 'Files')
+    const doc = await file(owner, org, sub.id, 'seawall.txt', [
+      { content: 'Seawall notes', axis: 47 }
+    ])
+    const mode = async (id: string) =>
+      (await rpc<Item>(owner, 'octotek_kb_item_get', { p_org: org, p_item: id })).access
+    const own = async (id: string) =>
+      (
+        await sql<{ has_own_list: boolean; same: boolean }>(
+          `select i.has_own_list, i.access_list_id = p.access_list_id as same
+             from public.octotek_kb_items i
+             join public.octotek_kb_items p on p.id = i.parent_id where i.id = $1`,
+          [id]
+        )
+      )[0]
+
+    await share(owner, org, sub.id, member, 'viewer')
+    await share(owner, org, sub.id, other, 'viewer')
+    expect(await mode(sub.id)).toBe('shared')
+    // Still one entry left: it stays shared.
+    expect((await unshare(owner, org, sub.id, other)).access).toBe('shared')
+    expect(await titles(member, 'seawall')).toEqual(['seawall.txt'])
+    const left = await unshare(owner, org, sub.id, member)
+    expect(left.access).toBe('inherited')
+    expect(left.entries.map((entry: { fromItemId: string }) => entry.fromItemId)).toEqual([dept.id])
+    expect(await own(sub.id)).toEqual({ has_own_list: false, same: true })
+    // The file and its passages follow the department again: the owner still finds it, nobody else.
+    expect(await titles(owner, 'seawall')).toEqual(['seawall.txt'])
+    expect(await titles(member, 'seawall')).toEqual([])
+    expect(
+      await sql(
+        `select 1 from public.octotek_kb_chunks c join public.octotek_kb_items i on i.id = c.item_id
+          where c.item_id = $1 and c.access_list_id <> i.access_list_id`,
+        [doc.item.id]
+      )
+    ).toEqual([])
+
+    // A deleted group that was the only entry does the same; a list with someone left stays.
+    const crew = await group(owner, org, 'Breakwater crew', [member])
+    await shareGroup(owner, org, sub.id, crew.id, 'viewer')
+    await shareGroup(owner, org, doc.item.id, crew.id, 'viewer')
+    await share(owner, org, doc.item.id, other, 'viewer')
+    await groupCall(admin, 'delete', { p_group: crew.id })
+    expect(await mode(sub.id)).toBe('inherited')
+    expect(await own(sub.id)).toEqual({ has_own_list: false, same: true })
+    expect(await mode(doc.item.id)).toBe('shared')
+    expect(await titles(other, 'seawall')).toEqual(['seawall.txt'])
+
+    // A restricted folder never folds: its list is the only thing that says who has access.
+    await rpc(owner, 'octotek_kb_access_restrict', { p_org: org, p_item: sub.id })
+    await share(owner, org, sub.id, member, 'viewer')
+    expect((await unshare(owner, org, sub.id, member)).access).toBe('restricted')
+  })
+
+  it('names in a move preview only the people who really gain or lose access', async () => {
+    const crew = await group(owner, org, 'Move crew', [member])
+    const from = await department(owner, org, 'Move origin', false)
+    const to = await department(owner, org, 'Move target', false)
+    await share(owner, org, from.id, member, 'editor')
+    await share(owner, org, from.id, other, 'viewer')
+    await share(owner, org, from.id, guest, 'viewer')
+    await shareGroup(owner, org, to.id, crew.id, 'viewer')
+    await share(owner, org, to.id, admin, 'viewer')
+    const moving = await folder(owner, org, from.id, 'Plan')
+    const preview = await rpc(owner, 'octotek_kb_item_move', {
+      p_org: org,
+      p_item: moving.id,
+      p_new_parent: to.id,
+      p_dry_run: true
+    })
+    const who = (entries: Array<{ principalType: string; email: string; name: string }>) =>
+      entries.map((entry) => (entry.principalType === 'group' ? entry.name : entry.email)).sort()
+    // member is taken off by name but stays through the group: not a loss.
+    expect(who(preview.losses)).toEqual([guest.email, other.email].sort())
+    expect(who(preview.gains)).toEqual(['Move crew', admin.email].sort())
+
+    // "Everyone" covers members, never guests.
+    await share(owner, org, to.id, null, 'viewer')
+    const open = await rpc(owner, 'octotek_kb_item_move', {
+      p_org: org,
+      p_item: moving.id,
+      p_new_parent: to.id,
+      p_dry_run: true
+    })
+    expect(who(open.losses)).toEqual([guest.email])
+    // Someone who had access by name is not a gain when a group now also names them.
+    const back = await folder(owner, org, to.id, 'Back')
+    await rpc(owner, 'octotek_kb_access_restrict', { p_org: org, p_item: to.id })
+    const reverse = await rpc(owner, 'octotek_kb_item_move', {
+      p_org: org,
+      p_item: back.id,
+      p_new_parent: from.id,
+      p_dry_run: true
+    })
+    expect(who(reverse.gains)).toEqual([guest.email, other.email].sort())
+    expect(who(reverse.losses)).toEqual(['Move crew', admin.email].sort())
+  })
 })

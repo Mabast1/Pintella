@@ -612,6 +612,81 @@ describe('knowledge over real HTTP: upload, read, search, access', () => {
     expect([failed.file.status, failed.file.errorCode]).toEqual(['failed', 'no_text'])
   })
 
+  it('imports again to retry a file that could not be read, and keeps the files the app skipped', async () => {
+    const dept = await kb(ava, 'POST', `/orgs/${org}/folders`, { parentId: null, name: 'Retries' })
+    const first = await upload(ava, org, dept.body.id, 'memo.pdf', pdf([[]]))
+    expect(first.put?.status).toBe(200)
+    await stack.knowledge.idle()
+    const real = pdf([[{ text: 'The retried memo says the warehouse moves to Tacoma in March.' }]])
+    const body = {
+      targetId: dept.body.id,
+      sourceKind: 'zip',
+      sourceName: 'Memos',
+      entries: [
+        { path: 'memo.pdf', bytes: real.byteLength },
+        { path: 'never.txt', bytes: 20 }
+      ]
+    }
+    const plan = await kb(ava, 'POST', `/orgs/${org}/imports/plan`, body)
+    expect(plan.body.files[0]).toEqual({ path: 'memo.pdf', action: 'upload', replaces: true })
+    expect(plan.body.totals).toMatchObject({ filesToUpload: 2, filesToReplace: 1 })
+
+    const localSkips = [
+      { path: '../outside.txt', reason: 'unsafe_path' },
+      { path: 'shortcut.lnk', reason: 'link' }
+    ]
+    const bad = await kb(ava, 'POST', `/orgs/${org}/imports`, {
+      ...body,
+      localSkips: [{ path: 'a', reason: 'whatever' }]
+    })
+    expect([bad.status, bad.body]).toEqual([400, { error: 'invalid_request' }])
+    const begun = await kb(ava, 'POST', `/orgs/${org}/imports`, { ...body, localSkips })
+    expect(begun.status, JSON.stringify(begun.body)).toBe(201)
+    const importId = begun.body.importId as string
+    expect(begun.body.files).toHaveLength(2)
+    expect(begun.body.files[0]).toMatchObject({
+      itemId: first.begin.body.item.id,
+      name: 'memo.pdf'
+    })
+    expect(begun.body.totals).toMatchObject({ filesPlanned: 2, filesSkipped: 2 })
+
+    const announce = await kb(ava, 'POST', `/orgs/${org}/uploads`, {
+      importId,
+      itemId: begun.body.files[0].itemId,
+      name: 'memo.pdf',
+      bytes: real.byteLength,
+      mime: 'application/pdf',
+      sha256: createHash('sha256').update(real).digest('hex')
+    })
+    expect(announce.status, JSON.stringify(announce.body)).toBe(201)
+    expect(announce.body.item.id).toBe(first.begin.body.item.id)
+    const put = await send(`${stack.publicUrl}${announce.body.uploadPath}`, {
+      method: 'PUT',
+      headers: auth(ava),
+      body: Buffer.from(real)
+    })
+    expect(put.status).toBe(200)
+    await stack.knowledge.idle()
+    expect((await search(ava, org, 'warehouse moves to Tacoma'))[0]).toMatchObject({
+      title: 'memo.pdf',
+      path: ['Retries']
+    })
+
+    const canceled = await kb(ava, 'POST', `/orgs/${org}/imports/${importId}/finish`, {
+      canceled: true
+    })
+    expect(canceled.body).toMatchObject({
+      status: 'canceled',
+      totals: { filesDone: 1, filesFailed: 0, filesSkipped: 3, filesWaiting: 0 }
+    })
+    const report = (await kb(ava, 'GET', `/orgs/${org}/imports/${importId}`)).body.report
+    expect(report.map((row: any) => [row.path, row.outcome, row.reason])).toEqual([
+      ['never.txt', 'skipped', 'canceled'],
+      ['../outside.txt', 'skipped', 'unsafe_path'],
+      ['shortcut.lnk', 'skipped', 'link']
+    ])
+  })
+
   it('deletes for good: gone from search, and the stored file is removed by the sweep', async () => {
     const id = files['price-list.xlsx']
     const early = await kb(ava, 'DELETE', `/orgs/${org}/items/${id}`)

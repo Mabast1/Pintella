@@ -40,7 +40,7 @@ person's own user id names their private library.
 | `GET /orgs/:org/usage`                                                                  | Storage, documents, passages and the plan limits.                                                                                                                            |
 | `POST /orgs/:org/folders` `{ parentId, name, open }`                                    | New folder; `parentId: null` makes a department (owners, admins).                                                                                                            |
 | `GET /orgs/:org/items/:id`                                                              | One item, with the visible part of its path.                                                                                                                                 |
-| `PATCH /orgs/:org/items/:id` `{ name }` or `{ parentId, dryRun }`                       | Rename, or move. A move that changes who can see it needs Manager; `dryRun` shows both audiences.                                                                            |
+| `PATCH /orgs/:org/items/:id` `{ name }` or `{ parentId, dryRun }`                       | Rename, or move. A move that changes who can see it needs Manager; `dryRun` shows both audiences and who gains or loses access. See "Move preview".                          |
 | `POST /orgs/:org/items/:id/trash`, `/restore`                                           | Trash and restore.                                                                                                                                                           |
 | `DELETE /orgs/:org/items/:id`                                                           | Delete for good (Manager).                                                                                                                                                   |
 | `GET /orgs/:org/items/:id/access`                                                       | Who is on it, and where each entry comes from (Manager).                                                                                                                     |
@@ -64,6 +64,16 @@ newest version: `{ id, versionNo, bytes, mime, extension, originalName, status, 
 chunkCount, createdAt, readyAt }` with `status` one of `uploading`, `queued`, `processing`,
 `ready`, `failed`, `superseded`.
 
+## Move preview
+
+`PATCH /v1/knowledge/orgs/:org/items/:id` with `{ "parentId": "<folder id>", "dryRun": true }`
+moves nothing and answers `{ accessChanges, before, after, gains, losses }`. `before` and `after`
+are the access entries the item has now and would have. `gains` are the entries of `after` that
+`before` does not name, `losses` the entries of `before` that `after` does not name, each once.
+Groups and `everyone` are compared as entries. A person is left out of `losses` when a group or
+`everyone` in `after` still covers them, and out of `gains` when one in `before` already did
+(`everyone` never covers a guest). Both are empty when only levels change.
+
 ## Sharing with groups
 
 Groups are made and filled through the login service (`/v1/orgs/:org/groups`, see
@@ -85,6 +95,9 @@ Groups are made and filled through the login service (`/v1/orgs/:org/groups`, se
   `invalid_request`. `principalId` is a user id or a group id; it is ignored for `everyone`.
 - Both answer 200 with what `GET .../access` answers:
   `{ "itemId", "access": "inherited" | "shared" | "restricted", "entries": [...] }`.
+- Removing the last entry of an item's own list while it still inherits (`shared`) puts the item
+  back on plain inheritance: the answer says `inherited`. The same happens when a deleted group
+  was the last entry. A `restricted` item keeps its own list.
 - An entry is `{ principalType, principalId, email, name, memberCount, level, inherited,
   fromItemId, fromItemName }`. `email` is set for a person only. `name` and `memberCount` (active
   members) are set for a group only, and `null` on the others. `principalId` is `null` for
@@ -105,14 +118,15 @@ reads the tree (or unpacks the ZIP) itself; this service never receives a ZIP. T
 1. `POST .../imports/plan` to show what would happen. Nothing is written.
 2. `POST .../imports` to start: the missing folders are created and every file gets a row.
 3. For every file with `action: "upload"`, the normal upload (`POST .../uploads` then `PUT`) with
-   `importId`, `parentId` and `name` exactly as the start answered them.
+   `importId`, and `parentId` and `name` exactly as the start answered them (or `itemId` when
+   the start gave one: the file replaces one that failed before).
 4. `GET .../imports/:import` to follow progress while files are read.
 5. `POST .../imports/:import/finish` when every upload was sent or given up.
 
 ### Plan and start
 
 `POST /v1/knowledge/orgs/:org/imports/plan` (200) and `POST /v1/knowledge/orgs/:org/imports`
-(201) take the same body, up to 3 MB:
+(201) take the same body, up to 4 MB:
 
 ```json
 {
@@ -133,8 +147,13 @@ reads the tree (or unpacks the ZIP) itself; this service never receives a ZIP. T
   follow from the paths. `path` is relative to the picked folder or the ZIP root, with `/` (or
   `\`) between parts, at least 1 character. `bytes` is the file size, a whole number from 0.
   Other fields of an entry are dropped.
-- More than 2,000 entries is `too_many_entries` (400): split the files over several imports. A
-  body over 3 MB, a missing field or a wrong type is `invalid_request` (400). A path over 1,000
+- `localSkips` (start only, optional): files the app left out itself, saved with the import so
+  the report is whole: `[{ "path": "../up.txt", "reason": "unsafe_path" }]`, at most 2,000.
+  `reason` is one of `unsafe_path`, `link`, `name_invalid`, `unreadable`, `too_many_files`;
+  anything else is `invalid_request`. `path` needs 1 character and is cut to 1,000. Each becomes
+  a skipped row at the end of the report and counts in `filesSkipped`. The plan ignores the field.
+- More than 2,000 entries (or local skips) is `too_many_entries` (400): split the files over
+  several imports. A body over 4 MB, a missing field or a wrong type is `invalid_request` (400). A path over 1,000
   characters does not fail the call: that file comes back with `reason: "name_invalid"`.
 
 The plan answers:
@@ -146,14 +165,23 @@ The plan answers:
     { "path": "Policies/Travel/visa.md", "action": "upload" },
     { "path": "Policies/.DS_Store", "action": "skip", "reason": "ignored" }
   ],
-  "totals": { "foldersToCreate": 2, "filesToUpload": 1, "filesSkipped": 1, "bytesToUpload": 1832 },
+  "totals": {
+    "foldersToCreate": 2,
+    "filesToUpload": 1,
+    "filesToReplace": 0,
+    "filesSkipped": 1,
+    "bytesToUpload": 1832
+  },
   "audience": [],
   "widerThanStarter": false
 }
 ```
 
 `files` has one row per entry, in order. `action` is `upload` or `skip`; `reason` is present
-only on a skip. `audience` is who will be able to see the imported files: the access entries of
+only on a skip. `replaces: true` is present on an upload that replaces a file already there
+whose newest version failed to be read (or is the caller's own upload that never finished): it
+becomes a new version of that file, so importing again retries what went wrong. `filesToReplace`
+counts those; they are part of `filesToUpload` and do not count toward the document limit. `audience` is who will be able to see the imported files: the access entries of
 the target folder (see "Sharing with groups"), or `null` for a guest. `widerThanStarter` is
 always `false` for now.
 
@@ -161,7 +189,8 @@ Why a file is skipped (`reason`): `ignored` (hidden and system files: a part tha
 `.` or `~$`, `__MACOSX`, `Thumbs.db`, `desktop.ini`, a path that ends in a slash),
 `name_invalid` (a part that cannot be a name, `..`, a path over 1,000 characters),
 `unsupported_type`, `empty_file` (0 bytes), `too_large` (over 25 MB), `too_deep` (more than 10
-levels), `duplicate` (the same path twice, or a file of that name is already in the folder),
+levels), `duplicate` (the same path twice, or a file of that name is already in the folder and is not
+one to replace),
 `name_taken` (a file where a folder is needed), `forbidden` (an existing folder on the path the
 caller cannot edit), `document_limit`, `storage_limit`, `limit_reached` (more than 1,000 new
 folders).
@@ -177,6 +206,7 @@ The start answers:
       "path": "Policies/Travel/visa.md",
       "parentId": "<folder id>",
       "name": "visa.md",
+      "itemId": null,
       "action": "upload",
       "reason": null
     },
@@ -184,6 +214,7 @@ The start answers:
       "path": "Policies/.DS_Store",
       "parentId": null,
       "name": null,
+      "itemId": null,
       "action": "skip",
       "reason": "ignored"
     }
@@ -202,7 +233,9 @@ The start answers:
 ```
 
 `folders` holds only the folders this import created, by relative path. `files` has one row per
-entry, in order; `parentId` and `name` are where and under which (cleaned) name to upload it.
+entry, in order (local skips are not repeated here); `parentId` and `name` are where and under
+which (cleaned) name to upload it. `itemId` is set when the upload replaces that file: announce
+it with `itemId` instead of `parentId`. `filesSkipped` includes the local skips.
 New folders inherit access from the folder above. A person can start 30 imports an hour in one
 organization (`rate_limited`, 429).
 
@@ -220,7 +253,9 @@ Refusals of both: `forbidden` 403 (no Editor on the target), `item_not_found` 40
 - `parentId` and `name` must be those of a file the import planned (`action: "upload"`) that has
   not been uploaded yet, the caller must be the person who started the import, and the import
   must still be running. Otherwise: `import_not_found` (404).
-- `importId` cannot be combined with `itemId` (`invalid_request`).
+- For a file the start answered with an `itemId`, send `itemId` (with `name`) instead of
+  `parentId`: the upload becomes the next version of that file. An `itemId` the import did not
+  plan to replace is `import_not_found`.
 - Every other check of an upload still applies (`duplicate_file`, `storage_limit`,
   `document_limit`, `file_too_large`, `unsupported_type`, `name_taken`, ...). A file refused here
   stays planned; the app may leave it, and it is reported as `not_uploaded` at the finish.
@@ -270,10 +305,11 @@ Refusals of both: `forbidden` 403 (no Editor on the target), `item_not_found` 40
 - `totals`: `filesPlanned` is fixed at the start. `filesWaiting` are planned and not yet
   announced, `filesProcessing` are uploaded and being read, `filesDone` are searchable,
   `filesFailed` could not be read or were given up. `filesSkipped` are the skips of the start
-  plus, after the finish, the files never uploaded. The work is over when `filesWaiting` and
+  (local skips included) plus, after the finish, the files never uploaded. The work is over when `filesWaiting` and
   `filesProcessing` are both 0.
 - `report`: every entry that failed or was skipped, in the order of the entries. `outcome` is
-  `failed` or `skipped`. `reason` is a skip reason from above, `not_uploaded`, or the reason a
+  `failed` or `skipped`. `reason` is a skip reason from above, a local skip reason,
+  `not_uploaded`, `canceled` (never uploaded because the import was canceled), or the reason a
   file could not be read (see "Files it reads"). `itemId` is set for a failed file that exists.
 - An import is visible to the person who started it, and to owners and admins of the
   organization. Anyone else gets `import_not_found` (404).
@@ -286,7 +322,8 @@ organization's.
 
 `POST /v1/knowledge/orgs/:org/imports/:import/finish` with `{}` or `{ "canceled": true }` (200)
 answers the import as in the list (no `report`), with `status` `done` or `canceled` and
-`finishedAt` set. Files never uploaded are reported as skipped with `not_uploaded`. Files already
+`finishedAt` set. Files never uploaded are reported as skipped: with `canceled` when the import
+was canceled, with `not_uploaded` otherwise. Files already
 uploaded stay and keep being read: canceling removes nothing. Calling it again changes nothing
 and answers the same. A `canceled` that is not true or false is `invalid_request`. An import left
 running for a day is closed by the sweep, and removed 90 days after it finished.

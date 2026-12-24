@@ -75,6 +75,40 @@ describe('import routes', () => {
     expect(seen[1].args).toMatchObject({ ...expected, p_context: { ip: '203.0.113.9' } })
   })
 
+  it('passes locally skipped files of a start with only a clipped path and a known reason', async () => {
+    const { seen, call } = setup()
+    const long = 'x'.repeat(MAX_IMPORT_PATH + 50)
+    const localSkips = [
+      { path: '../up.txt', reason: 'unsafe_path', extra: 1 },
+      { path: long, reason: 'link' }
+    ]
+    expect((await call('POST', '/imports', source({ localSkips }))).status).toBe(201)
+    expect((await call('POST', '/imports', source())).status).toBe(201)
+    expect(seen.map((s) => s.args.p_local_skips)).toEqual([
+      [
+        { path: '../up.txt', reason: 'unsafe_path' },
+        { path: long.slice(0, MAX_IMPORT_PATH), reason: 'link' }
+      ],
+      null
+    ])
+    for (const bad of [
+      'a',
+      [{ path: 'a', reason: 'made_up' }],
+      [{ path: '', reason: 'link' }],
+      [1]
+    ]) {
+      const got = await call('POST', '/imports', source({ localSkips: bad }))
+      expect([got.status, got.body]).toEqual([400, { error: 'invalid_request' }])
+    }
+    const many = Array.from({ length: MAX_IMPORT_ENTRIES + 1 }, () => ({
+      path: 'a',
+      reason: 'link'
+    }))
+    expect((await call('POST', '/imports', source({ localSkips: many }))).body).toEqual({
+      error: 'too_many_entries'
+    })
+  })
+
   it('lists, gets and finishes imports', async () => {
     const { seen, call } = setup()
     expect((await call('GET', '/imports')).status).toBe(200)

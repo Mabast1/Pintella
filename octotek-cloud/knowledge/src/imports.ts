@@ -5,9 +5,17 @@ import { id, json, need, readJson, text, type Body, type Call } from './request'
 export const MAX_IMPORT_ENTRIES = 2000
 export const MAX_IMPORT_PATH = 1000
 const MAX_SOURCE_NAME = 800
-/** Room for 2,000 entries with full-length paths. */
-export const MAX_IMPORT_JSON_BYTES = 3 * 1024 * 1024
+/** Room for 2,000 entries with full-length paths, and the files the app skipped itself. */
+export const MAX_IMPORT_JSON_BYTES = 4 * 1024 * 1024
 const SOURCE_KINDS = ['folder', 'zip']
+/** Why the app can leave a file out before this service sees it. */
+export const LOCAL_SKIP_REASONS = [
+  'unsafe_path',
+  'link',
+  'name_invalid',
+  'unreadable',
+  'too_many_files'
+]
 
 type Entry = { path: string; bytes: number }
 
@@ -32,6 +40,31 @@ function entries(value: unknown): Entry[] {
     }
     // One character over the limit is enough for the database to report it as name_invalid.
     return { path: path.slice(0, MAX_IMPORT_PATH + 1), bytes }
+  })
+}
+
+/** Files the app skipped on the computer, saved with the import: `{ path, reason }` and nothing else. */
+function localSkips(value: unknown): { path: string; reason: string }[] | null {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (!Array.isArray(value)) {
+    throw new KbError('invalid_request')
+  }
+  if (value.length > MAX_IMPORT_ENTRIES) {
+    throw new KbError('too_many_entries')
+  }
+  return value.map((entry: unknown) => {
+    const { path, reason } = (entry && typeof entry === 'object' ? entry : {}) as Body
+    if (
+      typeof path !== 'string' ||
+      path.length < 1 ||
+      typeof reason !== 'string' ||
+      !LOCAL_SKIP_REASONS.includes(reason)
+    ) {
+      throw new KbError('invalid_request')
+    }
+    return { path: path.slice(0, MAX_IMPORT_PATH), reason }
   })
 }
 
@@ -68,7 +101,14 @@ export async function importRoute(
   }
   if (rest === '/imports' && method === 'POST') {
     const body = await readJson(request, MAX_IMPORT_JSON_BYTES)
-    return json(201, await call('import_begin', { ...source(body), p_context }))
+    return json(
+      201,
+      await call('import_begin', {
+        ...source(body),
+        p_context,
+        p_local_skips: localSkips(body.localSkips)
+      })
+    )
   }
   const one = /^\/imports\/([^/]+)(\/finish)?$/.exec(rest)
   if (!one || rest === '/imports/plan') {

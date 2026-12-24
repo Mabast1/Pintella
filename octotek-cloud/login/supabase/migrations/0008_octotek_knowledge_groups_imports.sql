@@ -171,9 +171,21 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_list uuid;
 begin
-  delete from public.octotek_kb_access_grants g
-   where g.org_id = old.org_id and g.principal_type = 'group' and g.principal_id = old.id;
+  for v_list in
+    with gone as (
+      delete from public.octotek_kb_access_grants g
+       where g.org_id = old.org_id and g.principal_type = 'group' and g.principal_id = old.id
+      returning g.list_id)
+    select distinct gone.list_id from gone
+  loop
+    -- Not while the whole organization is being removed: its items go by themselves.
+    if exists (select 1 from public.octotek_orgs o where o.id = old.org_id) then
+      perform octotek_kb_private.fold_empty_list(old.org_id, v_list);
+    end if;
+  end loop;
   return old;
 end;
 $$;
@@ -668,7 +680,44 @@ begin
 end;
 $$;
 
+-- An own list that still links up and names nobody says nothing: the item goes back to plain
+-- inheritance, so it is no longer shown as shared. True when the list was folded away.
+create or replace function octotek_kb_private.fold_empty_list(
+  p_org uuid,
+  p_list uuid
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  l public.octotek_kb_access_lists;
+  i public.octotek_kb_items;
+begin
+  select * into l from public.octotek_kb_access_lists x
+   where x.org_id = p_org and x.id = p_list and x.parent_list_id is not null
+     and x.item_id is not null
+     and not exists (select 1 from public.octotek_kb_access_grants g where g.list_id = x.id);
+  if not found then
+    return false;
+  end if;
+  select * into i from public.octotek_kb_items x
+   where x.org_id = p_org and x.id = l.item_id and x.has_own_list and x.access_list_id = l.id
+     for update;
+  if not found then
+    return false;
+  end if;
+  update public.octotek_kb_items set access_list_id = l.parent_list_id, has_own_list = false,
+         updated_at = now()
+   where org_id = p_org and id = i.id;
+  perform octotek_kb_private.repoint(p_org, i.id, l.id, l.parent_list_id);
+  delete from public.octotek_kb_access_lists x where x.id = l.id;
+  return true;
+end;
+$$;
+
 -- As in 0007. A group can be emptied or deleted, so it does not count as the Manager that must stay.
+-- Removing the last entry of a list that still inherits puts the item back on plain inheritance.
 create or replace function public.octotek_kb_access_unshare(
   p_org uuid,
   p_item uuid,
@@ -685,6 +734,7 @@ declare
   r record;
   g public.octotek_kb_access_grants;
   v_root boolean;
+  v_now public.octotek_kb_items;
 begin
   select * into r from octotek_kb_private.open_item(p_org, a, p_item, 3, true, true);
   if not (r.item).has_own_list then
@@ -711,10 +761,164 @@ begin
     jsonb_build_object('principalType', g.principal_type, 'principalId', g.principal_id,
                        'level', octotek_kb_private.level_name(g.level)),
     jsonb_build_object('oversight', r.oversight), p_context);
+  perform octotek_kb_private.fold_empty_list(p_org, g.list_id);
+  select * into v_now from public.octotek_kb_items where org_id = p_org and id = p_item;
   return jsonb_build_object(
     'itemId', p_item,
-    'access', octotek_kb_private.access_mode(r.item),
-    'entries', octotek_kb_private.audience_json(p_org, (r.item).access_list_id));
+    'access', octotek_kb_private.access_mode(v_now),
+    'entries', octotek_kb_private.audience_json(p_org, (v_now).access_list_id));
+end;
+$$;
+
+-- True when p_user, as an active member, is covered by an "everyone" or group entry of p_entries.
+create or replace function octotek_kb_private.audience_covers(
+  p_org uuid,
+  p_user uuid,
+  p_entries jsonb
+) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from jsonb_array_elements(p_entries) e
+      join public.octotek_org_members m
+        on m.org_id = p_org and m.user_id = p_user and m.status = 'active'
+     where (e ->> 'principalType' = 'everyone' and m.role <> 'guest')
+        or (e ->> 'principalType' = 'group' and exists (
+              select 1 from public.octotek_org_group_members gm
+               where gm.org_id = p_org and gm.group_id = (e ->> 'principalId')::uuid
+                 and gm.user_id = p_user)))
+$$;
+
+-- The entries of p_these that p_others does not name, once each. A person p_others still reaches
+-- through a group or "everyone" is left out: they keep (or already had) access.
+create or replace function octotek_kb_private.audience_only_in(
+  p_org uuid,
+  p_these jsonb,
+  p_others jsonb
+) returns jsonb
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(x.entry order by x.n), '[]'::jsonb)
+    from (
+      select distinct on (e.value ->> 'principalType', e.value ->> 'principalId')
+             e.value as entry, e.ordinality as n
+        from jsonb_array_elements(p_these) with ordinality e
+       where not exists (
+               select 1 from jsonb_array_elements(p_others) o
+                where o ->> 'principalType' = e.value ->> 'principalType'
+                  and (o ->> 'principalId') is not distinct from (e.value ->> 'principalId'))
+         and not (e.value ->> 'principalType' = 'user'
+                  and octotek_kb_private.audience_covers(
+                        p_org, (e.value ->> 'principalId')::uuid, p_others))
+       order by e.value ->> 'principalType', e.value ->> 'principalId', e.ordinality) x
+$$;
+
+-- As in 0007. The preview also says who gains and who loses access, counting groups and "everyone":
+-- someone taken off by name who is still covered by a group that stays is not a loss.
+create or replace function public.octotek_kb_item_move(
+  p_org uuid,
+  p_item uuid,
+  p_new_parent uuid,
+  p_dry_run boolean default false,
+  p_context jsonb default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a octotek_private.actor := octotek_kb_private.enter(p_org, true);
+  r record;
+  d record;
+  v_item public.octotek_kb_items;
+  v_dest public.octotek_kb_items;
+  v_old_link uuid;
+  v_changes boolean;
+  v_shift integer;
+  v_deepest integer;
+  v_before jsonb;
+  v_after jsonb;
+begin
+  select * into r from octotek_kb_private.open_item(p_org, a, p_item, 2, true, true);
+  v_item := r.item;
+  if v_item.kind = 'department' or p_new_parent is null then
+    perform octotek_private.fail('invalid_request');
+  end if;
+  select * into d from octotek_kb_private.open_item(p_org, a, p_new_parent, 2, true, true);
+  v_dest := d.item;
+  if v_dest.kind = 'file' then
+    perform octotek_private.fail('not_a_folder');
+  end if;
+  if v_item.status <> 'active' or v_dest.status <> 'active' then
+    perform octotek_private.fail('item_not_found');
+  end if;
+  if exists (select 1 from octotek_kb_private.subtree(p_org, p_item) s where s.id = p_new_parent) then
+    perform octotek_private.fail('invalid_request');
+  end if;
+  v_shift := v_dest.depth + 1 - v_item.depth;
+  select max(s.depth) into v_deepest from octotek_kb_private.subtree(p_org, p_item) s;
+  if v_deepest + v_shift > 10 then
+    perform octotek_private.fail('too_deep');
+  end if;
+
+  -- The list this item inherits through: its own list's link, or the list it points at.
+  if v_item.has_own_list then
+    select l.parent_list_id into v_old_link
+      from public.octotek_kb_access_lists l where l.id = v_item.access_list_id;
+    v_changes := v_old_link is not null and v_old_link <> v_dest.access_list_id;
+  else
+    v_old_link := v_item.access_list_id;
+    v_changes := v_old_link <> v_dest.access_list_id;
+  end if;
+  v_before := octotek_kb_private.audience_json(p_org, v_item.access_list_id);
+  if v_changes and r.level < 3 and not octotek_kb_private.can_oversee(p_org, a) then
+    perform octotek_private.fail('forbidden');
+  end if;
+  if coalesce(p_dry_run, false) then
+    v_after := case
+      when not v_changes then v_before
+      when v_item.has_own_list then
+        (select coalesce(jsonb_agg(e), '[]'::jsonb) from jsonb_array_elements(v_before) e
+          where not (e ->> 'inherited')::boolean)
+        || octotek_kb_private.audience_json(p_org, v_dest.access_list_id)
+      else octotek_kb_private.audience_json(p_org, v_dest.access_list_id) end;
+    return jsonb_build_object(
+      'accessChanges', v_changes,
+      'before', v_before,
+      'after', v_after,
+      'gains', octotek_kb_private.audience_only_in(p_org, v_after, v_before),
+      'losses', octotek_kb_private.audience_only_in(p_org, v_before, v_after));
+  end if;
+
+  begin
+    update public.octotek_kb_items set parent_id = p_new_parent, updated_at = now()
+     where org_id = p_org and id = p_item;
+  exception when unique_violation then
+    perform octotek_private.fail('name_taken');
+  end;
+  if v_shift <> 0 then
+    update public.octotek_kb_items i set depth = i.depth + v_shift
+     where i.org_id = p_org
+       and i.id in (select s.id from octotek_kb_private.subtree(p_org, p_item) s);
+  end if;
+  if v_changes then
+    if v_item.has_own_list then
+      update public.octotek_kb_access_lists set parent_list_id = v_dest.access_list_id
+       where id = v_item.access_list_id;
+    else
+      perform octotek_kb_private.repoint(p_org, p_item, v_old_link, v_dest.access_list_id);
+    end if;
+  end if;
+  perform octotek_private.audit(p_org, a, 'kb.item_moved', 'kb_item', p_item::text, v_item.name,
+    jsonb_build_object('parentId', v_item.parent_id),
+    jsonb_build_object('parentId', p_new_parent, 'accessChanged', v_changes,
+                       'oversight', r.oversight or d.oversight), p_context);
+  select * into v_item from public.octotek_kb_items where org_id = p_org and id = p_item;
+  return octotek_kb_private.item_json(
+    v_item, octotek_kb_private.level_on(p_org, a.id, a.role = 'guest', v_item.access_list_id));
 end;
 $$;
 
@@ -788,7 +992,25 @@ create trigger octotek_kb_items_import
   for each row when (old.kind = 'file')
   execute function octotek_kb_private.import_item_removed();
 
--- Ends an import: files never uploaded are reported as skipped.
+-- A new version given up before its bytes arrived leaves its file in place: count it as failed too.
+create or replace function octotek_kb_private.import_upload_dropped() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform octotek_kb_private.import_settle(old.org_id, old.item_id, 'failed', 'not_uploaded');
+  return old;
+end;
+$$;
+
+drop trigger if exists octotek_kb_versions_import_dropped on public.octotek_kb_versions;
+create trigger octotek_kb_versions_import_dropped
+  after delete on public.octotek_kb_versions
+  for each row when (old.status = 'uploading')
+  execute function octotek_kb_private.import_upload_dropped();
+
+-- Ends an import: files never uploaded are reported as skipped (canceled, or not_uploaded).
 create or replace function octotek_kb_private.import_close(
   p_import uuid,
   p_status text
@@ -801,7 +1023,8 @@ declare
   v_skipped integer;
 begin
   update public.octotek_kb_import_entries e
-     set outcome = 'skipped', reason = 'not_uploaded'
+     set outcome = 'skipped',
+         reason = case when p_status = 'canceled' then 'canceled' else 'not_uploaded' end
    where e.import_id = p_import and e.outcome = 'planned';
   get diagnostics v_skipped = row_count;
   update public.octotek_kb_imports i
@@ -920,6 +1143,8 @@ $$;
 
 -- Decides, without writing, what an import would do with each entry. Entries are judged in order.
 -- `known` maps a lower-cased relative path to what is there: e existing folder, n new folder, f new file, x blocked.
+-- A file already there whose newest version failed, or is the caller's own unfinished upload, is
+-- uploaded again as a new version of the same file: a second import can retry what went wrong.
 create or replace function octotek_kb_private.import_plan(
   p_org uuid,
   a octotek_private.actor,
@@ -940,6 +1165,8 @@ declare
   v_folders text[] := '{}';
   v_files jsonb[] := '{}';
   v_uploads integer := 0;
+  v_replaced integer := 0;
+  v_replace uuid;
   v_skipped integer := 0;
   v_bytes_sum numeric := 0;
   e jsonb;
@@ -970,6 +1197,7 @@ begin
       perform octotek_private.fail('invalid_request');
     end if;
     v_reason := null;
+    v_replace := null;
     v_name := null;
     v_dir := '';
     v_parent := p_target.id;
@@ -1046,13 +1274,33 @@ begin
       v_key := case when v_dir = '' then '' else lower(v_dir) || '/' end || lower(v_name);
       if v_known ? v_key then
         v_reason := 'duplicate';
-      elsif v_parent is not null and exists (
-              select 1 from public.octotek_kb_items i
-               where i.org_id = p_org and i.parent_id = v_parent and i.status = 'active'
-                 and lower(i.name) = lower(v_name)) then
-        v_reason := 'duplicate';
-      elsif v_doc_limit is not null
-            and coalesce(u.documents, 0) + v_uploads + 1 > v_doc_limit then
+      elsif v_parent is not null then
+        select i.id, i.kind, i.name, i.access_list_id into v_child
+          from public.octotek_kb_items i
+         where i.org_id = p_org and i.parent_id = v_parent and i.status = 'active'
+           and lower(i.name) = lower(v_name);
+        if found then
+          if v_child.kind = 'file'
+             and octotek_kb_private.level_on(p_org, a.id, v_guest, v_child.access_list_id) >= 2
+             and exists (
+                   select 1 from public.octotek_kb_versions v
+                    where v.org_id = p_org and v.item_id = v_child.id
+                      and (v.status = 'failed'
+                           or (v.status = 'uploading' and v.uploaded_by = a.id))
+                      and v.version_no = (select max(x.version_no)
+                                            from public.octotek_kb_versions x
+                                           where x.org_id = p_org and x.item_id = v_child.id)) then
+            v_replace := v_child.id;
+            v_name := v_child.name;
+          else
+            v_reason := 'duplicate';
+          end if;
+        end if;
+      end if;
+      if v_reason is not null then
+        null;
+      elsif v_replace is null and v_doc_limit is not null
+            and coalesce(u.documents, 0) + v_uploads - v_replaced + 1 > v_doc_limit then
         v_reason := 'document_limit';
       elsif v_storage_limit is not null
             and coalesce(u.storage_bytes, 0) + v_bytes_sum + v_bytes > v_storage_limit then
@@ -1070,6 +1318,7 @@ begin
       v_known := v_known || jsonb_build_object(v_key, jsonb_build_object('t', 'f'));
       v_folders := v_folders || v_new;
       v_uploads := v_uploads + 1;
+      v_replaced := v_replaced + case when v_replace is null then 0 else 1 end;
       v_bytes_sum := v_bytes_sum + v_bytes;
     else
       v_skipped := v_skipped + 1;
@@ -1081,7 +1330,8 @@ begin
       'reason', v_reason,
       'dir', case when v_reason is null then v_dir end,
       'name', case when v_reason is null then v_name end,
-      'parentId', case when v_reason is null then v_parent end);
+      'parentId', case when v_reason is null then v_parent end,
+      'itemId', case when v_reason is null then v_replace end);
   end loop;
   return jsonb_build_object(
     'folders', to_jsonb(v_folders),
@@ -1090,6 +1340,7 @@ begin
     'totals', jsonb_build_object(
       'foldersToCreate', cardinality(v_folders),
       'filesToUpload', v_uploads,
+      'filesToReplace', v_replaced,
       'filesSkipped', v_skipped,
       'bytesToUpload', v_bytes_sum));
 end;
@@ -1122,7 +1373,9 @@ begin
     'foldersToCreate', v_plan -> 'folders',
     'files', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                 'path', f.value -> 'path', 'action', f.value -> 'action',
-                'reason', f.value -> 'reason')) order by f.ordinality), '[]'::jsonb)
+                'reason', f.value -> 'reason',
+                'replaces', case when f.value ->> 'itemId' is not null then true end))
+                order by f.ordinality), '[]'::jsonb)
                 from jsonb_array_elements(v_plan -> 'files') with ordinality f),
     'totals', v_plan -> 'totals',
     -- Guests are not part of the directory, so they are not shown who else is on the folder.
@@ -1132,14 +1385,49 @@ begin
 end;
 $$;
 
+-- Files the app left out before the service saw them, as `[{ path, reason }]`. Null when none.
+-- Only the reasons the app can have; anything else, or more than 2,000, is refused.
+create or replace function octotek_kb_private.import_local_skips(p_skips jsonb) returns jsonb
+language plpgsql immutable
+set search_path = ''
+as $$
+begin
+  if p_skips is null or jsonb_typeof(p_skips) = 'null' then
+    return null;
+  end if;
+  if jsonb_typeof(p_skips) <> 'array' then
+    perform octotek_private.fail('invalid_request');
+  end if;
+  if jsonb_array_length(p_skips) > 2000 then
+    perform octotek_private.fail('too_many_entries');
+  end if;
+  if exists (
+       select 1 from jsonb_array_elements(p_skips) e
+        where jsonb_typeof(e) <> 'object'
+           or jsonb_typeof(e -> 'path') is distinct from 'string'
+           or char_length(e ->> 'path') < 1
+           or jsonb_typeof(e -> 'reason') is distinct from 'string'
+           or e ->> 'reason' not in ('unsafe_path', 'link', 'name_invalid', 'unreadable',
+                                     'too_many_files')) then
+    perform octotek_private.fail('invalid_request');
+  end if;
+  return p_skips;
+end;
+$$;
+
+-- The first signature of this file goes, so the Data API never has two functions to choose from.
+drop function if exists public.octotek_kb_import_begin(uuid, uuid, text, text, jsonb, jsonb);
+
 -- Starts an import: plans it again, creates the missing folders and records every entry.
+-- p_local_skips are kept as skipped entries after the planned ones, so the saved report is whole.
 create or replace function public.octotek_kb_import_begin(
   p_org uuid,
   p_target uuid,
   p_source_kind text,
   p_source_name text,
   p_entries jsonb,
-  p_context jsonb default null
+  p_context jsonb default null,
+  p_local_skips jsonb default null
 ) returns jsonb
 language plpgsql
 security definer
@@ -1160,6 +1448,8 @@ declare
   v_import public.octotek_kb_imports;
   v_folders integer := 0;
   v_files jsonb;
+  v_local jsonb := octotek_kb_private.import_local_skips(p_local_skips);
+  v_local_count integer := coalesce(jsonb_array_length(v_local), 0);
 begin
   -- 30 imports an hour per person per organization, so folders cannot be made without bound.
   if (select count(*) from (select 1 from public.octotek_kb_imports x
@@ -1197,19 +1487,27 @@ begin
     values (p_org, v_target.id, p_source_kind,
             octotek_kb_private.import_source_name(p_source_name), v_folders,
             (v_plan -> 'totals' ->> 'filesToUpload')::integer,
-            (v_plan -> 'totals' ->> 'filesSkipped')::integer,
+            (v_plan -> 'totals' ->> 'filesSkipped')::integer + v_local_count,
             (v_plan -> 'totals' ->> 'bytesToUpload')::bigint, a.id)
     returning * into v_import;
   insert into public.octotek_kb_import_entries
-      (import_id, seq, org_id, rel_path, parent_id, name, outcome, reason, bytes)
+      (import_id, seq, org_id, rel_path, parent_id, name, item_id, outcome, reason, bytes)
     select v_import.id, f.ordinality, p_org, f.value ->> 'path',
            case when f.value ->> 'action' = 'upload' then
              coalesce(f.value ->> 'parentId', v_ids ->> lower(f.value ->> 'dir'))::uuid end,
            f.value ->> 'name',
+           (f.value ->> 'itemId')::uuid,
            case when f.value ->> 'action' = 'upload' then 'planned' else 'skipped' end,
            f.value ->> 'reason',
            (f.value ->> 'bytes')::bigint
       from jsonb_array_elements(v_plan -> 'files') with ordinality f;
+  if v_local_count > 0 then
+    insert into public.octotek_kb_import_entries
+        (import_id, seq, org_id, rel_path, outcome, reason, bytes)
+      select v_import.id, jsonb_array_length(v_plan -> 'files') + k.ordinality, p_org,
+             left(k.value ->> 'path', 1000), 'skipped', k.value ->> 'reason', 0
+        from jsonb_array_elements(v_local) with ordinality k;
+  end if;
 
   -- One row for the whole import: a row per file or folder would hit the hourly cap.
   perform octotek_private.audit(p_org, a, 'kb.import_started', 'kb_item', v_target.id::text,
@@ -1219,12 +1517,14 @@ begin
                        'files', v_import.files_planned, 'skipped', v_import.files_skipped,
                        'bytes', v_import.bytes_planned), p_context);
 
+  -- One row per entry of the call; the local skips are only in the report.
   select coalesce(jsonb_agg(jsonb_build_object(
-             'path', e.rel_path, 'parentId', e.parent_id, 'name', e.name,
+             'path', e.rel_path, 'parentId', e.parent_id, 'name', e.name, 'itemId', e.item_id,
              'action', case when e.outcome = 'planned' then 'upload' else 'skip' end,
              'reason', e.reason) order by e.seq), '[]'::jsonb)
     into v_files
-    from public.octotek_kb_import_entries e where e.import_id = v_import.id;
+    from public.octotek_kb_import_entries e
+   where e.import_id = v_import.id and e.seq <= jsonb_array_length(v_plan -> 'files');
   return jsonb_build_object(
     'importId', v_import.id,
     'folders', (select coalesce(jsonb_object_agg(k.node ->> 'path', v_ids -> k.key), '{}'::jsonb)
@@ -1274,7 +1574,8 @@ begin
 end;
 $$;
 
--- Marks an import done or canceled. Files never uploaded are reported as skipped (not_uploaded).
+-- Marks an import done or canceled. Files never uploaded are reported as skipped: `canceled` when
+-- the import was canceled, `not_uploaded` otherwise.
 create or replace function public.octotek_kb_import_finish(
   p_org uuid,
   p_import uuid,
@@ -1304,7 +1605,8 @@ $$;
 -- The 0007 signature goes, so the Data API never has two functions to choose from.
 drop function if exists public.octotek_kb_upload_begin(uuid, uuid, uuid, text, bigint, text, text);
 
--- As in 0007. With p_import, the new file is linked to its planned entry of that import.
+-- As in 0007. With p_import, the upload is linked to its planned entry of that import: a new file
+-- by p_parent and p_name, or with p_item the new version of a file the import planned to replace.
 create or replace function public.octotek_kb_upload_begin(
   p_org uuid,
   p_parent uuid,
@@ -1334,8 +1636,7 @@ declare
   v_seq integer;
 begin
   if v_name is null or p_bytes is null or p_bytes < 1 or v_sha !~ '^[0-9a-f]{64}$'
-     or char_length(coalesce(p_mime, '')) > 200
-     or (p_import is not null and p_item is not null) then
+     or char_length(coalesce(p_mime, '')) > 200 then
     perform octotek_private.fail('invalid_request');
   end if;
   if v_ext is null then
@@ -1372,6 +1673,7 @@ begin
        where i.org_id = p_org and i.id = p_import and i.created_by = a.id
          and i.status = 'running'
          and e.parent_id = p_parent and lower(e.name) = lower(v_name) and e.outcome = 'planned'
+         and e.item_id is null
        for update of e;
       if not found then
         perform octotek_private.fail('import_not_found');
@@ -1418,6 +1720,23 @@ begin
     if exists (select 1 from public.octotek_kb_versions v
                 where v.id = v_item.current_version_id and v.sha256 = v_sha) then
       perform octotek_private.fail('duplicate_file');
+    end if;
+    if p_import is not null then
+      -- Only the person who started a running import, and only for a file it planned to replace.
+      select e.seq into v_seq
+        from public.octotek_kb_imports i
+        join public.octotek_kb_import_entries e on e.import_id = i.id
+       where i.org_id = p_org and i.id = p_import and i.created_by = a.id
+         and i.status = 'running'
+         and e.item_id = p_item and e.outcome = 'planned'
+       for update of e;
+      if not found then
+        perform octotek_private.fail('import_not_found');
+      end if;
+      update public.octotek_kb_import_entries e
+         set outcome = 'uploaded'
+       where e.import_id = p_import and e.seq = v_seq;
+      update public.octotek_kb_imports set updated_at = now() where id = p_import;
     end if;
     select coalesce(max(v.version_no), 0) + 1 into v_no
       from public.octotek_kb_versions v where v.org_id = p_org and v.item_id = p_item;
