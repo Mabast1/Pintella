@@ -161,6 +161,8 @@ create table if not exists public.octotek_kb_chunks (
   section_index integer not null default 0 check (section_index >= 0),
   page_from integer,
   page_to integer,
+  -- The file's name, kept here so a search for words in the name finds its passages.
+  title text check (char_length(title) <= 200),
   heading text check (char_length(heading) <= 1000),
   content text not null check (char_length(content) between 1 and 12000),
   tokens integer,
@@ -168,7 +170,11 @@ create table if not exists public.octotek_kb_chunks (
   embedding extensions.halfvec(1024),
   embedding_model text check (char_length(embedding_model) <= 64),
   tsv tsvector generated always as
-    (to_tsvector('english'::regconfig, coalesce(heading, '') || ' ' || content)) stored,
+    (setweight(to_tsvector('english'::regconfig,
+       regexp_replace(regexp_replace(coalesce(title, ''), '\.[A-Za-z0-9]{1,5}$', ''),
+                      '[._-]+', ' ', 'g')), 'A')
+     || setweight(to_tsvector('english'::regconfig, coalesce(heading, '')), 'B')
+     || setweight(to_tsvector('english'::regconfig, content), 'D')) stored,
   created_at timestamptz not null default now(),
   primary key (org_id, id),
   unique (org_id, version_id, chunk_index),
@@ -1037,6 +1043,10 @@ begin
     exception when unique_violation then
       perform octotek_private.fail('name_taken');
     end;
+    if v_item.kind = 'file' then
+      update public.octotek_kb_chunks set title = v_name
+       where org_id = p_org and item_id = p_item;
+    end if;
     perform octotek_private.audit(p_org, a, 'kb.item_renamed', 'kb_item', p_item::text, v_name,
       jsonb_build_object('name', (r.item).name),
       jsonb_build_object('name', v_name, 'oversight', r.oversight), p_context);
@@ -1779,6 +1789,7 @@ declare
   v_max_distance double precision := 1 - coalesce(p_min_similarity, 0);
   v_results jsonb;
   v_items uuid[];
+  v_ts tsquery;
 begin
   if char_length(v_query) = 0 or char_length(v_query) > 1000
      or char_length(coalesce(p_model, '')) > 64 then
@@ -1829,13 +1840,20 @@ begin
     end if;
   end if;
 
-  if cardinality(v_lists) > 0 then
+  -- A question rarely has all of its words in one passage, so any word may match and the
+  -- ranking prefers passages that hold more of them, close together. A query that excludes
+  -- a word (-word) keeps its strict meaning.
+  v_ts := websearch_to_tsquery('english'::regconfig, v_query);
+  if position('!' in v_ts::text) = 0 then
+    v_ts := replace(v_ts::text, ' & ', ' | ')::tsquery;
+  end if;
+  if cardinality(v_lists) > 0 and numnode(v_ts) > 0 then
     v_kw := array(
       select c.id
         from public.octotek_kb_chunks c
        where c.org_id = p_org and c.live and c.access_list_id = any (v_lists)
-         and c.tsv @@ websearch_to_tsquery('english'::regconfig, v_query)
-       order by ts_rank_cd(c.tsv, websearch_to_tsquery('english'::regconfig, v_query)) desc
+         and c.tsv @@ v_ts
+       order by ts_rank_cd('{0.4, 0.4, 0.7, 0.9}'::real[], c.tsv, v_ts, 1) desc, c.id
        limit 50);
   end if;
 
@@ -2013,9 +2031,9 @@ begin
   select * into i from public.octotek_kb_items x
    where x.org_id = v.org_id and x.id = v.item_id for share;
   insert into public.octotek_kb_chunks
-      (org_id, item_id, version_id, access_list_id, chunk_index, section_index, page_from,
+      (org_id, item_id, version_id, access_list_id, title, chunk_index, section_index, page_from,
        page_to, heading, content, tokens, embedding, embedding_model)
-    select v.org_id, v.item_id, v.id, i.access_list_id,
+    select v.org_id, v.item_id, v.id, i.access_list_id, i.name,
            (e ->> 'index')::integer,
            coalesce((e ->> 'section')::integer, 0),
            (e ->> 'pageFrom')::integer,
@@ -2030,7 +2048,8 @@ begin
       set section_index = excluded.section_index, page_from = excluded.page_from,
           page_to = excluded.page_to, heading = excluded.heading, content = excluded.content,
           tokens = excluded.tokens, embedding = excluded.embedding,
-          embedding_model = excluded.embedding_model, access_list_id = excluded.access_list_id;
+          embedding_model = excluded.embedding_model, access_list_id = excluded.access_list_id,
+          title = excluded.title;
   get diagnostics v_count = row_count;
   update public.octotek_kb_versions set updated_at = now() where id = p_version;
   return jsonb_build_object('stored', v_count);

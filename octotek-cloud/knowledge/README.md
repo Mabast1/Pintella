@@ -22,7 +22,9 @@ files in an R2 bucket.
   the bytes. The bytes must match what was announced. A queue then reads the file: parse, split,
   embed, store, and swap in as the current version in one step.
 - Search: the question is embedded here, then one database call runs meaning search and keyword
-  search over the passages the person may see and fuses the two by rank.
+  search over the passages the person may see and fuses the two by rank. Keyword search
+  matches any word of the question (file name and headings count more) and ranks passages that
+  hold more of the words, close together, first.
 
 ## API
 
