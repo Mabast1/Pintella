@@ -8875,7 +8875,6 @@
       "invalid": "無法使用該圖片。請選擇 PNG 或 JPG 圖片。",
       "permissionDenied": "照片存取權限遭拒",
       "unreadable": "Orca 無法讀取該圖片。請嘗試 PNG 或 JPEG。",
-      "colorSky": "天藍",
       "colorWhite": "白色",
       "colorPink": "粉色的",
       "nameLabel": "Bot 名稱",

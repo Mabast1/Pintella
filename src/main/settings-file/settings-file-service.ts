@@ -1,4 +1,4 @@
-import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
+import { brandAgentProse, PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import { isDeepStrictEqual } from 'node:util'
 import { homedir } from 'node:os'
 import { getDefaultSettings } from '../../shared/orca-profiles/constants'
@@ -31,7 +31,6 @@ import {
   type SettingsFileContent
 } from './settings-file-names'
 import { watchSettingsFile, type SettingsFileWatch } from './settings-file-watch'
-import { brandAgentProse } from '../../shared/branding/product-brand'
 
 const WRITE_DELAY_MS = 250
 const MAX_WRITE_ATTEMPTS = 5

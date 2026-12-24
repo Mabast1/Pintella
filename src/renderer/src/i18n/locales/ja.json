@@ -33280,7 +33280,6 @@
     "automations": {
       "paused": "一時停止中",
       "pause": "{{name}} を一時停止",
-      "resume": "{{name}} を再開",
       "newDraft": "次の内容のオートメーションを設定してください： ",
       "new": "新規オートメーション",
       "on": {

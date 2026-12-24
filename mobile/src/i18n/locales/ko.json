@@ -9185,7 +9185,6 @@
       "invalid": "그 사진을 사용할 수 없습니다. PNG 또는 JPG 이미지를 선택하세요.",
       "permissionDenied": "사진 접근 권한이 거부되었습니다.",
       "unreadable": "Orca가 이 이미지를 읽을 수 없습니다. PNG 또는 JPEG를 사용해 보세요.",
-      "colorSky": "하늘색",
       "colorWhite": "흰색",
       "colorPink": "분홍색",
       "nameLabel": "봇 이름",

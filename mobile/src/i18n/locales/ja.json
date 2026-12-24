@@ -8643,7 +8643,6 @@
       "invalid": "その画像は使用できませんでした。PNG または JPG の画像を選んでください。",
       "permissionDenied": "写真へのアクセスが拒否されました。",
       "unreadable": "Orca はこの画像を読み込めません。PNG または JPEG を試してください。",
-      "colorSky": "空色",
       "colorWhite": "白",
       "colorPink": "ピンク",
       "nameLabel": "ボット名",

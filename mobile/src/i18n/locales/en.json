@@ -8636,7 +8636,6 @@
       "invalid": "That picture could not be used. Pick a PNG or JPG image.",
       "permissionDenied": "Photo permission denied",
       "unreadable": "Orca can't read that image. Try PNG or JPEG.",
-      "colorSky": "Sky",
       "colorNone": "No background",
       "colorWhite": "White",
       "colorLavender": "Lavender",

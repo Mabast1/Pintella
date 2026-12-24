@@ -8983,7 +8983,6 @@
       "invalid": "Не удалось использовать это изображение. Выберите PNG или JPG.",
       "permissionDenied": "Нет доступа к фото",
       "unreadable": "Orca не может прочитать это изображение. Попробуйте PNG или JPEG.",
-      "colorSky": "Небесный",
       "colorWhite": "Белый",
       "colorPink": "Розовый",
       "nameLabel": "Имя бота",

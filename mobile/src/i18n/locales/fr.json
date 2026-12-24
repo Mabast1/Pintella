@@ -8840,7 +8840,6 @@
       "invalid": "Impossible d’utiliser cette image. Choisissez une image PNG ou JPG.",
       "permissionDenied": "Accès aux photos refusé",
       "unreadable": "Orca ne peut pas lire cette image. Essayez PNG ou JPEG.",
-      "colorSky": "Azur",
       "colorWhite": "Blanc",
       "colorPink": "Rose",
       "nameLabel": "Nom du bot",
