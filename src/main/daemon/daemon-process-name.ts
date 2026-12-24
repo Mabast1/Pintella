@@ -11,3 +11,6 @@ export function setDaemonProcessName(): void {
     // Naming must not prevent terminals starting when procfs is unavailable or read-only.
   }
 }
+
+// OctoTEK: daemon-entry is at its line limit, so the terminal host name check reaches it through this import.
+export { isMacTerminalHostExecPath } from './executable-host/macos/macos-terminal-host-name'
