@@ -1,4 +1,4 @@
-// Organizations (companies), seats and roles: the contract between the database functions
+// Organizations (organizations), seats and roles: the contract between the database functions
 // (supabase/migrations/0006_octotek_organizations.sql), the JSON API, and the two web consoles.
 
 export type OrgKind = 'personal' | 'team'
@@ -12,7 +12,7 @@ export type ActorType = 'user' | 'staff' | 'system'
 export const ROLE_RANK: Record<OrgRole, number> = { owner: 3, admin: 2, member: 1, guest: 0 }
 export const ORG_ROLES: readonly OrgRole[] = ['owner', 'admin', 'member', 'guest']
 
-/** Support access durations a company admin can pick, in hours (1 day, 7 days, 28 days). */
+/** Support access durations an organization admin can pick, in hours (1 day, 7 days, 28 days). */
 export const SUPPORT_ACCESS_HOURS: readonly number[] = [24, 168, 672]
 export const INVITE_TTL_MS = 14 * 24 * 60 * 60_000
 
@@ -138,7 +138,7 @@ export type OrgErrorCode =
   | 'primary_owner_protected' // transfer primary ownership first
   | 'personal_org' // Personal spaces have no members, invites or seats to manage
   | 'slug_taken'
-  | 'support_access_required' // staff member actions need a live grant from the company
+  | 'support_access_required' // staff member actions need a live grant from the organization
   | 'invalid_request'
   | 'rate_limited'
 
@@ -272,7 +272,7 @@ export type StaffOrgRow = {
 export type StaffOrgDetail = StaffOrgRow & {
   seats: SeatUsage
   billingEmail: string | null
-  /** Staff-only note (who the contact is, invoice reference). Never shown to the company. */
+  /** Staff-only note (who the contact is, invoice reference). Never shown to the organization. */
   notes: string | null
   limits: Record<string, number>
   roster: OrgRoster
@@ -282,7 +282,7 @@ export type StaffOrgDetail = StaffOrgRow & {
 
 /**
  * Calls made by the staff console with the service's secret key. Each one names the staff member,
- * and is written to both the platform log and the company's own audit log.
+ * and is written to both the platform log and the organization's own audit log.
  */
 export interface StaffOrgStore {
   plans(): Promise<PlanSummary[]>
@@ -320,13 +320,13 @@ export interface StaffOrgStore {
     }
   ): Promise<StaffOrgDetail>
   setStatus(staff: StaffActor, orgId: string, status: OrgStatus): Promise<StaffOrgDetail>
-  /** A fresh owner invite, for a new company or one whose owner invite expired. */
+  /** A fresh owner invite, for a new organization or one whose owner invite expired. */
   inviteOwner(
     staff: StaffActor,
     orgId: string,
     invite: { email: string; tokenHash: string; expiresAt: number }
   ): Promise<OrgInvite>
-  /** The next three work only while the company has support access switched on. */
+  /** The next three work only while the organization has support access switched on. */
   inviteMember(
     staff: StaffActor,
     orgId: string,

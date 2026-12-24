@@ -1516,7 +1516,7 @@
         "keywordRepo": "repo",
         "keywordIsolate": "isolate",
         "repoProfileLabel": "Repo: {{name}}",
-        "worktreeProfileLabel": "Workspace: {{name}}"
+        "worktreeProfileLabel": "Organization: {{name}}"
       },
       "extensions": {
         "sourceUnpacked": "Unpacked",
@@ -3464,14 +3464,14 @@
     },
     "octotekWorkspaces": {
       "consoleFailed": "Couldn’t open the browser. Try again.",
-      "description": "Switching only chooses which workspace you are working in. Your settings, colleagues and projects stay with your account.",
-      "failed": "Couldn’t update your workspaces. Check your connection and try again.",
+      "description": "Switching only chooses where you are working: Personal or an organization. Your settings, colleagues and projects stay with your account.",
+      "failed": "Couldn’t update your organizations. Check your connection and try again.",
       "fallbackNotActive": "{{name}} is not active right now, so you are working in Personal again.",
       "fallbackNotFound": "{{name}} is no longer available to you, so you are working in Personal again.",
-      "onlyPersonal": "Company workspaces appear here once a company invites you.",
-      "openConsole": "Open company console",
+      "onlyPersonal": "Organizations appear here once one invites you.",
+      "openConsole": "Open organization console",
       "personal": "Personal",
-      "reconnect": "Your session expired. Sign in again to update your workspaces.",
+      "reconnect": "Your session expired. Sign in again to update your organizations.",
       "refresh": "Refresh",
       "roleAdmin": "Admin",
       "roleGuest": "Guest",
@@ -3479,10 +3479,10 @@
       "roleOwner": "Owner",
       "scheduledDeletion": "Scheduled for deletion.",
       "suspended": "Suspended. Contact OctoTEK.",
-      "switchTitle": "Switch workspace",
-      "switcherLabel": "Workspace: {{name}}",
-      "thatWorkspace": "That workspace",
-      "title": "Workspace"
+      "switchTitle": "Switch organization",
+      "switcherLabel": "Organization: {{name}}",
+      "thatWorkspace": "That organization",
+      "title": "Organization"
     },
     "experimental": {
       "bunAotRuntime": {
@@ -7000,7 +7000,7 @@
           "TerminalLinkActionPopover": {
             "openLink": "Open link",
             "openFile": "Open file",
-            "switchWorkspace": "Switch workspace",
+            "switchWorkspace": "Switch organization",
             "openInFinder": "Open in Finder",
             "openFolder": "Open folder",
             "openWithDefaultApp": "Open with default app",
@@ -37080,7 +37080,7 @@
     "findOlderDescription": "This thread was not in recent results. Searching all sessions on its host may take a while.",
     "findAll": "Search all sessions",
     "missing": "This conversation is unavailable in Session History.",
-    "unavailable": "That workspace is unavailable. Choose another workspace.",
+    "unavailable": "That organization is unavailable. Choose another workspace.",
     "loading": "Wait for settings to load and try again.",
     "host": "Home is unavailable on this host. Start in an open workspace instead.",
     "homeError": "Could not open Home.",

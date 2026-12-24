@@ -122,7 +122,7 @@ describe('authentication and methods', () => {
   })
 })
 
-describe('isolation between companies', () => {
+describe('isolation between organizations', () => {
   it('answers a non-member exactly as it answers for an id that does not exist', async () => {
     const { fakes, call, acme, owner } = setup()
     const rival = person(fakes, 'rita@rival.test')
@@ -503,7 +503,7 @@ describe('roles', () => {
 
   it('always keeps one active owner', async () => {
     const { fakes, call, acme, owner, ownerToken } = setup()
-    // The primary owner has its own rule; this one holds for a company that has lost its primary.
+    // The primary owner has its own rule; this one holds for an organization that has lost its primary.
     fakes.state.members.find((m) => m.userId === owner.id)!.isPrimaryOwner = false
     const self = `/v1/orgs/${acme.id}/members/${owner.id}`
     for (const [method, path, body] of [
@@ -529,7 +529,7 @@ describe('roles', () => {
     }
   })
 
-  it('refuses member management on a Personal space and changes on a suspended company', async () => {
+  it('refuses member management on a Personal space and changes on a suspended organization', async () => {
     const { fakes, call, acme, owner, ownerToken } = setup()
     await call('GET', '/v1/orgs', ownerToken)
     const personal = await call('POST', `/v1/orgs/${owner.id}/invites`, ownerToken, {

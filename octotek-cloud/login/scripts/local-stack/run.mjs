@@ -33,7 +33,7 @@ if (flag('--help') || unknown.length > 0) {
 
   npm run local                      start, keeping the data from last time
   npm run local -- --reset --seed    start from an empty database with demo data
-  --seed                             add the staff member and demo companies if they are missing
+  --seed                             add the staff member and demo organizations if they are missing
   --worker-port N                    default 8788
   --supabase-port N                  default 54331
   --postgrest-port N                 default 54332
@@ -65,8 +65,8 @@ const lines = [
   'OctoTEK login service, local stack',
   '',
   `  Service            ${stack.publicUrl}`,
-  `  Staff portal       ${stack.publicUrl}/login      (companies: ${stack.publicUrl}/companies)`,
-  `  Company console    ${stack.publicUrl}/company`,
+  `  Staff portal       ${stack.publicUrl}/login      (organizations: ${stack.publicUrl}/companies)`,
+  `  Organization console    ${stack.publicUrl}/company`,
   `  JSON API           ${stack.publicUrl}/v1/orgs`,
   `  Supabase stand-in  ${stack.supabaseUrl}   (/rest/v1 is real PostgREST, /auth/v1 is the stand-in)`,
   `  Database           ${stack.databaseUrl}${stack.databaseCreated ? '   (new)' : ''}`,
@@ -78,12 +78,12 @@ const lines = [
 ]
 if (stack.seeded) {
   lines.push('', 'Seeded')
-  for (const company of stack.seeded.companies) {
-    lines.push(`  ${company.name} (${company.slug}): ${company.note}`)
-    lines.push(`    pending invite for ${company.pending.email}: ${company.pending.link}`)
+  for (const organization of stack.seeded.organizations) {
+    lines.push(`  ${organization.name} (${organization.slug}): ${organization.note}`)
+    lines.push(`    pending invite for ${organization.pending.email}: ${organization.pending.link}`)
   }
-  if (stack.seeded.companies.length === 0) {
-    lines.push('  Staff member and demo companies were already there.')
+  if (stack.seeded.organizations.length === 0) {
+    lines.push('  Staff member and demo organizations were already there.')
   }
 } else if (stack.databaseCreated) {
   lines.push(

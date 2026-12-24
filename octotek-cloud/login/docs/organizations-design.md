@@ -1,8 +1,8 @@
 # Organizations, plans and seats (phase 1)
 
-Phase 1 of the company knowledge base (PINTELLA-11). It gives every company its own private
+Phase 1 of the organization knowledge base (PINTELLA-11). It gives every organization its own private
 organization with seats and roles, keeps each person's Personal space apart, and gives OctoTEK
-staff a console to create companies and set seats. Folders, documents, search and importers are
+staff a console to create organizations and set seats. Folders, documents, search and importers are
 phase 2 (PINTELLA-12) and build on the tenant key defined here.
 
 Product plan: https://claude.ai/artifact/25Fxf5janpjJY47XS8at24
@@ -11,28 +11,28 @@ Product plan: https://claude.ai/artifact/25Fxf5janpjJY47XS8at24
 
 - Plans work like Claude's: an Individual plan for one person, a Team plan tied to one
   organization with as many members as it has seats.
-- No company can see another company's space. No individual can see another's.
+- No organization can see another organization's space. No individual can see another's.
 - Seat counts are set by OctoTEK staff in the staff console. Invoicing is manual for now.
-- One login can hold a Personal space and a company seat, fully apart. When someone leaves,
-  the company keeps its data and the person loses access at once.
-- OctoTEK staff access to a company is off by default. A company owner or admin turns it on for
-  a limited time. Everything staff do is in the company's audit log.
+- One login can hold a Personal space and an organization seat, fully apart. When someone leaves,
+  the organization keeps its data and the person loses access at once.
+- OctoTEK staff access to an organization is off by default. An organization owner or admin turns it on for
+  a limited time. Everything staff do is in the organization's audit log.
 - Invite only. Owners and admins invite; members do not.
 - Sign-in is the existing email code, Google and GitHub. Single sign-on comes when a client asks.
 
 ## Approaches considered
 
 1. **Pooled tables with a tenant key and database-enforced rules (chosen).** One database, every
-   company row carries `org_id`, Postgres row level security decides what each person sees, and
+   organization row carries `org_id`, Postgres row level security decides what each person sees, and
    all changes go through database functions that check the caller's role. This is what
-   Supabase, Microsoft and AWS recommend to start with, costs nothing extra per company, and a
+   Supabase, Microsoft and AWS recommend to start with, costs nothing extra per organization, and a
    large customer can later be moved to a dedicated database because every row already carries
    its tenant key.
-2. **A schema or database per company.** Strongest physical separation, but every migration runs
-   once per company, onboarding needs automation we do not have, and Supabase bills per project.
+2. **A schema or database per organization.** Strongest physical separation, but every migration runs
+   once per organization, onboarding needs automation we do not have, and Supabase bills per project.
    Kept as the escape hatch for a customer that contractually needs it.
 3. **Authorization only in the worker, with the service key.** Simplest to write, but one missed
-   check leaks across companies and nothing in the database would stop it. Rejected: the service
+   check leaks across organizations and nothing in the database would stop it. Rejected: the service
    key is used only by the staff console and the invite preview.
 
 ## Data model
@@ -47,7 +47,7 @@ live in schema `octotek_private`, which the Data API does not expose.
 | `octotek_orgs`               | One row per tenant. `kind` personal or team. A Personal space is a row whose `id` equals the user id (the id the app already uses for Personal), with `owner_user_id` set and `seat_limit` 1. Team rows have a unique `slug`. Also: `plan_key`, `seat_limit`, `limit_overrides` jsonb, `status`, `delete_after`, `billing_email`, `notes` (staff only), `external_id`, `stripe_customer_id`, `data_region`, `created_by`, timestamps. |
 | `octotek_org_members`        | `(org_id, user_id)` primary key, `role`, `is_primary_owner` (at most one per org), `status` (active, suspended, removed), `provisioned_by` (invite, staff, scim, jit, system), `directory_external_id`, `invited_by`, timestamps. Rows are never deleted, so history and re-adding work.                                                                                                                                              |
 | `octotek_org_invites`        | `email` (lower case), `role`, `make_primary_owner`, `token_hash` (sha256 of the link secret), `status`, `invited_by`, `invited_by_staff`, `expires_at`, `accepted_by`, `last_sent_at`, `send_count`. One pending invite per email per org.                                                                                                                                                                                            |
-| `octotek_org_domains`        | Reserved for verified company domains and domain joining. No UI yet.                                                                                                                                                                                                                                                                                                                                                                  |
+| `octotek_org_domains`        | Reserved for verified organization domains and domain joining. No UI yet.                                                                                                                                                                                                                                                                                                                                                             |
 | `octotek_org_support_grants` | Time-boxed OctoTEK Support access: `granted_by`, `reason`, `starts_at`, `expires_at`, `revoked_at`, `revoked_by`.                                                                                                                                                                                                                                                                                                                     |
 | `octotek_org_audit`          | Append only: `org_id`, `at`, `actor_type` (user, staff, system), `actor_id`, `actor_email`, `action` (dotted), `target_type`, `target_id`, `target_label`, `before`, `after`, `context` (ip, user agent, request id). Update, delete and truncate are revoked and also blocked by a trigger.                                                                                                                                          |
 
@@ -59,7 +59,7 @@ overrides by one function, so plans can change without a migration.
 
 Every later tenant table (folders, documents, chunks) must carry `org_id not null`, lead its
 indexes with it, and reference its parent with a composite `(org_id, id)` foreign key so a row
-in one company can never point at a row in another.
+in one organization can never point at a row in another.
 
 ## Seats
 
@@ -87,14 +87,14 @@ Owner, Admin, Member, Guest. One owner is the primary owner.
 
 ## What OctoTEK staff can do
 
-Staff always see a company's name, plan, seat numbers, owner email and their own actions, since
-they set seats and invoice. Member names, pending invites and the company's audit log are
-returned by `octotek_staff_org` only while the company has support access switched on; the same
+Staff always see an organization's name, plan, seat numbers, owner email and their own actions, since
+they set seats and invoice. Member names, pending invites and the organization's audit log are
+returned by `octotek_staff_org` only while the organization has support access switched on; the same
 grant is required, in the database, for every staff action on members.
 
 With a grant staff act at admin level, not owner level: they cannot change or remove an owner,
 make anyone an owner or invite one. The one exception is the first owner's invite, which staff
-send when they create the company or while it still has no active owner.
+send when they create the organization or while it still has no active owner.
 
 ## Row level security
 
@@ -116,7 +116,7 @@ writes the audit row in the same transaction. Functions meant for people are gra
 
 Refusals are raised with `errcode = 'P0001'` and the message set to one of the codes in
 `src/orgs/types.ts` (`OrgErrorCode`). A person who is not a member always gets `org_not_found`,
-so the existence of a company is never revealed. A Supabase anonymous sign-in (the
+so the existence of an organization is never revealed. A Supabase anonymous sign-in (the
 `is_anonymous` claim) is treated as not signed in: it gets no Personal space and can call nothing.
 
 ## Functions
@@ -143,8 +143,8 @@ For the staff console (service role only, each takes `p_staff_user` and `p_staff
 `octotek_staff_org_invite_member(...)`, `octotek_staff_org_member_set_role(...)`,
 `octotek_staff_org_member_set_status(...)`, `octotek_staff_invite_preview(p_token_hash)`.
 
-The three staff member functions refuse with `support_access_required` unless the company has a
-live support grant. Staff actions are written to the company's audit log with actor type `staff`
+The three staff member functions refuse with `support_access_required` unless the organization has a
+live support grant. Staff actions are written to the organization's audit log with actor type `staff`
 and to the platform log (`octotek_admin_audit`).
 
 Both sets share internal functions in `octotek_private` that take the actor explicitly, so the
@@ -193,11 +193,11 @@ set by the database and can be trusted.
 
 - **JSON API** under `/v1/orgs` and `/v1/invites/accept`, with the person's bearer token. For
   the desktop app in the next phase, and usable by tests today.
-- **Company console** at `/company` (and `/join/<secret>`): overview, members and invites,
+- **Organization console** at `/company` (and `/join/<secret>`): overview, members and invites,
   settings (name, support access, transfer ownership, leave), audit log. Any member can sign in;
   owners and admins see the management pages.
-- **Staff console**: a Companies section in the existing staff portal: list, create, seats,
-  plan, suspend, owner invite, and (only while the company allows it) member actions.
+- **Staff console**: an Organizations section in the existing staff portal: list, create, seats,
+  plan, suspend, owner invite, and (only while the organization allows it) member actions.
 
 Everything is behind `OCTOTEK_ORGS_ENABLED`. With it off, the new routes answer 404 and sign-in,
 settings sync, phone pairing and share links behave exactly as before. The desktop app's own
@@ -223,22 +223,22 @@ organization list is not changed in this phase.
 - `scripts/local-stack/` (`npm run local`): the real worker code, real Postgres and real
   PostgREST, with a small stand-in for Supabase Auth, so the whole flow runs in a browser against
   the real database rules. `npm run test:stack` boots it on free ports and drives it over HTTP:
-  staff create two companies, an owner joins and invites until seats run out, the other
+  staff create two organizations, an owner joins and invites until seats run out, the other
   company's owner gets 404 on every route, a removed member is shut out with the token they
-  still hold, and a member's token sent straight to PostgREST reads nothing of the other company
+  still hold, and a member's token sent straight to PostgREST reads nothing of the other organization
   and cannot call a staff function. It is not a substitute for a Supabase test project.
-- `test/db/perf/perf.mjs`: not part of any test run. Seeds 2,000 companies, 100,000 memberships
+- `test/db/perf/perf.mjs`: not part of any test run. Seeds 2,000 organizations, 100,000 memberships
   and 200,000 audit rows and prints timings of the hot paths. On a laptop-class machine every
-  per-request path is under 3 ms except the roster of a 5,000 person company (45 ms, bound by
-  the size of the answer: it needs paging before companies get that large), inviting into that
-  company (8 ms) and the staff list and search (14 to 38 ms, a scan of all companies: add a
+  per-request path is under 3 ms except the roster of a 5,000 person organization (45 ms, bound by
+  the size of the answer: it needs paging before organizations get that large), inviting into that
+  organization (8 ms) and the staff list and search (14 to 38 ms, a scan of all companies: add a
   `pg_trgm` index when there are tens of thousands).
 
 ## Security review notes (2026-12-23)
 
 An independent review found no cross-tenant or privilege holes. Fixed from it: staff reads
-gated on the grant (above), staff capped at admin level, a five-try limit on the company
-console's sign-in code, the invite email names the inviter by verified email only, company
+gated on the grant (above), staff capped at admin level, a five-try limit on the organization
+console's sign-in code, the invite email names the inviter by verified email only, organization
 names cannot hold links, the audit page always shows the actor's email, `context` and
 `actor_id` are no longer readable from the audit table, and sealed cookies require a full
 16-byte tag.
@@ -248,10 +248,10 @@ until an owner revokes them; a banned login keeps direct read access until its t
 email binding relies on Supabase requiring confirmed emails; the functions are callable through
 the Data API as soon as the migration runs, whatever the worker's flag says.
 
-A suspended company (or one scheduled for deletion) is frozen, not hidden: its members can
+A suspended organization (or one scheduled for deletion) is frozen, not hidden: its members can
 still read the roster and its admins the audit log, and an owner or admin can still end
-support access, so suspending a company never holds a support grant open. Scheduling deletion
-only records the date; nothing removes the company's rows yet, so that step is manual until a
+support access, so suspending an organization never holds a support grant open. Scheduling deletion
+only records the date; nothing removes the organization's rows yet, so that step is manual until a
 cleanup job exists. The database accepts an invite lifetime of at most 15 days (the worker
 always asks for 14).
 

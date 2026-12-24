@@ -199,12 +199,8 @@ describe('admin portal access', () => {
 
   it('sends no email to an address that is not staff, but answers the same way', async () => {
     const t = setup()
-    const staffPage = await (
-      await t.send('/login', { form: { email: STAFF.email } })
-    ).text()
-    const otherPage = await (
-      await t.send('/login', { form: { email: OTHER.email } })
-    ).text()
+    const staffPage = await (await t.send('/login', { form: { email: STAFF.email } })).text()
+    const otherPage = await (await t.send('/login', { form: { email: OTHER.email } })).text()
     expect(t.sent).toEqual([STAFF.email])
     expect(otherPage.replace(OTHER.email, 'X')).toBe(staffPage.replace(STAFF.email, 'X'))
   })

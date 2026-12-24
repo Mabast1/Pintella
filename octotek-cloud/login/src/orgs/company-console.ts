@@ -1,4 +1,4 @@
-// The company console (/company, /join): where client companies manage their members, invites,
+// The organization console (/company, /join): where client organizations manage their members, invites,
 // support access and audit log. Every store call carries the person's own token, so the database
 // decides; these pages only hide what would be refused.
 import { isSameOrigin } from '../admin'
@@ -453,7 +453,7 @@ export function createCompanyConsole(deps: CompanyDeps) {
           409,
           messagePage(
             'You are already a member',
-            'This account already belongs to that company, so the invite was not needed.'
+            'This account already belongs to that organization, so the invite was not needed.'
           )
         )
       }
@@ -501,7 +501,7 @@ export function createCompanyConsole(deps: CompanyDeps) {
 
   const notFound = (who: Who) => page(404, notFoundPage(who.viewer))
 
-  /** Unknown and not-a-member are the same answer, so a company's existence is never revealed. */
+  /** Unknown and not-a-member are the same answer, so an organization's existence is never revealed. */
   async function findOrg(who: Who, slug: string): Promise<OrgDetail | null> {
     if (!SLUG.test(slug)) return null
     const org = await store.getBySlug(who.session.a, slug)
@@ -670,9 +670,9 @@ export function createCompanyConsole(deps: CompanyDeps) {
       back = settings
       run = async () => {
         const name = parseOrgName(form.get('name'))
-        if (!name) throw new FormError('Enter a company name of up to 80 characters.')
+        if (!name) throw new FormError('Enter an organization name of up to 80 characters.')
         const renamed = await store.rename(token, org.id, name, ctx)
-        return { to: settings, ok: `The company is now called ${renamed.name}.` }
+        return { to: settings, ok: `The organization is now called ${renamed.name}.` }
       }
     } else if (section === 'support' && parts.length === 3 && item === 'grant') {
       back = settings
@@ -695,7 +695,9 @@ export function createCompanyConsole(deps: CompanyDeps) {
         const userId = form.get('userId')
         if (!isUuid(userId)) throw new FormError('Choose the new primary owner.')
         if ((form.get('confirm') ?? '').trim() !== org.name) {
-          throw new FormError('The company name you typed does not match. Nothing was changed.')
+          throw new FormError(
+            'The organization name you typed does not match. Nothing was changed.'
+          )
         }
         await store.transferPrimaryOwner(token, org.id, userId, ctx)
         return { to: settings, ok: 'Primary ownership was transferred. You are still an owner.' }
@@ -755,7 +757,7 @@ export function createCompanyConsole(deps: CompanyDeps) {
         403,
         messagePage('Request blocked', `Open this page directly and try again.`, {
           href: '/company',
-          label: 'Go to your company'
+          label: 'Go to your organization'
         })
       )
     }

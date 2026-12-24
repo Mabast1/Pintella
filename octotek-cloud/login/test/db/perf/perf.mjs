@@ -61,7 +61,7 @@ async function seed() {
     `insert into public.octotek_org_members (org_id, user_id, role, is_primary_owner, provisioned_by)
        select id, id, 'owner', true, 'system' from auth.users`
   )
-  // Company 1 is the large one; the rest share the remaining memberships evenly.
+  // Organization 1 is the large one; the rest share the remaining memberships evenly.
   await db.query(
     `insert into public.octotek_org_members (org_id, user_id, role, is_primary_owner, status)
        select ('10000000-0000-4000-8000-' || lpad(to_hex(org), 12, '0'))::uuid,
@@ -78,7 +78,7 @@ async function seed() {
          ) ranked`,
     [BIG_ORG_MEMBERS, ORGS, MEMBERSHIPS]
   )
-  // The person the timings run as: an admin of the large company and a member of 4 others.
+  // The person the timings run as: an admin of the large organization and a member of 4 others.
   await db.query(
     `insert into public.octotek_org_members (org_id, user_id, role)
        select ('10000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,
@@ -144,7 +144,7 @@ try {
   console.log(`seeded in ${((Date.now() - started) / 1000).toFixed(1)} s:`, counts.rows[0])
   console.log(`median of ${RUNS} runs, planning + execution\n`)
   await time(
-    'octotek_my_orgs() (5 companies + Personal)',
+    'octotek_my_orgs() (5 organizations + Personal)',
     'authenticated',
     ADMIN,
     'select public.octotek_my_orgs()'
@@ -156,14 +156,14 @@ try {
     'select id, name from public.octotek_orgs'
   )
   await time(
-    'direct select octotek_org_members, 22-person company (RLS)',
+    'direct select octotek_org_members, 22-person organization (RLS)',
     'authenticated',
     ADMIN,
     'select user_id, role, status from public.octotek_org_members where org_id = $1',
     [MID]
   )
   await time(
-    'direct select octotek_org_members, 5,000-person company',
+    'direct select octotek_org_members, 5,000-person organization',
     'authenticated',
     ADMIN,
     'select user_id, role, status from public.octotek_org_members where org_id = $1',
@@ -184,28 +184,28 @@ try {
     [BIG]
   )
   await time(
-    'octotek_org_get, 22-person company',
+    'octotek_org_get, 22-person organization',
     'authenticated',
     ADMIN,
     'select public.octotek_org_get($1)',
     [MID]
   )
   await time(
-    'octotek_org_get with seat usage, 5,000-person company',
+    'octotek_org_get with seat usage, 5,000-person organization',
     'authenticated',
     ADMIN,
     'select public.octotek_org_get($1)',
     [BIG]
   )
   await time(
-    'octotek_org_roster, 22-person company',
+    'octotek_org_roster, 22-person organization',
     'authenticated',
     ADMIN,
     'select public.octotek_org_roster($1)',
     [MID]
   )
   await time(
-    'octotek_org_roster, 5,000-person company',
+    'octotek_org_roster, 5,000-person organization',
     'authenticated',
     ADMIN,
     'select public.octotek_org_roster($1)',
@@ -230,14 +230,14 @@ try {
     [MID]
   )
   await time(
-    'octotek_org_invite_create, 22-person company',
+    'octotek_org_invite_create, 22-person organization',
     'authenticated',
     { ...ADMIN, sub: midOwner.rows[0].user_id },
     `select public.octotek_org_invite_create($1, 'new@perf.test', 'member', $2, now() + interval '14 days')`,
     [MID, 'ab'.repeat(32)]
   )
   await time(
-    'octotek_org_invite_create, 5,000-person company',
+    'octotek_org_invite_create, 5,000-person organization',
     'authenticated',
     ADMIN,
     `select public.octotek_org_invite_create($1, 'new@perf.test', 'member', $2, now() + interval '14 days')`,
@@ -269,7 +269,7 @@ try {
     `select public.octotek_staff_orgs('user5021@perf', 50, 0)`
   )
   await time(
-    'octotek_staff_org, 22-person company',
+    'octotek_staff_org, 22-person organization',
     'service_role',
     { role: 'service_role' },
     'select public.octotek_staff_org($1)',
@@ -291,7 +291,7 @@ try {
     [ADMIN.sub]
   )
   await time(
-    'seat count, 5,000-person company',
+    'seat count, 5,000-person organization',
     'octotek_test_owner',
     {},
     `select count(*) from public.octotek_org_members where org_id = $1 and status = 'active' and role <> 'guest'`,
@@ -305,7 +305,7 @@ try {
     [BIG]
   )
   await time(
-    'already a member? (by email, 5,000-person company)',
+    'already a member? (by email, 5,000-person organization)',
     'octotek_test_owner',
     {},
     `select 1 from public.octotek_org_members m join auth.users u on u.id = m.user_id

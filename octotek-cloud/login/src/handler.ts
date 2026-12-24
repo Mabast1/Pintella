@@ -497,7 +497,7 @@ export function createHandler(
         })
       : null
 
-  const company =
+  const organization =
     config.orgsEnabled && deps.orgs
       ? createCompanyConsole({
           config,
@@ -729,8 +729,8 @@ export function createHandler(
       if (artifactResponse) {
         return artifactResponse
       }
-      // Seam: the company console (/company, /join) is consulted here, before the JSON API.
-      const companyResponse = company ? await company.handle(request, url, path) : null
+      // Seam: the organization console (/company, /join) is consulted here, before the JSON API.
+      const companyResponse = organization ? await organization.handle(request, url, path) : null
       if (companyResponse) {
         return companyResponse
       }
@@ -764,8 +764,8 @@ export function createHandler(
         case 'GET /v1/desktop/auth/oauth-callback':
           return admin && url.searchParams.get(ADMIN_CALLBACK_FLAG) === '1'
             ? await admin.emailLink(request, url)
-            : company && url.searchParams.get(COMPANY_CALLBACK_FLAG) === '1'
-              ? await company.emailLink(request, url)
+            : organization && url.searchParams.get(COMPANY_CALLBACK_FLAG) === '1'
+              ? await organization.emailLink(request, url)
               : await oauthCallback(url)
         case 'GET /v1/desktop/auth/cancel':
           return await cancel(url)

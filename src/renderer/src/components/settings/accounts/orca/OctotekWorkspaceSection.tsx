@@ -27,7 +27,7 @@ function fallbackNotice(status: OctotekWorkspacesStatus, t: Translate): string |
   if (!fallback) {
     return null
   }
-  const name = fallback.name ?? t('settings.octotekWorkspaces.thatWorkspace', 'That workspace')
+  const name = fallback.name ?? t('settings.octotekWorkspaces.thatWorkspace', 'That organization')
   return fallback.reason === 'not-active'
     ? t(
         'settings.octotekWorkspaces.fallbackNotActive',
@@ -45,13 +45,13 @@ function problemNotice(status: OctotekWorkspacesStatus, t: Translate): string | 
   if (status.problem === 'reconnect-required') {
     return t(
       'settings.octotekWorkspaces.reconnect',
-      'Your session expired. Sign in again to update your workspaces.'
+      'Your session expired. Sign in again to update your organizations.'
     )
   }
   if (status.problem === 'failed') {
     return t(
       'settings.octotekWorkspaces.failed',
-      'Couldn’t update your workspaces. Check your connection and try again.'
+      'Couldn’t update your organizations. Check your connection and try again.'
     )
   }
   return null
@@ -115,7 +115,7 @@ function WorkspaceRow({
           className="shrink-0"
           onClick={() => void openConsole(workspace, t)}
         >
-          {t('settings.octotekWorkspaces.openConsole', 'Open company console')}
+          {t('settings.octotekWorkspaces.openConsole', 'Open organization console')}
           <ExternalLink />
         </Button>
       ) : null}
@@ -141,7 +141,7 @@ export function OctotekWorkspaceSection(): React.JSX.Element | null {
     setBusy(true)
     return runOctotekWorkspacesAction(action).finally(() => setBusy(false))
   }
-  const title = t('settings.octotekWorkspaces.title', 'Workspace')
+  const title = t('settings.octotekWorkspaces.title', 'Organization')
   const notices = [fallbackNotice(status, t), problemNotice(status, t)].filter(
     (line): line is string => line !== null
   )
@@ -152,7 +152,7 @@ export function OctotekWorkspaceSection(): React.JSX.Element | null {
         title={title}
         description={t(
           'settings.octotekWorkspaces.description',
-          'Switching only chooses which workspace you are working in. Your settings, colleagues and projects stay with your account.'
+          'Switching only chooses where you are working: Personal or an organization. Your settings, colleagues and projects stay with your account.'
         )}
         action={
           <Button
@@ -186,7 +186,7 @@ export function OctotekWorkspaceSection(): React.JSX.Element | null {
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.octotekWorkspaces.onlyPersonal',
-            'Company workspaces appear here once a company invites you.'
+            'Organizations appear here once one invites you.'
           )}
         </p>
       )}

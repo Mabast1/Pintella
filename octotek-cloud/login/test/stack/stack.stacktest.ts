@@ -77,7 +77,7 @@ const rest = (token: string, method: string, path: string, json?: unknown): Prom
     json
   })
 
-async function company(name: string, slug: string, seats: number, ownerEmail: string) {
+async function organization(name: string, slug: string, seats: number, ownerEmail: string) {
   const fresh = newInviteSecret(Date.now())
   const detail = await staffStore.create(staffActor, {
     name,
@@ -139,9 +139,9 @@ describe('the whole stack over real HTTP', () => {
     expect((await api({ ...ava, token: 'not-a-token' }, 'GET', '/v1/orgs')).status).toBe(401)
   })
 
-  it('lets staff create two companies and their owners accept through the worker', async () => {
-    acme = await company('Acme', 'acme', 2, ava.email)
-    bolt = await company('Bolt', 'bolt', 3, ben.email)
+  it('lets staff create two organizations and their owners accept through the worker', async () => {
+    acme = await organization('Acme', 'acme', 2, ava.email)
+    bolt = await organization('Bolt', 'bolt', 3, ben.email)
 
     const wrongPerson = await api(ben, 'POST', '/v1/invites/accept', { token: acme.ownerSecret })
     expect(wrongPerson.status).toBe(403)
@@ -186,7 +186,7 @@ describe('the whole stack over real HTTP', () => {
     ])
   })
 
-  it("answers 404 to another company's owner on every route of the company", async () => {
+  it("answers 404 to another organization's owner on every route of the organization", async () => {
     const base = `/v1/orgs/${acme.id}`
     const invite = (
       await db.query(`select id from public.octotek_org_invites where org_id = $1 limit 1`, [
@@ -222,7 +222,7 @@ describe('the whole stack over real HTTP', () => {
     expect(mine.body.organizations.map((o: { id: string }) => o.id)).not.toContain(acme.id)
   })
 
-  it('keeps a member JWT inside its own company when it goes straight to PostgREST', async () => {
+  it('keeps a member JWT inside its own organization when it goes straight to PostgREST', async () => {
     const orgs = await rest(mia.token, 'GET', 'octotek_orgs?select=id,name')
     expect(orgs.status).toBe(200)
     const seen = orgs.body.map((o: { id: string }) => o.id)

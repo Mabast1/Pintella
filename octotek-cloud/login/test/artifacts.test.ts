@@ -22,7 +22,12 @@ function setup() {
     shareUrl: (_request, slug) => `https://share.example.test/${slug}`,
     now: () => 1_000_000
   }
-  const api = (method: string, path: string, who: string, init: { body?: unknown; headers?: Record<string, string> } = {}) =>
+  const api = (
+    method: string,
+    path: string,
+    who: string,
+    init: { body?: unknown; headers?: Record<string, string> } = {}
+  ) =>
     handleArtifactApi(
       new Request(`${BASE}${path}`, {
         method,
@@ -35,13 +40,27 @@ function setup() {
   return { store, deps, api }
 }
 
-const markdown = { content: '# Hi <script>x</script>', contentType: 'text/markdown', fileName: 'notes.md' }
+const markdown = {
+  content: '# Hi <script>x</script>',
+  contentType: 'text/markdown',
+  fileName: 'notes.md'
+}
 
 describe('artifact sharing', () => {
   it('replays a create with the same idempotency key instead of making a second artifact', async () => {
     const { api, store } = setup()
-    const first = await (await api('POST', '/v1/artifacts', 'alice', { body: markdown, headers: { 'idempotency-key': 'k1' } })).json()
-    const again = await (await api('POST', '/v1/artifacts', 'alice', { body: markdown, headers: { 'idempotency-key': 'k1' } })).json()
+    const first = await (
+      await api('POST', '/v1/artifacts', 'alice', {
+        body: markdown,
+        headers: { 'idempotency-key': 'k1' }
+      })
+    ).json()
+    const again = await (
+      await api('POST', '/v1/artifacts', 'alice', {
+        body: markdown,
+        headers: { 'idempotency-key': 'k1' }
+      })
+    ).json()
     expect(again.artifact.slug).toBe(first.artifact.slug)
     expect(again.editToken).toBe(first.editToken)
     expect(store.rows.size).toBe(1)
@@ -52,9 +71,23 @@ describe('artifact sharing', () => {
     const { api, store } = setup()
     const created = await (await api('POST', '/v1/artifacts', 'alice', { body: markdown })).json()
     const path = `/v1/artifacts/${created.artifact.slug}`
-    expect((await api('PUT', path, 'bob', { body: markdown, headers: { 'x-orca-edit-token': created.editToken } })).status).toBe(404)
+    expect(
+      (
+        await api('PUT', path, 'bob', {
+          body: markdown,
+          headers: { 'x-orca-edit-token': created.editToken }
+        })
+      ).status
+    ).toBe(404)
     expect((await api('DELETE', path, 'bob')).status).toBe(404)
-    expect((await api('PUT', path, 'alice', { body: markdown, headers: { 'x-orca-edit-token': 'wrong' } })).status).toBe(403)
+    expect(
+      (
+        await api('PUT', path, 'alice', {
+          body: markdown,
+          headers: { 'x-orca-edit-token': 'wrong' }
+        })
+      ).status
+    ).toBe(403)
     expect((await (await api('GET', '/v1/artifacts', 'bob')).json()).artifacts).toHaveLength(0)
     expect((await api('DELETE', path, 'alice')).status).toBe(204)
     expect(store.rows.size).toBe(0)
@@ -79,7 +112,12 @@ describe('artifact sharing', () => {
     const { api, deps } = setup()
     const created = await (await api('POST', '/v1/artifacts', 'alice', { body: markdown })).json()
     const page = (path: string, method = 'GET') =>
-      handleShareHostRequest(new Request(`https://share.example.test${path}`, { method }), path, deps, (t) => t)
+      handleShareHostRequest(
+        new Request(`https://share.example.test${path}`, { method }),
+        path,
+        deps,
+        (t) => t
+      )
     expect((await page(`/${created.artifact.slug}`)).status).toBe(200)
     expect((await page(`/a/${created.artifact.slug}`)).status).toBe(200)
     expect((await page('/v1/artifacts')).status).toBe(404)

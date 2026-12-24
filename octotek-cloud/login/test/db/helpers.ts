@@ -117,10 +117,10 @@ export async function makeStaff(): Promise<Staff> {
   return { p_staff_user: person.id, p_staff_email: person.email }
 }
 
-export type Company = { id: string; slug: string; name: string; owner: Person; staff: Staff }
+export type Organization = { id: string; slug: string; name: string; owner: Person; staff: Staff }
 
-/** A company made the real way: staff create it, the invited owner accepts. */
-export async function makeCompany(seats = 10, staff?: Staff): Promise<Company> {
+/** An organization made the real way: staff create it, the invited owner accepts. */
+export async function makeCompany(seats = 10, staff?: Staff): Promise<Organization> {
   const by = staff ?? (await makeStaff())
   const owner = await makePerson('owner')
   const slug = `co-${short()}`
@@ -145,14 +145,14 @@ export async function makeCompany(seats = 10, staff?: Staff): Promise<Company> {
 export type Invite = { id: string; hash: string; email: string }
 
 export async function invite(
-  company: Company,
+  organization: Organization,
   by: Person,
   email: string,
   role: string
 ): Promise<Invite> {
   const hash = tokenHash()
   const created = await rpc(by, 'octotek_org_invite_create', {
-    p_org: company.id,
+    p_org: organization.id,
     p_email: email,
     p_role: role,
     p_token_hash: hash,
@@ -162,14 +162,14 @@ export async function invite(
 }
 
 /** A new person who joins `company` with `role` through an invite from its owner. */
-export async function join(company: Company, role: string, by?: Person): Promise<Person> {
+export async function join(organization: Organization, role: string, by?: Person): Promise<Person> {
   const person = await makePerson(role)
-  const sent = await invite(company, by ?? company.owner, person.email, role)
+  const sent = await invite(organization, by ?? organization.owner, person.email, role)
   await rpc(person, 'octotek_org_invite_accept', { p_token_hash: sent.hash })
   return person
 }
 
-export async function seats(company: Company): Promise<{
+export async function seats(organization: Organization): Promise<{
   limit: number
   members: number
   pendingInvites: number
@@ -177,7 +177,7 @@ export async function seats(company: Company): Promise<{
   available: number
   guests: number
 }> {
-  return (await rpc(company.owner, 'octotek_org_get', { p_org: company.id })).seats
+  return (await rpc(organization.owner, 'octotek_org_get', { p_org: organization.id })).seats
 }
 
 export async function auditActions(orgId: string): Promise<string[]> {

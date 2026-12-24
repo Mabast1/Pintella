@@ -27,7 +27,7 @@ export function OctotekWorkspacePill(): React.JSX.Element | null {
           variant="ghost-muted"
           size="xs"
           className="min-w-0 max-w-36"
-          aria-label={t('settings.octotekWorkspaces.switcherLabel', 'Workspace: {{name}}', {
+          aria-label={t('settings.octotekWorkspaces.switcherLabel', 'Organization: {{name}}', {
             name
           })}
         >

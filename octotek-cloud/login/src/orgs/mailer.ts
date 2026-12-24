@@ -7,7 +7,7 @@ const RESEND_URL = 'https://api.resend.com/emails'
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif"
 
 const ROLE_WORDS: Record<OrgRole, string> = {
-  owner: 'an owner, with full control of the company workspace',
+  owner: 'an owner, with full control of the organization workspace',
   admin: 'an admin, who can invite people and manage the workspace',
   member: 'a member',
   guest: 'a guest, with limited access'
@@ -56,7 +56,7 @@ export function inviteEmail(message: InviteMessage): {
   html: string
   text: string
 } {
-  const org = oneLine(message.orgName, 80) || 'your company'
+  const org = oneLine(message.orgName, 80) || 'your organization'
   const inviter = oneLine(message.invitedBy ?? '', 120) || 'OctoTEK'
   const to = oneLine(message.to, 254)
   const link = safeLink(message.link)

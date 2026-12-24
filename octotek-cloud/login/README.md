@@ -135,7 +135,7 @@ npm run local -- --reset --seed
 
 starts this service on http://localhost:8788 against a local Postgres and a real PostgREST, with
 a stand-in for Supabase Auth: any email signs in with the code `123456`, and `staff@octotek.io`
-is the staff member. It prints every address and the join links of two demo companies. Leave
+is the staff member. It prints every address and the join links of two demo organizations. Leave
 out `--reset` to keep the data from last time. `npm run test:stack` runs the end-to-end test on
 the same stack. What is real and what is not: `scripts/local-stack/README.md`.
 

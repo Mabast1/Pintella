@@ -108,7 +108,7 @@ function dump(fakes: OrgFakes): string {
 
 const secretIn = (html: string) => /\/join\/([A-Za-z0-9_-]{32,128})/.exec(html)?.[1]
 
-describe('company console flag', () => {
+describe('organization console flag', () => {
   it('is not served unless organizations are enabled', async () => {
     const t = setup({ enabled: false })
     const { secret } = t.fakes.seedInvite(t.acme.id, { email: 'new@acme.test', role: 'member' })
@@ -126,7 +126,7 @@ describe('company console flag', () => {
   })
 })
 
-describe('company console sessions', () => {
+describe('organization console sessions', () => {
   it('needs a sign-in for every page and sets a locked-down cookie', async () => {
     const t = setup()
     const b = t.browser()
@@ -233,8 +233,8 @@ describe('company console sessions', () => {
   })
 })
 
-describe('company console isolation', () => {
-  it('answers a non-member exactly as it answers for a company that does not exist', async () => {
+describe('organization console isolation', () => {
+  it('answers a non-member exactly as it answers for an organization that does not exist', async () => {
     const t = setup()
     const rita = t.fakes.addUser({ email: 'rita@rival.test' })
     t.fakes.seedCompany({ name: 'Rival', slug: 'rival', owner: rita })
@@ -301,7 +301,7 @@ describe('company console isolation', () => {
   })
 })
 
-describe('company console actions', () => {
+describe('organization console actions', () => {
   it('refuses a form posted from another site', async () => {
     const t = setup()
     const b = t.browser()
@@ -514,7 +514,7 @@ describe('invite links', () => {
 describe('escaping', () => {
   it('escapes every value a person controls, on every page', async () => {
     const t = setup()
-    const company = '<script>alert("c")</script>'
+    const organization = '<script>alert("c")</script>'
     const person = '<img src=x onerror=alert(1)>'
     const reason = '"><svg onload=alert(2)>'
     const email = "o'<b>@evil.test"
@@ -522,9 +522,9 @@ describe('escaping', () => {
     const mark = t.fakes.addUser({ email, name: person })
     const evil = t.fakes.seedCompany({ name: 'Plain', slug: 'evil', owner: olga })
     t.fakes.seedMember(evil.id, mark.id, 'member')
-    t.fakes.seedCompany({ name: company, slug: 'evil-two', owner: olga })
+    t.fakes.seedCompany({ name: organization, slug: 'evil-two', owner: olga })
     const token = t.fakes.tokenFor(olga.id)
-    await t.fakes.store.rename(token, evil.id, company)
+    await t.fakes.store.rename(token, evil.id, organization)
     await t.fakes.store.grantSupportAccess(token, evil.id, { hours: 24, reason })
     await t.fakes.staff.setMemberRole(STAFF, evil.id, mark.id, 'admin')
     t.fakes.state.audit.push({
@@ -562,7 +562,7 @@ describe('escaping', () => {
     expect(all).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(all).toContain('&quot;&gt;&lt;svg onload=alert(2)&gt;')
     expect(all).toContain('o&#39;&lt;b&gt;@evil.test')
-    for (const raw of [company, person, reason, email, '<svg onload', '<img', '<b>@']) {
+    for (const raw of [organization, person, reason, email, '<svg onload', '<img', '<b>@']) {
       expect([raw, all.includes(raw)]).toEqual([raw, false])
     }
   })

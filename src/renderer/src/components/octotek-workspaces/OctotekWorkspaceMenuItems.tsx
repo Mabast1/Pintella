@@ -22,7 +22,7 @@ export function OctotekWorkspaceMenuItems({
   return (
     <>
       <DropdownMenuLabel>
-        {t('settings.octotekWorkspaces.switchTitle', 'Switch workspace')}
+        {t('settings.octotekWorkspaces.switchTitle', 'Switch organization')}
       </DropdownMenuLabel>
       <DropdownMenuRadioGroup
         value={status.activeWorkspaceId ?? ''}
