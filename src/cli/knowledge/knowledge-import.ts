@@ -64,11 +64,11 @@ export const KNOWLEDGE_IMPORT_HANDLERS: Record<string, CommandHandler> = {
       { timeoutMs: PLAN_TIMEOUT_MS }
     )
     if (ctx.flags.get('dry-run') === true) {
-      print(ctx, planned, formatImportPlan)
+      print(ctx, planned, (plan) => formatImportPlan(plan))
       return
     }
     if (!ctx.json) {
-      console.error(formatImportPlan(planned.result))
+      console.error(formatImportPlan(planned.result, false))
     }
     const started = await ask<KbImportJob>(ctx, 'knowledge.importStart', {
       planId: planned.result.planId

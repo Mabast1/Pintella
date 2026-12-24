@@ -10,6 +10,7 @@ const QUOTED_NOTE =
 const OWNER_NOTE =
   'Works only for the signed-in owner. A colleague answering someone else is refused with knowledge_owner_only.'
 const PRIVATE_NOTE = '--private uses your own private library instead of the organization.'
+const ID_NOTE = 'Ids are written in full, as `knowledge list` and `knowledge search` print them.'
 
 export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -48,10 +49,13 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['item'],
     notes: [
       '--at is the passage number a search result gave. Without it, reading starts at the first passage.',
+      ID_NOTE,
       QUOTED_NOTE,
       OWNER_NOTE
     ],
-    examples: ['orca knowledge read 7b1c0e4a --at 12 --before 2 --after 6']
+    examples: [
+      'orca knowledge read 7b1c0e4a-2d3f-4a5b-8c6d-9e0f1a2b3c4d --at 12 --before 2 --after 6'
+    ]
   },
   {
     path: ['knowledge', 'list'],
@@ -92,11 +96,12 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
       'Only when the owner asked for it. Everyone who can open the folder can then find the file.',
       'Reads PDF, Word, PowerPoint, Excel, CSV, HTML, Markdown and plain text, up to 25 MB.',
       'Reading takes a moment after upload: `knowledge get <itemId>` shows when it is ready.',
+      ID_NOTE,
       OWNER_NOTE
     ],
     examples: [
-      'orca knowledge upload ./handbook.pdf --to 3f9a2c1d',
-      'orca knowledge upload ./handbook-v2.pdf --replace 7b1c0e4a'
+      'orca knowledge upload ./handbook.pdf --to 3f9a2c1d-5b7e-4c1a-9d2f-8a6b4c0e1f23',
+      'orca knowledge upload ./handbook-v2.pdf --replace 7b1c0e4a-2d3f-4a5b-8c6d-9e0f1a2b3c4d'
     ]
   },
   {
@@ -118,13 +123,15 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'Only when the owner asked for it. Everyone who can open the folder can then find the files.',
       '--dry-run prints the plan and changes nothing: folders to create, files to upload, files skipped and why, and who will see them.',
+      'A file that could not be read in an earlier import is uploaded again. A single file that is not a ZIP file goes through `knowledge upload`.',
       'A folder is made again under the target with its own name. A ZIP file is never unpacked to disk. Links are not followed.',
       'Up to 20,000 files and 5 GB in one import, 25 MB per file. Exits with 1 when any file failed.',
+      ID_NOTE,
       OWNER_NOTE
     ],
     examples: [
-      'orca knowledge import ./policies --to 3f9a2c1d --dry-run',
-      'orca knowledge import ./policies.zip --to 3f9a2c1d'
+      'orca knowledge import ./policies --to 3f9a2c1d-5b7e-4c1a-9d2f-8a6b4c0e1f23 --dry-run',
+      'orca knowledge import ./policies.zip --to 3f9a2c1d-5b7e-4c1a-9d2f-8a6b4c0e1f23'
     ]
   },
   {

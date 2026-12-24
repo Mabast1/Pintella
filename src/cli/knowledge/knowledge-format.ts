@@ -31,13 +31,14 @@ const REFUSALS: Record<string, string> = {
   not_available: 'Organization knowledge is not available here.',
   no_organization: 'You are not working in an organization. Use --private for your own library.',
   org_not_found: 'That organization was not found.',
-  org_suspended: 'This organization is suspended. Ask an owner of the organization.',
+  org_suspended: 'This organization is paused. Ask an owner of the organization.',
   forbidden: 'You do not have access to do that. Ask someone who manages the folder.',
   item_not_found:
-    'No folder or file has that id, or you cannot see it. Find ids with `knowledge list` or `knowledge search`.',
+    'No folder or file has that id, or you cannot see it. Use the full id, as `knowledge list` or `knowledge search` prints it.',
   version_not_found: 'That upload was not found. Upload the file again.',
   not_a_folder: 'That id is a file, not a folder.',
-  invalid_request: 'The request was not valid. Check the ids and values, then try again.',
+  invalid_request:
+    'The request was not valid. Ids must be written in full, as `knowledge list` prints them. Check the ids and values, then try again.',
   unsupported_type:
     'That kind of file cannot be read. Use PDF, Word, PowerPoint, Excel, CSV, HTML, Markdown or plain text.',
   file_too_large: 'The file is larger than 25 MB.',
@@ -61,6 +62,9 @@ const REFUSALS: Record<string, string> = {
   import_not_found:
     'No import has that id, or you cannot see it. Find ids with `knowledge imports`.',
   import_empty: 'There are no files to import there.',
+  import_not_zip: 'That is not a ZIP file, or the ZIP file is damaged. Nothing was imported.',
+  import_single_file:
+    'That is a single file, not a folder or a ZIP file. Add it with `knowledge upload <file> --to <folderId>`.',
   import_too_many_files:
     'There are more than 20,000 files there. Import a smaller folder, or its subfolders one at a time.',
   import_too_big:

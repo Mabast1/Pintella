@@ -31,6 +31,8 @@ export const IMPORT_REASON_TEXT: Record<KbImportReason, string> = {
   limit_reached: 'Too many new folders in one import',
   not_uploaded: 'Not uploaded',
   link: 'Links and shortcuts are not followed',
+  unreadable: 'Could not be read on this computer',
+  too_many_files: 'Past the number of files one import takes',
   unsafe_path: 'The path points outside the ZIP file',
   canceled: 'Not uploaded because the import was canceled',
   duplicate_file: 'This exact file is already in the folder',
@@ -43,7 +45,7 @@ export const IMPORT_REASON_TEXT: Record<KbImportReason, string> = {
   network_error: 'The service could not be reached',
   server_error: 'The service had a problem',
   not_signed_in: 'Nobody is signed in',
-  org_suspended: 'The organization is suspended',
+  org_suspended: 'The organization is paused',
   unreadable_file: 'The file is damaged or empty',
   no_text: 'The PDF has no text layer (it looks scanned)',
   encrypted_file: 'The file is protected with a password',
@@ -58,7 +60,9 @@ export function importReasonText(reason: string): string {
   return IMPORT_REASON_TEXT[reason as KbImportReason] ?? `Not imported (${reason})`
 }
 
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`
+const n = (count: number): string => count.toLocaleString('en-US')
+const plural = (count: number, word: string): string =>
+  `${n(count)} ${word}${count === 1 ? '' : 's'}`
 const quoted = (text: string): string => inlineUntrusted(text, 400)
 
 function audienceLine(entry: KbAccessEntry): string {
@@ -73,10 +77,10 @@ function audienceLine(entry: KbAccessEntry): string {
 
 const groupLines = (groups: readonly KbImportSkipGroup[]): string[] =>
   groups.flatMap((group) => [
-    `  ${importReasonText(group.reason)}: ${group.count}`,
+    `  ${importReasonText(group.reason)}: ${n(group.count)}`,
     ...group.examples.map((path) => `    ${quoted(path)}`),
     ...(group.count > group.examples.length
-      ? [`    and ${group.count - group.examples.length} more`]
+      ? [`    and ${n(group.count - group.examples.length)} more`]
       : [])
   ])
 
@@ -84,16 +88,20 @@ const groupLines = (groups: readonly KbImportSkipGroup[]): string[] =>
 const reasonLines = (rows: readonly { path: string; reason?: string | null }[]): string[] =>
   groupLines(groupKbImportReasons(rows, Number.MAX_SAFE_INTEGER))
 
-export function formatImportPlan(preview: KbImportPreview): string {
+/** The plan of an import. Only a dry run says that nothing was changed: a real import goes on. */
+export function formatImportPlan(preview: KbImportPreview, dryRun = true): string {
   return [
-    `Plan for ${quoted(preview.sourceName)} (${preview.sourceKind}). Nothing was changed.`,
-    `Files to upload: ${preview.filesToUpload} (${formatFileSize(preview.bytesToUpload)})`,
-    `Folders to create: ${preview.foldersToCreate}`,
+    `Plan for ${quoted(preview.sourceName)} (${preview.sourceKind}).${dryRun ? ' Nothing was changed.' : ''}`,
+    `Files to upload: ${n(preview.filesToUpload)} (${formatFileSize(preview.bytesToUpload)})`,
+    ...(preview.filesToReplace > 0
+      ? [`  Of these, uploaded again after a failed read: ${n(preview.filesToReplace)}`]
+      : []),
+    `Folders to create: ${n(preview.foldersToCreate)}`,
     ...preview.folderExamples.map((folder) => `  ${quoted(folder)}`),
     ...(preview.foldersToCreate > preview.folderExamples.length
-      ? [`  and ${preview.foldersToCreate - preview.folderExamples.length} more`]
+      ? [`  and ${n(preview.foldersToCreate - preview.folderExamples.length)} more`]
       : []),
-    `Files skipped: ${preview.filesSkipped}`,
+    `Files skipped: ${n(preview.filesSkipped)}`,
     ...groupLines(preview.skipped),
     ...(preview.audience
       ? ['Who will see these files:', ...preview.audience.map(audienceLine)]
@@ -105,7 +113,7 @@ export function formatImportPlan(preview: KbImportPreview): string {
 }
 
 export const formatImportProgress = (job: KbImportJob): string =>
-  `Uploaded ${job.uploaded} of ${job.total}, being read ${job.reading}, ready ${job.ready}, failed ${job.failed}, skipped ${job.skipped}`
+  `Uploaded ${n(job.uploaded)} of ${n(job.total)}, being read ${n(job.reading)}, ready ${n(job.ready)}, failed ${n(job.failed)}, skipped ${n(job.skipped)}`
 
 export function formatImportResult(result: {
   job: KbImportJob
@@ -120,7 +128,7 @@ export function formatImportResult(result: {
       : job.error
         ? `Import of ${quoted(job.sourceName)} stopped early: ${importReasonText(job.error)}.`
         : `Import of ${quoted(job.sourceName)} finished.`,
-    `Ready: ${job.ready}. Still being read: ${job.reading}. Failed: ${job.failed}. Skipped: ${job.skipped}. Folders created: ${job.foldersCreated}.`,
+    `Ready: ${n(job.ready)}. Still being read: ${n(job.reading)}. Failed: ${n(job.failed)}. Skipped: ${n(job.skipped)}. Folders created: ${n(job.foldersCreated)}.`,
     ...(failed.length > 0 ? ['Failed:', ...reasonLines(failed)] : []),
     ...(skipped.length > 0 ? ['Skipped:', ...reasonLines(skipped)] : []),
     ...(job.importIds.length > 0
@@ -130,7 +138,7 @@ export function formatImportResult(result: {
 }
 
 const totalsLine = (totals: KbImportTotals): string =>
-  `ready ${totals.filesDone}, being read ${totals.filesProcessing}, waiting ${totals.filesWaiting}, failed ${totals.filesFailed}, skipped ${totals.filesSkipped}`
+  `ready ${n(totals.filesDone)}, being read ${n(totals.filesProcessing)}, waiting ${n(totals.filesWaiting)}, failed ${n(totals.filesFailed)}, skipped ${n(totals.filesSkipped)}`
 
 export function formatImportList(imports: readonly KbImportGroup[]): string {
   if (imports.length === 0) {
@@ -154,7 +162,7 @@ export function formatImportStatus(row: KbImport): string {
   return [
     `Import ${row.id}: ${quoted(row.sourceName)} (${row.sourceKind}), ${row.status}`,
     `Started ${row.createdAt}${row.finishedAt ? `, finished ${row.finishedAt}` : ''}`,
-    `Files: ${totalsLine(row.totals)}. Folders created: ${row.totals.foldersCreated}.`,
+    `Files: ${totalsLine(row.totals)}. Folders created: ${n(row.totals.foldersCreated)}.`,
     ...(failed.length > 0 ? ['Failed:', ...reasonLines(failed)] : []),
     ...(skipped.length > 0 ? ['Skipped:', ...reasonLines(skipped)] : [])
   ].join('\n')
