@@ -1,6 +1,25 @@
 import { expect, it } from 'vitest'
 import { onlyToPeople } from '../../shared/bots/standing-instruction-alone'
+import { splitAddresses } from '../../shared/google/email-address-list'
 import { attendeeEmails } from './google-calendar-attendees'
+
+it.each([
+  [
+    '"Ops <old@example.org>" <sam@example.org> (team), Lee <lee@example.org>',
+    ['sam@example.org', 'lee@example.org']
+  ],
+  ['sam@example.org <Sam@example.org>', ['sam@example.org']],
+  ['Sam Ops <sam@example.org> · Lead · contacts', ['sam@example.org']]
+])('invites the real mailboxes of %s', (flag, emails) => {
+  expect(attendeeEmails(splitAddresses(flag))).toEqual(emails)
+})
+
+it.each(['Sam <sam@example.org> Lee <lee@example.org>', 'Sam <sam@example.org> lee@example.org'])(
+  'refuses to drop a mailbox from %s',
+  (entry) => {
+    expect(() => attendeeEmails([entry])).toThrow('more than one email address')
+  }
+)
 
 it('invites the address a check of who is named would read, never one in the display name', () => {
   const entry = '"<eve@evil.example>" <dana@example.com>'

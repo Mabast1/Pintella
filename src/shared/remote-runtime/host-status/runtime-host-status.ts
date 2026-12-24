@@ -1,3 +1,4 @@
+import { PRODUCT_DISPLAY_NAME } from '../../branding/product-brand'
 import type { RemoteRuntimeSharedConnectionDiagnostics } from '../control/remote-runtime-shared-control-types'
 import type { RuntimeRpcFailure, RuntimeRpcResponse } from '../rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../session-graph/runtime-session-contracts'
@@ -23,8 +24,27 @@ export type RuntimeHostStatusSnapshot = {
   transport: 'unknown' | 'connecting' | 'ready' | 'disconnected'
   remoteControl?: RemoteRuntimeSharedConnectionDiagnostics | null
   retired?: true
+  /** WSL hosts only: checks have gone unanswered long enough to say so. */
+  unanswered?: true
   /** A host shared with this account, reached over its share: it is in no paired-server catalog. */
   sharedHost?: true
+}
+
+/** A host's snapshot before its first check. */
+export function uncheckedRuntimeHostStatusSnapshot(
+  host: Pick<RuntimeHostStatusSnapshot, 'environmentId' | 'pairingRevision' | 'sharedHost'>,
+  sequence: number
+): RuntimeHostStatusSnapshot {
+  return {
+    environmentId: host.environmentId,
+    pairingRevision: host.pairingRevision,
+    sequence,
+    checkedAt: 0,
+    status: null,
+    verification: 'checking',
+    transport: 'unknown',
+    ...(host.sharedHost ? { sharedHost: true } : {})
+  }
 }
 
 /** Share projected status and its snapshot evidence; optional fields let structural copies silently miss new semantics. */
@@ -96,7 +116,25 @@ export function isRuntimeHostPairingRefused(
   )
 }
 
+/** The dial failed or nothing answered: no evidence the server is there. */
+export const UNREACHED_RUNTIME_HOST_CODES: ReadonlySet<string> = new Set([
+  'remote_runtime_unavailable',
+  'runtime_timeout',
+  'runtime_unavailable'
+])
+
 export type RuntimeHostStatusResponse = RuntimeRpcResponse<RuntimeStatus>
+
+export function runtimeHostStatusTimeout(
+  transport: RuntimeHostStatusSnapshot['transport']
+): RuntimeRpcFailure {
+  return runtimeHostStatusFailure(
+    'runtime_unavailable',
+    transport === 'ready'
+      ? 'Status request timed out.'
+      : `Timed out waiting for the remote ${PRODUCT_DISPLAY_NAME} runtime.`
+  )
+}
 
 export function runtimeHostStatusFailure(code: string, message: string): RuntimeRpcFailure {
   return { id: 'status.get', ok: false, error: { code, message } }

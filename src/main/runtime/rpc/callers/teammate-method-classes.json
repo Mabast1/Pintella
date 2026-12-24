@@ -1283,6 +1283,7 @@
     "runtime.automaticWork.resume",
     "runtime.automaticWork.status",
     "runtime.clientEvents.claimLegacyJournalRetirement",
+    "runtimeEnvironment.reconnectWslHost",
     "runtimeEnvironment.wakeRecipeVm",
     "session.tabs.reopenClosed",
     "settings.get",

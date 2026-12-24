@@ -1,3 +1,4 @@
+import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import { describe, expect, it } from 'vitest'
 import { claudeApprovalItem } from '../claude/structured/journal/claude-structured-prompt-items'
 import { codexApprovalItem } from '../codex/structured/prompts/codex-structured-prompt-items'
@@ -96,8 +97,8 @@ describe('what an agent or a tool wrote on a Feishu/Lark prompt', () => {
       expect(fallback).not.toMatch(SPECIAL)
       expect(visible(fallback)).toBe(
         prompt.kind === 'approval'
-          ? `Approve ${prompt.tool}: please approve or deny in Orca.`
-          : `${words}: please answer in Orca.`
+          ? `Approve ${prompt.tool}: please approve or deny in ${PRODUCT_DISPLAY_NAME}.`
+          : `${words}: please answer in ${PRODUCT_DISPLAY_NAME}.`
       )
     }
   })
