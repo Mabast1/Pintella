@@ -55,6 +55,10 @@ export const ERROR_TEXT: Record<OrgErrorCode, string> = {
   personal_org: 'A Personal space has no members to manage.',
   slug_taken: 'That web address is already in use.',
   support_access_required: 'OctoTEK Support access is off for this organization.',
+  group_not_found: 'That group no longer exists.',
+  name_taken: 'Another group already has that name. Pick a different one.',
+  limit_reached:
+    'That is over the limit of 200 groups in an organization or 1,000 people in a group.',
   invalid_request: 'Something in that form was not valid. Check it and try again.',
   rate_limited: 'Too many requests. Wait a minute and try again.'
 }
@@ -193,6 +197,10 @@ input[readonly] { color: var(--muted); }
 .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .row > .f { flex: 1 1 220px; min-width: 0; }
 .row > .f.role { flex: 0 1 170px; }
+.picks { list-style: none; margin: 0 0 16px; padding: 0; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.picks li + li { border-top: 1px solid var(--line); }
+.picks label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
+.picks input { flex: none; width: 16px; height: 16px; padding: 0; accent-color: var(--pink); }
 .stack { display: grid; gap: 16px; max-width: 520px; }
 .setting { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
 .setting > div:first-child { flex: 1 1 320px; min-width: 0; }
@@ -360,7 +368,7 @@ const roleLabel = (value: unknown): string =>
     ? ROLE_LABEL[value as OrgRole]
     : String(value ?? 'unknown')
 
-const plural = (count: number, one: string, many = `${one}s`) =>
+export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`
 
 function day(iso: string): string {
@@ -413,13 +421,13 @@ function initials(name: string | null, email: string): string {
   return letters.toUpperCase()
 }
 
-const avatar = (name: string | null, email: string, large = false) =>
+export const avatar = (name: string | null, email: string, large = false) =>
   `<span class="avatar${large ? ' lg' : ''}" aria-hidden="true">${e(initials(name, email))}</span>`
 
 const errorBox = (error?: string) =>
   error ? `<div class="error" role="alert">${e(error)}</div>` : ''
 
-const hidden = (name: string, value: string) =>
+export const hidden = (name: string, value: string) =>
   `<input type="hidden" name="${name}" value="${e(value)}">`
 
 // ---- sign-in, invite and message pages
@@ -554,12 +562,19 @@ export type FlashView = {
   invite?: { email: string; link: string; emailed: boolean; expiresAt: string; resent: boolean }
 }
 
-export type Frame = { viewer: Viewer; org: OrgDetail; flash: FlashView | null; now: number }
+export type Frame = {
+  viewer: Viewer
+  org: OrgDetail
+  flash: FlashView | null
+  now: number
+  /** Whether this service has groups; the tab is shown to owners and admins only. */
+  groups?: boolean
+}
 
-type Tab = 'overview' | 'members' | 'settings' | 'audit'
+type Tab = 'overview' | 'members' | 'groups' | 'settings' | 'audit'
 
-const isAdmin = (org: OrgSummary) => ROLE_RANK[org.role] >= ROLE_RANK.admin
-const canManage = (org: OrgSummary) => isAdmin(org) && org.status === 'active'
+export const isAdmin = (org: OrgSummary) => ROLE_RANK[org.role] >= ROLE_RANK.admin
+export const canManage = (org: OrgSummary) => isAdmin(org) && org.status === 'active'
 
 function userArea(viewer: Viewer): string {
   return `<div class="who"><span class="me">${e(viewer.email)}</span><form method="post" action="/company/sign-out"><button class="link" type="submit">Sign out</button></form></div>`
@@ -607,7 +622,7 @@ function statusBanner(org: OrgSummary): string {
   return ''
 }
 
-function shell(frame: Frame, tab: Tab, title: string, body: string, narrow = false): string {
+export function shell(frame: Frame, tab: Tab, title: string, body: string, narrow = false): string {
   const { org, viewer } = frame
   const base = `/company/${e(org.slug ?? '')}`
   const link = (id: Tab, href: string, label: string) =>
@@ -615,7 +630,7 @@ function shell(frame: Frame, tab: Tab, title: string, body: string, narrow = fal
   return doc(
     `${title} · ${org.name}`,
     `<a class="skip" href="#main">Skip to content</a><header class="top"><div class="bar">${brand('/company')}<span class="sep" aria-hidden="true">/</span><a class="org" href="${base}">${e(org.name)}</a>${userArea(viewer)}</div>
-<nav class="tabs" aria-label="Organization">${link('overview', base, 'Overview')}${link('members', `${base}/members`, 'Members')}${link('settings', `${base}/settings`, 'Settings')}${isAdmin(org) ? link('audit', `${base}/audit`, 'Audit log') : ''}</nav></header>
+<nav class="tabs" aria-label="Organization">${link('overview', base, 'Overview')}${link('members', `${base}/members`, 'Members')}${frame.groups && isAdmin(org) ? link('groups', `${base}/groups`, 'Groups') : ''}${link('settings', `${base}/settings`, 'Settings')}${isAdmin(org) ? link('audit', `${base}/audit`, 'Audit log') : ''}</nav></header>
 <main id="main"${narrow ? ' class="narrow"' : ''}>${statusBanner(org)}${flashBox(frame.flash)}${body}</main>${FOOT}`
   )
 }
@@ -803,7 +818,7 @@ ${invites}`
   )
 }
 
-function confirm(args: {
+export function confirm(args: {
   label: string
   question: string
   action: string
@@ -921,6 +936,9 @@ const text = (value: unknown): string =>
   typeof value === 'string' ? value : typeof value === 'number' ? String(value) : ''
 
 /** The sentence after the actor's name, already escaped. */
+const people = (count: unknown): string =>
+  typeof count === 'number' ? plural(count, 'person', 'people') : 'people'
+
 function auditSentence(entry: OrgAuditEntry): string {
   const target = `<strong>${e(entry.targetLabel ?? 'someone')}</strong>`
   const before = entry.before ?? {}
@@ -973,6 +991,18 @@ function auditSentence(entry: OrgAuditEntry): string {
     }
     case 'support_access.revoked':
       return 'ended OctoTEK Support access'
+    case 'group.created':
+      return `created the group ${target}`
+    case 'group.updated':
+      return before.name === after.name
+        ? `changed the description of the group ${target}`
+        : `renamed the group ${from('name')} to <strong>${to('name')}</strong>`
+    case 'group.deleted':
+      return `deleted the group ${target}`
+    case 'group.members_added':
+      return `added ${e(people(after.added))} to the group ${target}`
+    case 'group.members_removed':
+      return `removed ${e(people(before.removed))} from the group ${target}`
     default:
       return `made a change (${e(entry.action.replace(/[._]/g, ' '))})${entry.targetLabel ? ` to ${target}` : ''}`
   }
@@ -1024,7 +1054,12 @@ ${rows ? `<div class="panel"><ol class="log">${rows}</ol></div>${pager}` : `<div
   )
 }
 
-export function restrictedPage(frame: Frame, tab: 'audit', title: string, message: string): string {
+export function restrictedPage(
+  frame: Frame,
+  tab: 'audit' | 'groups',
+  title: string,
+  message: string
+): string {
   return shell(
     frame,
     tab,

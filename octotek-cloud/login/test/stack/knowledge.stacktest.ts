@@ -89,9 +89,11 @@ async function upload(
   parentId: string,
   name: string,
   bytes: Uint8Array,
-  sent: Uint8Array = bytes
+  sent: Uint8Array = bytes,
+  importId?: string
 ): Promise<{ begin: Reply; put: Reply | null }> {
   const begin = await kb(person, 'POST', `/orgs/${org}/uploads`, {
+    importId,
     parentId,
     name,
     bytes: bytes.byteLength,
@@ -370,6 +372,219 @@ describe('knowledge over real HTTP: upload, read, search, access', () => {
     expect(shared.status, JSON.stringify(shared.body)).toBe(200)
     const guestHit = (await search(gil, org, 'acquisition of Bolt'))[0]
     expect([guestHit.title, guestHit.path]).toEqual(['acquisition.txt', []])
+  })
+
+  it('imports a folder: plan, begin, upload inside the import, counts, finish', async () => {
+    const dept = await kb(ava, 'POST', `/orgs/${org}/folders`, { parentId: null, name: 'Imports' })
+    const text = (words: string) => new TextEncoder().encode(words)
+    const expenses = text('Expense claims above five hundred dollars need a director to sign.')
+    const visa = text('# Visas\n\nApply for a business visa six weeks before any trip to Brazil.\n')
+    const body = {
+      targetId: dept.body.id,
+      sourceKind: 'folder',
+      sourceName: 'Policies 2026',
+      entries: [
+        { path: 'Policies/expenses.txt', bytes: expenses.byteLength },
+        { path: 'Policies/Travel/visa.md', bytes: visa.byteLength },
+        { path: 'Policies/notes.txt', bytes: 40 },
+        { path: 'Policies/.DS_Store', bytes: 6148 },
+        { path: 'setup.exe', bytes: 900 }
+      ]
+    }
+    const denied = await kb(ben, 'POST', `/orgs/${org}/imports/plan`, body)
+    expect([denied.status, denied.body]).toEqual([403, { error: 'forbidden' }])
+
+    const plan = await kb(ava, 'POST', `/orgs/${org}/imports/plan`, body)
+    expect(plan.status, JSON.stringify(plan.body)).toBe(200)
+    expect(plan.body).toMatchObject({
+      foldersToCreate: ['Policies', 'Policies/Travel'],
+      files: [
+        { path: 'Policies/expenses.txt', action: 'upload' },
+        { path: 'Policies/Travel/visa.md', action: 'upload' },
+        { path: 'Policies/notes.txt', action: 'upload' },
+        { path: 'Policies/.DS_Store', action: 'skip', reason: 'ignored' },
+        { path: 'setup.exe', action: 'skip', reason: 'unsupported_type' }
+      ],
+      totals: {
+        foldersToCreate: 2,
+        filesToUpload: 3,
+        filesSkipped: 2,
+        bytesToUpload: expenses.byteLength + visa.byteLength + 40
+      }
+    })
+    // A plan writes nothing.
+    const untouched = await kb(ava, 'GET', `/orgs/${org}/items?parent=${dept.body.id}`)
+    expect(untouched.body.items).toEqual([])
+
+    const begun = await kb(ava, 'POST', `/orgs/${org}/imports`, body)
+    expect(begun.status, JSON.stringify(begun.body)).toBe(201)
+    const importId = begun.body.importId as string
+    expect(Object.keys(begun.body.folders).sort()).toEqual(['Policies', 'Policies/Travel'])
+    expect(begun.body.totals).toMatchObject({ foldersCreated: 2, filesPlanned: 3, filesWaiting: 3 })
+    const planned = Object.fromEntries(begun.body.files.map((file: any) => [file.path, file]))
+    expect(planned['Policies/Travel/visa.md']).toMatchObject({
+      action: 'upload',
+      name: 'visa.md',
+      parentId: begun.body.folders['Policies/Travel']
+    })
+    expect(planned['setup.exe']).toMatchObject({ action: 'skip', reason: 'unsupported_type' })
+
+    // Only a file the import planned, in the folder it planned it for, can carry its id.
+    const stray = await upload(ava, org, dept.body.id, 'stray.txt', text('x'), text('x'), importId)
+    expect([stray.begin.status, stray.begin.body]).toEqual([404, { error: 'import_not_found' }])
+    for (const [path, bytes] of [
+      ['Policies/expenses.txt', expenses],
+      ['Policies/Travel/visa.md', visa]
+    ] as const) {
+      const file = planned[path]
+      const sent = await upload(ava, org, file.parentId, file.name, bytes, bytes, importId)
+      expect(sent.put?.status, JSON.stringify(sent.put?.body ?? sent.begin.body)).toBe(200)
+    }
+    await stack.knowledge.idle()
+
+    const running = await kb(ava, 'GET', `/orgs/${org}/imports/${importId}`)
+    expect(running.status).toBe(200)
+    expect(running.body).toMatchObject({
+      id: importId,
+      status: 'running',
+      sourceKind: 'folder',
+      sourceName: 'Policies 2026',
+      targetItemId: dept.body.id,
+      createdByEmail: ava.email,
+      totals: {
+        foldersCreated: 2,
+        filesPlanned: 3,
+        filesWaiting: 1,
+        filesProcessing: 0,
+        filesDone: 2,
+        filesFailed: 0,
+        filesSkipped: 2
+      }
+    })
+    expect(running.body.report.map((row: any) => [row.path, row.outcome, row.reason])).toEqual([
+      ['Policies/.DS_Store', 'skipped', 'ignored'],
+      ['setup.exe', 'skipped', 'unsupported_type']
+    ])
+    expect((await search(ben, org, 'business visa for Brazil'))[0]).toMatchObject({
+      title: 'visa.md',
+      path: ['Imports', 'Policies', 'Travel']
+    })
+
+    const hidden = await kb(ben, 'GET', `/orgs/${org}/imports/${importId}`)
+    expect([hidden.status, hidden.body]).toEqual([404, { error: 'import_not_found' }])
+    expect((await kb(ben, 'GET', `/orgs/${org}/imports`)).body).toEqual({ imports: [] })
+
+    const finished = await kb(ava, 'POST', `/orgs/${org}/imports/${importId}/finish`, {})
+    expect(finished.status, JSON.stringify(finished.body)).toBe(200)
+    expect(finished.body).toMatchObject({
+      status: 'done',
+      totals: { filesWaiting: 0, filesDone: 2, filesSkipped: 3 }
+    })
+    expect(finished.body.finishedAt).toBeTruthy()
+    const report = (await kb(ava, 'GET', `/orgs/${org}/imports/${importId}`)).body.report
+    expect(report.map((row: any) => [row.path, row.reason])).toContainEqual([
+      'Policies/notes.txt',
+      'not_uploaded'
+    ])
+    const listed = await kb(ava, 'GET', `/orgs/${org}/imports`)
+    expect(listed.body.imports.map((row: any) => [row.id, row.status])).toEqual([
+      [importId, 'done']
+    ])
+    const late = await upload(
+      ava,
+      org,
+      planned['Policies/notes.txt'].parentId,
+      'notes.txt',
+      text('late'),
+      text('late'),
+      importId
+    )
+    expect(late.begin.body).toEqual({ error: 'import_not_found' })
+  })
+
+  it('shares a restricted folder with a group: members find it, and lose it when removed', async () => {
+    const groups = (method: string, tail: string, json?: unknown) =>
+      send(`${stack.publicUrl}/v1/orgs/${org}/groups${tail}`, { method, headers: auth(ava), json })
+    const caps = await send(`${stack.publicUrl}/v1/desktop/auth/capabilities`, {
+      method: 'POST',
+      headers: auth(ava),
+      json: {}
+    })
+    expect(caps.body.capabilities.flags['octotek.groups']).toBe(true)
+
+    const made = await groups('POST', '', { name: 'Legal team', description: 'Contracts' })
+    expect(made.status, JSON.stringify(made.body)).toBe(201)
+    const group = made.body.group.id as string
+    const added = await groups('POST', `/${group}/members`, { userIds: [ben.id] })
+    expect(added.status, JSON.stringify(added.body)).toBe(200)
+    expect([added.body.added, added.body.group.memberCount]).toEqual([1, 1])
+    expect(added.body.group.members.map((member: any) => member.email)).toEqual([ben.email])
+    const byMember = await send(`${stack.publicUrl}/v1/orgs/${org}/groups`, {
+      method: 'POST',
+      headers: auth(ben),
+      json: { name: 'Mine' }
+    })
+    expect([byMember.status, byMember.body]).toEqual([403, { error: 'forbidden' }])
+
+    const folder = await kb(ava, 'POST', `/orgs/${org}/folders`, {
+      parentId: handbook,
+      name: 'Contracts'
+    })
+    const contracts = folder.body.id as string
+    const sent = await upload(
+      ava,
+      org,
+      contracts,
+      'supplier.txt',
+      new TextEncoder().encode('The supplier contract with Northwind ends in October.')
+    )
+    expect(sent.put?.status).toBe(200)
+    await stack.knowledge.idle()
+    await kb(ava, 'POST', `/orgs/${org}/items/${contracts}/access/restrict`)
+    await kb(ava, 'POST', `/orgs/${org}/items/${contracts}/access/remove`, {
+      principalType: 'everyone'
+    })
+    const finds = async (person: Person) =>
+      (await search(person, org, 'supplier contract with Northwind')).map((hit) => hit.title)
+    expect(await finds(ben)).not.toContain('supplier.txt')
+
+    const shared = await kb(ava, 'POST', `/orgs/${org}/items/${contracts}/access`, {
+      principalType: 'group',
+      principalId: group,
+      level: 'viewer'
+    })
+    expect(shared.status, JSON.stringify(shared.body)).toBe(200)
+    expect(shared.body.entries).toContainEqual(
+      expect.objectContaining({
+        principalType: 'group',
+        principalId: group,
+        name: 'Legal team',
+        memberCount: 1,
+        level: 'viewer',
+        inherited: false
+      })
+    )
+    expect((await finds(ben))[0]).toBe('supplier.txt')
+    expect(await finds(gil)).not.toContain('supplier.txt')
+    const unknown = await kb(ava, 'POST', `/orgs/${org}/items/${contracts}/access`, {
+      principalType: 'group',
+      principalId: ben.id,
+      level: 'viewer'
+    })
+    expect([unknown.status, unknown.body]).toEqual([404, { error: 'group_not_found' }])
+
+    const removed = await groups('POST', `/${group}/members/remove`, { userIds: [ben.id] })
+    expect([removed.status, removed.body.removed]).toEqual([200, 1])
+    expect(await finds(ben)).not.toContain('supplier.txt')
+
+    const listed = await groups('GET', '')
+    expect(listed.body.groups.map((row: any) => [row.name, row.memberCount])).toEqual([
+      ['Legal team', 0]
+    ])
+    const gone = await groups('DELETE', `/${group}`)
+    expect([gone.status, gone.body]).toEqual([200, { deleted: true, grantsRemoved: 1 }])
+    const access = await kb(ava, 'GET', `/orgs/${org}/items/${contracts}/access`)
+    expect(access.body.entries.map((entry: any) => entry.principalType)).not.toContain('group')
   })
 
   it('refuses bad uploads and says why a file could not be read', async () => {

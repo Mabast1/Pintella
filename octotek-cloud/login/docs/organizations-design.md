@@ -189,6 +189,49 @@ set by the database and can be trusted.
 - Email goes out through Resend when `RESEND_API_KEY` is set on the worker; either way the
   consoles show the link so it can be sent by hand.
 
+## Groups
+
+A group is a named set of people in one organization (migration
+`0008_octotek_knowledge_groups_imports.sql`). Knowledge folders and files can be shared with a
+group (see `knowledge/README.md`). Personal spaces have no groups (`personal_org`).
+
+- Owners and admins create, rename, describe and delete groups and choose their members. Any
+  active member of the organization can be in a group, guests included.
+- Limits: 200 groups in an organization, 1,000 people in a group, 200 people per call
+  (`limit_reached`, `invalid_request`). Names are 1 to 80 characters and unique in the
+  organization without regard to case (`name_taken`); descriptions are up to 300 characters.
+- Deleting a group removes its memberships and every knowledge share that names it. Someone who is
+  suspended or removed from the organization leaves every group at once.
+- Every change is written to the organization's audit log (`group.created`, `group.updated`,
+  `group.deleted`, `group.members_added`, `group.members_removed`).
+
+JSON API, with the person's bearer token like the rest of `/v1/orgs`. The capability flag
+`octotek.groups` tells the app these routes exist.
+
+| Route                                                           | Does                                                                                                 |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /v1/orgs/:org/groups`                                      | `{ groups: [group] }`, by name. Members get no member lists; guests get only the groups they are in. |
+| `POST /v1/orgs/:org/groups` `{ name, description? }`            | 201 `{ group }`.                                                                                     |
+| `PATCH /v1/orgs/:org/groups/:group` `{ name?, description? }`   | 200 `{ group }`. At least one field; a field left out keeps its value; `description: ""` clears it.  |
+| `DELETE /v1/orgs/:org/groups/:group`                            | 200 `{ deleted: true, grantsRemoved }`: how many knowledge shares went with it.                      |
+| `POST /v1/orgs/:org/groups/:group/members` `{ userIds }`        | 200 `{ group, added }`. 1 to 200 user ids; people already in are skipped and not counted.            |
+| `POST /v1/orgs/:org/groups/:group/members/remove` `{ userIds }` | 200 `{ group, removed }`. Ids that are not in the group are ignored.                                 |
+
+A group is `{ id, orgId, name, description, memberCount, mine, members, createdAt, updatedAt }`.
+`memberCount` counts active members, `mine` says whether the caller is in it, and `members` is
+`[{ userId, email, name, role }]` for owners and admins and `null` for everyone else.
+
+Refusals (`{ error }`): `invalid_request` 400, `personal_org` 400, `not_signed_in` 401,
+`forbidden` 403 (not an owner or admin), `org_suspended` 403, `org_not_found` 404,
+`group_not_found` 404, `member_not_found` 404 (adding someone who is not an active member),
+`name_taken` 409, `limit_reached` 409, `method_not_allowed` 405. The routes answer 404
+`not_found` when groups are not wired.
+
+In the organization console, owners and admins get a Groups tab (`/company/<slug>/groups`): the
+list with member counts and a form for a new group; and a page per group to rename and describe
+it, add people picked from the organization's active members, remove people, and delete it after
+a confirmation that says its knowledge shares are removed.
+
 ## Web and API surface
 
 - **JSON API** under `/v1/orgs` and `/v1/invites/accept`, with the person's bearer token. For

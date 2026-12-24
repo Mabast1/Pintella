@@ -38,6 +38,9 @@ export const STAFF_ERRORS: Record<OrgErrorCode, string> = {
   slug_taken: 'That web address part is taken or reserved. Pick another.',
   support_access_required:
     'This organization has not turned on support access, so member actions are off.',
+  group_not_found: 'That group no longer exists.',
+  name_taken: 'Another group already has that name.',
+  limit_reached: 'That is over the limit for groups or group members.',
   invalid_request: 'Something in that form was not valid. Check it and try again.',
   rate_limited: 'Too many requests. Wait a minute and try again.'
 }

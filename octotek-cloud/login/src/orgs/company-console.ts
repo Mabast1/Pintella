@@ -5,7 +5,7 @@ import { isSameOrigin } from '../admin'
 import type { LoginConfig } from '../config'
 import { randomToken, sha256Base64Url } from '../crypto'
 import { UpstreamError, type AuthProvider, type SupabaseSession, type SupabaseUser } from '../types'
-import { INVITE_CALLS_PER_MINUTE, inviterName } from './api'
+import { INVITE_CALLS_PER_MINUTE } from './api'
 import {
   COMPANY_CSP,
   ERROR_TEXT,
@@ -28,10 +28,19 @@ import {
   type Frame,
   type Viewer
 } from './company-pages'
-import { hashInviteSecret, inviteLink, isInviteSecret, newInviteSecret } from './invite-links'
+import { groupAction } from './groups-console'
+import { groupPage, groupsPage } from './groups-pages'
+import {
+  hashInviteSecret,
+  inviteLink,
+  inviterName,
+  isInviteSecret,
+  newInviteSecret
+} from './invite-links'
 import {
   OrgError,
   ROLE_RANK,
+  type GroupStore,
   type InviteMailer,
   type InvitePreview,
   type OrgDetail,
@@ -42,6 +51,7 @@ import {
 } from './types'
 import {
   AUDIT_PAGE_DEFAULT,
+  FormError,
   createRateLimiter,
   readLimitedText,
   isUuid,
@@ -62,6 +72,8 @@ export type CompanyDeps = {
   /** Reads what an invite link is for before the visitor signs in. */
   staff?: Pick<StaffOrgStore, 'invitePreview'>
   mailer?: InviteMailer
+  /** Groups; the section is not shown when missing. */
+  groups?: GroupStore
   now: () => number
 }
 
@@ -516,7 +528,8 @@ export function createCompanyConsole(deps: CompanyDeps) {
       viewer: who.viewer,
       org,
       flash: takeFlash(visit, who),
-      now: now()
+      now: now(),
+      groups: Boolean(deps.groups)
     })
     const admin = ROLE_RANK[org.role] >= ROLE_RANK.admin
     const [, section, item] = parts
@@ -533,6 +546,19 @@ export function createCompanyConsole(deps: CompanyDeps) {
         return redirect(`/company/${org.slug}/members`)
       }
       return page(200, memberPage(frame(), member))
+    }
+    if (section === 'groups' && deps.groups && parts.length <= 3) {
+      if (!admin) {
+        return page(
+          403,
+          restrictedPage(frame(), 'groups', 'Groups', 'Only owners and admins can manage groups.')
+        )
+      }
+      const groups = await deps.groups.list(token, org.id)
+      if (parts.length === 2) return page(200, groupsPage(frame(), groups))
+      const group = groups.find((g) => g.id === item)
+      if (!group) return redirect(`/company/${org.slug}/groups`)
+      return page(200, groupPage(frame(), group, (await store.roster(token, org.id)).members))
     }
     if (section === 'settings' && parts.length === 2) {
       const grant = admin ? await store.supportAccess(token, org.id) : null
@@ -708,6 +734,10 @@ export function createCompanyConsole(deps: CompanyDeps) {
         await store.leave(token, org.id, ctx)
         return { to: '/company', ok: `You left ${org.name}.` }
       }
+    } else if (section === 'groups' && deps.groups) {
+      const action = groupAction({ groups: deps.groups, token, org, ctx, form, parts })
+      back = action?.back ?? back
+      run = action?.run ?? null
     }
 
     if (!run) return notFound(who)
@@ -725,7 +755,8 @@ export function createCompanyConsole(deps: CompanyDeps) {
       if (error.code === 'not_signed_in') return redirect('/company/login')
       setFlash(visit, who, { error: ERROR_TEXT[error.code] ?? ERROR_TEXT.invalid_request })
       // A person who is gone has no manage page to go back to.
-      return redirect(error.code === 'member_not_found' ? members : back)
+      if (error.code === 'group_not_found') return redirect(`${base}/groups`)
+      return redirect(error.code === 'member_not_found' && section !== 'groups' ? members : back)
     }
   }
 
@@ -815,5 +846,3 @@ export function createCompanyConsole(deps: CompanyDeps) {
     }
   }
 }
-
-class FormError extends Error {}

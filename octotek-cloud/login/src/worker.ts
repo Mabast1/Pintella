@@ -3,6 +3,7 @@ import { createHandler } from './handler'
 import { createSupabaseArtifactStore, createSupabaseAuth, createSupabaseStore } from './supabase'
 import { createSupabaseAdminStore, createSupabaseMfa } from './admin-supabase'
 import { isR2Bucket, r2ResourceFiles } from './resources'
+import { createSupabaseGroupStore } from './orgs/groups-store'
 import { createResendMailer } from './orgs/mailer'
 import { createSupabaseOrgStore, createSupabaseStaffOrgStore } from './orgs/supabase-store'
 
@@ -38,6 +39,7 @@ function handlerFor(env: Env) {
           ? {
               store: createSupabaseOrgStore(config),
               staff: createSupabaseStaffOrgStore(config),
+              groups: createSupabaseGroupStore(config),
               mailer: config.resendApiKey
                 ? createResendMailer({ apiKey: config.resendApiKey, from: config.inviteFrom })
                 : undefined
