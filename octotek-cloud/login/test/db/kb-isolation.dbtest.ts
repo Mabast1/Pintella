@@ -183,6 +183,8 @@ describe('knowledge functions across organizations', () => {
         p_sha256: 'a'.repeat(64)
       },
       octotek_kb_upload_complete: { p_org, p_version: b.doc.versionId },
+      octotek_kb_upload_get: { p_org, p_version: b.doc.versionId },
+      octotek_kb_upload_abort: { p_org, p_version: b.doc.versionId },
       octotek_kb_file_get: { p_org, p_item },
       octotek_kb_search: { p_org, p_query: 'annual leave' },
       octotek_kb_section_read: { p_org, p_item, p_chunk_index: 0 }

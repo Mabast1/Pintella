@@ -1,0 +1,114 @@
+import { createApi } from './api'
+import { hashEmbedder, voyageEmbedder, workersAiEmbedder, type Embedder } from './embed'
+import { processVersion, sweep, type IngestDeps } from './ingest'
+import { memoryBlobs, r2Blobs, type Blobs } from './storage'
+import { createDatabase } from './supabase'
+
+export type Env = {
+  SUPABASE_URL: string
+  SUPABASE_PUBLISHABLE_KEY?: string
+  SUPABASE_ANON_KEY?: string
+  SUPABASE_SECRET_KEY?: string
+  SUPABASE_SERVICE_ROLE_KEY?: string
+  /** `workers-ai` (default), `voyage` (needs VOYAGE_API_KEY) or `local-hash` (tests only). */
+  KNOWLEDGE_EMBEDDER?: string
+  VOYAGE_API_KEY?: string
+  FILES?: R2Bucket
+  AI?: { run(model: string, input: unknown): Promise<unknown> }
+  INGEST?: Queue<IngestMessage>
+}
+
+type IngestMessage = { versionId: string }
+type Deps = IngestDeps & { blobs: Blobs; embedder: Embedder }
+
+// Without a bucket binding (local runs) files live in memory for the life of the process.
+const localBlobs = memoryBlobs()
+
+function chooseEmbedder(env: Env): Embedder {
+  const choice = (env.KNOWLEDGE_EMBEDDER ?? 'workers-ai').trim().toLowerCase()
+  if (choice === 'voyage' && env.VOYAGE_API_KEY) {
+    return voyageEmbedder(env.VOYAGE_API_KEY)
+  }
+  if (choice === 'local-hash') {
+    return hashEmbedder()
+  }
+  if (!env.AI) {
+    throw new Error('missing_binding_AI')
+  }
+  return workersAiEmbedder(env.AI)
+}
+
+function required(env: Env, ...names: Array<keyof Env>): string {
+  for (const name of names) {
+    const value = env[name]
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim()
+    }
+  }
+  throw new Error(`missing_env_${String(names[0])}`)
+}
+
+function depsFor(env: Env): Deps {
+  return {
+    db: createDatabase({
+      url: required(env, 'SUPABASE_URL').replace(/\/+$/, ''),
+      publishableKey: required(env, 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'),
+      secretKey: required(env, 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY')
+    }),
+    blobs: env.FILES ? r2Blobs(env.FILES) : localBlobs,
+    embedder: chooseEmbedder(env)
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    let deps: Deps
+    try {
+      deps = depsFor(env)
+    } catch (error) {
+      // A missing setting names itself, so setup mistakes are easy to spot.
+      return Response.json({ error: (error as Error).message }, { status: 500 })
+    }
+    const api = createApi({
+      ...deps,
+      async enqueue(versionId) {
+        if (env.INGEST) {
+          await env.INGEST.send({ versionId })
+        } else {
+          // No queue (local runs): read the file after the response has gone out.
+          ctx.waitUntil(
+            processVersion(deps, versionId).catch((error) => console.error('ingest', error))
+          )
+        }
+      }
+    })
+    return (await api.handle(request)) ?? Response.json({ error: 'not_found' }, { status: 404 })
+  },
+
+  async queue(batch: MessageBatch<IngestMessage>, env: Env): Promise<void> {
+    const deps = depsFor(env)
+    for (const message of batch.messages) {
+      try {
+        const result = await processVersion(deps, message.body.versionId)
+        console.log('ingest', message.body.versionId, JSON.stringify(result))
+        message.ack()
+      } catch (error) {
+        console.error('ingest retry', message.body.versionId, String(error))
+        // Busy upstream: wait longer each time. The database gives up after five tries.
+        message.retry({ delaySeconds: Math.min(60 * 2 ** message.attempts, 900) })
+      }
+    }
+  },
+
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    const deps = depsFor(env)
+    const result = await sweep(deps, async (versionId) => {
+      if (env.INGEST) {
+        await env.INGEST.send({ versionId })
+      } else {
+        await processVersion(deps, versionId)
+      }
+    })
+    console.log('sweep', JSON.stringify(result))
+  }
+}

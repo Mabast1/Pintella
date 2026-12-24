@@ -14,3 +14,9 @@ preview_urls = false
 [[r2_buckets]]
 binding = "RESOURCES"
 bucket_name = "octotek-resources"
+
+# The organization knowledge service (octotek-cloud/knowledge) answers /v1/knowledge. It must be
+# deployed before this service, or this deploy fails: a binding needs its target to exist.
+[[services]]
+binding = "KNOWLEDGE"
+service = "octotek-knowledge"

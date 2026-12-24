@@ -1,6 +1,6 @@
 -- Organization knowledge: folders, files, access per folder or file, searchable passages.
 -- Run once in the Supabase SQL editor after 0006. Safe to run again.
--- Design: docs/knowledge-design.md. Shapes and refusal codes: src/knowledge/types.ts.
+-- Design and API: octotek-cloud/knowledge/README.md. Refusal codes: knowledge/src/errors.ts.
 --
 -- How the pieces fit:
 --   * Same rules as 0006: every row carries org_id, people can only read (row level security),
@@ -770,6 +770,32 @@ as $$
    where c.org_id = p_org and c.item_id = any (p_ids)
      and i.org_id = p_org and i.id = c.item_id
      and c.live is distinct from (i.status = 'active' and c.version_id = i.current_version_id)
+$$;
+
+-- Removes an upload that never arrived: gives its reserved space back and, when it was the
+-- file's only version, removes the file too.
+create or replace function octotek_kb_private.drop_upload(v public.octotek_kb_versions)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.octotek_kb_versions x where x.id = v.id;
+  update public.octotek_kb_usage u
+     set storage_bytes = greatest(u.storage_bytes - v.bytes, 0), updated_at = now()
+   where u.org_id = v.org_id;
+  if not exists (select 1 from public.octotek_kb_versions x
+                  where x.org_id = v.org_id and x.item_id = v.item_id) then
+    delete from public.octotek_kb_items i
+     where i.org_id = v.org_id and i.id = v.item_id and i.kind = 'file';
+    if found then
+      update public.octotek_kb_usage u
+         set documents = greatest(u.documents - 1, 0), updated_at = now()
+       where u.org_id = v.org_id;
+    end if;
+  end if;
+end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
@@ -1640,6 +1666,54 @@ begin
 end;
 $$;
 
+-- What the service needs to accept the bytes of an upload: only its uploader, only while it
+-- is still waiting for them.
+create or replace function public.octotek_kb_upload_get(
+  p_org uuid,
+  p_version uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a octotek_private.actor := octotek_kb_private.enter(p_org, true);
+  v public.octotek_kb_versions;
+begin
+  select * into v from public.octotek_kb_versions x
+   where x.org_id = p_org and x.id = p_version and x.uploaded_by = a.id;
+  if not found or v.status <> 'uploading' then
+    perform octotek_private.fail('version_not_found');
+  end if;
+  return octotek_kb_private.version_json(v)
+    || jsonb_build_object('storageKey', v.storage_key, 'sha256', v.sha256);
+end;
+$$;
+
+-- The uploader gives up on an upload (or its bytes did not match what was announced).
+create or replace function public.octotek_kb_upload_abort(
+  p_org uuid,
+  p_version uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a octotek_private.actor := octotek_kb_private.enter(p_org, true);
+  v public.octotek_kb_versions;
+begin
+  perform 1 from public.octotek_kb_usage u where u.org_id = p_org for update;
+  select * into v from public.octotek_kb_versions x
+   where x.org_id = p_org and x.id = p_version and x.uploaded_by = a.id for update;
+  if not found or v.status <> 'uploading' then
+    perform octotek_private.fail('version_not_found');
+  end if;
+  perform octotek_kb_private.drop_upload(v);
+  return jsonb_build_object('aborted', true);
+end;
+$$;
+
 -- Where the current version of a file is stored, for a Viewer who opens or downloads it.
 create or replace function public.octotek_kb_file_get(
   p_org uuid,
@@ -2057,6 +2131,20 @@ begin
 end;
 $$;
 
+-- A run hit something that may pass (the embedding service was busy): back in the queue.
+create or replace function public.octotek_kb_worker_release(p_version uuid) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.octotek_kb_versions
+     set status = 'queued', updated_at = now()
+   where id = p_version and status = 'processing';
+  return jsonb_build_object('released', found);
+end;
+$$;
+
 -- Housekeeping for the scheduled run: versions waiting to be read, uploads that never arrived
 -- (their reserved space is given back), and stored files waiting to be removed.
 create or replace function public.octotek_kb_worker_sweep(
@@ -2070,29 +2158,16 @@ declare
   v_limit integer := least(greatest(coalesce(p_limit, 50), 1), 200);
   v_waiting jsonb;
   v_blobs jsonb;
-  x record;
+  x public.octotek_kb_versions;
 begin
   for x in
-    select v.id, v.org_id, v.item_id, v.bytes, v.version_no
-      from public.octotek_kb_versions v
+    select v.* from public.octotek_kb_versions v
      where v.status = 'uploading' and v.created_at < now() - interval '1 hour'
      order by v.created_at
      limit v_limit
      for update skip locked
   loop
-    delete from public.octotek_kb_versions v where v.id = x.id;
-    update public.octotek_kb_usage u
-       set storage_bytes = greatest(u.storage_bytes - x.bytes, 0), updated_at = now()
-     where u.org_id = x.org_id;
-    -- A file whose only upload never arrived is not a document.
-    if not exists (select 1 from public.octotek_kb_versions v
-                    where v.org_id = x.org_id and v.item_id = x.item_id) then
-      delete from public.octotek_kb_items i
-       where i.org_id = x.org_id and i.id = x.item_id and i.kind = 'file';
-      update public.octotek_kb_usage u
-         set documents = greatest(u.documents - 1, 0), updated_at = now()
-       where u.org_id = x.org_id;
-    end if;
+    perform octotek_kb_private.drop_upload(x);
   end loop;
   select coalesce(jsonb_agg(w.id), '[]'::jsonb) into v_waiting
     from (select v.id from public.octotek_kb_versions v
