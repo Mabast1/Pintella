@@ -108,13 +108,32 @@ export function KnowledgeShareDialog({
   })
   const modeLine =
     access?.access === 'restricted'
-      ? t('octotek.knowledge.share.modeRestricted', 'Only the people listed here have access.')
-      : access?.access === 'shared'
+      ? withGroups
         ? t(
-            'octotek.knowledge.share.modeShared',
-            'Has the access of its folder, plus the people added here.'
+            'octotek.knowledge.share.modeRestrictedGroups',
+            'Only the people and groups listed here have access.'
           )
+        : t('octotek.knowledge.share.modeRestricted', 'Only the people listed here have access.')
+      : access?.access === 'shared'
+        ? withGroups
+          ? t(
+              'octotek.knowledge.share.modeSharedGroups',
+              'Has the access of its folder, plus the people and groups added here.'
+            )
+          : t(
+              'octotek.knowledge.share.modeShared',
+              'Has the access of its folder, plus the people added here.'
+            )
         : t('octotek.knowledge.share.modeInherited', 'Has the same access as its folder.')
+  const openGroups = async (): Promise<void> => {
+    setError(null)
+    const opened = await kb()
+      .openGroupsConsole()
+      .catch(() => false)
+    if (!opened) {
+      setError('console_not_opened')
+    }
+  }
 
   const entryRow = (entry: KbAccessEntry): React.JSX.Element => {
     const person =
@@ -229,7 +248,7 @@ export function KnowledgeShareDialog({
                 variant="link"
                 size="inlineText"
                 className="w-fit"
-                onClick={() => void kb().openGroupsConsole()}
+                onClick={() => void openGroups()}
               >
                 {t('octotek.knowledge.share.manageGroups', 'Manage groups')}
                 <ExternalLink />

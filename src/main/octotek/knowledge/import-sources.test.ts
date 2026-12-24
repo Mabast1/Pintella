@@ -5,6 +5,7 @@ import { zipSync, type Zippable } from 'fflate'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ImportSourceError, listImportFolder, readImportFolderFile } from './import-folder-source'
 import { listZipEntries, readZipEntry, safeZipPath, type ZipRead } from './import-zip-source'
+import { planKnowledgeImport } from './knowledge-import-plans'
 
 const text = (value: string): Uint8Array => new TextEncoder().encode(value)
 const readerOf =
@@ -137,5 +138,32 @@ describe('listImportFolder', () => {
     await expect(
       listImportFolder(root, '', { maxFiles: 10, maxTotalBytes: 10 })
     ).rejects.toMatchObject({ code: 'import_too_big' })
+  })
+})
+
+describe('planKnowledgeImport', () => {
+  it('says what is wrong with a damaged ZIP file and with a single file, before any call', async () => {
+    scratch = await mkdtemp(join(tmpdir(), 'kb-import-'))
+    await writeFile(join(scratch, 'broken.zip'), 'this is not an archive')
+    await writeFile(join(scratch, 'notes.txt'), 'notes')
+    const never = async (): Promise<never> => {
+      throw new Error('the service must not be called')
+    }
+    expect(await planKnowledgeImport(never, 't', join(scratch, 'broken.zip'))).toEqual({
+      ok: false,
+      error: 'import_not_zip'
+    })
+    expect(await planKnowledgeImport(never, 't', join(scratch, 'notes.txt'))).toEqual({
+      ok: false,
+      error: 'import_single_file'
+    })
+    expect(await planKnowledgeImport(never, 't', join(scratch, 'notes.txt'), 'zip')).toEqual({
+      ok: false,
+      error: 'import_not_zip'
+    })
+    expect(await planKnowledgeImport(never, 't', join(scratch, 'missing'))).toEqual({
+      ok: false,
+      error: 'file_unreadable'
+    })
   })
 })

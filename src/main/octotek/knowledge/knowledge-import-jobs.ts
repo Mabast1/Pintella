@@ -32,10 +32,11 @@ export function startImportJob(
     state: 'uploading',
     total: plan.preview.filesToUpload,
     uploaded: 0,
+    handled: 0,
     reading: 0,
     ready: 0,
     failed: 0,
-    skipped: 0,
+    skipped: plan.preview.filesSkipped,
     foldersCreated: 0,
     canceling: false,
     error: null,
@@ -51,6 +52,10 @@ export function startImportJob(
     planned: plan.parts.map(
       (part) => part.planned.filter((file) => file.action === 'upload').length
     ),
+    plannedSkips: plan.parts.map(
+      (part) => part.planned.filter((file) => file.action === 'skip').length
+    ),
+    skippedHere: 0,
     failedHere: 0,
     streak: { error: '', count: 0 },
     report: [],

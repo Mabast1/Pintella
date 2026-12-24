@@ -25,6 +25,8 @@ import { kbImportReasonText } from './knowledge-import-labels'
 import { kbErrorText } from './knowledge-labels'
 import { kbCount } from './knowledge-import-numbers'
 
+const FOLDERS_SHOWN = 5
+
 function Fact({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
     <div className="min-w-0 rounded-md border border-border px-3 py-2">
@@ -92,6 +94,23 @@ export function KnowledgeImportDialog({
     }
   }
 
+  const shownFolders = Math.min(preview?.folderExamples.length ?? 0, FOLDERS_SHOWN)
+  // The disabled button gets its reason in words.
+  const nothingToDo =
+    !preview || preview.filesToUpload > 0
+      ? null
+      : !preview.skipped.every((group) => group.reason === 'duplicate')
+        ? t(
+            'octotek.knowledge.import.nothingToImport',
+            'No file here can be imported. The reasons are listed above.'
+          )
+        : source.kind === 'zip'
+          ? t(
+              'octotek.knowledge.import.allThereZip',
+              'Everything in this ZIP file is already here.'
+            )
+          : t('octotek.knowledge.import.allThere', 'Everything in this folder is already here.')
+
   return (
     <Dialog open onOpenChange={(open) => !open && !starting && onClose()}>
       <DialogContent size="form" scrollable busy={starting}>
@@ -128,17 +147,17 @@ export function KnowledgeImportDialog({
                 <h3 className="text-xs font-semibold">
                   {t('octotek.knowledge.import.foldersToCreate', 'Folders to create')}
                 </h3>
-                <ul className="scrollbar-sleek mt-1 max-h-24 overflow-y-auto text-[13px] text-muted-foreground">
-                  {preview.folderExamples.map((folder) => (
+                <ul className="mt-1 text-[13px] text-muted-foreground">
+                  {preview.folderExamples.slice(0, FOLDERS_SHOWN).map((folder) => (
                     <li key={folder} className="truncate" title={folder}>
                       {folder}
                     </li>
                   ))}
                 </ul>
-                {preview.foldersToCreate > preview.folderExamples.length ? (
+                {preview.foldersToCreate > shownFolders ? (
                   <p className="text-xs text-muted-foreground">
-                    {t('octotek.knowledge.import.andMore', 'and {{count}} more', {
-                      count: preview.foldersToCreate - preview.folderExamples.length
+                    {t('octotek.knowledge.import.moreOf', 'and {{more}} more', {
+                      more: kbCount(preview.foldersToCreate - shownFolders)
                     })}
                   </p>
                 ) : null}
@@ -157,7 +176,7 @@ export function KnowledgeImportDialog({
                           {kbImportReasonText(group.reason, t)}
                         </span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {group.count}
+                          {kbCount(group.count)}
                         </span>
                       </div>
                       <p
@@ -190,6 +209,20 @@ export function KnowledgeImportDialog({
                 )}
               </p>
             )}
+            {preview.filesToReplace > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'octotek.knowledge.import.replaces',
+                  'Files that could not be read last time are uploaded again: {{files}}',
+                  { files: kbCount(preview.filesToReplace) }
+                )}
+              </p>
+            ) : null}
+            {nothingToDo ? (
+              <p className="text-[13px] font-medium" role="status">
+                {nothingToDo}
+              </p>
+            ) : null}
             {preview.parts > 1 ? (
               <p className="text-xs text-muted-foreground">
                 {t(

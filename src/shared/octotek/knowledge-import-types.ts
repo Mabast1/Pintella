@@ -17,7 +17,16 @@ export type KbImportSource = { path: string; kind: KbImportSourceKind; name: str
 
 export type KbImportEntry = { path: string; bytes: number }
 
-export type KbImportPlanFile = { path: string; action: 'upload' | 'skip'; reason?: string | null }
+export type KbImportPlanFile = {
+  path: string
+  action: 'upload' | 'skip'
+  reason?: string | null
+  /** True when the upload replaces a file already there that could not be read before. */
+  replaces?: boolean
+}
+
+/** A file left out on this computer, saved with the import so its report is whole. */
+export type KbImportLocalSkipRow = { path: string; reason: string }
 
 export type KbImportPlan = {
   foldersToCreate: string[]
@@ -25,6 +34,8 @@ export type KbImportPlan = {
   totals: {
     foldersToCreate: number
     filesToUpload: number
+    /** Uploads that replace a file that failed before; part of filesToUpload. */
+    filesToReplace?: number
     filesSkipped: number
     bytesToUpload: number
   }
@@ -47,6 +58,8 @@ export type KbImportStartFile = {
   path: string
   parentId: string | null
   name: string | null
+  /** The file this upload replaces as a new version; announce it by this id instead of the folder. */
+  itemId?: string | null
   action: 'upload' | 'skip'
   reason: string | null
 }
@@ -104,6 +117,8 @@ export type KbImportPreview = {
   foldersToCreate: number
   folderExamples: string[]
   filesToUpload: number
+  /** Of those, files that failed before and are tried again. */
+  filesToReplace: number
   bytesToUpload: number
   filesSkipped: number
   skipped: KbImportSkipGroup[]
@@ -125,6 +140,8 @@ export type KbImportJob = {
   /** Files the plan meant to upload. */
   total: number
   uploaded: number
+  /** Files that were uploaded or given up before upload: how far the sending is. */
+  handled: number
   reading: number
   ready: number
   failed: number

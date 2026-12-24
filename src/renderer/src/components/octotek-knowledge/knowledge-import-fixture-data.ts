@@ -47,7 +47,10 @@ export const MOVE_PREVIEW_WITH_GROUPS: KbMovePreview = {
     groupEntry(GROUPS[1], 'viewer', 'Clinical'),
     groupEntry(GROUPS[0], 'viewer', 'Clinical'),
     ACCESS.entries[2]
-  ]
+  ],
+  // What the service works out: people a remaining group covers are not listed as losing access.
+  gains: [groupEntry(GROUPS[1], 'viewer', 'Clinical'), groupEntry(GROUPS[0], 'viewer', 'Clinical')],
+  losses: [groupEntry(GROUPS[2], 'manager', 'Operations'), ...ACCESS.entries.slice(3)]
 }
 
 export const IMPORT_PREVIEW: KbImportPreview = {
@@ -65,6 +68,7 @@ export const IMPORT_PREVIEW: KbImportPreview = {
     'Policies 2026/People'
   ],
   filesToUpload: 2318,
+  filesToReplace: 2,
   bytesToUpload: 1.7 * 1024 ** 3,
   filesSkipped: 47,
   skipped: [
@@ -86,6 +90,25 @@ export const IMPORT_PREVIEW: KbImportPreview = {
   parts: 2
 }
 
+/** The same folder picked again: every file is already there, so there is nothing to start. */
+export const IMPORT_PREVIEW_ALL_THERE: KbImportPreview = {
+  ...IMPORT_PREVIEW,
+  foldersToCreate: 0,
+  folderExamples: [],
+  filesToUpload: 0,
+  filesToReplace: 0,
+  bytesToUpload: 0,
+  filesSkipped: 2318,
+  skipped: [
+    {
+      reason: 'duplicate',
+      count: 2318,
+      examples: ['Policies 2026/Employee handbook 2026.pdf', 'Policies 2026/Clinical/Recall.docx']
+    }
+  ],
+  parts: 1
+}
+
 export const IMPORT_JOB_RUNNING: KbImportJob = {
   jobId: uuid(802),
   sourceKind: 'folder',
@@ -93,6 +116,7 @@ export const IMPORT_JOB_RUNNING: KbImportJob = {
   targetId: OPERATIONS.id,
   state: 'uploading',
   total: 2318,
+  handled: 1243,
   uploaded: 1240,
   reading: 96,
   ready: 1139,
@@ -109,6 +133,7 @@ export const IMPORT_JOB_RUNNING: KbImportJob = {
 export const IMPORT_JOB_DONE: KbImportJob = {
   ...IMPORT_JOB_RUNNING,
   state: 'done',
+  handled: 2318,
   uploaded: 2311,
   reading: 0,
   ready: 2306,

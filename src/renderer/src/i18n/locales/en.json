@@ -36947,7 +36947,9 @@
         "memberCount_other": "{{count}} members",
         "people": "People",
         "searchPeopleGroups": "Search people and groups",
-        "unknownGroup": "Deleted group"
+        "unknownGroup": "Deleted group",
+        "modeRestrictedGroups": "Only the people and groups listed here have access.",
+        "modeSharedGroups": "Has the access of its folder, plus the people and groups added here."
       },
       "move": {
         "confirmTitle": "Moving changes who has access",
@@ -37075,17 +37077,19 @@
       },
       "chooseFiles": "Choose files",
       "usage": {
-        "documents_one": "{{count}} document",
-        "documents_other": "{{count}} documents",
         "documentsOf": "{{used}} of {{limit}} documents",
         "storage": "{{used}} used",
         "storageOf": "{{used}} of {{limit}} used",
-        "storageLabel": "Storage used"
+        "storageLabel": "Storage used",
+        "documentsShown_one": "{{shown}} document",
+        "documentsShown_other": "{{shown}} documents"
       },
       "myLibrary": "My library",
       "drop": {
         "needFolder": "Open a folder you can add to, then drop the files there.",
-        "hint": "Drop to upload to \"{{folder}}\""
+        "hint": "Drop to upload to \"{{folder}}\"",
+        "hintImport": "Drop to import into \"{{folder}}\"",
+        "hintAdd": "Drop to add to \"{{folder}}\""
       },
       "trash": "Trash",
       "close": "Close Knowledge",
@@ -37160,11 +37164,13 @@
         "importTooBig": "The files there add up to more than 5 GB. Import a smaller folder, or its subfolders one at a time.",
         "importTooManyFiles": "There are more than 20,000 files there. Import a smaller folder, or its subfolders one at a time.",
         "importsNotAvailable": "Importing folders is not available yet.",
-        "tooManyEntries": "Too many files in one import. Import a smaller folder."
+        "tooManyEntries": "Too many files in one import. Import a smaller folder.",
+        "importNotZip": "This is not a ZIP file, or the ZIP file is damaged.",
+        "importSingleFile": "This is a single file, not a folder or a ZIP file. Upload it instead.",
+        "consoleNotOpened": "The Organization console could not be opened. Try again, or ask an owner or admin."
       },
       "import": {
         "action": "Import",
-        "andMore": "and {{count}} more",
         "audience": "Who will see these files",
         "audienceOfFolder": "Everyone who can open \"{{folder}}\" will see these files.",
         "body": "Into \"{{folder}}\". Nothing is uploaded until you start.",
@@ -37218,7 +37224,9 @@
           "tooLarge": "Larger than 25 MB",
           "unsafePath": "The path points outside the ZIP file",
           "unsupportedType": "This type of file is not supported",
-          "uploadMismatch": "The file changed while it was uploading"
+          "uploadMismatch": "The file changed while it was uploading",
+          "unreadable": "Could not be read on this computer",
+          "tooManyFiles": "Too many files for one import"
         },
         "recent": "Recent imports",
         "recentBody": "The last imports into this library. Open one to see what failed or was skipped.",
@@ -37242,7 +37250,13 @@
         "titleStopped": "Import of \"{{name}}\" stopped early",
         "uploadedOf": "{{done}} of {{total}} files uploaded",
         "viewReport": "View report",
-        "zip": "Import ZIP"
+        "zip": "Import ZIP",
+        "nothingToImport": "No file here can be imported. The reasons are listed above.",
+        "allThereZip": "Everything in this ZIP file is already here.",
+        "allThere": "Everything in this folder is already here.",
+        "moreOf": "and {{more}} more",
+        "replaces": "Files that could not be read last time are uploaded again: {{files}}",
+        "cancelingBody": "Canceling… Files that were already uploaded stay in the folder."
       }
     }
   },

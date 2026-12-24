@@ -4,6 +4,7 @@ import type {
   KbGroup,
   KbImport,
   KbImportEntry,
+  KbImportLocalSkipRow,
   KbImportPlan,
   KbImportSourceKind,
   KbImportStart
@@ -25,6 +26,8 @@ export type KbImportBody = {
   sourceName: string
   entries: KbImportEntry[]
 }
+/** Where an import's file goes: a new file in a folder, or a new version of a file that failed. */
+export type KbImportUploadTarget = { parentId: string } | { itemId: string }
 
 /** The groups of the organization, for the share picker; member lists stay in the console. */
 export async function organizationGroups(
@@ -71,9 +74,9 @@ export function knowledgeImportsApi(connection: KnowledgeConnection) {
         json: body,
         timeoutMs: PLAN_TIMEOUT_MS
       }),
-    start: (body: KbImportBody) =>
+    start: (body: KbImportBody, localSkips: readonly KbImportLocalSkipRow[] = []) =>
       knowledgeCall<KbImportStart>(connection, 'POST', `${base}/imports`, {
-        json: body,
+        json: localSkips.length > 0 ? { ...body, localSkips } : body,
         timeoutMs: PLAN_TIMEOUT_MS
       }),
     list: () =>
@@ -90,7 +93,7 @@ export function knowledgeImportsApi(connection: KnowledgeConnection) {
     /** Announces one planned file of an import, then sends its bytes. */
     async upload(
       importId: string,
-      parentId: string,
+      target: KbImportUploadTarget,
       file: KbUploadFile
     ): Promise<{ ok: true; value: true } | KbImportUploadFailure> {
       const announced = await knowledgeCall<{ item: KbItem; version: KbFileVersion }>(
@@ -100,7 +103,7 @@ export function knowledgeImportsApi(connection: KnowledgeConnection) {
         {
           json: {
             importId,
-            parentId,
+            ...target,
             name: file.name,
             bytes: file.bytes.byteLength,
             mime: file.mime,

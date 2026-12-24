@@ -3,6 +3,7 @@ import {
   KB_IMPORT_MAX_BODY_BYTES,
   KB_IMPORT_MAX_ENTRIES,
   batchKbImportEntries,
+  batchKbImportLocalSkips,
   combineKbImportPlans,
   groupKbImports,
   kbImportPartName,
@@ -112,12 +113,28 @@ describe('combineKbImportPlans', () => {
     expect(combined.totals).toEqual({
       foldersToCreate: 3,
       filesToUpload: 2_390,
+      filesToReplace: 0,
       filesSkipped: 13,
       bytesToUpload: 239_000
     })
     expect(combined.foldersToCreate).toEqual(['Docs', 'Docs/HR', 'Docs/Legal'])
     expect(combined.files).toHaveLength(2)
     expect(combined.widerThanStarter).toBe(true)
+  })
+})
+
+describe('batchKbImportLocalSkips', () => {
+  it('spreads local skips over the parts, at most 2,000 a part, and drops what no part can carry', () => {
+    const skips = Array.from({ length: 4_500 }, (_, index) => ({
+      path: `Docs/link-${index}`,
+      reason: 'link'
+    }))
+    const two = batchKbImportLocalSkips(skips, 2)
+    expect(two.map((batch) => batch.length)).toEqual([2_000, 2_000])
+    expect(two[1][0].path).toBe('Docs/link-2000')
+    expect(batchKbImportLocalSkips(skips.slice(0, 3), 2).map((batch) => batch.length)).toEqual([
+      3, 0
+    ])
   })
 })
 

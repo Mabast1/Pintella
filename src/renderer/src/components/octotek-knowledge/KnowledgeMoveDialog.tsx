@@ -12,15 +12,16 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
-import type { KbAccessEntry, KbItem, KbMovePreview } from '../../../../shared/octotek/knowledge'
+import {
+  kbMoveChanges,
+  type KbItem,
+  type KbMovePreview
+} from '../../../../shared/octotek/knowledge'
 import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { KnowledgeAudienceList } from './KnowledgeAudienceList'
 import { KnowledgeItemIcon } from './KnowledgeItemIcon'
 import { crumbOf, kb, type KbCrumb } from './knowledge-client'
 import { canEdit, kbErrorText } from './knowledge-labels'
-
-const entryKey = (entry: KbAccessEntry): string =>
-  `${entry.principalType}:${entry.principalId ?? ''}`
 
 /** Pick a folder, then move. A move that changes who has access asks first, naming those people. */
 export function KnowledgeMoveDialog({
@@ -102,10 +103,7 @@ export function KnowledgeMoveDialog({
     setError(moved.error)
   }
 
-  const before = new Set(preview?.before.map(entryKey))
-  const after = new Set(preview?.after.map(entryKey))
-  const gains = preview?.after.filter((entry) => !before.has(entryKey(entry))) ?? []
-  const loses = preview?.before.filter((entry) => !after.has(entryKey(entry))) ?? []
+  const { gains, losses: loses } = preview ? kbMoveChanges(preview) : { gains: [], losses: [] }
 
   return (
     <Dialog open onOpenChange={(open) => !open && !working && onClose()}>

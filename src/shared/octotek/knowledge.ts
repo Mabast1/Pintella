@@ -114,6 +114,25 @@ export type KbMovePreview = {
   accessChanges: boolean
   before: KbAccessEntry[]
   after: KbAccessEntry[]
+  /** Who really gets and loses access, counting groups and everyone; an older service omits them. */
+  gains?: KbAccessEntry[]
+  losses?: KbAccessEntry[]
+}
+
+const entryKey = (entry: KbAccessEntry): string =>
+  `${entry.principalType}:${entry.principalId ?? ''}`
+
+/** Who a move gives access to and takes it from; without the service's answer, by list entry. */
+export function kbMoveChanges(preview: KbMovePreview): {
+  gains: KbAccessEntry[]
+  losses: KbAccessEntry[]
+} {
+  const before = new Set(preview.before.map(entryKey))
+  const after = new Set(preview.after.map(entryKey))
+  return {
+    gains: preview.gains ?? preview.after.filter((entry) => !before.has(entryKey(entry))),
+    losses: preview.losses ?? preview.before.filter((entry) => !after.has(entryKey(entry)))
+  }
 }
 
 /** One person in the organization, for picking who to share with. */

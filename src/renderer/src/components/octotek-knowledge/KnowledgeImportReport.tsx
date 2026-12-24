@@ -4,11 +4,14 @@ import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
   groupKbImportReasons,
-  type KbImportReportRow
+  type KbImportReportRow,
+  type KbImportSkipGroup
 } from '../../../../shared/octotek/knowledge-imports'
 import { kbImportReasonText } from './knowledge-import-labels'
+import { kbCount } from './knowledge-import-numbers'
 
 const SHOWN_PER_REASON = 200
+const SHOWN_CLOSED = 5
 
 /** The whole report as text a person can paste into a message or a sheet. */
 export function kbImportReportText(rows: readonly KbImportReportRow[], t: Translate): string {
@@ -23,6 +26,43 @@ export function kbImportReportText(rows: readonly KbImportReportRow[], t: Transl
     .join('\n')
 }
 
+function Group({ group }: { group: KbImportSkipGroup }): React.JSX.Element {
+  const t = useTranslate()
+  const [open, setOpen] = useState(false)
+  const shown = open ? group.examples : group.examples.slice(0, SHOWN_CLOSED)
+  const more = group.count - shown.length
+  const text = t('octotek.knowledge.import.moreOf', 'and {{more}} more', {
+    more: kbCount(more)
+  })
+  return (
+    <div className="mt-1.5 min-w-0">
+      <p className="text-xs text-muted-foreground">
+        {kbImportReasonText(group.reason, t)} ({kbCount(group.count)})
+      </p>
+      <ul className="mt-0.5 text-[13px]">
+        {shown.map((path, index) => (
+          <li key={`${index}:${path}`} className="truncate" title={path}>
+            {path}
+          </li>
+        ))}
+      </ul>
+      {more <= 0 ? null : open ? (
+        <p className="text-xs text-muted-foreground">{text}</p>
+      ) : (
+        <Button
+          type="button"
+          variant="link"
+          size="inlineText"
+          aria-expanded={false}
+          onClick={() => setOpen(true)}
+        >
+          {text}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function Section({
   title,
   rows
@@ -30,35 +70,16 @@ function Section({
   title: string
   rows: readonly KbImportReportRow[]
 }): React.JSX.Element | null {
-  const t = useTranslate()
   if (rows.length === 0) {
     return null
   }
   return (
     <section className="min-w-0">
       <h3 className="text-xs font-semibold">
-        {title} <span className="font-normal text-muted-foreground">{rows.length}</span>
+        {title} <span className="font-normal text-muted-foreground">{kbCount(rows.length)}</span>
       </h3>
       {groupKbImportReasons(rows, SHOWN_PER_REASON).map((group) => (
-        <div key={group.reason} className="mt-1.5 min-w-0">
-          <p className="text-xs text-muted-foreground">
-            {kbImportReasonText(group.reason, t)} ({group.count})
-          </p>
-          <ul className="mt-0.5 text-[13px]">
-            {group.examples.map((path, index) => (
-              <li key={`${index}:${path}`} className="truncate" title={path}>
-                {path}
-              </li>
-            ))}
-          </ul>
-          {group.count > group.examples.length ? (
-            <p className="text-xs text-muted-foreground">
-              {t('octotek.knowledge.import.andMore', 'and {{count}} more', {
-                count: group.count - group.examples.length
-              })}
-            </p>
-          ) : null}
-        </div>
+        <Group key={group.reason} group={group} />
       ))}
     </section>
   )

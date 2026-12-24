@@ -24,9 +24,19 @@ export const KB_IMPORT_NAME_MAX_LENGTH = 200
 /** Refusals of a source that is too big to import in one go. */
 export const KB_IMPORT_TOO_MANY_FILES = 'import_too_many_files'
 export const KB_IMPORT_TOO_BIG = 'import_too_big'
+export const KB_IMPORT_NOT_ZIP = 'import_not_zip'
+export const KB_IMPORT_SINGLE_FILE = 'import_single_file'
 
 /** Why a file was left out before the service saw it. */
-export type KbImportLocalSkip = 'link' | 'unsafe_path' | 'name_invalid'
+export type KbImportLocalSkip =
+  | 'link'
+  | 'unsafe_path'
+  | 'name_invalid'
+  | 'unreadable'
+  | 'too_many_files'
+/** The service saves this many local skips with one import, and their paths must fit its body. */
+const KB_IMPORT_MAX_LOCAL_SKIPS = 2000
+const KB_IMPORT_LOCAL_SKIP_BYTES = 1_000_000
 
 /** Every reason a file of an import can be skipped or fail, so each one gets plain words. */
 export const KB_IMPORT_REASONS = [
@@ -45,6 +55,8 @@ export const KB_IMPORT_REASONS = [
   'not_uploaded',
   'link',
   'unsafe_path',
+  'unreadable',
+  'too_many_files',
   'canceled',
   'duplicate_file',
   'file_too_large',
@@ -95,6 +107,33 @@ export function batchKbImportEntries<T extends KbImportEntry>(entries: readonly 
   return batches
 }
 
+/** Shares the locally skipped files over the parts of an import, within what one start accepts. */
+export function batchKbImportLocalSkips<T extends { path: string }>(
+  skips: readonly T[],
+  parts: number
+): T[][] {
+  const batches: T[][] = Array.from({ length: Math.max(1, parts) }, () => [])
+  let part = 0
+  let size = 0
+  for (const skip of skips) {
+    const cost = utf8Length(JSON.stringify(skip.path)) + 60
+    if (
+      batches[part].length >= KB_IMPORT_MAX_LOCAL_SKIPS ||
+      (batches[part].length > 0 && size + cost > KB_IMPORT_LOCAL_SKIP_BYTES)
+    ) {
+      part += 1
+      size = 0
+      // More than every part can carry: the rest stays in the live report only.
+      if (part >= batches.length) {
+        break
+      }
+    }
+    batches[part].push(skip)
+    size += cost
+  }
+  return batches
+}
+
 const PART = / \(part (\d+) of (\d+)\)$/
 
 /** The name one part of a split import carries, so its parts can be shown as one again. */
@@ -121,6 +160,7 @@ export function combineKbImportPlans(plans: readonly KbImportPlan[]): KbImportPl
   const folders = new Set<string>()
   const files: KbImportPlanFile[] = []
   let filesToUpload = 0
+  let filesToReplace = 0
   let filesSkipped = 0
   let bytesToUpload = 0
   for (const plan of plans) {
@@ -129,13 +169,20 @@ export function combineKbImportPlans(plans: readonly KbImportPlan[]): KbImportPl
     }
     files.push(...plan.files)
     filesToUpload += plan.totals.filesToUpload
+    filesToReplace += plan.totals.filesToReplace ?? 0
     filesSkipped += plan.totals.filesSkipped
     bytesToUpload += plan.totals.bytesToUpload
   }
   return {
     foldersToCreate: [...folders],
     files,
-    totals: { foldersToCreate: folders.size, filesToUpload, filesSkipped, bytesToUpload },
+    totals: {
+      foldersToCreate: folders.size,
+      filesToUpload,
+      filesToReplace,
+      filesSkipped,
+      bytesToUpload
+    },
     audience: plans[0]?.audience ?? null,
     widerThanStarter: plans.some((plan) => plan.widerThanStarter)
   }

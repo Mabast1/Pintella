@@ -3572,8 +3572,8 @@
         "memberCount_other": "{{count}} members"
       },
       "usage": {
-        "documents_one": "{{count}} document",
-        "documents_other": "{{count}} documents"
+        "documentsShown_one": "{{shown}} document",
+        "documentsShown_other": "{{shown}} documents"
       }
     }
   },

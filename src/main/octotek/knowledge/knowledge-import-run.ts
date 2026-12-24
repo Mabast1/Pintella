@@ -1,11 +1,12 @@
 // OctoTEK: the work of one import: start each part, send its files a few at a time, follow the reading.
 import { createHash } from 'node:crypto'
 import { kbMimeForName, type KbResult } from '../../../shared/octotek/knowledge'
-import type {
-  KbImportJob,
-  KbImportReportRow,
-  KbImportStartFile,
-  KbImportTotals
+import {
+  batchKbImportLocalSkips,
+  type KbImportJob,
+  type KbImportReportRow,
+  type KbImportStartFile,
+  type KbImportTotals
 } from '../../../shared/octotek/knowledge-imports'
 import {
   openImportReader,
@@ -49,6 +50,9 @@ export type ImportJobRecord = {
   parts: Part[]
   /** Planned uploads of each part, replaced by the real number once the part starts. */
   planned: number[]
+  /** Skips the plan foresaw in each part, set to 0 once that part's rows are in the report. */
+  plannedSkips: number[]
+  skippedHere: number
   failedHere: number
   streak: { error: string; count: number }
   report: KbImportReportRow[]
@@ -72,7 +76,7 @@ export function noteImportRow(
   if (outcome === 'failed') {
     job.failedHere += 1
   } else {
-    job.view.skipped += 1
+    job.skippedHere += 1
   }
 }
 
@@ -90,6 +94,9 @@ export function recountImport(job: ImportJobRecord): void {
   )
   view.failed = job.failedHere + readFailed
   view.reading = Math.max(0, view.uploaded - view.ready - readFailed)
+  // Counted from the first moment: what is in the report, plus what the plan says is still to come.
+  view.skipped = job.skippedHere + job.plannedSkips.reduce((sum, count) => sum + count, 0)
+  view.handled = view.uploaded + job.failedHere
 }
 
 const stopped = (job: ImportJobRecord): boolean => job.view.canceling || job.view.error !== null
@@ -115,15 +122,20 @@ async function sendFile(
 ): Promise<void> {
   const name = row.name ?? ''
   const mime = kbMimeForName(name)
-  const bytes = mime && row.parentId ? await reader.read(file) : null
-  if (!mime || !row.parentId || !bytes) {
+  // A file that failed before is sent as a new version of itself, not as a new file.
+  const target = row.itemId
+    ? { itemId: row.itemId }
+    : row.parentId
+      ? { parentId: row.parentId }
+      : null
+  const bytes = mime && target ? await reader.read(file) : null
+  if (!mime || !target || !bytes) {
     noteImportRow(job, row.path, 'failed', mime ? 'file_unreadable' : 'unsupported_type')
     return
   }
-  const parentId = row.parentId
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const send = (): Promise<KbResult<true> & { announced?: boolean }> =>
-    job.calls((api) => api.upload(part.importId, parentId, { name, mime, sha256, bytes }))
+    job.calls((api) => api.upload(part.importId, target, { name, mime, sha256, bytes }))
   let result = await send()
   const retryable = (error: string): boolean =>
     error === 'network_error' || error === 'rate_limited'
@@ -160,20 +172,25 @@ async function runPart(
   const { body, files, planned } = job.plan.parts[index]
   const uploads = planned.filter((file) => file.action === 'upload').map((file) => file.path)
   const skips = planned.filter((file) => file.action === 'skip')
-  if (stopped(job)) {
+  const notStarted = (): void => {
+    job.plannedSkips[index] = 0
     skips.forEach((file) => noteImportRow(job, file.path, 'skipped', file.reason ?? 'not_uploaded'))
     leaveOut(job, uploads)
+  }
+  if (stopped(job)) {
+    notStarted()
     return
   }
-  let started = await job.calls((api) => api.start(body))
+  // Files left out on this computer travel with the start, so the saved report names them too.
+  const localSkips = batchKbImportLocalSkips(job.plan.localSkips, job.plan.parts.length)[index]
+  let started = await job.calls((api) => api.start(body, localSkips))
   if (!started.ok && started.error === 'name_taken') {
     // A folder of the same name appeared since the plan; the next try finds and uses it.
-    started = await job.calls((api) => api.start(body))
+    started = await job.calls((api) => api.start(body, localSkips))
   }
   if (!started.ok || started.value.files.length !== files.length) {
     job.view.error ??= started.ok ? 'server_error' : started.error
-    skips.forEach((file) => noteImportRow(job, file.path, 'skipped', file.reason ?? 'not_uploaded'))
-    leaveOut(job, uploads)
+    notStarted()
     return
   }
   const part: Part = {
@@ -187,6 +204,7 @@ async function runPart(
   job.view.importIds.push(part.importId)
   job.view.foldersCreated += started.value.totals.foldersCreated
   const queue: { file: ImportFile; row: KbImportStartFile }[] = []
+  job.plannedSkips[index] = 0
   started.value.files.forEach((row, at) => {
     if (row.action === 'upload') {
       queue.push({ file: files[at], row })

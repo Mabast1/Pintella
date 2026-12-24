@@ -7,6 +7,8 @@ import {
   batchKbImportEntries,
   combineKbImportPlans,
   groupKbImportReasons,
+  KB_IMPORT_NOT_ZIP,
+  KB_IMPORT_SINGLE_FILE,
   kbImportPartName,
   type KbImportPlan,
   type KbImportPlanFile,
@@ -66,6 +68,15 @@ export async function importSourceAt(path: string): Promise<KbImportSource | nul
     : null
 }
 
+/** Why a path cannot be imported: a single file that is not a ZIP file gets its own answer. */
+async function notImportable(path: string, kind?: KbImportSourceKind): Promise<string> {
+  const info = await stat(resolve(path)).catch(() => null)
+  if (!info?.isFile()) {
+    return 'file_unreadable'
+  }
+  return kind === 'zip' ? KB_IMPORT_NOT_ZIP : KB_IMPORT_SINGLE_FILE
+}
+
 async function listSource(
   source: KbImportSource
 ): Promise<{ files: ImportFile[]; skipped: ImportSkip[]; root: string }> {
@@ -92,13 +103,14 @@ export async function planKnowledgeImport(
 ): Promise<KbResult<KbImportPreview>> {
   const source = await importSourceAt(path)
   if (!source || (kind && source.kind !== kind)) {
-    return fail('file_unreadable')
+    return fail(await notImportable(path, kind))
   }
   let listed: Awaited<ReturnType<typeof listSource>>
   try {
     listed = await listSource(source)
   } catch (error) {
-    return fail(error instanceof ImportSourceError ? error.code : 'file_unreadable')
+    const code = error instanceof ImportSourceError ? error.code : 'file_unreadable'
+    return fail(source.kind === 'zip' && code === 'file_unreadable' ? KB_IMPORT_NOT_ZIP : code)
   }
   if (listed.files.length === 0) {
     return fail('import_empty')
@@ -137,6 +149,7 @@ export async function planKnowledgeImport(
     foldersToCreate: combined.totals.foldersToCreate,
     folderExamples: combined.foldersToCreate.slice(0, FOLDER_EXAMPLES),
     filesToUpload: combined.totals.filesToUpload,
+    filesToReplace: combined.totals.filesToReplace ?? 0,
     bytesToUpload: combined.totals.bytesToUpload,
     filesSkipped: skips.length,
     skipped: groupKbImportReasons(skips),

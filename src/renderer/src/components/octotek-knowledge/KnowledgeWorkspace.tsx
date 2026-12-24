@@ -24,6 +24,7 @@ import { KnowledgeItemList } from './KnowledgeItemList'
 import { KnowledgeSearchResults } from './KnowledgeSearchResults'
 import { KnowledgeEmpty, KnowledgeLoadError, KnowledgeSkeleton } from './KnowledgeStates'
 import { KnowledgeToolbar } from './KnowledgeToolbar'
+import { kbDropKind, type KbDropKind } from './knowledge-drop-hint'
 import { KnowledgeUploadPanel } from './KnowledgeUploadPanel'
 import { KnowledgeUsageLine } from './KnowledgeUsageLine'
 import { crumbOf, kb, kbTrailTo, type KbCrumb } from './knowledge-client'
@@ -78,7 +79,7 @@ export function KnowledgeWorkspace({
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<KbDialog | null>(null)
   const [usageKey, setUsageKey] = useState(0)
-  const [dragging, setDragging] = useState(false)
+  const [dragging, setDragging] = useState<KbDropKind | null>(null)
   const dragDepth = useRef(0)
   const current = trail.at(-1) ?? null
   const folder = useKnowledgeFolder(scope, trashed ? null : (current?.id ?? null), trashed)
@@ -144,7 +145,7 @@ export function KnowledgeWorkspace({
     kind: 'files',
     onFiles: (files) => {
       dragDepth.current = 0
-      setDragging(false)
+      setDragging(null)
       if (!canUpload || !current) {
         toast.message(
           t(
@@ -300,13 +301,13 @@ export function KnowledgeWorkspace({
           onDragEnter={(event) => {
             if (dragHasFiles(event)) {
               dragDepth.current += 1
-              setDragging(true)
+              setDragging(canImport ? kbDropKind(Array.from(event.dataTransfer.items)) : 'upload')
             }
           }}
           onDragLeave={(event) => {
             if (dragHasFiles(event)) {
               dragDepth.current = Math.max(0, dragDepth.current - 1)
-              setDragging(dragDepth.current > 0)
+              setDragging((kind) => (dragDepth.current > 0 ? kind : null))
             }
           }}
         >
@@ -317,9 +318,17 @@ export function KnowledgeWorkspace({
             aria-hidden
             className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-lg border border-dashed border-ring bg-background/80 text-sm font-medium"
           >
-            {t('octotek.knowledge.drop.hint', 'Drop to upload to "{{folder}}"', {
-              folder: current?.name ?? ''
-            })}
+            {dragging === 'import'
+              ? t('octotek.knowledge.drop.hintImport', 'Drop to import into "{{folder}}"', {
+                  folder: current?.name ?? ''
+                })
+              : dragging === 'add'
+                ? t('octotek.knowledge.drop.hintAdd', 'Drop to add to "{{folder}}"', {
+                    folder: current?.name ?? ''
+                  })
+                : t('octotek.knowledge.drop.hint', 'Drop to upload to "{{folder}}"', {
+                    folder: current?.name ?? ''
+                  })}
           </div>
         ) : null}
         <KnowledgeUploadPanel rows={uploads.rows} onClose={uploads.clearFinished} />

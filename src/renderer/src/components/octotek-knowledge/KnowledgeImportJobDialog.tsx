@@ -21,9 +21,11 @@ import { kb } from './knowledge-client'
 import { kbImportReasonText } from './knowledge-import-labels'
 import { kbCount } from './knowledge-import-numbers'
 
-/** How far an import is, as a share of its files that reached an end. */
+/** How far an import is: half for each file sent, half for each file read to its end. */
 export const kbImportPercent = (job: KbImportJob): number =>
-  job.total === 0 ? 100 : Math.min(100, ((job.ready + job.failed) / job.total) * 100)
+  job.total === 0
+    ? 100
+    : Math.min(100, ((job.handled + job.ready + job.failed) / (2 * job.total)) * 100)
 
 export function kbImportTitle(job: KbImportJob, t: Translate): string {
   const name = job.sourceName
@@ -111,15 +113,20 @@ export function KnowledgeImportJobDialog({
               'Some files are still being read. They show up in search when they are ready.'
             )
           : t('octotek.knowledge.import.doneBody', 'The files that are ready can be searched now.')
-    : job.state === 'reading'
+    : job.canceling
       ? t(
-          'octotek.knowledge.import.readingBody',
-          'Everything is uploaded. The files are being read so they can be searched.'
+          'octotek.knowledge.import.cancelingBody',
+          'Canceling… Files that were already uploaded stay in the folder.'
         )
-      : t(
-          'octotek.knowledge.import.runningBody',
-          'You can close this and keep working. The import keeps running.'
-        )
+      : job.state === 'reading'
+        ? t(
+            'octotek.knowledge.import.readingBody',
+            'Everything is uploaded. The files are being read so they can be searched.'
+          )
+        : t(
+            'octotek.knowledge.import.runningBody',
+            'You can close this and keep working. The import keeps running.'
+          )
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

@@ -13,6 +13,7 @@ import {
   ACCESS_WITH_GROUPS,
   IMPORT_JOB_DONE,
   IMPORT_JOB_RUNNING,
+  IMPORT_PREVIEW_ALL_THERE,
   IMPORT_REPORT,
   MOVE_PREVIEW_WITH_GROUPS
 } from './knowledge-import-fixture-data'
@@ -153,6 +154,45 @@ export const importTooBig = defineFixture({
         orgName={ORG}
         personal={false}
         onStarted={nothing}
+        onClose={nothing}
+      />
+    </Backdrop>
+  )
+})
+
+export const importAllThere = defineFixture({
+  width: 900,
+  store: SIGNED_IN,
+  setup: stub({
+    status: ORG_STATUS,
+    overrides: { importPlan: async () => ok(IMPORT_PREVIEW_ALL_THERE) }
+  }),
+  interact: settle,
+  render: () => (
+    <Backdrop>
+      <KnowledgeImportDialog
+        scope="organization"
+        source={SOURCE}
+        target={crumbOf(OPERATIONS)}
+        orgName={ORG}
+        personal={false}
+        onStarted={nothing}
+        onClose={nothing}
+      />
+    </Backdrop>
+  )
+})
+
+export const importCanceling = defineFixture({
+  width: 900,
+  store: SIGNED_IN,
+  setup: stub({ status: ORG_STATUS }),
+  interact: settle,
+  render: () => (
+    <Backdrop>
+      <KnowledgeImportJobDialog
+        job={{ ...IMPORT_JOB_RUNNING, canceling: true }}
+        onCancel={nothing}
         onClose={nothing}
       />
     </Backdrop>

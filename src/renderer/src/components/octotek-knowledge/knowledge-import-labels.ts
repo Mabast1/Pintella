@@ -64,6 +64,10 @@ function reasonText(reason: KbImportReason, t: Translate): string {
       return t('octotek.knowledge.import.reason.notUploaded', 'Not uploaded')
     case 'link':
       return t('octotek.knowledge.import.reason.link', 'Links and shortcuts are not followed')
+    case 'unreadable':
+      return t('octotek.knowledge.import.reason.unreadable', 'Could not be read on this computer')
+    case 'too_many_files':
+      return t('octotek.knowledge.import.reason.tooManyFiles', 'Too many files for one import')
     case 'unsafe_path':
       return t('octotek.knowledge.import.reason.unsafePath', 'The path points outside the ZIP file')
     case 'canceled':
