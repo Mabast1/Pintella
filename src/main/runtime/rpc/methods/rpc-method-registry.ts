@@ -26,6 +26,7 @@ import { COMPUTER_METHODS } from './computer/computer'
 import { AUTOMATION_METHODS } from './automations/automations'
 import { AUTOMATIC_WORK_METHODS } from './automations/automatic-work'
 import { ARTIFACT_METHODS } from './artifacts/artifacts'
+import { KNOWLEDGE_METHODS } from './knowledge/knowledge'
 import { SKILL_METHODS } from './skills/skills'
 import { LINK_PREVIEW_METHODS } from './link-preview/link-preview'
 import { DIAGNOSTICS_METHODS } from './host-management/diagnostics'
@@ -105,6 +106,7 @@ const CORE_RPC_METHODS = [
   ...REPO_METHODS,
   ...WORKTREE_METHODS,
   ...ARTIFACT_METHODS,
+  ...KNOWLEDGE_METHODS,
   ...AUTOMATION_METHODS,
   ...CONNECTOR_METHODS,
   ...CONNECTOR_SLACK_MIRROR_METHODS,

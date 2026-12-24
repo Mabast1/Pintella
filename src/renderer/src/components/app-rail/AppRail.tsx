@@ -1,15 +1,7 @@
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  Blocks,
-  BookOpen,
-  CalendarClock,
-  Files,
-  Layers,
-  List,
-  PanelLeftDashed,
-  Smartphone
-} from 'lucide-react'
+import { Layers, PanelLeftDashed } from 'lucide-react'
+import { destinationIcon } from './app-rail-destination-icon'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -51,8 +43,10 @@ import {
   selectShownRailDestinationsKey,
   setRailDestinationShown,
   shownRailDestinationsFromKey,
-  type AppRailDestinationId
+  type AppRailDestinationId,
+  type CustomizableRailDestinationId
 } from './app-rail-destinations'
+import { useKnowledgeNavShown } from '@/components/octotek-knowledge/use-knowledge-status'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
@@ -77,6 +71,7 @@ export function AppRail({
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
+  const knowledgeShown = useKnowledgeNavShown()
   const listRegionPresent = useWorkspaceListRegionPresent()
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
@@ -129,7 +124,9 @@ export function AppRail({
     []
   )
   // Hidden destinations are left out before partitioning; hidden is never folded.
-  const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
+  const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey).filter(
+    (id) => id !== 'knowledge' || knowledgeShown
+  )
   // Reveal current sits above the account button only while the Workspaces list is in front (its rows are what it
   // scrolls to). Like Activity, it never folds, so each takes one slot before partitioning.
   const revealCurrentShown = workspacesActive && listVisible
@@ -245,6 +242,8 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
       case 'artifacts':
         return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
+      case 'knowledge':
+        return t('octotek.knowledge.title', 'Knowledge')
       case 'skills':
         return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
       case 'plugins':
@@ -253,31 +252,12 @@ export function AppRail({
         return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
     }
   }
-  const destinationIcon = (
-    id: AppRailDestinationId,
-    size: number,
-    strokeWidth?: number,
-    className?: string
-  ): React.ReactNode => {
-    const props = { size, strokeWidth, className, 'aria-hidden': true }
-    switch (id) {
-      case 'tasks':
-        return <List {...props} />
-      case 'automations':
-        return <CalendarClock {...props} />
-      case 'artifacts':
-        return <Files {...props} />
-      case 'skills':
-        return <BookOpen {...props} />
-      case 'plugins':
-        return <Blocks {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
-    }
-  }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => (id !== 'plugins' || !isWebClientLocation()) && (id !== 'skills' || skillsPageAvailable)
+    (id): id is CustomizableRailDestinationId =>
+      id !== 'knowledge' &&
+      (id !== 'plugins' || !isWebClientLocation()) &&
+      (id !== 'skills' || skillsPageAvailable)
   ).map((id) => ({
     id,
     label: destinationLabel(id),

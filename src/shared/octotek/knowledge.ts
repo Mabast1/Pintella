@@ -1,0 +1,198 @@
+// OctoTEK: the organization knowledge base as the app sees it. Shapes match octotek-cloud/knowledge/README.md.
+
+export type KbItemKind = 'department' | 'folder' | 'file'
+export type KbLevel = 'viewer' | 'editor' | 'manager'
+export type KbAccessMode = 'inherited' | 'shared' | 'restricted'
+export type KbVersionStatus =
+  | 'uploading'
+  | 'queued'
+  | 'processing'
+  | 'ready'
+  | 'failed'
+  | 'superseded'
+
+export type KbFileVersion = {
+  id: string
+  versionNo: number
+  bytes: number
+  mime: string | null
+  extension: string | null
+  originalName: string | null
+  status: KbVersionStatus
+  /** Why reading failed, e.g. no_text for a scanned PDF. */
+  errorCode: string | null
+  pages: number | null
+  chunkCount: number | null
+  createdAt: string
+  readyAt: string | null
+}
+
+export type KbItem = {
+  id: string
+  orgId: string
+  parentId: string | null
+  kind: KbItemKind
+  name: string
+  /** The signed-in person's own level on it; null when they see it only through oversight. */
+  level: KbLevel | null
+  access: KbAccessMode
+  open: boolean
+  status: string
+  trashedAt: string | null
+  createdAt: string
+  updatedAt: string
+  file: KbFileVersion | null
+  currentVersionId: string | null
+  /** Names from the first folder the person can see down to the item; only on a single-item read. */
+  path?: string[]
+}
+
+export type KbSearchResult = {
+  chunkId: string
+  itemId: string
+  title: string
+  path: string[]
+  heading: string | null
+  pageFrom: number | null
+  pageTo: number | null
+  chunkIndex: number
+  sectionIndex: number | null
+  content: string
+  score: number
+  similarity: number | null
+  byMeaning: boolean
+  byKeyword: boolean
+  versionNo: number
+  updatedAt: string
+}
+
+export type KbSearchAnswer = {
+  results: KbSearchResult[]
+  /** True when the meaning search was down and only keywords were used. */
+  keywordsOnly: boolean
+}
+
+export type KbPassage = {
+  chunkIndex: number
+  heading: string | null
+  pageFrom: number | null
+  pageTo: number | null
+  content: string
+}
+
+export type KbSection = { itemId: string; title: string; path: string[]; passages: KbPassage[] }
+
+export type KbPrincipalType = 'user' | 'everyone'
+
+export type KbAccessEntry = {
+  principalType: KbPrincipalType
+  principalId: string | null
+  email: string | null
+  level: KbLevel
+  inherited: boolean
+  fromItemId: string | null
+  fromItemName: string | null
+}
+
+export type KbAccess = { itemId: string; access: KbAccessMode; entries: KbAccessEntry[] }
+
+export type KbUsage = {
+  storageBytes: number
+  documents: number
+  passages: number
+  storageLimitBytes: number | null
+  documentLimit: number | null
+  maxFileBytes: number
+}
+
+/** What a move would do, asked before moving across an access boundary. */
+export type KbMovePreview = {
+  /** True when the move changes who can see the item. */
+  accessChanges: boolean
+  before: KbAccessEntry[]
+  after: KbAccessEntry[]
+}
+
+/** One person in the organization, for picking who to share with. */
+export type KbPerson = { userId: string; email: string | null; name: string | null; role: string }
+
+export type KbStatus = {
+  /** False when this build has no OctoTEK sign-in or the service has knowledge turned off. */
+  available: boolean
+  signedIn: boolean
+  orgId: string | null
+  orgName: string | null
+  /** True for the person's own private library, where sharing does not exist. */
+  personal: boolean
+  role: string | null
+  maxFileBytes: number | null
+}
+
+/** Refusal codes come from the service (octotek-cloud/knowledge/src/errors.ts) plus these local ones. */
+export type KbLocalError =
+  | 'not_available'
+  | 'not_signed_in'
+  | 'no_organization'
+  | 'network_error'
+  | 'server_error'
+  | 'file_unreadable'
+  | 'file_too_large'
+  | 'canceled'
+
+export type KbResult<T> = { ok: true; value: T } | { ok: false; error: string }
+
+export type KbUploadResult = { item: KbItem; version: KbFileVersion }
+
+export const KB_FILE_EXTENSIONS = [
+  'pdf',
+  'docx',
+  'pptx',
+  'xlsx',
+  'csv',
+  'html',
+  'htm',
+  'md',
+  'markdown',
+  'txt'
+] as const
+
+export const KB_MAX_FILE_BYTES = 25 * 1024 * 1024
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  csv: 'text/csv',
+  html: 'text/html',
+  htm: 'text/html',
+  md: 'text/markdown',
+  markdown: 'text/markdown',
+  txt: 'text/plain'
+}
+
+export function kbFileExtension(name: string): string | null {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : null
+}
+
+/** The type to announce for a file name; null when the service does not read that kind. */
+export function kbMimeForName(name: string): string | null {
+  const extension = kbFileExtension(name)
+  return extension ? (MIME_BY_EXTENSION[extension] ?? null) : null
+}
+
+/** Where a passage comes from, as one line a person or a colleague can cite. */
+export function kbSourceLine(
+  result: Pick<KbSearchResult, 'title' | 'path' | 'heading' | 'pageFrom' | 'pageTo'>
+): string {
+  const folder = result.path.slice(0, -1).join(' / ')
+  const page =
+    result.pageFrom === null
+      ? ''
+      : result.pageTo !== null && result.pageTo !== result.pageFrom
+        ? `, pages ${result.pageFrom}-${result.pageTo}`
+        : `, page ${result.pageFrom}`
+  const heading = result.heading ? `, "${result.heading}"` : ''
+  return `${folder ? `${folder} / ` : ''}${result.title}${page}${heading}`
+}

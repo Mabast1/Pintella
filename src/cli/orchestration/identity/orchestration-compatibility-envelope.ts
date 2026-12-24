@@ -6,6 +6,7 @@ import {
   BOT_ITEM_WRITE_METHOD_NAMES
 } from '../../../shared/bots/bot-items'
 import { CONNECTOR_POST_METHOD_NAMES } from '../../../shared/connectors/connector-action-metadata'
+import { isKnowledgeRpcMethod } from '../../../shared/rpc-contract/knowledge/knowledge-rpc'
 import type { RuntimeOrchestrationEnvelope } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
 export function createOrchestrationCompatibilityEnvelope(
@@ -103,7 +104,8 @@ export class OrchestrationRequestEvidence {
       }
     }
     // An item read names its chat, or its worker's terminal, so it reaches only what that caller may.
-    if (BOT_ITEM_READS.has(method) && !request.remote) {
+    // A knowledge call does too: the host checks that caller works for the owner.
+    if ((BOT_ITEM_READS.has(method) || isKnowledgeRpcMethod(method)) && !request.remote) {
       const evidence = { ...this.remoteRead.orchestrationCompatibilityEvidence, ...this.chatCaller }
       return Object.keys(evidence).length > 0
         ? { orchestrationCompatibilityEvidence: evidence }

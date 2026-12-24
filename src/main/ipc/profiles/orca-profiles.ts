@@ -22,6 +22,7 @@ import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import type { RegisterOrcaProfileHandlersOptions } from './orca-profile-action-handlers'
 import { OCTOTEK_SYNC_IPC_CHANNELS } from '../../../shared/octotek/octotek-sync-status'
 import { OCTOTEK_WORKSPACES_IPC_CHANNELS } from '../../../shared/octotek/workspaces'
+import { OCTOTEK_KNOWLEDGE_IPC_CHANNELS } from '../../../shared/octotek/knowledge-bridge'
 import { OCTOTEK_MEETINGS_IPC_CHANNELS } from '../../../shared/octotek/meetings'
 import { OCTOTEK_LOGIN_ACTIVE } from '../../../shared/branding/cloud-sign-in'
 
@@ -89,6 +90,12 @@ export function registerOrcaProfileHandlers(
   registerLazyIpcHandleGroup(OCTOTEK_WORKSPACES_IPC_CHANNELS, async (ipc) => {
     const { registerOctotekWorkspacesHandlers } = await import('../octotek/workspaces-handlers')
     registerOctotekWorkspacesHandlers(ipc)
+  })
+
+  // OctoTEK: the Knowledge page (browse, upload, share and search the organization's files).
+  registerLazyIpcHandleGroup(OCTOTEK_KNOWLEDGE_IPC_CHANNELS, async (ipc) => {
+    const { registerOctotekKnowledgeHandlers } = await import('../octotek/knowledge-handlers')
+    registerOctotekKnowledgeHandlers(ipc)
   })
 
   // Pintella: a colleague's Meetings tab (calls it joins, live transcript, notes).

@@ -1,6 +1,14 @@
 import { DeveloperModeOnly } from '@/work-mode/DeveloperModeOnly'
 import React from 'react'
-import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarClock,
+  EyeOff,
+  Files,
+  LibraryBig,
+  Search,
+  Smartphone
+} from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
@@ -21,6 +29,7 @@ import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-ownership-client'
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { appStoreActions } from '@/store/actions'
+import { useKnowledgeNavShown } from '@/components/octotek-knowledge/use-knowledge-status'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -113,6 +122,8 @@ const SidebarNav = React.memo(function SidebarNav({
   const mobileActive = activeView === 'mobile'
   const artifactsActive = activeView === 'artifacts'
   const skillsActive = activeView === 'skills'
+  const knowledgeActive = activeView === 'knowledge'
+  const showKnowledgeButton = useKnowledgeNavShown()
   // The badge's paired-device lookup runs only while the list shows the Mobile row.
   const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(
     !projectScoped && showMobileButton && !appRailVisible
@@ -220,6 +231,29 @@ const SidebarNav = React.memo(function SidebarNav({
               </ContextMenuTrigger>
               <HideSidebarMenu onHide={hideArtifactsButton} />
             </ContextMenu>
+          ) : null}
+          {showKnowledgeButton && !appRailVisible ? (
+            <button
+              type="button"
+              data-workspace-board-dismiss=""
+              onClick={appStoreActions.openKnowledgePage}
+              aria-current={knowledgeActive ? 'page' : undefined}
+              className={cn(
+                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+                knowledgeActive
+                  ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+                  : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
+              )}
+            >
+              <LibraryBig
+                className={cn(
+                  'size-4 shrink-0',
+                  !knowledgeActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME
+                )}
+                strokeWidth={knowledgeActive ? 2.25 : 1.75}
+              />
+              <span className="flex-1">{t('octotek.knowledge.title', 'Knowledge')}</span>
+            </button>
           ) : null}
           {showSkillsButton && !appRailVisible ? (
             <ContextMenu>

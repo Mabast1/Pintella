@@ -8,6 +8,7 @@ import {
   shouldShowSkillsButton
 } from '@/components/sidebar/chrome/SidebarNav'
 import { navigateFromRail } from './app-rail-navigation'
+import { OCTOTEK_LOGIN_ACTIVE } from '../../../../shared/branding/cloud-sign-in'
 import { getWorkModePolicy } from '../../../../shared/work-mode/work-mode-policy'
 import { shouldShowPluginsRailPage } from './plugins-rail-page-visibility'
 import { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
@@ -23,14 +24,19 @@ const DESTINATION_VISIBLE: Record<
     getWorkModePolicy(settings).showTaskBoard && settings?.showTasksButton !== false,
   automations: shouldShowAutomationsButton,
   artifacts: shouldShowArtifactsButton,
+  // Sign-in and the service decide the rest (useKnowledgeNavShown); there is no setting to hide it.
+  knowledge: () => OCTOTEK_LOGIN_ACTIVE,
   skills: shouldShowSkillsButton,
   plugins: shouldShowPluginsRailPage,
   mobile: shouldShowMobileButton
 }
 
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.
+/** Pages a person can show or hide from Customize; Knowledge follows sign-in instead. */
+export type CustomizableRailDestinationId = Exclude<AppRailDestinationId, 'knowledge'>
+
 const DESTINATION_SETTING: Record<
-  AppRailDestinationId,
+  CustomizableRailDestinationId,
   | 'showTasksButton'
   | 'showAutomationsButton'
   | 'showArtifactsButton'
@@ -47,7 +53,7 @@ const DESTINATION_SETTING: Record<
 }
 
 /** Show or hide a rail page. Like Settings' switch, hiding the current page leaves it open; only the button goes. */
-export function setRailDestinationShown(id: AppRailDestinationId, shown: boolean): void {
+export function setRailDestinationShown(id: CustomizableRailDestinationId, shown: boolean): void {
   appStoreActions.updateAppRailPreferences({ [DESTINATION_SETTING[id]]: shown })
 }
 
@@ -55,6 +61,7 @@ const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> 
   tasks: (state) => state.openTaskPage(),
   automations: (state) => state.openAutomationsPage(),
   artifacts: (state) => state.openArtifactsPage(),
+  knowledge: (state) => state.openKnowledgePage(),
   skills: (state) => state.openSkillsPage(),
   plugins: (state) => state.openPluginsPage(),
   mobile: (state) => state.openMobilePage()
@@ -70,6 +77,9 @@ export function isRailDestinationShown(
 ): boolean {
   if (id === 'skills' && !s.settings?.skillsPageAvailable) {
     return false
+  }
+  if (id === 'knowledge') {
+    return DESTINATION_VISIBLE.knowledge(s.settings)
   }
   return (
     s.appRailPreview?.preferences[DESTINATION_SETTING[id]] ?? DESTINATION_VISIBLE[id](s.settings)

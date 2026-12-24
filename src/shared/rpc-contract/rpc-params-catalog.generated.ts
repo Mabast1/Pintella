@@ -740,6 +740,16 @@ import {
 import { JiraQuickFilterStateParam } from './jira/jira-quick-filter-params'
 import { JiraSavedFilterMutationParam } from './jira/jira-saved-filter-params'
 import {
+  KnowledgeCallerParams,
+  KnowledgeDownloadParams,
+  KnowledgeItemParams,
+  KnowledgeListParams,
+  KnowledgeMkdirParams,
+  KnowledgeReadParams,
+  KnowledgeSearchParams,
+  KnowledgeUploadParams
+} from './knowledge/knowledge-params'
+import {
   AgentIssueContext,
   AgentSearchIssues,
   LinearCommentDelete,
@@ -2201,6 +2211,15 @@ export const RPC_PARAMS_BY_METHOD = {
   'jira.status': null,
   'jira.testConnection': SiteSelection,
   'jira.updateIssue': IssueUpdate,
+  'knowledge.download': KnowledgeDownloadParams,
+  'knowledge.get': KnowledgeItemParams,
+  'knowledge.list': KnowledgeListParams,
+  'knowledge.mkdir': KnowledgeMkdirParams,
+  'knowledge.read': KnowledgeReadParams,
+  'knowledge.search': KnowledgeSearchParams,
+  'knowledge.sharedWithMe': KnowledgeCallerParams,
+  'knowledge.status': KnowledgeCallerParams,
+  'knowledge.upload': KnowledgeUploadParams,
   'layout.apply': LayoutApplyParams,
   'layout.getRemoteSnapshots': null,
   'layout.reopenHeldPanes': LayoutReopenHeldPanesParams,

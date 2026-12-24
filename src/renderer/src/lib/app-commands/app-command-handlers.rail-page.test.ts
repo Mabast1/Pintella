@@ -15,6 +15,7 @@ const OPEN_PAGE: Record<(typeof APP_RAIL_DESTINATION_IDS)[number], (s: AppState)
   tasks: (s) => s.openTaskPage(),
   automations: (s) => s.openAutomationsPage(),
   artifacts: (s) => s.openArtifactsPage(),
+  knowledge: (s) => s.openKnowledgePage(),
   skills: (s) => s.openSkillsPage(),
   mobile: (s) => s.openMobilePage(),
   plugins: (s) => s.openPluginsPage()
