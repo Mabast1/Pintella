@@ -18,6 +18,7 @@ export const KB_ERROR_STATUS = {
   duplicate_file: 409,
   too_deep: 409,
   parent_trashed: 409,
+  not_in_trash: 409,
   last_manager: 409,
   storage_limit: 402,
   document_limit: 402,

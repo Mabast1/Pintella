@@ -196,7 +196,8 @@ export function kbMimeForName(name: string): string | null {
 export function kbSourceLine(
   result: Pick<KbSearchResult, 'title' | 'path' | 'heading' | 'pageFrom' | 'pageTo'>
 ): string {
-  const folder = result.path.slice(0, -1).join(' / ')
+  // The path holds the folders above the file, not the file's own name.
+  const folder = result.path.join(' / ')
   const page =
     result.pageFrom === null
       ? ''

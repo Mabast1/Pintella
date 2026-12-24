@@ -273,7 +273,21 @@ describe('trash, versions and limits', () => {
     await rpc(owner, 'octotek_kb_item_restore', { p_org: org, p_item: box.id })
     expect(await titles(member, 'lease', 40)).toEqual(['lease.txt'])
 
+    // Delete forever works only from the Trash, and the Trash lists what was put there.
+    expect(
+      await outcome(rpc(owner, 'octotek_kb_item_delete', { p_org: org, p_item: box.id }))
+    ).toBe('not_in_trash')
+    const trashNames = async (who: Person) =>
+      (await rpc(who, 'octotek_kb_trash_list', { p_org: org })).items.map((i: Item) => i.name)
+    await rpc(owner, 'octotek_kb_item_trash', { p_org: org, p_item: doc.item.id })
+    expect(await trashNames(owner)).toEqual(['lease.txt'])
+    expect(await trashNames(guest)).toEqual([])
+    expect((await children(owner, org, box.id)).map((i: Item) => i.name)).toEqual([])
+    await rpc(owner, 'octotek_kb_item_restore', { p_org: org, p_item: doc.item.id })
+    await rpc(owner, 'octotek_kb_item_trash', { p_org: org, p_item: box.id })
+    expect(await trashNames(owner)).toEqual([box.name])
     await rpc(owner, 'octotek_kb_item_delete', { p_org: org, p_item: box.id })
+    expect(await trashNames(owner)).toEqual([])
     expect(await titles(owner, 'lease', 40)).toEqual([])
     const queued = await sql(
       'select 1 from public.octotek_kb_blob_deletes where storage_key = $1',

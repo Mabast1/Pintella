@@ -44,6 +44,7 @@ async function makeWorld(): Promise<World> {
   await share(owner, organization.id, sub.id, guest, 'viewer')
   await search(member, organization.id, 'annual leave', 1)
   const gone = await file(owner, organization.id, sub.id, 'old.txt', [{ content: 'old', axis: 2 }])
+  await rpc(owner, 'octotek_kb_item_trash', { p_org: organization.id, p_item: gone.item.id })
   await rpc(owner, 'octotek_kb_item_delete', { p_org: organization.id, p_item: gone.item.id })
   return { organization, admin, member, guest, dept, sub, doc }
 }
@@ -160,6 +161,7 @@ describe('knowledge functions across organizations', () => {
     return {
       octotek_kb_children: { p_org, p_parent: b.dept.id },
       octotek_kb_shared_with_me: { p_org },
+      octotek_kb_trash_list: { p_org },
       octotek_kb_item_get: { p_org, p_item },
       octotek_kb_usage_get: { p_org },
       octotek_kb_folder_create: { p_org, p_parent: b.sub.id, p_name: 'Planted' },

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { closePool, makeCompany, rpc, type Person } from './helpers'
-import { department, file, search } from './kb-helpers'
+import { closePool, join, makeCompany, rpc, type Person } from './helpers'
+import { department, file, folder, search, share } from './kb-helpers'
 
 afterAll(closePool)
 
@@ -47,5 +47,21 @@ describe('keyword search without the meaning model', () => {
     expect(hits.map((hit) => hit.content)).toEqual([
       'Either party may end the agreement with written notice.'
     ])
+  })
+
+  it('names every folder above the file, also when a folder has its own sharing', async () => {
+    const organization = await makeCompany(5)
+    const boss = organization.owner
+    const mate = await join(organization, 'member')
+    const company = await department(boss, organization.id, 'Company')
+    const handbook = await folder(boss, organization.id, company.id, 'Handbook')
+    await file(boss, organization.id, handbook.id, 'travel-policy.md', [
+      { content: 'The nightly hotel cap is 180 dollars.', axis: 1 }
+    ])
+    const path = async (who: Person) => (await search(who, organization.id, 'hotel cap'))[0]?.path
+    expect(await path(boss)).toEqual(['Company', 'Handbook'])
+    await share(boss, organization.id, handbook.id, mate, 'editor')
+    expect(await path(boss)).toEqual(['Company', 'Handbook'])
+    expect(await path(mate)).toEqual(['Company', 'Handbook'])
   })
 })

@@ -814,7 +814,6 @@ create or replace function public.octotek_kb_children(
   p_org uuid,
   p_parent uuid default null,
   p_oversight boolean default false,
-  p_include_trashed boolean default false,
   p_context jsonb default null
 ) returns jsonb
 language plpgsql
@@ -852,8 +851,32 @@ begin
     from public.octotek_kb_items i
    where i.org_id = p_org
      and i.parent_id is not distinct from p_parent
-     and (i.status = 'active' or coalesce(p_include_trashed, false))
+     and i.status = 'active'
      and (v_all or i.access_list_id = any (v_lists));
+  return jsonb_build_object('items', v_result);
+end;
+$$;
+
+-- The Trash: what was put there, wherever it lived, and only what the person may see. A
+-- trashed folder is one row; its contents come back with it.
+create or replace function public.octotek_kb_trash_list(p_org uuid) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a octotek_private.actor := octotek_kb_private.enter(p_org, false);
+  v_guest boolean := a.role = 'guest';
+  v_lists uuid[] := array(select octotek_kb_private.lists_for(a.id, p_org, 1));
+  v_result jsonb;
+begin
+  select coalesce(jsonb_agg(octotek_kb_private.item_json(
+             i, octotek_kb_private.level_on(p_org, a.id, v_guest, i.access_list_id))
+           order by i.trashed_at desc, lower(i.name)), '[]'::jsonb)
+    into v_result
+    from public.octotek_kb_items i
+   where i.org_id = p_org and i.status = 'trashed' and i.trash_root_id = i.id
+     and i.access_list_id = any (v_lists);
   return jsonb_build_object('items', v_result);
 end;
 $$;
@@ -1253,6 +1276,10 @@ declare
   v_chunks bigint;
 begin
   select * into r from octotek_kb_private.open_item(p_org, a, p_item, 3, true, true);
+  -- Only from the Trash, so one wrong call can never remove something in use.
+  if (r.item).status <> 'trashed' then
+    perform octotek_private.fail('not_in_trash');
+  end if;
   perform 1 from public.octotek_kb_usage u where u.org_id = p_org for update;
   v_ids := array(select s.id from octotek_kb_private.subtree(p_org, p_item) s);
   select count(*) into v_files from public.octotek_kb_items i

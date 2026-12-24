@@ -165,7 +165,7 @@ function result(n: number, title: string, extra: Partial<KbSearchResult>): KbSea
     chunkId: uuid(700 + n),
     itemId: OPERATIONS_ROWS[2].id,
     title,
-    path: ['Operations', title],
+    path: ['Operations'],
     heading: null,
     pageFrom: null,
     pageTo: null,
@@ -191,13 +191,13 @@ export const SEARCH_RESULTS: KbSearchResult[] = [
       'Team members who have worked with us for twelve months or more may take up to sixteen weeks of parental leave. The first eight weeks are paid in full. Tell your office manager at least thirty days before the leave starts, or as soon as you can if the date changes. Benefits continue during leave, and you return to the same role and schedule unless you and your manager agree on a change.'
   }),
   result(2, 'Leave request form.docx', {
-    path: ['People and payroll', 'Forms', 'Leave request form.docx'],
+    path: ['People and payroll', 'Forms'],
     heading: 'How to request leave',
     content:
       'Fill in the dates and the kind of leave, then send the form to your office manager. Parental leave also needs the expected date.'
   }),
   result(3, 'Benefits overview 2026.pptx', {
-    path: ['People and payroll', 'Benefits overview 2026.pptx'],
+    path: ['People and payroll'],
     pageFrom: 7,
     content: 'Paid leave at a glance: vacation, sick days, parental leave and bereavement leave.'
   })

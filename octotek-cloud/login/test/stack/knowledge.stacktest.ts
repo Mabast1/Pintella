@@ -399,6 +399,11 @@ describe('knowledge over real HTTP: upload, read, search, access', () => {
 
   it('deletes for good: gone from search, and the stored file is removed by the sweep', async () => {
     const id = files['price-list.xlsx']
+    const early = await kb(ava, 'DELETE', `/orgs/${org}/items/${id}`)
+    expect([early.status, early.body]).toEqual([409, { error: 'not_in_trash' }])
+    await kb(ava, 'POST', `/orgs/${org}/items/${id}/trash`)
+    const trash = await kb(ava, 'GET', `/orgs/${org}/items?trashed=1`)
+    expect(trash.body.items.map((item: any) => item.name)).toEqual(['price-list.xlsx'])
     expect((await kb(ava, 'DELETE', `/orgs/${org}/items/${id}`)).status).toBe(200)
     expect((await search(ava, org, 'standing desk price')).map((hit) => hit.title)).not.toContain(
       'price-list.xlsx'

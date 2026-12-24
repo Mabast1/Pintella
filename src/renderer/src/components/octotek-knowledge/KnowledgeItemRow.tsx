@@ -48,7 +48,7 @@ function StatusBadges({ item }: { item: KbItem }): React.JSX.Element | null {
     <>
       {item.access === 'shared' ? (
         <Badge variant="compactOutline">{t('octotek.knowledge.badge.shared', 'Shared')}</Badge>
-      ) : item.access === 'restricted' ? (
+      ) : item.access === 'restricted' && !item.open ? (
         <Badge variant="compactOutline">
           {t('octotek.knowledge.badge.restricted', 'Restricted')}
         </Badge>

@@ -81,7 +81,7 @@ describe('knowledge catalog gates', () => {
 
   it('makes every function fix its search_path, and every public one security definer', async () => {
     const functions = await kbFunctions()
-    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(29)
+    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(30)
     for (const fn of functions) {
       expect(fn.config ?? [], fn.signature).toContain('search_path=""')
       if (fn.schema === 'public') {

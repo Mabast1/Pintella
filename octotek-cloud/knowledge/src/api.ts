@@ -111,13 +111,15 @@ export function createApi(deps: ApiDeps) {
     const p_context = context(request)
 
     if (rest === '/items' && method === 'GET') {
+      if (query.get('trashed') === '1') {
+        return json(200, await call('trash_list'))
+      }
       const parent = query.get('parent')
       return json(
         200,
         await call('children', {
           p_parent: parent ? need(id(parent)) : null,
           p_oversight: query.get('oversight') === '1',
-          p_include_trashed: query.get('trashed') === '1',
           p_context
         })
       )
