@@ -32,13 +32,13 @@ import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { scaledType } from '../messages/mobile-native-chat-message-styles'
 import { MobileNativeChatNoticePill } from '../notices/MobileNativeChatNoticePill'
-import { MobileBotCardActions } from './MobileBotCardFrame'
 import {
-  MobileGoogleSetupError,
-  MobileGoogleSetupFrame,
-  MobileGoogleSetupMuted,
-  MobileGoogleSetupOnComputer
-} from './MobileGoogleSetupCardParts'
+  MobileStandingCardActions,
+  MobileStandingCardError,
+  MobileStandingCardFrame,
+  MobileStandingCardMuted,
+  MobileStandingCardOnComputer
+} from './MobileStandingCardParts'
 import { useMobileBotCardHost } from './mobile-bot-card-host'
 
 function OpenCard({
@@ -84,7 +84,7 @@ function OpenCard({
         fontScale={fontScale}
         onDraft={(id, next) => setTyped((before) => ({ ...before, [id]: next }))}
       />
-      <MobileGoogleSetupMuted
+      <MobileStandingCardMuted
         text={[
           ...(view.paused
             ? [
@@ -110,8 +110,8 @@ function OpenCard({
         ].join(' ')}
         fontScale={fontScale}
       />
-      <MobileGoogleSetupError text={error} fontScale={fontScale} />
-      <MobileBotCardActions>
+      <MobileStandingCardError text={error} fontScale={fontScale} />
+      <MobileStandingCardActions>
         {keys.length > 0 ? null : (
           <MobileNativeChatNoticePill
             primary
@@ -145,9 +145,9 @@ function OpenCard({
             )
           }
         />
-      </MobileBotCardActions>
+      </MobileStandingCardActions>
       {keys.length > 0 ? (
-        <MobileGoogleSetupOnComputer
+        <MobileStandingCardOnComputer
           text={t(
             'chat.botCards.standing.keyOnComputer',
             'It needs an API key for {{host}}. Open this chat on your computer to add it.',
@@ -194,7 +194,7 @@ function LoadedCard({
               ? t('chat.botCards.standing.replaced', 'Replaced by a newer card')
               : null
   return (
-    <MobileGoogleSetupFrame
+    <MobileStandingCardFrame
       avatar={<Eye size={14} color={colors.textMuted} />}
       heading={t('chat.botCards.standing.heading', 'Standing instruction')}
       trailing={state}
@@ -207,7 +207,7 @@ function LoadedCard({
         <OpenCard client={client} view={view} fontScale={fontScale} onAnswered={reread} />
       ) : view ? null : (
         <>
-          <MobileGoogleSetupMuted
+          <MobileStandingCardMuted
             text={
               value
                 ? t('chat.botCards.standing.gone', 'This card is no longer available.')
@@ -218,16 +218,16 @@ function LoadedCard({
             fontScale={fontScale}
           />
           {failed && !value ? (
-            <MobileBotCardActions>
+            <MobileStandingCardActions>
               <MobileNativeChatNoticePill
                 label={t('chat.botCards.standing.retry', 'Try again')}
                 onPress={reread}
               />
-            </MobileBotCardActions>
+            </MobileStandingCardActions>
           ) : null}
         </>
       )}
-    </MobileGoogleSetupFrame>
+    </MobileStandingCardFrame>
   )
 }
 

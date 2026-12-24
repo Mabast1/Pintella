@@ -108,7 +108,7 @@ function NewBotForm(props: NewBotSheetProps) {
   const [choice, setChoice] = useState<{ proposal: BotProposal; avatar: string } | null>(null)
   const proposal = seed?.proposal ?? choice?.proposal
   const avatar = choice?.avatar ?? draftAvatar
-  const name = typedName ?? (proposal?.name || octopusBotName(avatar, computerId, props.botsOn))
+  const name = typedName ?? (proposal?.name || octopusBotName(avatar, props.botsOn(computerId)))
   const [picking, setPicking] = useState<'template' | 'computer' | 'agent' | null>(null)
   const pick = (next: 'template' | 'computer' | 'agent') => {
     if (!creating) {
