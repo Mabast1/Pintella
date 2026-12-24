@@ -16,6 +16,8 @@ export type Chunk = {
 // About 350 tokens: long enough to hold one idea whole, short enough to stay on one topic.
 export const TARGET_CHARS = 1400
 export const MAX_CHARS = 2200
+/** A section shorter than this shares a passage with the section after it. */
+export const MIN_SECTION_CHARS = 200
 const OVERLAP_CHARS = 180
 export const MAX_CHUNKS = 5000
 
@@ -96,6 +98,8 @@ export function chunkBlocks(blocks: Block[]): Chunk[] {
   let pageFrom: number | null = null
   let pageTo: number | null = null
   let carry = ''
+  // The headings in force when the passage began; a merged passage is cited by its first section.
+  let startTrail: string[] = []
 
   const flush = (keepCarry: boolean) => {
     if (parts.length === 0) {
@@ -107,13 +111,7 @@ export function chunkBlocks(blocks: Block[]): Chunk[] {
       section,
       pageFrom,
       pageTo,
-      heading:
-        trail.length > 0
-          ? trail
-              .map((entry) => entry.text)
-              .join(' > ')
-              .slice(0, 1000)
-          : null,
+      heading: startTrail.length > 0 ? startTrail.join(' > ').slice(0, 1000) : null,
       content,
       tokens: estimateTokens(content)
     })
@@ -124,6 +122,9 @@ export function chunkBlocks(blocks: Block[]): Chunk[] {
     pageTo = null
   }
   const add = (text: string, page: number | undefined) => {
+    if (parts.length === 0) {
+      startTrail = trail.map((entry) => entry.text)
+    }
     if (parts.length === 0 && carry) {
       parts.push(carry)
       size = carry.length
@@ -142,13 +143,22 @@ export function chunkBlocks(blocks: Block[]): Chunk[] {
       break
     }
     if (block.kind === 'heading') {
-      flush(false)
+      // Why: files full of short labelled sections would otherwise become a passage per line.
+      // A new page or slide always starts its own passage, so sources keep exact pages.
+      const samePage = block.page === undefined || pageTo === null || block.page === pageTo
+      const merge = size > 0 && size < MIN_SECTION_CHARS && samePage
+      if (!merge) {
+        flush(false)
+      }
       const level = block.level ?? 1
       while (trail.length > 0 && (trail.at(-1)?.level ?? 0) >= level) {
         trail.pop()
       }
       trail.push({ level, text: block.text.slice(0, 200) })
       section += 1
+      if (merge) {
+        add(block.text.slice(0, 200), block.page)
+      }
       continue
     }
     const pieces =

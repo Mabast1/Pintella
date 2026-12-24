@@ -198,13 +198,18 @@ describe('knowledge over real HTTP: upload, read, search, access', () => {
       'leave-policy.docx': docx([
         { heading: 1, text: 'Leave policy' },
         { text: 'Every employee receives twenty five days of annual leave per calendar year.' },
+        { text: 'Unused days carry over until the end of March, after which they expire.' },
+        { text: 'Ask your manager at least two weeks ahead for any leave longer than three days.' },
         { heading: 2, text: 'Parental leave' },
         { text: 'Parental leave is sixteen weeks at full pay for all parents.' }
       ]),
       'travel-policy.pdf': pdf([
         [
           { text: 'Travel policy', size: 20 },
-          { text: 'Flights under six hours are booked in economy class.' }
+          { text: 'Flights under six hours are booked in economy class.' },
+          { text: 'Longer flights may be booked in premium economy with approval.' },
+          { text: 'Book at least fourteen days ahead through the travel desk.' },
+          { text: 'Keep every receipt and file the claim within thirty days.' }
         ],
         [
           { text: 'Hotels', size: 16 },

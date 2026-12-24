@@ -36,15 +36,64 @@ function paragraphText(xml: string): string {
   return text.replace(/[ \t]+\n/g, '\n').trim()
 }
 
-/** Word documents: paragraphs, headings by style, lists and tables, in reading order. */
+type Look = { size: number | null; bold: boolean }
+
+/** How a paragraph looks: its font size in half-points and whether all of its text is bold. */
+function paragraphLook(xml: string): Look {
+  const runs = (xml.match(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []).filter((run) =>
+    run.includes('<w:t')
+  )
+  const size = /<w:sz\s+w:val="(\d+)"/.exec(runs[0] ?? '')?.[1]
+  return {
+    size: size ? Number(size) : null,
+    bold:
+      runs.length > 0 && runs.every((run) => /<w:b(?:\s+w:val="(?:true|1|on)")?\s*\/>/.test(run))
+  }
+}
+
+const MAX_LOOK_HEADING = 120
+
+/**
+ * Many files mark headings only by looks: bigger or bold short lines, with no heading style.
+ * Sizes are compared with the size that carries most of the text.
+ */
+function headingsByLook(blocks: Block[], looks: Map<Block, Look>, defaultSize: number): void {
+  const weight = new Map<number, number>()
+  for (const [block, look] of looks) {
+    const size = look.size ?? defaultSize
+    weight.set(size, (weight.get(size) ?? 0) + block.text.length)
+  }
+  const body = [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? defaultSize
+  for (const [block, look] of looks) {
+    const text = block.text
+    if (text.length > MAX_LOOK_HEADING || text.includes('\n') || text.startsWith('- ')) {
+      continue
+    }
+    const ratio = (look.size ?? defaultSize) / body
+    const level = ratio >= 1.8 ? 1 : ratio >= 1.3 ? 2 : ratio >= 1.12 ? 3 : 0
+    const plainLabel = look.bold && !/[.,;:!?]$/.test(text)
+    if (level || plainLabel) {
+      blocks[blocks.indexOf(block)] = {
+        kind: 'heading',
+        level: level || 3,
+        text: text.replace(/\s+/g, ' ')
+      }
+    }
+  }
+}
+
+/** Word documents: paragraphs, headings by style or looks, lists and tables, in reading order. */
 export function readDocx(bytes: Uint8Array): Parsed {
   const files = openZip(bytes, (name) => name === 'word/document.xml' || name === 'word/styles.xml')
   const document = xmlText(files['word/document.xml'])
   if (!document) {
     throw new ParseError('unreadable_file')
   }
-  const levels = headingStyles(xmlText(files['word/styles.xml']))
+  const styles = xmlText(files['word/styles.xml'])
+  const levels = headingStyles(styles)
+  const defaultSize = Number(/<w:docDefaults>[\s\S]*?<w:sz\s+w:val="(\d+)"/.exec(styles)?.[1] ?? 22)
   const blocks: Block[] = []
+  const looks = new Map<Block, Look>()
   const table: string[][][] = []
   const pattern =
     /<w:tbl>|<w:tbl\s[^>]*>|<\/w:tbl>|<w:tr\b[^>]*>|<w:tc\b[^>]*>|<w:p\/>|<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g
@@ -87,9 +136,14 @@ export function readDocx(bytes: Uint8Array): Parsed {
       if (level && text.length <= 300) {
         blocks.push({ kind: 'heading', level, text: text.replace(/\s+/g, ' ') })
       } else {
-        blocks.push({ kind: 'text', text: /<w:numPr>/.test(token) ? `- ${text}` : text })
+        const block: Block = { kind: 'text', text: /<w:numPr>/.test(token) ? `- ${text}` : text }
+        blocks.push(block)
+        if (!style || !levels.has(style)) {
+          looks.set(block, paragraphLook(token))
+        }
       }
     }
   }
+  headingsByLook(blocks, looks, defaultSize)
   return { blocks, pages: null }
 }

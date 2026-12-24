@@ -157,28 +157,49 @@ describe('file readers', () => {
 })
 
 describe('splitting into passages', () => {
-  it('never crosses a heading and carries the headings above each passage', () => {
+  it('keeps full sections apart and carries the headings above each passage', () => {
+    const body = (topic: string) => `${topic} `.repeat(40).trim()
     const chunks = chunkBlocks([
       { kind: 'heading', level: 1, text: 'Handbook' },
-      { kind: 'text', text: 'Intro.', page: 1 },
+      { kind: 'text', text: body('Welcome to the team.'), page: 1 },
       { kind: 'heading', level: 2, text: 'Leave' },
-      { kind: 'text', text: 'Annual leave is 25 days.', page: 2 },
+      { kind: 'text', text: body('Annual leave is 25 days.'), page: 2 },
       { kind: 'text', text: 'Sick leave is 10 days.', page: 3 },
       { kind: 'heading', level: 2, text: 'Travel' },
       { kind: 'text', text: 'Book economy.', page: 4 }
     ])
     expect(
-      chunks.map((chunk) => [
-        chunk.heading,
-        chunk.content,
-        chunk.pageFrom,
-        chunk.pageTo,
-        chunk.section
-      ])
+      chunks.map((chunk) => [chunk.heading, chunk.pageFrom, chunk.pageTo, chunk.section])
     ).toEqual([
-      ['Handbook', 'Intro.', 1, 1, 1],
-      ['Handbook > Leave', 'Annual leave is 25 days.\n\nSick leave is 10 days.', 2, 3, 2],
-      ['Handbook > Travel', 'Book economy.', 4, 4, 3]
+      ['Handbook', 1, 1, 1],
+      ['Handbook > Leave', 2, 3, 2],
+      ['Handbook > Travel', 4, 4, 3]
+    ])
+    expect(chunks[1].content).toContain('Sick leave is 10 days.')
+    expect(chunks[1].content).not.toContain('Welcome')
+  })
+
+  it('lets a very short section share a passage with the next one, heading included', () => {
+    const chunks = chunkBlocks([
+      { kind: 'heading', level: 1, text: 'Pricing' },
+      { kind: 'text', text: 'All prices are monthly.', page: 1 },
+      { kind: 'heading', level: 2, text: 'Starter' },
+      { kind: 'text', text: 'Five seats.', page: 1 },
+      { kind: 'heading', level: 2, text: 'Growth' },
+      { kind: 'text', text: 'Twenty seats.', page: 1 },
+      { kind: 'heading', level: 2, text: 'Terms', page: 2 },
+      { kind: 'text', text: 'Billed yearly.', page: 2 }
+    ])
+    expect(
+      chunks.map((chunk) => [chunk.heading, chunk.content, chunk.pageFrom, chunk.pageTo])
+    ).toEqual([
+      [
+        'Pricing',
+        'All prices are monthly.\n\nStarter\n\nFive seats.\n\nGrowth\n\nTwenty seats.',
+        1,
+        1
+      ],
+      ['Pricing > Terms', 'Billed yearly.', 2, 2]
     ])
   })
 
