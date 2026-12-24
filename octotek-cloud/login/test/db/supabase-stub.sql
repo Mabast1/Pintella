@@ -67,6 +67,11 @@ alter default privileges for role octotek_test_owner in schema public
 alter default privileges for role octotek_test_owner in schema public
   grant all on sequences to anon, authenticated, service_role;
 
+-- Supabase keeps extensions in their own schema; `vector` is installed there by a superuser.
+create schema extensions;
+create extension vector with schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role, octotek_test_owner;
+
 -- Where the suite records what existed before migration 0006, so the checks can find
 -- everything 0006 added without a hand-kept list.
 create schema octotek_test;

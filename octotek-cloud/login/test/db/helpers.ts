@@ -195,6 +195,19 @@ export async function orgTables(): Promise<string[]> {
        join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind in ('r', 'p')
         and c.relname not in (select name from octotek_test.baseline where kind = 'table')
+        and c.relname not like 'octotek\\_kb\\_%'
+      order by 1`
+  )
+  return rows.map((row) => row.name)
+}
+
+/** Tables migration 0007 (knowledge) added, partitions included. */
+export async function kbTables(): Promise<string[]> {
+  const rows = await sql<{ name: string }>(
+    `select c.relname as name from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'p')
+        and c.relname like 'octotek\\_kb\\_%'
       order by 1`
   )
   return rows.map((row) => row.name)
@@ -213,8 +226,16 @@ export type FunctionInfo = {
   everyone: boolean
 }
 
+const KB_FUNCTION = `(n.nspname = 'octotek_kb_private'
+  or (n.nspname = 'public' and p.proname like 'octotek\\_kb\\_%'))`
+
 /** Functions migration 0006 added: everything new in public, and all of octotek_private. */
-export async function orgFunctions(): Promise<FunctionInfo[]> {
+export const orgFunctions = (): Promise<FunctionInfo[]> => functionsWhere(`not ${KB_FUNCTION}`)
+
+/** Functions migration 0007 (knowledge) added: octotek_kb_* in public, all of octotek_kb_private. */
+export const kbFunctions = (): Promise<FunctionInfo[]> => functionsWhere(KB_FUNCTION)
+
+async function functionsWhere(condition: string): Promise<FunctionInfo[]> {
   return sql<FunctionInfo>(
     `select n.nspname as schema, p.proname as name, p.oid::regprocedure::text as signature,
             p.pronargs::int as args, p.prosecdef as definer, p.proconfig as config,
@@ -225,9 +246,10 @@ export async function orgFunctions(): Promise<FunctionInfo[]> {
                select 1 from aclexplode(p.proacl) a where a.grantee = 0)) as everyone
        from pg_proc p
        join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'octotek_private'
+      where (n.nspname in ('octotek_private', 'octotek_kb_private')
          or (n.nspname = 'public'
-             and p.proname not in (select name from octotek_test.baseline where kind = 'function'))
+             and p.proname not in (select name from octotek_test.baseline where kind = 'function')))
+        and ${condition}
       order by 1, 2`
   )
 }
