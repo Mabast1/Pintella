@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { DAEMON_JIT_RUNTIME_NAME } from '../../../shared/runtime/desktop-bun-aot-runtime'
 import { ORCA_INTERNAL_CHILD_FLAG } from '../../../shared/runtime/orcad-internal-child'
 import { classifyDaemonAppVersionMatch } from '../../../shared/telemetry/daemon-adoption-telemetry'
 import { getKnownLocalDaemonPid } from '../../memory/local-daemon-pid'
@@ -16,6 +17,7 @@ import { startBunAotHelperHealthProbe } from '../../runtime/bun-aot-runtime-heal
 import { readWindowsProcessTable } from '../../windows/windows-process-table'
 import { readProcessCommandLine } from '../endpoint/identity/daemon-process-inspection'
 import type { DaemonEndpointIdentity } from '../protocol/daemon-hello-protocol'
+import { MAC_TERMINAL_HOST_BUNDLE } from '../executable-host/macos/macos-terminal-host-name'
 
 const MAX_KNOWN_DAEMONS = 16
 const helperByNonce = new Map<string, BunAotHelper>()
@@ -29,9 +31,13 @@ function noteDaemonRuntime(launchNonce: string, helper: BunAotHelper): void {
 
 export const startDaemonHealthProbe = (
   { forkEntryPath }: { forkEntryPath: string },
-  usesBunAotRuntime: boolean
+  bunRole: 'daemon' | 'jit_daemon' | null
 ): BunAotHelperHealthProbe =>
-  startBunAotHelperHealthProbe('daemon', usesBunAotRuntime, bunAotDaemonKind(forkEntryPath))
+  startBunAotHelperHealthProbe(
+    bunRole ?? 'daemon',
+    bunRole !== null,
+    bunAotDaemonKind(forkEntryPath)
+  )
 
 /** launchd owns its daemon, so without a child the authenticated PID says whether it still runs. */
 export function markDaemonReady(
@@ -73,10 +79,17 @@ export async function reportAdoptedDaemonRuntimes(
       if (!commandLine) {
         continue
       }
+      const isBun = commandLine.includes(ORCA_INTERNAL_CHILD_FLAG)
+      // The macOS launchd helper is named after its bundle instead.
+      const isJit =
+        commandLine.includes(DAEMON_JIT_RUNTIME_NAME) ||
+        (isBun && commandLine.includes(`${MAC_TERMINAL_HOST_BUNDLE}/`))
       const helper: BunAotHelper = {
         child_role: 'daemon',
         daemon_kind: 'terminal',
-        runtime_mode: commandLine.includes(ORCA_INTERNAL_CHILD_FLAG) ? 'bun_aot' : 'electron_node'
+        ...(isBun
+          ? { runtime_mode: 'bun_aot', daemon_build: isJit ? 'jit' : 'aot' }
+          : { runtime_mode: 'electron_node' })
       }
       noteDaemonRuntime(launchNonce, helper)
       trackAdoptedDaemon(
