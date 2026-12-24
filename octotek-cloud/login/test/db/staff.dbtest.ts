@@ -45,7 +45,7 @@ describe('staff console functions', () => {
   it('refuse anyone who is not in the staff table, and a mismatched id and email', async () => {
     const stranger = await makePerson('stranger')
     const other = await makeStaff()
-    const company = await makeCompany(5, staff)
+    const organization = await makeCompany(5, staff)
     const impostors = [
       { p_staff_user: stranger.id, p_staff_email: stranger.email },
       { p_staff_user: stranger.id, p_staff_email: staff.p_staff_email },
@@ -57,33 +57,38 @@ describe('staff console functions', () => {
     for (const who of impostors) {
       const calls: Array<[string, Record<string, unknown>]> = [
         ['octotek_staff_org_create', createArgs(who)],
-        ['octotek_staff_org_update', { ...who, p_org: company.id, p_changes: { seatLimit: 99 } }],
-        ['octotek_staff_org_set_status', { ...who, p_org: company.id, p_status: 'suspended' }],
+        [
+          'octotek_staff_org_update',
+          { ...who, p_org: organization.id, p_changes: { seatLimit: 99 } }
+        ],
+        ['octotek_staff_org_set_status', { ...who, p_org: organization.id, p_status: 'suspended' }],
         [
           'octotek_staff_org_invite_owner',
-          { ...who, p_org: company.id, p_email: 'x@example.test', ...fresh }
+          { ...who, p_org: organization.id, p_email: 'x@example.test', ...fresh }
         ],
         [
           'octotek_staff_org_invite_member',
-          { ...who, p_org: company.id, p_email: 'x@example.test', p_role: 'member', ...fresh }
+          { ...who, p_org: organization.id, p_email: 'x@example.test', p_role: 'member', ...fresh }
         ],
         [
           'octotek_staff_org_member_set_role',
-          { ...who, p_org: company.id, p_user: company.owner.id, p_role: 'guest' }
+          { ...who, p_org: organization.id, p_user: organization.owner.id, p_role: 'guest' }
         ],
         [
           'octotek_staff_org_member_set_status',
-          { ...who, p_org: company.id, p_user: company.owner.id, p_status: 'removed' }
+          { ...who, p_org: organization.id, p_user: organization.owner.id, p_status: 'removed' }
         ]
       ]
       for (const [name, args] of calls) {
         expect(await outcome(rpc('service', name, args)), name).toBe('forbidden')
       }
     }
-    expect((await rpc('service', 'octotek_staff_org', { p_org: company.id })).seatLimit).toBe(5)
+    expect((await rpc('service', 'octotek_staff_org', { p_org: organization.id })).seatLimit).toBe(
+      5
+    )
   })
 
-  it('create a company with its first owner invite in one step', async () => {
+  it('create an organization with its first owner invite in one step', async () => {
     const mine = await makeStaff()
     const args = createArgs({
       ...mine,
@@ -149,7 +154,7 @@ describe('staff console functions', () => {
     await sql('delete from auth.users where id = $1', [founder.id])
   })
 
-  it('validate everything about a new company and leave nothing behind when refused', async () => {
+  it('validate everything about a new organization and leave nothing behind when refused', async () => {
     const taken = await makeCompany(3, staff)
     const [{ n: before }] = await sql<{ n: number }>(
       'select count(*)::int as n from public.octotek_orgs'
@@ -213,15 +218,15 @@ describe('staff console functions', () => {
 
   it('update only the fields named, and tell "leave alone" from "clear"', async () => {
     const mine = await makeStaff()
-    const company = await makeCompany(5, mine)
+    const organization = await makeCompany(5, mine)
     const update = (p_changes: unknown) =>
-      rpc('service', 'octotek_staff_org_update', { ...mine, p_org: company.id, p_changes })
+      rpc('service', 'octotek_staff_org_update', { ...mine, p_org: organization.id, p_changes })
 
     let detail = await update({ notes: 'Contact: Sam', billingEmail: 'Bills@Example.Test' })
     expect(detail).toMatchObject({
       notes: 'Contact: Sam',
       billingEmail: 'bills@example.test',
-      name: company.name,
+      name: organization.name,
       seatLimit: 5
     })
     detail = await update({ name: 'New Name' })
@@ -259,13 +264,15 @@ describe('staff console functions', () => {
         'invalid_request'
       )
     }
-    expect(await rpc('service', 'octotek_staff_org', { p_org: company.id })).toMatchObject({
+    expect(await rpc('service', 'octotek_staff_org', { p_org: organization.id })).toMatchObject({
       name: 'New Name',
       seatLimit: 7
     })
 
-    // The company sees what changed about it, but never the staff notes.
-    const audit = await rpc(company.owner, 'octotek_org_audit_list', { p_org: company.id })
+    // The organization sees what changed about it, but never the staff notes.
+    const audit = await rpc(organization.owner, 'octotek_org_audit_list', {
+      p_org: organization.id
+    })
     expect(JSON.stringify(audit)).not.toContain('Contact: Sam')
     expect(
       audit
@@ -293,26 +300,26 @@ describe('staff console functions', () => {
 
   it('suspend, schedule deletion and reactivate, each in both logs', async () => {
     const mine = await makeStaff()
-    const company = await makeCompany(5, mine)
+    const organization = await makeCompany(5, mine)
     const setStatus = (p_status: string) =>
-      rpc('service', 'octotek_staff_org_set_status', { ...mine, p_org: company.id, p_status })
+      rpc('service', 'octotek_staff_org_set_status', { ...mine, p_org: organization.id, p_status })
     expect(await outcome(setStatus('gone'))).toBe('invalid_request')
     expect((await setStatus('suspended')).status).toBe('suspended')
     expect((await setStatus('suspended')).status).toBe('suspended')
     expect((await setStatus('scheduled_deletion')).status).toBe('scheduled_deletion')
     const [scheduled] = await sql<{ delete_after: Date | null }>(
       'select delete_after from public.octotek_orgs where id = $1',
-      [company.id]
+      [organization.id]
     )
     expect(scheduled.delete_after).not.toBeNull()
     expect((await setStatus('active')).status).toBe('active')
     const [active] = await sql<{ delete_after: Date | null }>(
       'select delete_after from public.octotek_orgs where id = $1',
-      [company.id]
+      [organization.id]
     )
     expect(active.delete_after).toBeNull()
     expect(
-      (await auditActions(company.id)).filter((action) => action === 'org.status_changed')
+      (await auditActions(organization.id)).filter((action) => action === 'org.status_changed')
     ).toHaveLength(3)
     expect(
       (await platformLog(mine.p_staff_user)).filter((row) => row.action === 'org.status')
@@ -362,7 +369,7 @@ describe('staff console functions', () => {
     const joined = await rpc(owner, 'octotek_org_invite_accept', { p_token_hash: hash })
     expect(joined).toMatchObject({ role: 'owner', isPrimaryOwner: true })
 
-    // Now the company has an owner: staff cannot add another without being let in.
+    // Now the organization has an owner: staff cannot add another without being let in.
     expect(await outcome(inviteOwner('second@example.test'))).toBe('support_access_required')
     await rpc('service', 'octotek_staff_org_update', {
       ...mine,
@@ -376,19 +383,19 @@ describe('staff console functions', () => {
     })
     const second = await makePerson('second')
     const secondHash = tokenHash()
-    // Staff act at admin level: once a company has an owner, only its owners make more.
+    // Staff act at admin level: once an organization has an owner, only its owners make more.
     expect(await outcome(inviteOwner(second.email, secondHash))).toBe('role_not_allowed')
     expect(
       (await platformLog(mine.p_staff_user)).filter((row) => row.action === 'org.invite_owner')
     ).toHaveLength(1)
   })
 
-  it('act on members only while the company has support access switched on', async () => {
+  it('act on members only while the organization has support access switched on', async () => {
     const mine = await makeStaff()
-    const company = await makeCompany(6, mine)
-    const p_org = company.id
-    const member = await join(company, 'member')
-    const secondOwner = await join(company, 'owner')
+    const organization = await makeCompany(6, mine)
+    const p_org = organization.id
+    const member = await join(organization, 'member')
+    const secondOwner = await join(organization, 'owner')
     const fresh = () => ({ p_token_hash: tokenHash(), p_expires_at: inDays(14) })
     const inviteMember = (role = 'member') =>
       rpc('service', 'octotek_staff_org_invite_member', {
@@ -426,18 +433,18 @@ describe('staff console functions', () => {
     ])
     expect(await auditActions(p_org)).toEqual(before)
 
-    const grant = await rpc(company.owner, 'octotek_org_support_grant', {
+    const grant = await rpc(organization.owner, 'octotek_org_support_grant', {
       p_org,
       p_hours: 168,
       p_reason: '  onboarding help  '
     })
     expect(grant).toMatchObject({
-      grantedByEmail: company.owner.email,
+      grantedByEmail: organization.owner.email,
       reason: 'onboarding help',
       revokedAt: null
     })
     expect(Date.parse(grant.expiresAt) - Date.parse(grant.startsAt)).toBe(168 * 3600_000)
-    expect(await rpc(company.owner, 'octotek_org_support_get', { p_org })).toEqual(grant)
+    expect(await rpc(organization.owner, 'octotek_org_support_get', { p_org })).toEqual(grant)
     const detail = await rpc('service', 'octotek_staff_org', { p_org })
     expect(detail.supportGrant).toEqual(grant)
     expect(detail.supportAccessUntil).toBe(grant.expiresAt)
@@ -453,8 +460,8 @@ describe('staff console functions', () => {
     })
 
     // Staff act with an admin's rank: owners are out of reach, and nobody is made one.
-    expect(await outcome(setRole(company.owner.id, 'admin'))).toBe('role_not_allowed')
-    expect(await outcome(setStatus(company.owner.id, 'removed'))).toBe('role_not_allowed')
+    expect(await outcome(setRole(organization.owner.id, 'admin'))).toBe('role_not_allowed')
+    expect(await outcome(setStatus(organization.owner.id, 'removed'))).toBe('role_not_allowed')
     expect(await outcome(setRole(secondOwner.id, 'member'))).toBe('role_not_allowed')
     expect(await outcome(setRole(member.id, 'owner'))).toBe('role_not_allowed')
     expect(await outcome(setRole('11111111-1111-4111-8111-111111111111', 'member'))).toBe(
@@ -468,8 +475,8 @@ describe('staff console functions', () => {
     expect(await outcome(inviteMember())).toBe('seat_limit_reached')
     expect(await outcome(inviteMember('guest'))).toBe('ok')
 
-    // In the company's own log, as staff, by name.
-    const audit = await rpc(company.owner, 'octotek_org_audit_list', { p_org, p_limit: 200 })
+    // In the organization's own log, as staff, by name.
+    const audit = await rpc(organization.owner, 'octotek_org_audit_list', { p_org, p_limit: 200 })
     const byStaff = audit.filter((entry: { actorType: string }) => entry.actorType === 'staff')
     expect(
       byStaff.every((entry: { actorEmail: string }) => entry.actorEmail === mine.p_staff_email)
@@ -496,14 +503,18 @@ describe('staff console functions', () => {
     ])
 
     // Switched off again, or run out: the door closes at once.
-    await rpc(company.owner, 'octotek_org_support_revoke', { p_org })
-    expect(await rpc(company.owner, 'octotek_org_support_get', { p_org })).toBeNull()
+    await rpc(organization.owner, 'octotek_org_support_revoke', { p_org })
+    expect(await rpc(organization.owner, 'octotek_org_support_get', { p_org })).toBeNull()
     expect(await all()).toEqual([
       'support_access_required',
       'support_access_required',
       'support_access_required'
     ])
-    await rpc(company.owner, 'octotek_org_support_grant', { p_org, p_hours: 24, p_reason: null })
+    await rpc(organization.owner, 'octotek_org_support_grant', {
+      p_org,
+      p_hours: 24,
+      p_reason: null
+    })
     await sql(
       `update public.octotek_org_support_grants
           set starts_at = now() - interval '2 days', expires_at = now() - interval '1 second'
@@ -519,9 +530,13 @@ describe('staff console functions', () => {
   })
 
   it('accept only the three support durations and a short reason', async () => {
-    const company = await makeCompany(3, staff)
+    const organization = await makeCompany(3, staff)
     const grant = (p_hours: unknown, p_reason: unknown = 'x') =>
-      rpc(company.owner, 'octotek_org_support_grant', { p_org: company.id, p_hours, p_reason })
+      rpc(organization.owner, 'octotek_org_support_grant', {
+        p_org: organization.id,
+        p_hours,
+        p_reason
+      })
     for (const hours of [0, 1, 23, 25, 48, 673, 100000, -24, null]) {
       expect(await outcome(grant(hours)), String(hours)).toBe('invalid_request')
     }
@@ -532,20 +547,22 @@ describe('staff console functions', () => {
     const [{ live }] = await sql<{ live: number }>(
       `select count(*)::int as live from public.octotek_org_support_grants
         where org_id = $1 and revoked_at is null and expires_at > now()`,
-      [company.id]
+      [organization.id]
     )
     expect(live).toBe(1)
-    expect((await rpc(company.owner, 'octotek_org_support_get', { p_org: company.id })).id).toBe(
-      second.id
-    )
-    // Revoking twice is fine.
-    await rpc(company.owner, 'octotek_org_support_revoke', { p_org: company.id })
     expect(
-      await outcome(rpc(company.owner, 'octotek_org_support_revoke', { p_org: company.id }))
+      (await rpc(organization.owner, 'octotek_org_support_get', { p_org: organization.id })).id
+    ).toBe(second.id)
+    // Revoking twice is fine.
+    await rpc(organization.owner, 'octotek_org_support_revoke', { p_org: organization.id })
+    expect(
+      await outcome(
+        rpc(organization.owner, 'octotek_org_support_revoke', { p_org: organization.id })
+      )
     ).toBe('ok')
   })
 
-  it('list and search companies by name, address part or owner email', async () => {
+  it('list and search organizations by name, address part or owner email', async () => {
     const mine = await makeStaff()
     const tag = tokenHash().slice(0, 10)
     const ownerEmail = `boss-${tag}@example.test`
@@ -603,7 +620,7 @@ describe('staff console functions', () => {
     expect((await search(`zeta ${tag}`, { p_limit: 0 })).orgs).toHaveLength(1)
     expect((await search(`zeta ${tag}`, { p_limit: -1, p_offset: -10 })).orgs).toHaveLength(1)
 
-    // Personal spaces are not companies: never listed, never opened.
+    // Personal spaces are not organizations: never listed, never opened.
     const person = await makePerson('solo')
     await rpc(person, 'octotek_my_orgs')
     const everything = await search(null, { p_limit: 100000 })
@@ -674,13 +691,13 @@ describe('staff console functions', () => {
     ).toBe('expired')
   })
 
-  it('resolve limits as plan defaults, then the company overrides, then its seats', async () => {
-    const company = await makeCompany(8, staff)
+  it('resolve limits as plan defaults, then the organization overrides, then its seats', async () => {
+    const organization = await makeCompany(8, staff)
     await sql(
       `update public.octotek_orgs set limit_overrides = '{"documents": 99, "seats": 1, "junk": "text"}' where id = $1`,
-      [company.id]
+      [organization.id]
     )
-    const detail = await rpc(company.owner, 'octotek_org_get', { p_org: company.id })
+    const detail = await rpc(organization.owner, 'octotek_org_get', { p_org: organization.id })
     expect(detail.limits).toEqual({ seats: 8, storage_bytes: 107374182400, documents: 99 })
   })
 })

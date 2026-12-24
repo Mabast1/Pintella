@@ -32,9 +32,13 @@ import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } fro
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
-import { AGENT_PRODUCT_NAME_RULE, brandAgentText } from '../../shared/branding/product-brand'
 import { BOT_ORCA_CLI, botOrcaCliCommand, type BotSessionPlace } from './bot-orca-cli-command'
-import { STANDING_RULE, brandedRuleSections, brandedRules } from './bot-preamble-additions'
+import {
+  STANDING_RULE,
+  brandedIntro,
+  brandedRuleSections,
+  brandedRules
+} from './bot-preamble-additions'
 
 // Bounded to the notes: a checkout left under memory/ made a recursive grep crawl for an hour.
 // Windows resolves `find` to find.exe, so grep prunes there instead.
@@ -141,9 +145,10 @@ const APPEND_SOUL_RULE =
 
 // Until the owner's first turn in a new bot's Chat is handled: greet and ask, then one small real result.
 // Sent with each turn rather than at launch, so they stop the moment first run ends. Placeholder copy,
-// pending sign-off.
+// pending sign-off. The tags mark where the rules end and the owner's own words begin.
 const firstRunText = (soulRule: string, cli: string): string =>
   [
+    '<orca-first-run>',
     "[Orca: you are in your first run until your owner's first message here is handled. These rules are for this turn; once first run ends Orca stops sending them, and they no longer apply.]",
     `## First run\n\n${[
       "- You are new. When Orca tells you that you were just created, run no commands and read nothing. Reply with one short sentence: a greeting that ends with the first question, e.g. 'Hi! What should I start on?' (use your own words for your job). Don't restate your name, your purpose, or who set you up; the chat already shows them. Nothing else: no list of what you can do, no ideas, no choices.",
@@ -153,7 +158,8 @@ const firstRunText = (soulRule: string, cli: string): string =>
       `- Offer only what the work needs, one at a time: when it needs Slack, Linear, GitHub or Google and \`${cli} bot connectors\` shows it isn't connected, run \`${cli} bot connectors --offer <service>\`; when the work should repeat, follow the rules for standing instructions and automations. When Orca's first message names workspaces your owner made you for, offer to take them over now, in one line.`,
       soulRule,
       "- Don't ask how to check in or what is off-limits, and don't give a tour. Explain a feature when it comes up."
-    ].join('\n')}`
+    ].join('\n')}`,
+    '</orca-first-run>'
   ].join('\n\n')
 
 /** The first run's rules. When SOUL.md may be its owner's, the bot keeps what is in it and only adds to it. */
@@ -202,14 +208,9 @@ export function buildBotPreamble(
 ): string {
   const soul = input.soul?.trim() ?? ''
   return [
-    [
-      brandAgentText(
-        `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
-      ),
-      AGENT_PRODUCT_NAME_RULE
-    ]
-      .filter(Boolean)
-      .join(' '),
+    brandedIntro(
+      `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
+    ),
     block,
     // OctoTEK: older colleagues' SOUL.md and MEMORY.md may say Orca; the agent reads OctoTEK, the files stay as they are.
     `## SOUL.md\n\n${brandedRules(soul || '(empty)')}`,

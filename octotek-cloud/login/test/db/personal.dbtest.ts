@@ -91,21 +91,21 @@ describe('Personal space', () => {
     expect(await rpc(person, 'octotek_org_audit_list', { p_org })).toHaveLength(1)
   })
 
-  it('sits beside a company seat: exactly those two, Personal first', async () => {
-    const company = await makeCompany()
-    const member = await join(company, 'member')
+  it('sits beside an organization seat: exactly those two, Personal first', async () => {
+    const organization = await makeCompany()
+    const member = await join(organization, 'member')
     const list = await rpc(member, 'octotek_my_orgs')
-    expect(list.map((org: { id: string }) => org.id)).toEqual([member.id, company.id])
+    expect(list.map((org: { id: string }) => org.id)).toEqual([member.id, organization.id])
     expect(list[1]).toMatchObject({
       kind: 'team',
       role: 'member',
       isPrimaryOwner: false,
-      slug: company.slug
+      slug: organization.slug
     })
     const visible = await as(member, (query) =>
       query<{ id: string }>('select id from public.octotek_orgs')
     )
-    expect(visible.map((row) => row.id).sort()).toEqual([member.id, company.id].sort())
+    expect(visible.map((row) => row.id).sort()).toEqual([member.id, organization.id].sort())
   })
 
   it('treats a missing, deleted or banned login as signed out', async () => {

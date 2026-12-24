@@ -1,4 +1,4 @@
-// Cookie and redirect helpers for the company console (/company, /join).
+// Cookie and redirect helpers for the organization console (/company, /join).
 import { seal, unseal } from '../crypto'
 import { isInviteSecret } from './invite-links'
 
@@ -18,7 +18,7 @@ export function readCookie(request: Request, name: string): string | null {
   return null
 }
 
-// A key label of its own, so a staff portal cookie can never open as a company one.
+// A key label of its own, so a staff portal cookie can never open as an organization one.
 const keyOf = (secret: string) => `company:${secret}`
 
 export function sealJson(value: unknown, secret: string): string {

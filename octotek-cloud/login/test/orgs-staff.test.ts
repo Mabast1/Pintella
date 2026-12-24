@@ -140,7 +140,7 @@ function setup(options: { enabled?: boolean; withStore?: boolean; mailer?: boole
     await emailStep()
     await send('/mfa', { form: { factor: 'factor-1', code: '654321' } })
   }
-  function company(seats = 5) {
+  function organization(seats = 5) {
     const owner = fakes.addUser({ email: 'owner@acme.test', name: 'Olive Owner' })
     const member = fakes.addUser({ email: 'mia@acme.test', name: 'Mia Member' })
     const org = fakes.seedCompany({
@@ -157,7 +157,7 @@ function setup(options: { enabled?: boolean; withStore?: boolean; mailer?: boole
     send,
     emailStep,
     signInStaff,
-    company,
+    organization,
     audits,
     mailed,
     jar,
@@ -177,10 +177,10 @@ const NEW_COMPANY = {
   notes: 'Invoice ref 42'
 }
 
-describe('staff companies: access', () => {
+describe('staff organizations: access', () => {
   it('needs a signed-in staff member with the authenticator step for every page and form', async () => {
     const t = setup()
-    const { org, member } = t.company()
+    const { org, member } = t.organization()
     const base = `/companies/${org.id}`
     const pages = ['/companies', '/companies/new', base, `${base}/status/suspend`]
     const forms: [string, Record<string, string>][] = [
@@ -230,7 +230,7 @@ describe('staff companies: access', () => {
 
   it('gives nothing to a signed-in person who is not on the staff list', async () => {
     const t = setup()
-    const { org } = t.company()
+    const { org } = t.organization()
     await t.signInStaff()
     t.setOnStaffList(false)
     const page = await t.send(`/companies/${org.id}`)
@@ -247,7 +247,7 @@ describe('staff companies: access', () => {
   it('is not served, and has no nav link, with the feature off or no store', async () => {
     for (const options of [{ enabled: false }, { withStore: false }]) {
       const t = setup(options)
-      const { org } = t.company()
+      const { org } = t.organization()
       await t.signInStaff()
       expect(await (await t.send('/')).text()).not.toContain('/companies')
       expect((await t.send('/companies')).status).toBe(404)
@@ -262,7 +262,7 @@ describe('staff companies: access', () => {
 
   it('refuses a form posted from another site', async () => {
     const t = setup()
-    const { org } = t.company()
+    const { org } = t.organization()
     await t.signInStaff()
     const create = await t.send('/companies', { form: NEW_COMPANY, origin: 'https://evil.example' })
     expect(create.status).toBe(403)
@@ -276,7 +276,7 @@ describe('staff companies: access', () => {
   })
 })
 
-describe('staff companies: creating', () => {
+describe('staff organizations: creating', () => {
   it('creates one owner invite, shows its link once, and keeps only the hash', async () => {
     const t = setup({ mailer: true })
     await t.signInStaff()
@@ -318,7 +318,7 @@ describe('staff companies: creating', () => {
 
   it('keeps the form and creates nothing when the web address part is taken or invalid', async () => {
     const t = setup()
-    t.company()
+    t.organization()
     await t.signInStaff()
     const taken = await t.send('/companies', { form: { ...NEW_COMPANY, slug: 'acme' } })
     expect(taken.status).toBe(409)
@@ -332,10 +332,10 @@ describe('staff companies: creating', () => {
   })
 })
 
-describe('staff companies: changes', () => {
+describe('staff organizations: changes', () => {
   it('refuses a seat limit below current use', async () => {
     const t = setup()
-    const { org } = t.company(5)
+    const { org } = t.organization(5)
     t.fakes.seedInvite(org.id, { email: 'pending@acme.test', role: 'member' })
     await t.signInStaff()
     const low = await t.send(`/companies/${org.id}/plan`, { form: { plan: 'team', seats: '2' } })
@@ -349,7 +349,7 @@ describe('staff companies: changes', () => {
 
   it('suspends and schedules deletion only with the typed web address part', async () => {
     const t = setup()
-    const { org } = t.company()
+    const { org } = t.organization()
     await t.signInStaff()
     const status = () => t.fakes.state.orgs.get(org.id)?.status
     for (const confirm of ['', 'Acme Inc', 'acm']) {
@@ -378,9 +378,9 @@ describe('staff companies: changes', () => {
     expect(status()).toBe('active')
   })
 
-  it('acts on members only while the company has support access on', async () => {
+  it('acts on members only while the organization has support access on', async () => {
     const t = setup()
-    const { org, owner, member } = t.company()
+    const { org, owner, member } = t.organization()
     await t.signInStaff()
     const base = `/companies/${org.id}`
     const crafted: [string, Record<string, string>][] = [
@@ -423,7 +423,7 @@ describe('staff companies: changes', () => {
   })
 })
 
-describe('staff companies: escaping', () => {
+describe('staff organizations: escaping', () => {
   it('escapes names, notes, reasons and emails that people control', async () => {
     const t = setup()
     const owner = t.fakes.addUser({

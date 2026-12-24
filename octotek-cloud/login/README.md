@@ -52,8 +52,10 @@ writes run as that user under row level security.
 1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) (free, no card).
 2. **Workers & Pages > Create > Import a repository**, connect GitHub and pick
    this repository. Set **Root directory** to `octotek-cloud/login` and keep the
-   deploy command `npx wrangler deploy`. Deploy. It prints an address like
-   `https://octotek-login.<you>.workers.dev`.
+   deploy command `npx wrangler deploy`. Deploy. `wrangler.toml` keeps the
+   `workers.dev` address off, so add your own address first: in the worker's
+   **Settings > Domains & Routes**, add a custom domain. That is the address in
+   the steps below.
 3. Open the worker's **Settings > Variables and Secrets** and add:
 
    | Name                       | Type   | Value                                                     |
@@ -72,12 +74,10 @@ writes run as that user under row level security.
    the address and add `https://<address>/v1/desktop/auth/oauth-callback**` to
    **Redirect URLs**. The email link (and GitHub/Google) only comes back here if
    it is listed.
-6. Own address: in the worker's **Settings > Domains & Routes**, add a custom
-   domain (OctoTEK uses `portal.octotek.io`; `share.octotek.io` serves share links).
-   Set `OCTOTEK_PUBLIC_URL` to it, use it for the Supabase **Site URL** and
-   **Redirect URLs** above, and point the relay (`RELAY_AUTH_ISSUER`,
+6. OctoTEK uses `portal.octotek.io` (`share.octotek.io` serves share links).
+   Set `OCTOTEK_PUBLIC_URL` to the address and point the relay (`RELAY_AUTH_ISSUER`,
    `RELAY_JWKS_URL`) and connector (`LOGIN_ISSUER`, `LOGIN_JWKS_URL`) at it: their
-   tokens carry this address as issuer. Then turn off the workers.dev address.
+   tokens carry this address as issuer.
 
 Prefer the command line? From this folder: `npm install`, `npx wrangler login`,
 `npx wrangler deploy`, then `npx wrangler secret put <NAME>` for each row above.
@@ -135,7 +135,7 @@ npm run local -- --reset --seed
 
 starts this service on http://localhost:8788 against a local Postgres and a real PostgREST, with
 a stand-in for Supabase Auth: any email signs in with the code `123456`, and `staff@octotek.io`
-is the staff member. It prints every address and the join links of two demo companies. Leave
+is the staff member. It prints every address and the join links of two demo organizations. Leave
 out `--reset` to keep the data from last time. `npm run test:stack` runs the end-to-end test on
 the same stack. What is real and what is not: `scripts/local-stack/README.md`.
 

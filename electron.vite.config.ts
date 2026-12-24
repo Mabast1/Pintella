@@ -26,8 +26,7 @@ import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wa
 import { createPierreHighlightsCoreAliasPlugin } from './config/build-plugins/pierre-highlights-core-alias'
 import { createPierreDiffsShikiStubPlugin } from './config/build-plugins/pierre-diffs-shiki-stub'
 import { createProcessHostDevRebuildPlugin } from './config/build-plugins/process-host-dev-rebuild'
-import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
-import { createProductNameHtmlPlugin } from './config/build-plugins/product-name-html'
+import { createRendererTailPlugins } from './config/build-plugins/product-name-html'
 import { MAIN_BUILD_ENTRY_POINTS } from './config/build-plugins/main-build-entry-points'
 import { createPlainNodeEntryGuardPlugin } from './config/build-plugins/plain-node-entry-guard'
 import { createDevServeConfig } from './config/build-plugins/dev-serve-config'
@@ -287,8 +286,7 @@ export const electronViteConfig: UserConfig = {
       createInlinedWasmAssetsPlugin({ keepInlined: ['pierre-highlights-emitter'] }),
       createPierreHighlightsCoreAliasPlugin(),
       createPierreDiffsShikiStubPlugin(),
-      createViteCacheRetentionPlugin(),
-      createProductNameHtmlPlugin()
+      ...createRendererTailPlugins()
     ],
     worker: {
       format: 'es',
@@ -314,6 +312,7 @@ export const electronViteConfig: UserConfig = {
         output: { charset: 'ascii' },
         input: {
           index: resolve('src/renderer/index.html'),
+          'pet-window': resolve('src/renderer/pet-window.html'),
           popout: resolve('src/renderer/popout.html'),
           space: resolve('src/renderer/space.html'),
           web: resolve('src/renderer/web-index.html')

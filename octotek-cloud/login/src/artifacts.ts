@@ -43,7 +43,13 @@ export interface ArtifactStore {
     slug: string,
     fields: Pick<
       StoredArtifact,
-      'title' | 'originalFileName' | 'sourceContentType' | 'html' | 'byteSize' | 'updatedAt' | 'expiresAt'
+      | 'title'
+      | 'originalFileName'
+      | 'sourceContentType'
+      | 'html'
+      | 'byteSize'
+      | 'updatedAt'
+      | 'expiresAt'
     >
   ): Promise<ArtifactSummary | null>
   remove(slug: string): Promise<void>
@@ -148,7 +154,9 @@ function escapeHtml(value: string): string {
 }
 
 /** Markdown becomes a plain, readable page; HTML is served as written. */
-export function renderArtifact(body: Pick<WriteBody, 'content' | 'contentType' | 'fileName' | 'title'>): string {
+export function renderArtifact(
+  body: Pick<WriteBody, 'content' | 'contentType' | 'fileName' | 'title'>
+): string {
   if (body.contentType === 'text/html') {
     return body.content
   }
@@ -201,7 +209,8 @@ export async function handleArtifactApi(
     return null
   }
   const { store, codeSecret, now } = deps
-  const slug = path === '/v1/artifacts' ? null : decodeURIComponent(path.slice('/v1/artifacts/'.length))
+  const slug =
+    path === '/v1/artifacts' ? null : decodeURIComponent(path.slice('/v1/artifacts/'.length))
   if (slug !== null && !SLUG_PATTERN.test(slug)) {
     return errorJson(404, 'artifact_not_found')
   }
@@ -345,7 +354,8 @@ async function artifactPage(
         headers: {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'no-store',
-          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"
+          'content-security-policy':
+            "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"
         }
       }
     )

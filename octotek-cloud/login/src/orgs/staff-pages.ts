@@ -1,4 +1,4 @@
-// The Companies section of the staff portal: list, create form, detail and confirmation pages.
+// The Organizations section of the staff portal: list, create form, detail and confirmation pages.
 import { errorBox, shell, when, type Viewer } from '../admin-pages'
 import { escapeHtml as e } from '../pages'
 import {
@@ -20,24 +20,24 @@ export const SLUG_RULE =
 
 export const STAFF_ERRORS: Record<OrgErrorCode, string> = {
   not_signed_in: 'Your session ended. Sign in again.',
-  org_not_found: 'That company does not exist.',
+  org_not_found: 'That organization does not exist.',
   forbidden: 'Your staff account is not allowed to do that.',
-  org_suspended: 'This company is not active. Reactivate it first.',
+  org_suspended: 'This organization is not active. Reactivate it first.',
   seat_limit_reached: 'All seats are in use. Raise the seat limit first.',
   seats_below_usage: 'More seats than that are in use. Free seats first.',
-  already_member: 'That person is already a member of this company.',
+  already_member: 'That person is already a member of this organization.',
   already_invited: 'That email already has a pending invite.',
   invite_not_found: 'That invite no longer exists.',
   invite_email_mismatch: 'That invite was sent to a different email address.',
-  member_not_found: 'That person is not a member of this company.',
+  member_not_found: 'That person is not a member of this organization.',
   role_not_allowed: 'That role cannot be given here.',
-  last_owner: 'A company always keeps at least one owner. Make someone else an owner first.',
+  last_owner: 'A organization always keeps at least one owner. Make someone else an owner first.',
   primary_owner_protected:
     'The primary owner cannot be changed here. They need to transfer primary ownership first.',
   personal_org: 'Personal spaces have no members, invites or seats to manage.',
   slug_taken: 'That web address part is taken or reserved. Pick another.',
   support_access_required:
-    'This company has not turned on support access, so member actions are off.',
+    'This organization has not turned on support access, so member actions are off.',
   invalid_request: 'Something in that form was not valid. Check it and try again.',
   rate_limited: 'Too many requests. Wait a minute and try again.'
 }
@@ -46,7 +46,7 @@ export const seatsInUseMessage = (used: number) =>
   `${used} ${used === 1 ? 'seat is' : 'seats are'} in use. Free seats first.`
 
 const STYLE = `
-/* Companies */
+/* Organizations */
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .crumb { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .crumb a { text-decoration: none; }
@@ -283,16 +283,16 @@ export function companiesPage(args: {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const pager = `<div class="pager">${args.page > 1 ? `<a href="/companies?page=${args.page - 1}${q}">Previous</a>` : ''}<span>Page ${args.page} of ${pages} · ${total} ${total === 1 ? 'company' : 'companies'}</span>${args.page < pages ? `<a href="/companies?page=${args.page + 1}${q}">Next</a>` : ''}</div>`
   const empty = search
-    ? `<div class="panel"><div class="empty">No companies match. <a href="/companies">Clear the search</a></div></div>`
-    : `<div class="panel"><div class="blank"><h2>No companies yet</h2><p>Create a company to give a client its own workspace, seats and an owner invite.</p><a class="primary" href="/companies/new">New company</a></div></div>`
+    ? `<div class="panel"><div class="empty">No organizations match. <a href="/companies">Clear the search</a></div></div>`
+    : `<div class="panel"><div class="blank"><h2>No organizations yet</h2><p>Create an organization to give a client its own workspace, seats and an owner invite.</p><a class="primary" href="/companies/new">New organization</a></div></div>`
   return page(
     args.viewer,
-    'Companies',
-    `<div class="head"><div><h1>Companies</h1><p class="sub">Team workspaces, their plans and seats. Search by name, web address or owner email.</p></div><a class="primary" href="/companies/new">New company</a></div>
-<form class="search" method="get" action="/companies"><input name="q" value="${e(search)}" placeholder="Name, web address or owner email" aria-label="Search companies"><button class="primary" type="submit">Search</button></form>
+    'Organizations',
+    `<div class="head"><div><h1>Organizations</h1><p class="sub">Team workspaces, their plans and seats. Search by name, web address or owner email.</p></div><a class="primary" href="/companies/new">New organization</a></div>
+<form class="search" method="get" action="/companies"><input name="q" value="${e(search)}" placeholder="Name, web address or owner email" aria-label="Search organizations"><button class="primary" type="submit">Search</button></form>
 ${
   orgs.length
-    ? `<div class="panel"><table class="tight"><thead><tr><th>Company</th><th>Plan</th><th>Seats</th><th class="num">Members</th><th>Owner</th><th>Status</th><th>Support access</th><th>Created</th></tr></thead><tbody>${rows}</tbody></table></div>${pager}`
+    ? `<div class="panel"><table class="tight"><thead><tr><th>Organization</th><th>Plan</th><th>Seats</th><th class="num">Members</th><th>Owner</th><th>Status</th><th>Support access</th><th>Created</th></tr></thead><tbody>${rows}</tbody></table></div>${pager}`
     : empty
 }`
   )
@@ -327,13 +327,13 @@ export function newCompanyPage(args: {
     (problems ? `Fix the ${problems === 1 ? 'field' : `${problems} fields`} marked below.` : '')
   return page(
     args.viewer,
-    'New company',
-    `<p class="crumb"><a href="/companies">Companies</a> / New</p>
-<h1>New company</h1><p class="sub">Creates the company workspace and an invite for its first owner. Invoicing stays manual.</p>
+    'New organization',
+    `<p class="crumb"><a href="/companies">Organizations</a> / New</p>
+<h1>New organization</h1><p class="sub">Creates the organization workspace and an invite for its first owner. Invoicing stays manual.</p>
 <div class="narrow">${summary ? `<div class="error" role="alert">${e(summary)}</div>` : ''}
 <form class="box form" method="post" action="/companies" novalidate>
-${field({ id: 'name', name: 'name', label: 'Company name', value: values.name, error: errors.name, attrs: 'maxlength="80" required autocomplete="off" autofocus' })}
-${field({ id: 'slug', name: 'slug', label: 'Web address part', value: values.slug, error: errors.slug, hint: `The company signs in at /company/<this>. Leave it empty to make one from the name. ${SLUG_RULE}`, attrs: 'maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="acme"' })}
+${field({ id: 'name', name: 'name', label: 'Organization name', value: values.name, error: errors.name, attrs: 'maxlength="80" required autocomplete="off" autofocus' })}
+${field({ id: 'slug', name: 'slug', label: 'Web address part', value: values.slug, error: errors.slug, hint: `The organization signs in at /company/<this>. Leave it empty to make one from the name. ${SLUG_RULE}`, attrs: 'maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="acme"' })}
 <div class="row2">
 ${
   plans.length
@@ -352,7 +352,7 @@ ${field({ id: 'seats', name: 'seats', label: 'Seats', type: 'number', value: val
 ${field({ id: 'owner', name: 'owner_email', label: 'Owner email', type: 'email', value: values.ownerEmail, error: errors.ownerEmail, hint: 'Gets the first invite and becomes the primary owner when they accept.', attrs: 'maxlength="254" required autocomplete="off"' })}
 ${field({ id: 'billing', name: 'billing_email', label: 'Billing email', type: 'email', value: values.billingEmail, error: errors.billingEmail, optional: true, attrs: 'maxlength="254" autocomplete="off"' })}
 ${textArea({ id: 'notes', name: 'notes', label: 'Staff note', value: values.notes, error: errors.notes, optional: true, hint: 'Only OctoTEK staff see this.', attrs: 'maxlength="2000"' })}
-<div class="actions"><button class="primary" type="submit">Create company</button><a class="btn quiet" href="/companies">Cancel</a></div>
+<div class="actions"><button class="primary" type="submit">Create organization</button><a class="btn quiet" href="/companies">Cancel</a></div>
 </form></div>`
   )
 }
@@ -381,9 +381,9 @@ function inviteNotice(notice: InviteNotice): string {
 }
 
 const AUDIT_NAMES: Record<string, string> = {
-  'org.created': 'Created the company',
-  'org.renamed': 'Renamed the company',
-  'org.updated': 'Changed company details',
+  'org.created': 'Created the organization',
+  'org.renamed': 'Renamed the organization',
+  'org.updated': 'Changed organization details',
   'org.plan_changed': 'Changed the plan',
   'org.seats_changed': 'Changed the seat limit',
   'org.billing_changed': 'Changed the billing email',
@@ -391,8 +391,8 @@ const AUDIT_NAMES: Record<string, string> = {
   'org.primary_owner_transferred': 'Transferred primary ownership',
   'owner.primary_transferred': 'Transferred primary ownership',
   'member.invited': 'Invited',
-  'member.joined': 'Joined the company',
-  'member.left': 'Left the company',
+  'member.joined': 'Joined the organization',
+  'member.left': 'Left the organization',
   'member.removed': 'Removed',
   'member.suspended': 'Suspended',
   'member.reactivated': 'Reactivated',
@@ -456,7 +456,7 @@ const STAFF_ROLES: OrgRole[] = ['admin', 'member', 'guest']
 
 function memberControls(base: string, member: OrgMember): string {
   if (member.role === 'owner') {
-    return '<span class="muted" title="Owners can only be changed by the company\'s own owners.">Protected</span>'
+    return '<span class="muted" title="Owners can only be changed by the organization\'s own owners.">Protected</span>'
   }
   if (member.status === 'removed') {
     return '<span class="muted" title="Invite them again to bring them back.">Removed</span>'
@@ -471,7 +471,7 @@ function memberControls(base: string, member: OrgMember): string {
   return `<details class="act"><summary>Manage</summary><div class="act-body">
 <form method="post" action="${action}/role"><select name="role" aria-label="Role for ${e(member.email)}">${roles}</select><button class="btn" type="submit">Save role</button></form>
 ${member.status === 'suspended' ? statusForm('active', 'Reactivate') : statusForm('suspended', 'Suspend')}
-<details class="act"><summary>Remove</summary><div class="act-body"><span class="muted">Ends access now and frees the seat.</span>${statusForm('removed', 'Remove from company', true)}</div></details>
+<details class="act"><summary>Remove</summary><div class="act-body"><span class="muted">Ends access now and frees the seat.</span>${statusForm('removed', 'Remove from organization', true)}</div></details>
 </div></details>`
 }
 
@@ -502,7 +502,7 @@ function membersSection(base: string, org: StaffOrgDetail, now: number): string 
       `<option value="${role}"${role === 'member' ? ' selected' : ''}>${ROLE_NAMES[role]}</option>`
   ).join('')
   const actingPanel = acting
-    ? `<div class="acting"><strong>Acting as OctoTEK Support</strong>Everything here is recorded in the company's audit log.
+    ? `<div class="acting"><strong>Acting as OctoTEK Support</strong>Everything here is recorded in the organization's audit log.
 <form class="inline" method="post" action="${base}/members/invite">
 <div class="field"><label for="invite-email">Invite a member</label><input id="invite-email" name="email" type="email" maxlength="254" required autocomplete="off" placeholder="name@company.com"></div>
 <div class="field"><label for="invite-role">Role</label><select id="invite-role" name="role">${roleOptions}</select></div>
@@ -512,7 +512,7 @@ function membersSection(base: string, org: StaffOrgDetail, now: number): string 
   return `<section class="sec"><h2>Members<span class="count">${acting ? members.length : total}</span></h2>${actingPanel}
 <div class="panel${acting ? ' open' : ''}">${
     !acting && total > 0
-      ? '<div class="empty">Names, invites and the audit log stay hidden until the company turns on support access.</div>'
+      ? '<div class="empty">Names, invites and the audit log stay hidden until the organization turns on support access.</div>'
       : members.length
         ? `<table class="tight"><thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Joined</th>${acting ? '<th>Actions</th>' : ''}</tr></thead><tbody>${memberRows}</tbody></table>`
         : '<div class="empty">Nobody has joined yet.</div>'
@@ -528,11 +528,11 @@ function membersSection(base: string, org: StaffOrgDetail, now: number): string 
 function ownerSection(base: string, org: StaffOrgDetail): string {
   if (org.primaryOwnerEmail) {
     return `<section class="sec"><h2>Owner</h2><div class="box"><p class="owner"><span class="muted">Primary owner</span><strong>${e(org.primaryOwnerEmail)}</strong></p>
-<p class="note">Only the primary owner can hand over primary ownership, from the company's own settings.</p></div></section>`
+<p class="note">Only the primary owner can hand over primary ownership, from the organization's own settings.</p></div></section>`
   }
   const pending = org.pendingOwnerEmail
   return `<section class="sec"><h2>Owner</h2><div class="box">
-<p>${pending ? `Owner invite pending: <strong>${e(pending)}</strong>` : 'This company has no owner and no pending owner invite.'}</p>
+<p>${pending ? `Owner invite pending: <strong>${e(pending)}</strong>` : 'This organization has no owner and no pending owner invite.'}</p>
 <form class="form" method="post" action="${base}/owner-invite">
 ${field({ id: 'owner-email', name: 'email', label: 'Send a new owner invite', type: 'email', value: pending ?? '', hint: 'Replaces any earlier owner invite: the old link stops working.', attrs: 'maxlength="254" required autocomplete="off"' })}
 <div class="actions"><button class="primary" type="submit">Send owner invite</button></div></form></div></section>`
@@ -543,8 +543,8 @@ function supportSection(org: StaffOrgDetail): string {
   const body = grant
     ? `<p><span class="pill warn">On</span>until ${e(stamp(grant.expiresAt))}</p>
 <dl class="kv"><dt>Turned on by</dt><dd>${e(grant.grantedByEmail)}</dd><dt>Reason</dt><dd>${grant.reason ? e(grant.reason) : '<span class="muted">None given</span>'}</dd><dt>Started</dt><dd>${e(stamp(grant.startsAt))}</dd></dl>
-<p class="note">While it is on you can invite, change and remove members for this company.</p>`
-    : `<p><span class="pill">Off</span></p><p class="muted">This company has not turned on support access. You can see names and numbers only.</p>`
+<p class="note">While it is on you can invite, change and remove members for this organization.</p>`
+    : `<p><span class="pill">Off</span></p><p class="muted">This organization has not turned on support access. You can see names and numbers only.</p>`
   return `<section class="sec"><h2>Support access</h2><div class="box">${body}</div></section>`
 }
 
@@ -557,22 +557,22 @@ const STATUS_ACTIONS: Record<
   suspend: {
     status: 'suspended',
     label: 'Suspend',
-    title: 'Suspend this company',
-    does: 'Freezes the company: nothing can be changed and nobody new can join until you reactivate it. Members can still see the member list, and admins can still end support access. Nothing is deleted.',
+    title: 'Suspend this organization',
+    does: 'Freezes the organization: nothing can be changed and nobody new can join until you reactivate it. Members can still see the member list, and admins can still end support access. Nothing is deleted.',
     typed: true
   },
   reactivate: {
     status: 'active',
     label: 'Reactivate',
-    title: 'Reactivate this company',
-    does: 'Members can use the company workspace again. A scheduled deletion is canceled.',
+    title: 'Reactivate this organization',
+    does: 'Members can use the organization workspace again. A scheduled deletion is canceled.',
     typed: false
   },
   delete: {
     status: 'scheduled_deletion',
     label: 'Schedule for deletion',
-    title: 'Schedule this company for deletion',
-    does: 'Freezes the company now and marks it for deletion 30 days from now. Nothing is deleted automatically yet: the removal itself is done by hand. Reactivate it to cancel.',
+    title: 'Schedule this organization for deletion',
+    does: 'Freezes the organization now and marks it for deletion 30 days from now. Nothing is deleted automatically yet: the removal itself is done by hand. Reactivate it to cancel.',
     typed: true
   }
 }
@@ -611,7 +611,7 @@ export function companyPage(args: {
   const { org, now } = args
   const base = `/companies/${encodeURIComponent(org.id)}`
   const seats = org.seats
-  // A company can sit on a plan that is no longer offered: keep it selectable so saving seats works.
+  // An organization can sit on a plan that is no longer offered: keep it selectable so saving seats works.
   const plans = args.plans.some((plan) => plan.key === org.planKey)
     ? planOptions(args.plans)
     : [{ value: org.planKey, label: org.planName }, ...planOptions(args.plans)]
@@ -620,7 +620,7 @@ export function companyPage(args: {
   return page(
     args.viewer,
     org.name,
-    `<p class="crumb"><a href="/companies">Companies</a> / ${e(org.name)}</p>
+    `<p class="crumb"><a href="/companies">Organizations</a> / ${e(org.name)}</p>
 <div class="titlerow"><h1>${e(org.name)}</h1>${statusPill(org.status)}<span class="pill">${e(org.planName)}</span></div>
 <p class="sub"><span class="mono">/company/${e(org.slug)}</span> · Created ${when(org.createdAt, now)}</p>
 ${args.flash ? `<div class="flash" role="status">${e(args.flash)}</div>` : ''}${args.invite ? inviteNotice(args.invite) : ''}${args.error ? `<div class="error" role="alert">${e(args.error)}</div>` : ''}
@@ -632,14 +632,14 @@ ${membersSection(base, org, now)}
       org.recentAudit.length
         ? `<table class="tight"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${auditRows(org.recentAudit.slice(0, 20), now)}</tbody></table>`
         : '<div class="empty">Nothing yet.</div>'
-    }</div><p class="note">${org.supportGrant ? "The last 20 entries of the company's own audit log." : 'Only what OctoTEK staff did. The rest shows while support access is on.'} Opening this page is recorded in the portal audit log.</p></section>
+    }</div><p class="note">${org.supportGrant ? "The last 20 entries of the organization's own audit log." : 'Only what OctoTEK staff did. The rest shows while support access is on.'} Opening this page is recorded in the portal audit log.</p></section>
 </div><div>
 <section class="sec"><h2>Plan and seats</h2><form class="box form" method="post" action="${base}/plan">
 ${selectField({ id: 'plan', name: 'plan', label: 'Plan', value: org.planKey, options: plans })}
 ${field({ id: 'seat-limit', name: 'seats', label: 'Seat limit', type: 'number', value: count(seats.limit), hint: seats.used > 0 ? `${count(seats.used)} in use, so the limit cannot go below ${count(seats.used)}.` : 'No seats are in use yet.', attrs: `min="${Math.max(1, seats.used)}" max="100000" step="1" inputmode="numeric" required` })}
 <div class="actions"><button class="primary" type="submit">Save plan and seats</button></div></form></section>
 <section class="sec"><h2>Details</h2><form class="box form" method="post" action="${base}/details">
-${field({ id: 'name', name: 'name', label: 'Company name', value: org.name, attrs: 'maxlength="80" required autocomplete="off"' })}
+${field({ id: 'name', name: 'name', label: 'Organization name', value: org.name, attrs: 'maxlength="80" required autocomplete="off"' })}
 ${field({ id: 'billing', name: 'billing_email', label: 'Billing email', type: 'email', value: org.billingEmail ?? '', optional: true, attrs: 'maxlength="254" autocomplete="off"' })}
 ${textArea({ id: 'notes', name: 'notes', label: 'Staff note', value: org.notes ?? '', optional: true, hint: 'Only OctoTEK staff see this.', attrs: 'maxlength="2000"' })}
 <div class="actions"><button class="primary" type="submit">Save details</button></div></form></section>
@@ -664,7 +664,7 @@ export function statusConfirmPage(args: {
   return page(
     args.viewer,
     `${a.label} ${org.name}`,
-    `<p class="crumb"><a href="/companies">Companies</a> / <a href="${base}">${e(org.name)}</a> / ${e(a.label)}</p>
+    `<p class="crumb"><a href="/companies">Organizations</a> / <a href="${base}">${e(org.name)}</a> / ${e(a.label)}</p>
 <h1>${e(a.title)}</h1><p class="sub">${e(org.name)} · ${count(org.members)} ${org.members === 1 ? 'member' : 'members'}</p>
 <div class="narrow">${errorBox(args.error)}
 <form class="box form${a.typed ? ' danger' : ''}" method="post" action="${base}/status">
@@ -676,7 +676,7 @@ ${
         id: 'confirm',
         name: 'confirm',
         label: `Type ${org.slug} to confirm`,
-        hint: "This is the company's web address part.",
+        hint: "This is the organization's web address part.",
         attrs: 'required autocomplete="off" autocapitalize="none" spellcheck="false" autofocus'
       })
     : ''
@@ -689,9 +689,9 @@ ${
 export function companyMissingPage(viewer: Viewer): string {
   return page(
     viewer,
-    'Company not found',
-    `<p class="crumb"><a href="/companies">Companies</a></p>
-<h1>Company not found</h1><p class="sub">That company does not exist, or the page address is wrong.</p>
-<a class="btn" href="/companies">Back to companies</a>`
+    'Organization not found',
+    `<p class="crumb"><a href="/companies">Organizations</a></p>
+<h1>Organization not found</h1><p class="sub">That organization does not exist, or the page address is wrong.</p>
+<a class="btn" href="/companies">Back to organizations</a>`
   )
 }

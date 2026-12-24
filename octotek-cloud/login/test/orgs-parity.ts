@@ -79,7 +79,7 @@ export async function runParityScenario(world: ParityWorld): Promise<void> {
   const otto = await world.person(`otto.${run}`)
   const uma = await world.person(`uma.${run}`, { confirmed: false })
 
-  // ---- staff create a company: every input is checked, and a refusal leaves nothing behind
+  // ---- staff create an organization: every input is checked, and a refusal leaves nothing behind
 
   const base = {
     name: `Parity ${run}`,
@@ -494,7 +494,7 @@ export async function runParityScenario(world: ParityWorld): Promise<void> {
   )
   expect(await code(store.leave(adam.token, org))).toBe('primary_owner_protected')
 
-  // ---- a company that lost its owner: staff can send a new owner invite without a grant
+  // ---- an organization that lost its owner: staff can send a new owner invite without a grant
 
   const staffInvite = (email: string, tokenHash: string) =>
     staff.inviteOwner(by, org, { email, tokenHash, expiresAt: inTwoWeeks() })
@@ -591,7 +591,7 @@ export async function runParityScenario(world: ParityWorld): Promise<void> {
       expiresAt: inTwoWeeks()
     })
   ).toMatchObject({ role: 'guest', invitedByStaff: true })
-  // Staff follow the company's own rules.
+  // Staff follow the organization's own rules.
   expect(await code(staff.setMemberStatus(by, org, otto.id, 'removed'))).toBe('role_not_allowed')
   expect(await code(staff.setMemberRole(by, org, otto.id, 'admin'))).toBe('role_not_allowed')
   expect(await code(staff.setMemberRole(by, org, mia.id, 'owner'))).toBe('role_not_allowed')
@@ -721,7 +721,7 @@ export async function runParityScenario(world: ParityWorld): Promise<void> {
     )
   ).toBe('invite_not_found')
 
-  // ---- a suspended company: reads answer, changes do not, staff still can
+  // ---- a suspended organization: reads answer, changes do not, staff still can
 
   expect((await staff.setStatus(by, org, 'suspended')).status).toBe('suspended')
   expect((await staff.setStatus(by, org, 'suspended')).status).toBe('suspended')

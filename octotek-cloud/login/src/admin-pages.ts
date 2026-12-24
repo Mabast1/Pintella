@@ -240,8 +240,8 @@ export function adminMessagePage(title: string, message: string): string {
 
 type Section = 'overview' | 'users' | 'companies' | 'resources' | 'staff' | 'audit'
 
-/** Who is looking: the staff email, plus whether the Companies section is switched on. */
-export type Viewer = string | { email: string; companies: boolean }
+/** Who is looking: the staff email, plus whether the Organizations section is switched on. */
+export type Viewer = string | { email: string; organizations: boolean }
 
 export function shell(
   section: Section,
@@ -250,13 +250,13 @@ export function shell(
   body: string,
   extraStyle = ''
 ): string {
-  const { email, companies } =
-    typeof viewer === 'string' ? { email: viewer, companies: false } : viewer
+  const { email, organizations } =
+    typeof viewer === 'string' ? { email: viewer, organizations: false } : viewer
   const link = (id: Section, href: string, label: string) =>
     `<a href="${href}"${section === id ? ' class="on"' : ''}>${label}</a>`
   return doc(
     title,
-    `<header>${brand()}<nav>${link('overview', '/', 'Overview')}${link('users', '/users', 'Users')}${companies ? link('companies', '/companies', 'Companies') : ''}${link('resources', '/resources', 'Resources')}${link('staff', '/staff', 'Staff')}${link('audit', '/audit', 'Audit log')}</nav>
+    `<header>${brand()}<nav>${link('overview', '/', 'Overview')}${link('users', '/users', 'Users')}${organizations ? link('companies', '/companies', 'Companies') : ''}${link('resources', '/resources', 'Resources')}${link('staff', '/staff', 'Staff')}${link('audit', '/audit', 'Audit log')}</nav>
 <div class="who">${e(email)}<form method="post" action="/sign-out"><button class="link" type="submit">Sign out</button></form></div></header>
 <main>${body}</main>`,
     '',
@@ -483,16 +483,16 @@ const ACTION_NAMES: Record<string, string> = {
   delete_resource: 'Deleted a resource',
   share_resource: 'Turned on a client link',
   unshare_resource: 'Turned off a client link',
-  view_companies: 'Opened the company list',
-  search_companies: 'Searched companies',
-  view_company: 'Opened a company',
-  'org.create': 'Created a company',
-  'org.update': 'Changed a company',
-  'org.status': 'Changed a company status',
-  'org.invite_owner': 'Invited a company owner',
-  'org.invite_member': 'Invited a company member',
-  'org.member_role': 'Changed a company member role',
-  'org.member_status': 'Changed a company member status'
+  view_companies: 'Opened the organization list',
+  search_companies: 'Searched organizations',
+  view_company: 'Opened an organization',
+  'org.create': 'Created an organization',
+  'org.update': 'Changed an organization',
+  'org.status': 'Changed an organization status',
+  'org.invite_owner': 'Invited an organization owner',
+  'org.invite_member': 'Invited an organization member',
+  'org.member_role': 'Changed an organization member role',
+  'org.member_status': 'Changed an organization member status'
 }
 
 export function auditPage(staffEmail: Viewer, rows: AuditRow[], now: number): string {

@@ -1361,7 +1361,7 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
         }
       }
       if (changes.notes !== undefined) {
-        // Notes are staff only, so a change to them stays out of the company's log.
+        // Notes are staff only, so a change to them stays out of the organization's log.
         notes = changes.notes === null ? null : String(changes.notes).trim() || null
         if (notes !== null && notes.length > NOTES_MAX) {
           refuse('invalid_request')
@@ -1399,7 +1399,7 @@ export function createOrgFakes(options: { now?: () => number } = {}) {
     async inviteOwner(by, orgId, invite) {
       const { org, actor } = staffEnter(by, orgId, false)
       if (activeOwners(org.id).length > 0) {
-        // Once the company has an owner, staff need its support access like for any member action.
+        // Once the organization has an owner, staff need its support access like for any member action.
         if (!liveGrant(org.id)) {
           refuse('support_access_required')
         }

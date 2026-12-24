@@ -1,4 +1,4 @@
-// HTML for the company console (/company, /join): what client companies see. Server-rendered,
+// HTML for the organization console (/company, /join): what client organizations see. Server-rendered,
 // one stylesheet, one small script (copy button).
 import { createHash } from 'node:crypto'
 import type { OAuthProvider } from '../config'
@@ -35,26 +35,26 @@ const COPY_SCRIPT_HASH = `sha256-${createHash('sha256').update(COPY_SCRIPT).dige
 
 export const COMPANY_CSP = `default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src '${COPY_SCRIPT_HASH}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
 
-/** One sentence for every refusal, in words a company admin can act on. */
+/** One sentence for every refusal, in words an organization admin can act on. */
 export const ERROR_TEXT: Record<OrgErrorCode, string> = {
   not_signed_in: 'Your session ended. Sign in again.',
-  org_not_found: 'We could not find that company.',
+  org_not_found: 'We could not find that organization.',
   forbidden: 'Only owners and admins can do that.',
-  org_suspended: 'This company is suspended, so nothing can be changed. Contact OctoTEK.',
+  org_suspended: 'This organization is suspended, so nothing can be changed. Contact OctoTEK.',
   seat_limit_reached: 'All seats are in use. Contact OctoTEK to add seats.',
   seats_below_usage: 'That is fewer seats than are in use right now.',
-  already_member: 'That person is already a member of this company.',
+  already_member: 'That person is already a member of this organization.',
   already_invited: 'That person already has a pending invite. Resend it instead.',
   invite_not_found: 'That invite is no longer pending. It may have been accepted or revoked.',
   invite_email_mismatch: 'This invite was sent to a different email address.',
-  member_not_found: 'That person is no longer a member of this company.',
+  member_not_found: 'That person is no longer a member of this organization.',
   role_not_allowed: 'You cannot give or change a role above your own.',
-  last_owner: 'A company needs at least one owner. Make someone else an owner first.',
+  last_owner: 'A organization needs at least one owner. Make someone else an owner first.',
   primary_owner_protected:
     'The primary owner cannot be changed or removed. Transfer primary ownership first.',
   personal_org: 'A Personal space has no members to manage.',
   slug_taken: 'That web address is already in use.',
-  support_access_required: 'OctoTEK Support access is off for this company.',
+  support_access_required: 'OctoTEK Support access is off for this organization.',
   invalid_request: 'Something in that form was not valid. Check it and try again.',
   rate_limited: 'Too many requests. Wait a minute and try again.'
 }
@@ -344,9 +344,9 @@ const ROLE_WORDS: Record<OrgRole, string> = {
   guest: 'a guest'
 }
 const ROLE_ABOUT: Record<OrgRole, string> = {
-  owner: 'Full control, including other owners and company settings.',
+  owner: 'Full control, including other owners and organization settings.',
   admin: 'Invites people and manages members and support access.',
-  member: 'Works in the company workspace. Cannot manage people.',
+  member: 'Works in the organization workspace. Cannot manage people.',
   guest: 'Limited access. Does not use a seat and cannot see the member list.'
 }
 const STATUS_LABEL: Record<MemberStatus, string> = {
@@ -495,7 +495,10 @@ ${errorBox(args.error)}
 export function messagePage(
   title: string,
   message: string,
-  link: { href: string; label: string } | null = { href: '/company', label: 'Go to your company' }
+  link: { href: string; label: string } | null = {
+    href: '/company',
+    label: 'Go to your organization'
+  }
 ): string {
   return boxPage(
     title,
@@ -596,10 +599,10 @@ function flashBox(flash: FlashView | null): string {
 
 function statusBanner(org: OrgSummary): string {
   if (org.status === 'suspended') {
-    return '<div class="banner" role="status"><strong>This company is suspended.</strong> Contact OctoTEK.</div>'
+    return '<div class="banner" role="status"><strong>This organization is suspended.</strong> Contact OctoTEK.</div>'
   }
   if (org.status === 'scheduled_deletion') {
-    return '<div class="banner" role="status"><strong>This company is scheduled for deletion.</strong> Contact OctoTEK.</div>'
+    return '<div class="banner" role="status"><strong>This organization is scheduled for deletion.</strong> Contact OctoTEK.</div>'
   }
   return ''
 }
@@ -612,7 +615,7 @@ function shell(frame: Frame, tab: Tab, title: string, body: string, narrow = fal
   return doc(
     `${title} · ${org.name}`,
     `<a class="skip" href="#main">Skip to content</a><header class="top"><div class="bar">${brand('/company')}<span class="sep" aria-hidden="true">/</span><a class="org" href="${base}">${e(org.name)}</a>${userArea(viewer)}</div>
-<nav class="tabs" aria-label="Company">${link('overview', base, 'Overview')}${link('members', `${base}/members`, 'Members')}${link('settings', `${base}/settings`, 'Settings')}${isAdmin(org) ? link('audit', `${base}/audit`, 'Audit log') : ''}</nav></header>
+<nav class="tabs" aria-label="Organization">${link('overview', base, 'Overview')}${link('members', `${base}/members`, 'Members')}${link('settings', `${base}/settings`, 'Settings')}${isAdmin(org) ? link('audit', `${base}/audit`, 'Audit log') : ''}</nav></header>
 <main id="main"${narrow ? ' class="narrow"' : ''}>${statusBanner(org)}${flashBox(frame.flash)}${body}</main>${FOOT}`
   )
 }
@@ -621,7 +624,7 @@ export function notFoundPage(viewer: Viewer): string {
   return plainShell(
     viewer,
     'Not found',
-    `<div class="card empty"><strong>We could not find that page</strong>The company may not exist, or you may not be a member of it. <a href="/company">Go to your companies</a></div>`
+    `<div class="card empty"><strong>We could not find that page</strong>The organization may not exist, or you may not be a member of it. <a href="/company">Go to your organizations</a></div>`
   )
 }
 
@@ -631,15 +634,15 @@ export function companiesPage(args: {
   flash: FlashView | null
 }): string {
   const body = args.orgs.length
-    ? `<h1>Your companies</h1><p class="sub">Choose a company to open.</p>
+    ? `<h1>Your organizations</h1><p class="sub">Choose an organization to open.</p>
 <div class="panel"><ul class="choices">${args.orgs
         .map(
           (org) =>
             `<li><a href="/company/${e(org.slug ?? '')}">${avatar(org.name, org.name)}<span class="nm">${e(org.name)}</span><span class="pill quiet">${e(ROLE_LABEL[org.role])}</span><span class="go" aria-hidden="true">&rsaquo;</span></a></li>`
         )
         .join('')}</ul></div>`
-    : `<div class="card empty"><strong>No company yet</strong>You are not a member of a company on ${NAME} yet. Ask your admin for an invite.</div>`
-  return plainShell(args.viewer, 'Your companies', `${flashBox(args.flash)}${body}`)
+    : `<div class="card empty"><strong>No organization yet</strong>You are not a member of an organization on ${NAME} yet. Ask your admin for an invite.</div>`
+  return plainShell(args.viewer, 'Your organizations', `${flashBox(args.flash)}${body}`)
 }
 
 function supportState(org: OrgSummary, now: number): { on: boolean; text: string } {
@@ -674,7 +677,7 @@ export function overviewPage(frame: Frame): string {
     org.seats
       ? `<div class="card fact"><div class="label">Guests</div><div class="value num">${org.seats.guests}</div><p class="small">Guests have limited access and do not use a seat.</p></div>`
       : '',
-    `<div class="card fact"><div class="label">OctoTEK Support access</div><div class="value">${e(support.text)}</div><p class="small">${support.on ? 'OctoTEK staff can help manage this company for now.' : 'OctoTEK staff cannot see your members or change this company.'}${isAdmin(org) ? ` <a href="${base}/settings">Manage</a>` : ''}</p></div>`
+    `<div class="card fact"><div class="label">OctoTEK Support access</div><div class="value">${e(support.text)}</div><p class="small">${support.on ? 'OctoTEK staff can help manage this organization for now.' : 'OctoTEK staff cannot see your members or change this organization.'}${isAdmin(org) ? ` <a href="${base}/settings">Manage</a>` : ''}</p></div>`
   ].join('')
   const next =
     alone && canManage(org)
@@ -792,7 +795,7 @@ ${
     frame,
     'members',
     'Members',
-    `<div class="head"><div><h1>Members</h1><p class="sub">${isAdmin(org) ? 'Invite people, change roles and manage access.' : 'The people in this company.'}</p></div></div>
+    `<div class="head"><div><h1>Members</h1><p class="sub">${isAdmin(org) ? 'Invite people, change roles and manage access.' : 'The people in this organization.'}</p></div></div>
 ${manage ? inviteForm(org) : ''}
 <section class="section"><h2>People<span class="count">${roster.members.length}</span></h2>
 <div class="panel"><table class="cards"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th>${anyActions ? '<th class="act"><span class="skip">Actions</span></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>${guestNote}</section>
@@ -820,7 +823,7 @@ export function memberPage(frame: Frame, member: OrgMember): string {
     member.status === 'suspended'
       ? `<div class="setting"><div><h3>Reactivate</h3><p class="lead">Gives ${e(name)} access again.${member.role === 'guest' ? '' : ' This uses a seat.'}</p></div>
 <form method="post" action="${self}/status">${hidden('status', 'active')}<button class="btn" type="submit">Reactivate</button></form></div>`
-      : `<div class="setting"><div><h3>Suspend</h3><p class="lead">Blocks access right away but keeps their place in the company. A suspended person does not use a seat.</p></div>
+      : `<div class="setting"><div><h3>Suspend</h3><p class="lead">Blocks access right away but keeps their place in the organization. A suspended person does not use a seat.</p></div>
 ${confirm({ label: 'Suspend', question: `Suspend ${name}? They lose access until you reactivate them.`, action: `${self}/status`, fields: hidden('status', 'suspended'), button: `Yes, suspend ${name}` })}</div>`
   return shell(
     frame,
@@ -834,7 +837,7 @@ ${member.role === 'guest' ? '<p class="hint">Changing a guest to another role us
 <div class="card"><h2>Access</h2>
 <div style="margin-top:14px">${access}</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-<div class="setting"><div><h3>Remove from company</h3><p class="lead">Ends access at once and frees the seat. The company keeps everything they created. You can invite them again later.</p></div>
+<div class="setting"><div><h3>Remove from organization</h3><p class="lead">Ends access at once and frees the seat. The organization keeps everything they created. You can invite them again later.</p></div>
 ${confirm({ label: 'Remove', question: `Remove ${name} from ${org.name}?`, action: `${self}/status`, fields: hidden('status', 'removed'), button: `Yes, remove ${name}` })}</div></div>`,
     true
   )
@@ -849,7 +852,7 @@ const SUPPORT_CHOICES: [number, string][] = [
 function supportCard(frame: Frame, grant: SupportGrant | null): string {
   const { org, now } = frame
   const base = `/company/${e(org.slug ?? '')}`
-  const about = `<p class="lead">When this is on, OctoTEK staff can invite people and change roles and access for you, so they can help set up or fix your company. It is off unless you turn it on, it ends by itself, and everything staff do is recorded in your audit log.</p>`
+  const about = `<p class="lead">When this is on, OctoTEK staff can invite people and change roles and access for you, so they can help set up or fix your organization. It is off unless you turn it on, it ends by itself, and everything staff do is recorded in your audit log.</p>`
   if (!isAdmin(org)) {
     const state = supportState(org, now)
     return `<div class="card"><h2>OctoTEK Support access <span class="pill ${state.on ? 'ok' : 'quiet'} tag">${e(state.text)}</span></h2>${about}<p class="hint">Only owners and admins can change this.</p></div>`
@@ -879,9 +882,9 @@ export function settingsPage(
   const base = `/company/${e(org.slug ?? '')}`
   const manage = canManage(org)
   const nameCard = manage
-    ? `<div class="card"><h2>Company name</h2><p class="lead">Shown to everyone in the company and on invites.</p>
+    ? `<div class="card"><h2>Organization name</h2><p class="lead">Shown to everyone in the organization and on invites.</p>
 <form method="post" action="${base}/rename" style="margin-top:14px"><div class="row"><div class="f"><label for="name">Name</label><input id="name" name="name" type="text" value="${e(org.name)}" maxlength="${ORG_NAME_MAX}" required></div><button class="btn primary" type="submit">Save name</button></div></form></div>`
-    : `<div class="card"><h2>Company name</h2><p style="font-size:16px;font-weight:600;margin-top:6px;overflow-wrap:anywhere">${e(org.name)}</p><p class="hint">${isAdmin(org) ? 'The name cannot be changed while the company is suspended.' : 'Only owners and admins can change the name.'}</p></div>`
+    : `<div class="card"><h2>Organization name</h2><p style="font-size:16px;font-weight:600;margin-top:6px;overflow-wrap:anywhere">${e(org.name)}</p><p class="hint">${isAdmin(org) ? 'The name cannot be changed while the organization is suspended.' : 'Only owners and admins can change the name.'}</p></div>`
   const candidates = extra.members.filter(
     (member) => member.userId !== viewer.id && member.status === 'active'
   )
@@ -893,20 +896,20 @@ export function settingsPage(
         ? `<div class="card"><h2>Transfer primary ownership</h2><p class="lead">The primary owner is the one person who cannot be removed or demoted. After a transfer you stay an owner, and the new primary owner becomes an owner if they are not one yet.</p>
 <form method="post" action="${base}/transfer" style="margin-top:16px"><div class="stack">
 <div><label for="to">New primary owner</label><select id="to" name="userId" required><option value="">Choose a person</option>${candidates.map((member) => `<option value="${e(member.userId)}">${e(member.name ? `${member.name} (${member.email})` : member.email)}</option>`).join('')}</select></div>
-<div><label for="confirm">Type the company name to confirm</label><input id="confirm" name="confirm" type="text" autocomplete="off" required><p class="hint">Type <strong>${e(org.name)}</strong> exactly.</p></div>
+<div><label for="confirm">Type the organization name to confirm</label><input id="confirm" name="confirm" type="text" autocomplete="off" required><p class="hint">Type <strong>${e(org.name)}</strong> exactly.</p></div>
 <div><button class="btn danger" type="submit">Transfer primary ownership</button></div></div></form></div>`
         : `<div class="card"><h2>Transfer primary ownership</h2><p class="lead">There is nobody to transfer to yet. Invite another person first, then you can make them the primary owner.</p></div>`
   const leave = org.isPrimaryOwner
-    ? `<div class="card"><h2>Leave company</h2><p class="lead">You are the primary owner, so you cannot leave. A company always needs a primary owner. Transfer primary ownership to someone else first, then you can leave.</p></div>`
+    ? `<div class="card"><h2>Leave organization</h2><p class="lead">You are the primary owner, so you cannot leave. An organization always needs a primary owner. Transfer primary ownership to someone else first, then you can leave.</p></div>`
     : org.status !== 'active'
-      ? `<div class="card"><h2>Leave company</h2><p class="lead">You cannot leave while the company is suspended. Contact OctoTEK.</p></div>`
-      : `<div class="card"><div class="setting"><div><h2>Leave company</h2><p class="lead">You lose access to ${e(org.name)} right away. The company keeps everything you created, and your Personal space is not affected.</p></div>
-${confirm({ label: 'Leave company', question: `Leave ${org.name}? You will need a new invite to come back.`, action: `${base}/leave`, button: 'Yes, leave company' })}</div></div>`
+      ? `<div class="card"><h2>Leave organization</h2><p class="lead">You cannot leave while the organization is suspended. Contact OctoTEK.</p></div>`
+      : `<div class="card"><div class="setting"><div><h2>Leave organization</h2><p class="lead">You lose access to ${e(org.name)} right away. The organization keeps everything you created, and your Personal space is not affected.</p></div>
+${confirm({ label: 'Leave organization', question: `Leave ${org.name}? You will need a new invite to come back.`, action: `${base}/leave`, button: 'Yes, leave organization' })}</div></div>`
   return shell(
     frame,
     'settings',
     'Settings',
-    `<h1>Settings</h1><p class="sub">${isAdmin(org) ? 'Company details, support access and ownership.' : 'Company details and your membership.'}</p>
+    `<h1>Settings</h1><p class="sub">${isAdmin(org) ? 'Organization details, support access and ownership.' : 'Organization details and your membership.'}</p>
 ${nameCard}${supportCard(frame, extra.grant)}${transfer}${leave}`,
     true
   )
@@ -940,13 +943,13 @@ function auditSentence(entry: OrgAuditEntry): string {
     case 'member.reactivated':
       return `reactivated ${target}`
     case 'member.removed':
-      return `removed ${target} from the company`
+      return `removed ${target} from the organization`
     case 'member.left':
-      return 'left the company'
+      return 'left the organization'
     case 'org.created':
-      return 'created the company'
+      return 'created the organization'
     case 'org.renamed':
-      return `renamed the company from ${from('name')} to <strong>${to('name')}</strong>`
+      return `renamed the organization from ${from('name')} to <strong>${to('name')}</strong>`
     case 'org.seats_changed':
       return `changed the number of seats from ${from('seatLimit')} to ${to('seatLimit')}`
     case 'org.plan_changed':
@@ -954,13 +957,13 @@ function auditSentence(entry: OrgAuditEntry): string {
     case 'org.billing_changed':
       return 'updated the billing contact'
     case 'org.updated':
-      return 'updated the company details'
+      return 'updated the organization details'
     case 'org.status_changed':
       return after.status === 'suspended'
-        ? 'suspended the company'
+        ? 'suspended the organization'
         : after.status === 'active'
-          ? 'reactivated the company'
-          : `changed the company status to ${to('status').replaceAll('_', ' ')}`
+          ? 'reactivated the organization'
+          : `changed the organization status to ${to('status').replaceAll('_', ' ')}`
     case 'owner.primary_transferred':
     case 'org.primary_owner_transferred':
       return `made ${target} the primary owner`
@@ -1017,7 +1020,7 @@ export function auditPage(
     'audit',
     'Audit log',
     `<h1>Audit log</h1><p class="sub">Every change to members, invites and settings, newest first. Actions by OctoTEK staff are marked OctoTEK Support.</p>
-${rows ? `<div class="panel"><ol class="log">${rows}</ol></div>${pager}` : `<div class="card empty"><strong>Nothing here yet</strong>Changes to this company will be listed here.</div>${pager}`}`
+${rows ? `<div class="panel"><ol class="log">${rows}</ol></div>${pager}` : `<div class="card empty"><strong>Nothing here yet</strong>Changes to this organization will be listed here.</div>${pager}`}`
   )
 }
 

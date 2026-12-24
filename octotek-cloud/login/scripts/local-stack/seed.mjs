@@ -1,4 +1,4 @@
-// Seed data for the local stack: one staff member and two demo companies, made through the real
+// Seed data for the local stack: one staff member and two demo organizations, made through the real
 // database functions so they obey the same rules as anything created in the consoles.
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import pg from 'pg'
@@ -46,26 +46,26 @@ export async function seed({ databaseUrl, publicUrl }) {
     }
   }
 
-  const added = { staff: STAFF_EMAIL, companies: [] }
+  const added = { staff: STAFF_EMAIL, organizations: [] }
   try {
     const staffId = await person(STAFF_EMAIL, 'Local Staff')
     await db.query(
       `insert into public.octotek_staff (user_id, email) values ($1, $2) on conflict (user_id) do nothing`,
       [staffId, STAFF_EMAIL]
     )
-    const company = async ({ name, slug, seats, owner }) => {
+    const organization = async ({ name, slug, seats, owner }) => {
       if (await one(`select 1 from public.octotek_orgs where slug = $1`, [slug])) {
         return null
       }
       const ownerSecret = secret()
       const { detail } = await one(
-        `select public.octotek_staff_org_create($1, $2, $3, $4, 'team', $5, $6, null, 'Demo company from the local seed', $7, $8) as detail`,
+        `select public.octotek_staff_org_create($1, $2, $3, $4, 'team', $5, $6, null, 'Demo organization from the local seed', $7, $8) as detail`,
         [staffId, STAFF_EMAIL, name, slug, seats, owner, hashOf(ownerSecret), inTwoWeeks()]
       )
       return { id: detail.id, name, slug, owner, ownerSecret }
     }
 
-    const acme = await company({
+    const acme = await organization({
       name: 'Acme Robotics',
       slug: 'acme',
       seats: 5,
@@ -90,21 +90,21 @@ export async function seed({ databaseUrl, publicUrl }) {
         hashOf(pendingSecret),
         inTwoWeeks()
       ])
-      added.companies.push({
+      added.organizations.push({
         name: acme.name,
         slug: acme.slug,
         note: 'owner olivia@acme.test, member marco@acme.test',
         pending: { email: 'ada@acme.test', link: `${publicUrl}/join/${pendingSecret}` }
       })
     }
-    const globex = await company({
+    const globex = await organization({
       name: 'Globex',
       slug: 'globex',
       seats: 2,
       owner: 'gary@globex.test'
     })
     if (globex) {
-      added.companies.push({
+      added.organizations.push({
         name: globex.name,
         slug: globex.slug,
         note: 'nobody has joined yet',

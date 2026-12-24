@@ -40,7 +40,7 @@ export type AdminDeps = {
   store: AdminStore
   /** Resources section (R2 bucket); off when missing. */
   resources?: ResourceFiles
-  /** Companies section; off when missing. */
+  /** Organizations section; off when missing. */
   orgs?: { staff: StaffOrgStore; mailer?: InviteMailer }
   now: () => number
 }
@@ -163,7 +163,7 @@ const RESOURCE_FLASH: Record<string, string> = {
 export function createAdminHandler(deps: AdminDeps) {
   const { config, auth, mfa, store, now, resources } = deps
   const secret = config.codeSecret
-  const companies = deps.orgs
+  const organizations = deps.orgs
     ? createStaffConsole({
         config,
         store: deps.orgs.staff,
@@ -602,12 +602,12 @@ export function createAdminHandler(deps: AdminDeps) {
     if (who.kind === 'denied') return page(403, noAccess(), who.cookies)
     if (who.kind === 'mfa') return mfaStep(who.session, who.cookies)
     const staffEmail = who.staff.email
-    const viewer = companies ? { email: staffEmail, companies: true } : staffEmail
+    const viewer = organizations ? { email: staffEmail, organizations: true } : staffEmail
     const audit = (action: string, targetUserId?: string, detail?: string) =>
       store.audit({ staffUserId: who.user.id, staffEmail, action, targetUserId, detail })
     const t = now()
-    if (companies && isCompanyPath(path)) {
-      return companies.handle({
+    if (organizations && isCompanyPath(path)) {
+      return organizations.handle({
         request,
         url,
         path,
@@ -735,8 +735,8 @@ export function createAdminHandler(deps: AdminDeps) {
     const who = await signedIn(request)
     if (who.kind === 'none') return redirect('/login', who.cookies)
     if (who.kind === 'denied') return page(403, noAccess(), who.cookies)
-    if (who.kind === 'mfa' || !companies) return redirect('/', who.cookies)
-    return companies.handle({
+    if (who.kind === 'mfa' || !organizations) return redirect('/', who.cookies)
+    return organizations.handle({
       request,
       url,
       path,
@@ -749,7 +749,7 @@ export function createAdminHandler(deps: AdminDeps) {
 
   /** Handles the portal's pages; returns null for any other path. */
   async function handle(request: Request, url: URL, path: string): Promise<Response | null> {
-    if (!isAdminPath(path) && !(companies && isCompanyPath(path))) return null
+    if (!isAdminPath(path) && !(organizations && isCompanyPath(path))) return null
     try {
       const watchMatch = WATCH_PATH.exec(path)
       if (watchMatch) {

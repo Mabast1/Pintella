@@ -9,7 +9,10 @@ export const RELAY_TOKEN_TTL_MS = 15 * 60_000
 const HOST_ID = /^[A-Za-z0-9_-]{16}$/
 const HOST_PUBLIC_KEY_B64 = /^(?:[A-Za-z0-9+/]{4}){10}[A-Za-z0-9+/]{3}=$/
 
-type SigningKey = { privateKey: Uint8Array; jwk: { kty: 'EC'; crv: 'P-256'; x: string; y: string; kid: string; alg: 'ES256'; use: 'sig' } }
+type SigningKey = {
+  privateKey: Uint8Array
+  jwk: { kty: 'EC'; crv: 'P-256'; x: string; y: string; kid: string; alg: 'ES256'; use: 'sig' }
+}
 
 const keys = new Map<string, SigningKey>()
 
@@ -17,13 +20,18 @@ const keys = new Map<string, SigningKey>()
 export function relaySigningKey(codeSecret: string): SigningKey {
   const cached = keys.get(codeSecret)
   if (cached) return cached
-  const seed = Buffer.from(hkdfSync('sha256', codeSecret, 'octotek-relay', 'octotek-relay-jwt-v1', 48))
+  const seed = Buffer.from(
+    hkdfSync('sha256', codeSecret, 'octotek-relay', 'octotek-relay-jwt-v1', 48)
+  )
   const privateKey = p256.utils.randomSecretKey(seed)
   const point = p256.getPublicKey(privateKey, false)
   const x = base64Url(Buffer.from(point.slice(1, 33)))
   const y = base64Url(Buffer.from(point.slice(33, 65)))
   const kid = base64Url(createHash('sha256').update(`${x}.${y}`).digest()).slice(0, 16)
-  const key: SigningKey = { privateKey, jwk: { kty: 'EC', crv: 'P-256', x, y, kid, alg: 'ES256', use: 'sig' } }
+  const key: SigningKey = {
+    privateKey,
+    jwk: { kty: 'EC', crv: 'P-256', x, y, kid, alg: 'ES256', use: 'sig' }
+  }
   keys.set(codeSecret, key)
   return key
 }
@@ -35,7 +43,9 @@ export function relayJwks(codeSecret: string): { keys: SigningKey['jwk'][] } {
 /** The relay host id is the start of the host key's hash, so a token can only name its own host. */
 export function relayHostIdFor(hostPublicKeyB64: string): string | null {
   if (!HOST_PUBLIC_KEY_B64.test(hostPublicKeyB64)) return null
-  return base64Url(createHash('sha256').update(Buffer.from(hostPublicKeyB64, 'base64')).digest()).slice(0, 16)
+  return base64Url(
+    createHash('sha256').update(Buffer.from(hostPublicKeyB64, 'base64')).digest()
+  ).slice(0, 16)
 }
 
 export function isRelayHostId(value: string): boolean {

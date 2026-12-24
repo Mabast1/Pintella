@@ -17,17 +17,17 @@ afterAll(closePool)
 describe('a suspended organization', () => {
   for (const status of ['suspended', 'scheduled_deletion']) {
     it(`refuses every change by its people while ${status}, and still answers reads`, async () => {
-      const company = await makeCompany()
-      const p_org = company.id
-      const owner = company.owner
-      const admin = await join(company, 'admin')
-      const member = await join(company, 'member')
+      const organization = await makeCompany()
+      const p_org = organization.id
+      const owner = organization.owner
+      const admin = await join(organization, 'admin')
+      const member = await join(organization, 'member')
       const invited = await makePerson('invited')
-      const pending = await invite(company, owner, invited.email, 'member')
+      const pending = await invite(organization, owner, invited.email, 'member')
       await rpc(owner, 'octotek_org_support_grant', { p_org, p_hours: 24, p_reason: 'before' })
 
       await rpc('service', 'octotek_staff_org_set_status', {
-        ...company.staff,
+        ...organization.staff,
         p_org,
         p_status: status
       })
@@ -66,16 +66,16 @@ describe('a suspended organization', () => {
       expect((await rpc(member, 'octotek_my_orgs')).map((org: { id: string }) => org.id)).toContain(
         p_org
       )
-      expect((await rpc(owner, 'octotek_org_get_by_slug', { p_slug: company.slug })).status).toBe(
-        status
-      )
+      expect(
+        (await rpc(owner, 'octotek_org_get_by_slug', { p_slug: organization.slug })).status
+      ).toBe(status)
       expect((await rpc(owner, 'octotek_org_roster', { p_org })).members).toHaveLength(3)
       expect(await rpc(owner, 'octotek_org_support_get', { p_org })).not.toBeNull()
       expect((await rpc(owner, 'octotek_org_audit_list', { p_org }))[0].action).toBe(
         'org.status_changed'
       )
 
-      // Ending support access is the one change that still works, so suspending a company
+      // Ending support access is the one change that still works, so suspending an organization
       // can never hold its support access open.
       expect(await outcome(rpc(admin, 'octotek_org_support_revoke', { p_org }))).toBe('ok')
       expect((await rpc(owner, 'octotek_org_audit_list', { p_org }))[0].action).toBe(
@@ -84,7 +84,7 @@ describe('a suspended organization', () => {
 
       // Back to active: everything works again.
       await rpc('service', 'octotek_staff_org_set_status', {
-        ...company.staff,
+        ...organization.staff,
         p_org,
         p_status: 'active'
       })

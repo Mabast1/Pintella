@@ -1,4 +1,4 @@
-// The Companies section of the staff portal. The portal (src/admin.ts) checks the staff session,
+// The Organizations section of the staff portal. The portal (src/admin.ts) checks the staff session,
 // the authenticator step and the request origin before anything here runs.
 import type { Viewer } from '../admin-pages'
 import type { LoginConfig } from '../config'
@@ -70,15 +70,15 @@ const ONCE_MAX_MS = 2 * 60_000
 const UNSAFE_NOTE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/
 
 const FLASH: Record<string, string> = {
-  created: 'Company created.',
+  created: 'Organization created.',
   plan: 'Plan and seats saved.',
   details: 'Details saved.',
   invited: 'Invite created.',
   role: 'Role changed.',
   member: 'Member updated.',
-  suspended: 'Company suspended.',
-  active: 'Company reactivated.',
-  scheduled_deletion: 'Company scheduled for deletion.'
+  suspended: 'Organization suspended.',
+  active: 'Organization reactivated.',
+  scheduled_deletion: 'Organization scheduled for deletion.'
 }
 
 type Once = {
@@ -124,7 +124,7 @@ const teamPlans = (plans: PlanSummary[]) => plans.filter((plan) => plan.kind ===
 export function createStaffConsole(deps: StaffConsoleDeps) {
   const { config, store, mailer, now, page, redirect } = deps
   const sealKey = `staff-invite:${config.codeSecret}`
-  const viewerOf = (req: StaffRequest): Viewer => ({ email: req.staff.email, companies: true })
+  const viewerOf = (req: StaffRequest): Viewer => ({ email: req.staff.email, organizations: true })
 
   const cookie = (value: string, maxAgeMs: number) =>
     `${ONCE_COOKIE}=${value}; Path=/; Max-Age=${Math.floor(maxAgeMs / 1000)}; Secure; HttpOnly; SameSite=Lax`
@@ -264,7 +264,7 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     }
     const errors: Partial<Record<NewCompanyField, string>> = {}
     const name = parseOrgName(values.name)
-    if (!name) errors.name = 'Enter a company name of up to 80 characters.'
+    if (!name) errors.name = 'Enter an organization name of up to 80 characters.'
     if (!values.slug && name) values.slug = suggestSlug(name)
     if (!SLUG.test(values.slug)) {
       errors.slug = values.slug
@@ -368,7 +368,7 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     )
   }
 
-  /** A refusal shows the company page again with one clear sentence. */
+  /** A refusal shows the organization page again with one clear sentence. */
   function refused(req: StaffRequest, orgId: string, error: unknown): Promise<Response> | Response {
     if (!(error instanceof OrgError)) throw error
     if (error.code === 'org_not_found') return missing(req)
@@ -439,7 +439,7 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     const billingText = text(form, 'billing_email', 320)
     const billingEmail = billingText ? parseEmail(billingText) : ''
     const notes = parseNotes((form.get('notes') ?? '').slice(0, NOTES_MAX + 200))
-    if (!name) return invalid(req, orgId, 'Enter a company name of up to 80 characters.')
+    if (!name) return invalid(req, orgId, 'Enter an organization name of up to 80 characters.')
     if (billingEmail === null) {
       return invalid(req, orgId, 'Enter a valid billing email, or leave it empty.')
     }

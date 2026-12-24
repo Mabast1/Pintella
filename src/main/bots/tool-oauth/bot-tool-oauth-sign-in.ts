@@ -16,7 +16,7 @@ import {
 } from '../bot-tool-credentials'
 import { discoverBotToolAuth, type BotToolAuthServer } from './bot-tool-oauth-discovery'
 import { documentClient } from './bot-tool-oauth-document'
-import { isSecureOAuthEndpoint, type OAuthFetch } from './secure-oauth-fetch'
+import { isSecureOAuthEndpoint, OAUTH_CLIENT_NAME, type OAuthFetch } from './secure-oauth-fetch'
 import {
   ATTEMPT_TTL_MS,
   BotToolSignInError,
@@ -39,7 +39,6 @@ import {
   scopeTokens,
   withRegisteredScope
 } from './bot-tool-oauth-scope'
-import { PRODUCT_DISPLAY_NAME } from '../../../shared/branding/product-brand'
 
 /**
  * One sign-in waiting for the browser. The caller that started it owns it: the callback that
@@ -77,9 +76,8 @@ function clientMetadata(redirectUri: string, metadata: AuthorizationServerMetada
       ? 'client_secret_post'
       : undefined
   return {
-    client_name: PRODUCT_DISPLAY_NAME,
+    client_name: OAUTH_CLIENT_NAME,
     redirect_uris: [redirectUri],
-    grant_types: ['authorization_code', 'refresh_token'],
     response_types: ['code'],
     ...(method ? { token_endpoint_auth_method: method } : {})
   } satisfies OAuthClientMetadata
@@ -95,8 +93,8 @@ function requestedScope(server: BotToolAuthServer): string | undefined {
 }
 
 /**
- * Registers Orca for `scope`. A server that answers a scoped registration with an OAuth error
- * (e.g. `invalid_client_metadata`) is registered without one, as before scopes were sent.
+ * Registers Orca for `scope`. After an OAuth error (e.g. `invalid_client_metadata`) it asks again
+ * without `refresh_token`, where the server's list omits it, then without a scope.
  */
 async function registerOrcaClient(
   server: BotToolAuthServer,
@@ -108,25 +106,30 @@ async function registerOrcaClient(
     import('@modelcontextprotocol/sdk/client/auth.js'),
     import('@modelcontextprotocol/sdk/server/auth/errors.js')
   ])
-  const register = (registeredScope?: string) =>
-    registerClient(server.issuer, {
-      metadata: server.metadata,
-      clientMetadata: clientMetadata(redirectUri, server.metadata),
-      scope: registeredScope,
-      fetchFn
-    })
-  try {
-    return withRegisteredScope(await register(scope), scope)
-  } catch (error) {
-    if (!scope || !(error instanceof OAuthError)) {
-      throw new BotToolSignInError('unsupported')
+  const client = clientMetadata(redirectUri, server.metadata)
+  // Some servers accept `refresh_token` without listing it, so both grants are asked for first.
+  const grantSets = [['authorization_code', 'refresh_token']]
+  if (server.metadata.grant_types_supported?.includes('refresh_token') === false) {
+    grantSets.push(['authorization_code'])
+  }
+  for (const registeredScope of scope ? [scope, undefined] : [undefined]) {
+    for (const grantTypes of grantSets) {
+      try {
+        const registered = await registerClient(server.issuer, {
+          metadata: server.metadata,
+          clientMetadata: { ...client, grant_types: grantTypes },
+          scope: registeredScope,
+          fetchFn
+        })
+        return withRegisteredScope(registered, registeredScope)
+      } catch (error) {
+        if (!(error instanceof OAuthError)) {
+          throw new BotToolSignInError('unsupported')
+        }
+      }
     }
   }
-  try {
-    return await register()
-  } catch {
-    throw new BotToolSignInError('unsupported')
-  }
+  throw new BotToolSignInError('unsupported')
 }
 
 /** Google issues a refresh token only for an offline request with consent. */

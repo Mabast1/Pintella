@@ -232,3 +232,6 @@ async function bounded(response: Response, origin: string, deadline: AbortSignal
     headers
   })
 }
+
+// OctoTEK: the sign-in file is at its line limit, so the client name reaches it through this import.
+export { PRODUCT_DISPLAY_NAME as OAUTH_CLIENT_NAME } from '../../../shared/branding/product-brand'

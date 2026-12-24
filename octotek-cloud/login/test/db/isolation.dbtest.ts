@@ -13,7 +13,7 @@ import {
   rpc,
   sql,
   tokenHash,
-  type Company,
+  type Organization,
   type Invite,
   type Person
 } from './helpers'
@@ -21,36 +21,36 @@ import {
 afterAll(closePool)
 
 type World = {
-  company: Company
+  organization: Organization
   admin: Person
   member: Person
   guest: Person
   pending: Invite
 }
 
-// Two full companies, each with every role, a pending invite, support access and a domain row,
+// Two full organizations, each with every role, a pending invite, support access and a domain row,
 // so every tenant table holds rows of both.
 async function makeWorld(): Promise<World> {
-  const company = await makeCompany(20)
-  const admin = await join(company, 'admin')
-  const member = await join(company, 'member')
-  const guest = await join(company, 'guest')
+  const organization = await makeCompany(20)
+  const admin = await join(organization, 'admin')
+  const member = await join(organization, 'member')
+  const guest = await join(organization, 'guest')
   const pending = await invite(
-    company,
-    company.owner,
-    `pending-${company.slug}@example.test`,
+    organization,
+    organization.owner,
+    `pending-${organization.slug}@example.test`,
     'member'
   )
-  await rpc(company.owner, 'octotek_org_support_grant', {
-    p_org: company.id,
+  await rpc(organization.owner, 'octotek_org_support_grant', {
+    p_org: organization.id,
     p_hours: 24,
     p_reason: 'fixture'
   })
   await sql(`insert into public.octotek_org_domains (org_id, domain) values ($1, $2)`, [
-    company.id,
-    `${company.slug}.example.test`
+    organization.id,
+    `${organization.slug}.example.test`
   ])
-  return { company, admin, member, guest, pending }
+  return { organization, admin, member, guest, pending }
 }
 
 let a: World
@@ -70,7 +70,7 @@ beforeAll(async () => {
   tables = await orgTables()
 })
 
-/** A fingerprint of everything company B owns, to prove a refused call changed nothing. */
+/** A fingerprint of everything organization B owns, to prove a refused call changed nothing. */
 async function fingerprint(orgId: string): Promise<string> {
   const parts: string[] = []
   for (const table of tables.filter((name) => !SHARED_TABLES.includes(name))) {
@@ -85,7 +85,7 @@ async function fingerprint(orgId: string): Promise<string> {
 }
 
 describe('every organization table', () => {
-  it('is keyed by organization and holds rows of both companies (coverage gate)', async () => {
+  it('is keyed by organization and holds rows of both organizations (coverage gate)', async () => {
     expect(tables).toContain('octotek_orgs')
     expect(tables.length).toBeGreaterThanOrEqual(7)
     for (const table of tables.filter((name) => !SHARED_TABLES.includes(name))) {
@@ -98,7 +98,7 @@ describe('every organization table', () => {
       for (const world of [a, b]) {
         const [row] = await sql<{ n: number }>(
           `select count(*)::int as n from public.${table} where ${tenantColumn(table)} = $1`,
-          [world.company.id]
+          [world.organization.id]
         )
         expect(
           row.n,
@@ -108,9 +108,9 @@ describe('every organization table', () => {
     }
   })
 
-  it('shows no member of company A, in any role, a single row of company B', async () => {
+  it('shows no member of organization A, in any role, a single row of organization B', async () => {
     const viewers: Array<[string, Person]> = [
-      ['owner', a.company.owner],
+      ['owner', a.organization.owner],
       ['admin', a.admin],
       ['member', a.member],
       ['guest', a.guest],
@@ -124,7 +124,9 @@ describe('every organization table', () => {
             const rows = await query<{ org: string }>(
               `select ${column}::text as org from public.${table}`
             )
-            const foreign = rows.filter((row) => row.org !== a.company.id && row.org !== viewer.id)
+            const foreign = rows.filter(
+              (row) => row.org !== a.organization.id && row.org !== viewer.id
+            )
             if (foreign.length > 0) {
               throw Object.assign(new Error('leak'), { code: 'LEAK' })
             }
@@ -136,7 +138,7 @@ describe('every organization table', () => {
     }
   })
 
-  it('does show an owner their own company, so the check above is not vacuous', async () => {
+  it('does show an owner their own organization, so the check above is not vacuous', async () => {
     for (const table of [
       'octotek_orgs',
       'octotek_org_members',
@@ -144,10 +146,10 @@ describe('every organization table', () => {
       'octotek_org_support_grants',
       'octotek_org_audit'
     ]) {
-      const rows = await as(a.company.owner, (query) =>
+      const rows = await as(a.organization.owner, (query) =>
         query(
           `select ${tenantColumn(table)} from public.${table} where ${tenantColumn(table)} = $1`,
-          [a.company.id]
+          [a.organization.id]
         )
       )
       expect(rows.length, table).toBeGreaterThan(0)
@@ -155,13 +157,13 @@ describe('every organization table', () => {
     expect(tables).toContain('octotek_org_domains')
     expect(
       await outcome(
-        as(a.company.owner, (query) => query('select org_id from public.octotek_org_domains'))
+        as(a.organization.owner, (query) => query('select org_id from public.octotek_org_domains'))
       )
     ).toBe('pg:42501')
   })
 
   it('refuses direct insert, update, delete and truncate, even from an owner', async () => {
-    for (const who of [a.company.owner, 'anon' as const]) {
+    for (const who of [a.organization.owner, 'anon' as const]) {
       for (const table of tables) {
         const [{ column }] = await sql<{ column: string }>(
           `select column_name as column from information_schema.columns
@@ -194,18 +196,18 @@ describe('every organization table', () => {
     for (const [table, column] of hidden) {
       expect(
         await outcome(
-          as(a.company.owner, (query) => query(`select ${column} from public.${table}`))
+          as(a.organization.owner, (query) => query(`select ${column} from public.${table}`))
         ),
         `${table}.${column}`
       ).toBe('pg:42501')
     }
     expect(
-      await outcome(as(a.company.owner, (query) => query('select * from public.octotek_orgs')))
+      await outcome(as(a.organization.owner, (query) => query('select * from public.octotek_orgs')))
     ).toBe('pg:42501')
   })
 })
 
-describe('roles inside one company', () => {
+describe('roles inside one organization', () => {
   const count = async (who: Person, table: string, orgId: string) =>
     (
       await as(who, (query) =>
@@ -217,11 +219,11 @@ describe('roles inside one company', () => {
     const rows = await as(a.guest, (query) =>
       query<{ user_id: string }>(
         'select user_id from public.octotek_org_members where org_id = $1',
-        [a.company.id]
+        [a.organization.id]
       )
     )
     expect(rows).toEqual([{ user_id: a.guest.id }])
-    const roster = await rpc(a.guest, 'octotek_org_roster', { p_org: a.company.id })
+    const roster = await rpc(a.guest, 'octotek_org_roster', { p_org: a.organization.id })
     expect(roster.members.map((m: { userId: string }) => m.userId)).toEqual([a.guest.id])
     expect(roster.invites).toEqual([])
     for (const table of [
@@ -229,26 +231,28 @@ describe('roles inside one company', () => {
       'octotek_org_audit',
       'octotek_org_support_grants'
     ]) {
-      expect(await count(a.guest, table, a.company.id), table).toBe(0)
+      expect(await count(a.guest, table, a.organization.id), table).toBe(0)
     }
   })
 
   it('lets a member see the directory but not invites, the audit log or support grants', async () => {
-    expect(await count(a.member, 'octotek_org_members', a.company.id)).toBe(4)
+    expect(await count(a.member, 'octotek_org_members', a.organization.id)).toBe(4)
     for (const table of [
       'octotek_org_invites',
       'octotek_org_audit',
       'octotek_org_support_grants'
     ]) {
-      expect(await count(a.member, table, a.company.id), table).toBe(0)
+      expect(await count(a.member, table, a.organization.id), table).toBe(0)
     }
-    const roster = await rpc(a.member, 'octotek_org_roster', { p_org: a.company.id })
+    const roster = await rpc(a.member, 'octotek_org_roster', { p_org: a.organization.id })
     expect(roster.members).toHaveLength(4)
     expect(roster.invites).toEqual([])
-    const detail = await rpc(a.member, 'octotek_org_get', { p_org: a.company.id })
+    const detail = await rpc(a.member, 'octotek_org_get', { p_org: a.organization.id })
     expect(detail.seats).toBeNull()
     for (const name of ['octotek_org_support_get', 'octotek_org_audit_list']) {
-      expect(await outcome(rpc(a.member, name, { p_org: a.company.id })), name).toBe('forbidden')
+      expect(await outcome(rpc(a.member, name, { p_org: a.organization.id })), name).toBe(
+        'forbidden'
+      )
     }
   })
 
@@ -258,12 +262,12 @@ describe('roles inside one company', () => {
       'octotek_org_audit',
       'octotek_org_support_grants'
     ]) {
-      expect(await count(a.admin, table, a.company.id), table).toBeGreaterThan(0)
+      expect(await count(a.admin, table, a.organization.id), table).toBeGreaterThan(0)
     }
-    const roster = await rpc(a.admin, 'octotek_org_roster', { p_org: a.company.id })
+    const roster = await rpc(a.admin, 'octotek_org_roster', { p_org: a.organization.id })
     expect(roster.invites.map((i: { email: string }) => i.email)).toEqual([a.pending.email])
     expect(JSON.stringify(roster)).not.toContain(a.pending.hash)
-    const detail = await rpc(a.admin, 'octotek_org_get', { p_org: a.company.id })
+    const detail = await rpc(a.admin, 'octotek_org_get', { p_org: a.organization.id })
     expect(detail.seats).toMatchObject({
       limit: 20,
       members: 3,
@@ -275,51 +279,53 @@ describe('roles inside one company', () => {
 
   it('takes read access away on the very next query after removal or suspension', async () => {
     for (const status of ['removed', 'suspended']) {
-      const company = await makeCompany()
-      const leaver = await join(company, 'admin')
-      await join(company, 'member')
-      expect(await count(leaver, 'octotek_orgs', company.id)).toBe(1)
-      expect(await count(leaver, 'octotek_org_members', company.id)).toBe(3)
-      expect(await count(leaver, 'octotek_org_audit', company.id)).toBeGreaterThan(0)
+      const organization = await makeCompany()
+      const leaver = await join(organization, 'admin')
+      await join(organization, 'member')
+      expect(await count(leaver, 'octotek_orgs', organization.id)).toBe(1)
+      expect(await count(leaver, 'octotek_org_members', organization.id)).toBe(3)
+      expect(await count(leaver, 'octotek_org_audit', organization.id)).toBeGreaterThan(0)
 
-      await rpc(company.owner, 'octotek_org_member_set_status', {
-        p_org: company.id,
+      await rpc(organization.owner, 'octotek_org_member_set_status', {
+        p_org: organization.id,
         p_user: leaver.id,
         p_status: status
       })
 
-      expect(await count(leaver, 'octotek_orgs', company.id), status).toBe(0)
-      expect(await count(leaver, 'octotek_org_invites', company.id), status).toBe(0)
-      expect(await count(leaver, 'octotek_org_audit', company.id), status).toBe(0)
+      expect(await count(leaver, 'octotek_orgs', organization.id), status).toBe(0)
+      expect(await count(leaver, 'octotek_org_invites', organization.id), status).toBe(0)
+      expect(await count(leaver, 'octotek_org_audit', organization.id), status).toBe(0)
       // Their own row stays visible so the console can say what happened; nobody else's does.
       const own = await as(leaver, (query) =>
         query<{ user_id: string; status: string }>(
           'select user_id, status from public.octotek_org_members where org_id = $1',
-          [company.id]
+          [organization.id]
         )
       )
       expect(own).toEqual([{ user_id: leaver.id, status }])
       const list = await rpc(leaver, 'octotek_my_orgs')
       expect(list.map((org: { id: string }) => org.id)).toEqual([leaver.id])
       for (const name of ['octotek_org_get', 'octotek_org_roster', 'octotek_org_audit_list']) {
-        expect(await outcome(rpc(leaver, name, { p_org: company.id })), name).toBe('org_not_found')
+        expect(await outcome(rpc(leaver, name, { p_org: organization.id })), name).toBe(
+          'org_not_found'
+        )
       }
-      expect(await rpc(leaver, 'octotek_org_get_by_slug', { p_slug: company.slug })).toBeNull()
+      expect(await rpc(leaver, 'octotek_org_get_by_slug', { p_slug: organization.slug })).toBeNull()
     }
   })
 })
 
-describe('people functions across companies', () => {
+describe('people functions across organizations', () => {
   const fresh = () => ({ p_token_hash: tokenHash(), p_expires_at: inDays(14) })
 
-  // What each function answers when a member of A aims it at company B. Anything that takes an
+  // What each function answers when a member of A aims it at organization B. Anything that takes an
   // organization says org_not_found, the same as for an organization that does not exist.
   const aimedAtB = (): Record<string, [Record<string, unknown>, string]> => {
-    const p_org = b.company.id
+    const p_org = b.organization.id
     return {
       octotek_my_orgs: [{}, 'ok'],
       octotek_org_get: [{ p_org }, 'org_not_found'],
-      octotek_org_get_by_slug: [{ p_slug: b.company.slug }, 'ok'],
+      octotek_org_get_by_slug: [{ p_slug: b.organization.slug }, 'ok'],
       octotek_org_rename: [{ p_org, p_name: 'Taken over' }, 'org_not_found'],
       octotek_org_roster: [{ p_org }, 'org_not_found'],
       octotek_org_invite_create: [
@@ -339,7 +345,7 @@ describe('people functions across companies', () => {
         'org_not_found'
       ],
       octotek_org_leave: [{ p_org }, 'org_not_found'],
-      octotek_org_transfer_primary: [{ p_org, p_user: a.company.owner.id }, 'org_not_found'],
+      octotek_org_transfer_primary: [{ p_org, p_user: a.organization.owner.id }, 'org_not_found'],
       octotek_org_support_get: [{ p_org }, 'org_not_found'],
       octotek_org_support_grant: [{ p_org, p_hours: 672, p_reason: 'let me in' }, 'org_not_found'],
       octotek_org_support_revoke: [{ p_org }, 'org_not_found'],
@@ -356,9 +362,9 @@ describe('people functions across companies', () => {
   })
 
   it('refuses every call a member of A aims at B, for every role, and changes nothing', async () => {
-    const before = await fingerprint(b.company.id)
+    const before = await fingerprint(b.organization.id)
     const callers: Array<[string, Person]> = [
-      ['owner', a.company.owner],
+      ['owner', a.organization.owner],
       ['admin', a.admin],
       ['member', a.member],
       ['guest', a.guest],
@@ -369,26 +375,29 @@ describe('people functions across companies', () => {
         expect(await outcome(rpc(caller, name, args)), `${label} calling ${name}`).toBe(expected)
       }
       const mine = await rpc(caller, 'octotek_my_orgs')
-      expect(mine.map((org: { id: string }) => org.id)).not.toContain(b.company.id)
-      expect(await rpc(caller, 'octotek_org_get_by_slug', { p_slug: b.company.slug })).toBeNull()
+      expect(mine.map((org: { id: string }) => org.id)).not.toContain(b.organization.id)
+      expect(
+        await rpc(caller, 'octotek_org_get_by_slug', { p_slug: b.organization.slug })
+      ).toBeNull()
     }
-    expect(await fingerprint(b.company.id)).toBe(before)
+    expect(await fingerprint(b.organization.id)).toBe(before)
   })
 
-  it('answers the same for a company that exists and one that does not', async () => {
+  it('answers the same for an organization that exists and one that does not', async () => {
     const nowhere = '11111111-1111-4111-8111-111111111111'
     for (const [name, [args, expected]] of Object.entries(aimedAtB())) {
       if (!('p_org' in args)) continue
-      expect(await outcome(rpc(a.company.owner, name, { ...args, p_org: nowhere })), name).toBe(
-        expected
-      )
+      expect(
+        await outcome(rpc(a.organization.owner, name, { ...args, p_org: nowhere })),
+        name
+      ).toBe(expected)
     }
   })
 
   it("refuses B's invite ids and B's people when used with A's own organization", async () => {
-    const before = await fingerprint(b.company.id)
-    const p_org = a.company.id
-    const owner = a.company.owner
+    const before = await fingerprint(b.organization.id)
+    const p_org = a.organization.id
+    const owner = a.organization.owner
     const mixed: Array<[string, Record<string, unknown>, string]> = [
       [
         'octotek_org_invite_resend',
@@ -416,18 +425,18 @@ describe('people functions across companies', () => {
     for (const [name, args, expected] of mixed) {
       expect(await outcome(rpc(owner, name, args)), name).toBe(expected)
     }
-    expect(await fingerprint(b.company.id)).toBe(before)
+    expect(await fingerprint(b.organization.id)).toBe(before)
     // And B's member did not end up in A.
     const roster = await rpc(owner, 'octotek_org_roster', { p_org })
     expect(roster.members.map((m: { userId: string }) => m.userId)).not.toContain(b.member.id)
   })
 
-  it('does not let a reused token hash reach into another company', async () => {
-    const before = await fingerprint(b.company.id)
+  it('does not let a reused token hash reach into another organization', async () => {
+    const before = await fingerprint(b.organization.id)
     expect(
       await outcome(
-        rpc(a.company.owner, 'octotek_org_invite_create', {
-          p_org: a.company.id,
+        rpc(a.organization.owner, 'octotek_org_invite_create', {
+          p_org: a.organization.id,
           p_email: 'copy@example.test',
           p_role: 'member',
           p_token_hash: b.pending.hash,
@@ -435,7 +444,7 @@ describe('people functions across companies', () => {
         })
       )
     ).toBe('invalid_request')
-    expect(await fingerprint(b.company.id)).toBe(before)
+    expect(await fingerprint(b.organization.id)).toBe(before)
   })
 })
 
@@ -471,7 +480,7 @@ describe('signed-out visitors', () => {
     expect(closed.length).toBeGreaterThan(30)
     for (const fn of closed) {
       const call = `select ${fn.schema}.${fn.name}(${Array(fn.args).fill('null').join(', ')})`
-      expect(await outcome(as(a.company.owner, (query) => query(call))), fn.signature).toBe(
+      expect(await outcome(as(a.organization.owner, (query) => query(call))), fn.signature).toBe(
         'pg:42501'
       )
     }
@@ -479,7 +488,7 @@ describe('signed-out visitors', () => {
 
   it('gets not_signed_in from a people function when the token names nobody', async () => {
     expect(
-      await outcome(rpc('signed-in-without-id', 'octotek_org_get', { p_org: a.company.id }))
+      await outcome(rpc('signed-in-without-id', 'octotek_org_get', { p_org: a.organization.id }))
     ).toBe('not_signed_in')
   })
 })

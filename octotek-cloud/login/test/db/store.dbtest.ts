@@ -8,7 +8,7 @@ import { closePool, makePerson, makeStaff, tokenHash } from './helpers'
 afterAll(closePool)
 
 describe('Supabase organization stores against the real functions', () => {
-  it('carry a company from staff creation to a full roster', async () => {
+  it('carry an organization from staff creation to a full roster', async () => {
     const staffRow = await makeStaff()
     const staff = { userId: staffRow.p_staff_user, email: staffRow.p_staff_email }
     const owner = await makePerson('owner')
@@ -66,7 +66,9 @@ describe('Supabase organization stores against the real functions', () => {
     expect((await store.get(owner.id, created.id)).seats).toMatchObject({ limit: 3, used: 1 })
     expect((await store.getBySlug(owner.id, slug))?.id).toBe(created.id)
     expect(await store.getBySlug(invited.id, slug)).toBeNull()
-    expect((await store.rename(owner.id, created.id, 'Store Company')).name).toBe('Store Company')
+    expect((await store.rename(owner.id, created.id, 'Store Organization')).name).toBe(
+      'Store Organization'
+    )
 
     const hash = tokenHash()
     const sent = await store.createInvite(owner.id, created.id, {

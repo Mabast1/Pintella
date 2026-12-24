@@ -1,32 +1,32 @@
 # Local stack
 
 Runs the login service with its real database rules on one machine, without a Supabase project
-and without Cloudflare. For trying the company and staff consoles in a browser and for the
+and without Cloudflare. For trying the organization and staff consoles in a browser and for the
 end-to-end test. It is not a substitute for a Supabase test project: see "Limits" below.
 
 ## Run
 
 ```sh
-npm run local -- --reset --seed   # empty database, staff member and two demo companies
+npm run local -- --reset --seed   # empty database, staff member and two demo organizations
 npm run local                     # keep the data from last time
 npm run test:stack                # the end-to-end test, on free ports and its own database
 ```
 
 It prints the addresses when it is up:
 
-| What                                             | Default address                       |
-| ------------------------------------------------ | ------------------------------------- |
-| The service (API, company console, staff portal) | http://localhost:8788                 |
-| Supabase stand-in (`/rest/v1`, `/auth/v1`)       | http://127.0.0.1:54331                |
-| PostgREST itself                                 | http://127.0.0.1:54332                |
-| Database                                         | `octotek_local` on the local Postgres |
+| What                                                  | Default address                       |
+| ----------------------------------------------------- | ------------------------------------- |
+| The service (API, organization console, staff portal) | http://localhost:8788                 |
+| Supabase stand-in (`/rest/v1`, `/auth/v1`)            | http://127.0.0.1:54331                |
+| PostgREST itself                                      | http://127.0.0.1:54332                |
+| Database                                              | `octotek_local` on the local Postgres |
 
 Signing in: any email address works and the code is always `123456`; no email is sent. The
 staff member is `staff@octotek.io`; the authenticator step of the staff portal also takes
 `123456`. `GET http://127.0.0.1:54331/__dev/last-code?email=<address>` shows the code and the
 link the last email to an address would have held.
 
-`--seed` adds the staff member and two companies if they are missing: Acme Robotics (5 seats,
+`--seed` adds the staff member and two organizations if they are missing: Acme Robotics (5 seats,
 owner `olivia@acme.test`, member `marco@acme.test`, one pending invite) and Globex (2 seats,
 nobody joined yet). The join links of the pending invites are printed.
 

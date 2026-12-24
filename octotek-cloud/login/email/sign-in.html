@@ -1,38 +1,156 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
-<title>Sign in to Pintella™</title>
-</head>
-<body style="margin:0;padding:0;background:#F6EDE6;">
-<div style="display:none;max-height:0;overflow:hidden;">Your Pintella™ sign-in link. It expires in 1 hour.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6EDE6;">
-<tr><td align="center" style="padding:40px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
-<tr><td align="center" style="padding-bottom:24px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="padding-right:12px;"><img src="https://portal.octotek.io/v1/brand/octotek-icon.png" width="44" height="44" alt="" style="display:block;border:0;border-radius:11px;"></td>
-<td style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.02em;color:#2A2530;">Pintella™</td>
-</tr></table>
-</td></tr>
-<tr><td style="background:#FFFFFF;border-radius:20px;padding:40px 36px;border:1px solid #EADFD8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif;color:#2A2530;">
-<h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;letter-spacing:-0.02em;font-weight:700;color:#2A2530;">Sign in to Pintella™</h1>
-<p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#6B6470;">Click the button below on the computer where Pintella™ is open. Your theme, layout and preferences come with you.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:12px;background:#F24E6E;">
-<a href="{{ .ConfirmationURL }}" style="display:block;padding:14px 24px;font-size:16px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:12px;">Sign in to Pintella™</a>
-</td></tr></table>
-<p style="margin:28px 0 8px;font-size:13px;line-height:1.5;color:#6B6470;">Or type this code in the sign-in window:</p>
-<div style="font-family:'SF Mono',Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:6px;color:#2A2530;background:#FBF6F2;border:1px solid #EADFD8;border-radius:12px;padding:14px 0;text-align:center;">{{ .Token }}</div>
-<p style="margin:28px 0 0;font-size:13px;line-height:1.5;color:#8C8590;">This link and code expire in 1 hour. If you didn't ask to sign in, you can ignore this email.</p>
-</td></tr>
-<tr><td align="center" style="padding-top:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#8C8590;">
-Sent by Pintella™ to {{ .Email }}
-</td></tr>
-</table>
-</td></tr>
-</table>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>Sign in to Pintella™</title>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f6ede6">
+    <div style="display: none; max-height: 0; overflow: hidden">
+      Your Pintella™ sign-in link. It expires in 1 hour.
+    </div>
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="background: #f6ede6"
+    >
+      <tr>
+        <td align="center" style="padding: 40px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="max-width: 480px"
+          >
+            <tr>
+              <td align="center" style="padding-bottom: 24px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding-right: 12px">
+                      <img
+                        src="https://portal.octotek.io/v1/brand/octotek-icon.png"
+                        width="44"
+                        height="44"
+                        alt=""
+                        style="display: block; border: 0; border-radius: 11px"
+                      />
+                    </td>
+                    <td
+                      style="
+                        font-family:
+                          -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial,
+                          sans-serif;
+                        font-size: 22px;
+                        font-weight: 700;
+                        letter-spacing: -0.02em;
+                        color: #2a2530;
+                      "
+                    >
+                      Pintella™
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  background: #ffffff;
+                  border-radius: 20px;
+                  padding: 40px 36px;
+                  border: 1px solid #eadfd8;
+                  font-family:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial,
+                    sans-serif;
+                  color: #2a2530;
+                "
+              >
+                <h1
+                  style="
+                    margin: 0 0 10px;
+                    font-size: 24px;
+                    line-height: 1.25;
+                    letter-spacing: -0.02em;
+                    font-weight: 700;
+                    color: #2a2530;
+                  "
+                >
+                  Sign in to Pintella™
+                </h1>
+                <p style="margin: 0 0 28px; font-size: 15px; line-height: 1.6; color: #6b6470">
+                  Click the button below on the computer where Pintella™ is open. Your theme, layout
+                  and preferences come with you.
+                </p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" style="border-radius: 12px; background: #f24e6e">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="
+                          display: block;
+                          padding: 14px 24px;
+                          font-size: 16px;
+                          font-weight: 600;
+                          color: #ffffff;
+                          text-decoration: none;
+                          border-radius: 12px;
+                        "
+                        >Sign in to Pintella™</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin: 28px 0 8px; font-size: 13px; line-height: 1.5; color: #6b6470">
+                  Or type this code in the sign-in window:
+                </p>
+                <div
+                  style="
+                    font-family: 'SF Mono', Menlo, Consolas, monospace;
+                    font-size: 26px;
+                    font-weight: 700;
+                    letter-spacing: 6px;
+                    color: #2a2530;
+                    background: #fbf6f2;
+                    border: 1px solid #eadfd8;
+                    border-radius: 12px;
+                    padding: 14px 0;
+                    text-align: center;
+                  "
+                >
+                  {{ .Token }}
+                </div>
+                <p style="margin: 28px 0 0; font-size: 13px; line-height: 1.5; color: #8c8590">
+                  This link and code expire in 1 hour. If you didn't ask to sign in, you can ignore
+                  this email.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td
+                align="center"
+                style="
+                  padding-top: 24px;
+                  font-family:
+                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial,
+                    sans-serif;
+                  font-size: 12px;
+                  line-height: 1.5;
+                  color: #8c8590;
+                "
+              >
+                Sent by Pintella™ to {{ .Email }}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
 </html>

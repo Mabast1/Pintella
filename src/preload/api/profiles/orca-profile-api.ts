@@ -48,6 +48,7 @@ import type {
 } from '../../../shared/orca-cloud-console'
 
 import type { OctotekSyncStatus } from '../../../shared/octotek/octotek-sync-status'
+import type { OctotekWorkspacesStatus } from '../../../shared/octotek/workspaces'
 
 export type OrcaProfileApi = {
   /** True when main detected an OS managed policy at birth, before async authStatus resolves. */
@@ -86,6 +87,14 @@ export type OrcaProfileApi = {
   octotekSyncSetEnabled: (enabled: boolean) => Promise<OctotekSyncStatus>
   octotekSyncDismissProject: (key: string) => Promise<OctotekSyncStatus>
   onOctotekSyncStatusChanged: (callback: (status: OctotekSyncStatus) => void) => () => void
+  /** OctoTEK: the workspace (Personal or a company) this person works in on this computer. */
+  octotekWorkspacesStatus: () => Promise<OctotekWorkspacesStatus>
+  octotekWorkspacesRefresh: () => Promise<OctotekWorkspacesStatus>
+  octotekWorkspacesSelect: (workspaceId: string) => Promise<OctotekWorkspacesStatus>
+  octotekWorkspacesOpenConsole: (workspaceId: string) => Promise<boolean>
+  onOctotekWorkspacesStatusChanged: (
+    callback: (status: OctotekWorkspacesStatus) => void
+  ) => () => void
   /** Pintella: a colleague's Meetings tab. */
   meetingsStatus: (botId: string) => Promise<ColleagueMeetingsStatus>
   meetingDetail: (meetingId: string) => Promise<MeetingsActionResult<MeetingDetail>>
