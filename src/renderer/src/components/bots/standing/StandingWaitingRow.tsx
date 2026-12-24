@@ -11,7 +11,7 @@ import {
   standingFieldName,
   standingValueText
 } from '../../../../../shared/bots/standing-instruction-words'
-import { botToolErrorMessage } from '../bot-tools-client'
+import { botToolErrorMessage } from '../tools/bot-tools-client'
 import type { StandingAnswerResult } from './standing-client'
 
 export type StandingAnswer = (

@@ -21,8 +21,7 @@ import {
   environmentFlag,
   followUpServerFlag
 } from './hosts/remote-server-selection'
-import { cliErrorCode } from './output/cli-error'
-import { reportCliError } from './output/cli-message-branding'
+import { cliErrorCode, reportCliError } from './output/cli-message-branding'
 import { RuntimeClientError } from './runtime/connection/types'
 import { cliErrorExitCode } from './output/cli-exit-code'
 import { printHelp } from './discovery/help'
@@ -251,6 +250,7 @@ export async function runCliMain(
       ...(typeof repoSelector === 'string' ? { repoSelector } : {}),
       terminalSelector:
         typeof terminal === 'string' ? { value: terminal, serverFlag, environmentId } : undefined,
+      terminalWholeTab: parsed.flags.get('tab') === true,
       remoteServerSelected:
         !isLocalEnvironmentSelector(parsed.flags.get('environment')) &&
         (parsed.flags.has('environment') ||

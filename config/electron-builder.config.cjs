@@ -1082,6 +1082,7 @@ module.exports = {
       '/Contents/MacOS/orca-(notification-status|keyboard-layout|process-footprint|socket-owner|provider-exec|process-query)$',
       ...macTerminalHostSignIgnore
     ],
+    // Upstream's Assets.car (CFBundleIconName) holds the Orca icon; the branded icon.icns ships alone.
     extendInfo: { ...macUsageDescriptions, ...macDisplayNameInfo },
     // Local macOS builds need no release credentials; hardening/notarization stay on explicit release paths.
     hardenedRuntime: isMacRelease,

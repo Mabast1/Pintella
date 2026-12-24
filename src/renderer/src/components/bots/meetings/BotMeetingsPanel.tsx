@@ -19,7 +19,7 @@ import {
   type MeetingSummary
 } from '../../../../../shared/octotek/meetings'
 import { useBotForWorkspace } from '../bot-workspace'
-import { drawBotIconForMeetings } from '../use-bot-slack-icons'
+import { drawBotIconForMeetings } from '../connectors/use-bot-slack-icons'
 import { MeetingRow, MeetingSectionLabel } from './MeetingRow'
 import { LiveMeetingCard } from './LiveMeetingCard'
 import { MeetingDetailView } from './MeetingDetailView'

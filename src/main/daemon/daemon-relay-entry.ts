@@ -27,6 +27,7 @@ import { PROTOCOL_VERSION } from './protocol/daemon-protocol-version'
 import { uncaughtExceptionLogDetails } from './pty-subprocess/daemon-native-pty-exception'
 import { DaemonRelayServer } from './server/daemon-relay-server'
 import { isMacTerminalHostExecPath } from './executable-host/macos/macos-terminal-host-name'
+import { errorMessage } from '../../shared/errors/error-message'
 
 function canHostProviderSpawn(): boolean {
   if (
@@ -107,7 +108,7 @@ export async function runRelayDaemonEntry(argv = process.argv.slice(2)): Promise
       }
     } catch (error) {
       daemonLog.log('shutdown-error', {
-        message: error instanceof Error ? error.message : String(error)
+        message: errorMessage(error)
       })
     } finally {
       shutdownDeadline.cancel()

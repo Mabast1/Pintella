@@ -68,16 +68,16 @@
     {
       "name": "orca-emulator",
       "sourcePath": "skills/orca-emulator",
-      "packageDigest": "e8ae57a1d6238bb0e9a78cb13c1518870ba0598803895f32e922cbaec66df619",
+      "packageDigest": "845fb9bd45992085bb78032c4bc32f8cf0e782de82e2d5dffcdcf0d03f08b388",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3644,
+          "size": 3646,
           "executable": false,
           "classification": "text",
-          "exactSha256": "6652eca9037dc8b6924db09c09e4d161f8797d29a74aba98a6dbcdea3bd619bb",
-          "textNormalizedSha256": "6652eca9037dc8b6924db09c09e4d161f8797d29a74aba98a6dbcdea3bd619bb",
-          "identitySha256": "6652eca9037dc8b6924db09c09e4d161f8797d29a74aba98a6dbcdea3bd619bb"
+          "exactSha256": "5bb8378e4599e78898430ae9f0656d191db5a7b6444156f82f8213b29cf828a0",
+          "textNormalizedSha256": "5bb8378e4599e78898430ae9f0656d191db5a7b6444156f82f8213b29cf828a0",
+          "identitySha256": "5bb8378e4599e78898430ae9f0656d191db5a7b6444156f82f8213b29cf828a0"
         }
       ]
     },

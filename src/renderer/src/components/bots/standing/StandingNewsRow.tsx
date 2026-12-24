@@ -7,7 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { StandingLogEntry } from '../../../../../shared/bots/standing-instruction-log-entry'
 import type { StandingInstructionView } from '../../../../../shared/bots/standing-instruction-view'
 import { standingFilledText } from '../../../../../shared/bots/standing-instruction-words'
-import { botToolErrorMessage } from '../bot-tools-client'
+import { botToolErrorMessage } from '../tools/bot-tools-client'
 import { resultLabel } from './standing-copy'
 
 export function StandingNewsRow({

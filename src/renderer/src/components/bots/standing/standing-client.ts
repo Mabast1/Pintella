@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
+import type { RpcMethodName } from '../../../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { StandingProposalView } from '../../../../../shared/bots/standing-instruction-proposal'
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import type { StandingListView } from '../../../../../shared/bots/standing-instruction-view'
@@ -11,7 +12,7 @@ export type StandingAnswerResult = { status: string; summary?: string }
 /** Null until read, and from a host that has none of this. */
 function useHostRead<T>(
   { hostId, id }: BotRef,
-  method: string,
+  method: RpcMethodName,
   params: { botId: string } | { id: string }
 ): { value: T | null; failed: boolean; reread: () => void } {
   const key = JSON.stringify(params)

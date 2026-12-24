@@ -5,17 +5,14 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { defaultProjectsDirectory } from '../../../runtime/repositories/default-create-project-parent'
 import { createLocalProjectRecord } from '../../../workspaces/catalog/local-project-record'
 import { PRODUCT_NAME } from '../../../../shared/branding/product-brand'
-
-function isErrnoCode(error: unknown, code: string): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === code
-}
+import { hasErrorCode, isFileMissing } from '../../../../shared/errors/errno-code'
 
 async function createDirectory(path: string): Promise<boolean> {
   try {
     await mkdir(path)
     return true
   } catch (error) {
-    if (isErrnoCode(error, 'EEXIST')) {
+    if (hasErrorCode(error, 'EEXIST')) {
       return false
     }
     throw error
@@ -35,7 +32,7 @@ async function hasGitMarker(parent: string): Promise<boolean> {
     await lstat(join(parent, '.git'))
     return true
   } catch (error) {
-    if (isErrnoCode(error, 'ENOENT')) {
+    if (isFileMissing(error)) {
       return false
     }
     throw error

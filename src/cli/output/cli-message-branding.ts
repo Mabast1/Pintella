@@ -3,6 +3,8 @@
 import { brandAgentProse } from '../../shared/branding/product-brand'
 import { reportCliError as reportUpstreamCliError } from './cli-error'
 
+export { cliErrorCode } from './cli-error'
+
 const APP_MESSAGE_KEYS = new Set([
   'message',
   'reason',

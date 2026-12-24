@@ -22,7 +22,7 @@ import type {
 } from '../../../../../shared/bots/standing-instruction-proposal'
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import { botAgentLabel } from '../bot-presentation'
-import { botToolErrorMessage } from '../bot-tools-client'
+import { botToolErrorMessage } from '../tools/bot-tools-client'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
 import { confirmStanding, declineStanding, useStandingProposal } from './standing-client'
