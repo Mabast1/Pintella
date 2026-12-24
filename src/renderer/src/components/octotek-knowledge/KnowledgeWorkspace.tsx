@@ -195,6 +195,8 @@ export function KnowledgeWorkspace({
 
   const place = searching ? 'search' : trashed ? 'trash' : 'browse'
   const listLabel = trashed ? t('octotek.knowledge.trash', 'Trash') : (current?.name ?? rootName)
+  const trashNotice =
+    trashed && kbHasFeature(status, 'trashExpires') ? <KnowledgeTrashNotice /> : null
   const body = searching ? (
     <KnowledgeSearchResults
       search={search}
@@ -207,16 +209,19 @@ export function KnowledgeWorkspace({
   ) : folder.error ? (
     <KnowledgeLoadError code={folder.error} onRetry={folder.reload} />
   ) : folder.items.length === 0 && folder.shared.length === 0 ? (
-    <KnowledgeEmpty
-      place={trashed ? 'trash' : current ? 'folder' : 'top'}
-      canUpload={canUpload}
-      canCreate={canCreate}
-      onUpload={chooseFiles}
-      onNewFolder={() => setDialog({ kind: 'newFolder' })}
-    />
+    <>
+      {trashNotice}
+      <KnowledgeEmpty
+        place={trashed ? 'trash' : current ? 'folder' : 'top'}
+        canUpload={canUpload}
+        canCreate={canCreate}
+        onUpload={chooseFiles}
+        onNewFolder={() => setDialog({ kind: 'newFolder' })}
+      />
+    </>
   ) : (
     <>
-      {trashed && kbHasFeature(status, 'trashExpires') ? <KnowledgeTrashNotice /> : null}
+      {trashNotice}
       <KnowledgeItemList
         label={listLabel}
         items={folder.items}

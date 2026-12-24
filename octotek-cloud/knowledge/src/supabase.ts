@@ -14,7 +14,7 @@ export type Database = {
   /** A call as the signed-in person: every access rule is applied by the database. */
   asPerson<T>(accessToken: string, name: string, args?: Args): Promise<T>
   /** A call as the service: only the worker functions accept it. */
-  asService<T>(name: string, args?: Args): Promise<T>
+  asService<T>(name: string, args?: Args, timeoutMs?: number): Promise<T>
 }
 
 const TIMEOUT_MS = 30_000
@@ -24,13 +24,14 @@ export function createDatabase(config: SupabaseConfig, fetchImpl: typeof fetch =
     name: string,
     args: Args,
     headers: Record<string, string>,
-    person: boolean
+    person: boolean,
+    timeoutMs = TIMEOUT_MS
   ) => {
     const response = await fetchImpl(`${config.url}/rest/v1/rpc/${name}`, {
       method: 'POST',
       headers: { ...headers, 'content-type': 'application/json' },
       body: JSON.stringify(args),
-      signal: AbortSignal.timeout(TIMEOUT_MS)
+      signal: AbortSignal.timeout(timeoutMs)
     })
     const text = await response.text()
     let body: unknown = null
@@ -71,6 +72,7 @@ export function createDatabase(config: SupabaseConfig, fetchImpl: typeof fetch =
         { apikey: config.publishableKey, authorization: `Bearer ${accessToken}` },
         true
       ) as never,
-    asService: (name, args = {}) => call(name, args, serviceHeaders, false) as never
+    asService: (name, args = {}, timeoutMs) =>
+      call(name, args, serviceHeaders, false, timeoutMs) as never
   }
 }

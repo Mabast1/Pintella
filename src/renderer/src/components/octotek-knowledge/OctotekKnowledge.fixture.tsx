@@ -108,6 +108,18 @@ export const trash = defineFixture({
   )
 })
 
+export const trashEmpty = defineFixture({
+  width: 1180,
+  store: SIGNED_IN,
+  setup: stub({ status: ORG_STATUS, rows: () => [] }),
+  interact: settle,
+  render: () => (
+    <Frame>
+      <KnowledgePage start={{ trashed: true }} />
+    </Frame>
+  )
+})
+
 export const searchResults = defineFixture({
   width: 1180,
   store: SIGNED_IN,

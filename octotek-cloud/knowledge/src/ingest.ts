@@ -32,6 +32,9 @@ type Released = { released: boolean; retryInSeconds?: number; failed?: string }
 // Small enough that one request to the database stays well under a megabyte.
 const BATCH = 40
 
+// A little past the 120 seconds the database allows itself for it.
+const TRASH_DELETE_MS = 125_000
+
 /** Not the file's fault: the same file may well be read once the service behind it is back. */
 function isOutage(error: unknown): boolean {
   if (error instanceof KbError) {
@@ -167,7 +170,8 @@ export async function sweep(
     try {
       const answer = await deps.db.asService<{ deleted: boolean }>(
         'octotek_kb_worker_trash_delete',
-        { p_org: orgId, p_item: itemId }
+        { p_org: orgId, p_item: itemId },
+        TRASH_DELETE_MS
       )
       expired += answer.deleted ? 1 : 0
     } catch (error) {

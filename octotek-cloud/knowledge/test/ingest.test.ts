@@ -153,11 +153,12 @@ describe('the scheduled run', () => {
 
   it('goes on with the rest when one Trash item cannot be deleted', async () => {
     const tried: string[] = []
+    const limits: unknown[] = []
     const result = await sweep(
       {
         db: {
           asPerson: async () => null as never,
-          async asService(name: string, args: any = {}) {
+          async asService(name: string, args: any = {}, timeoutMs?: number) {
             if (name === 'octotek_kb_worker_sweep') {
               return {
                 waiting: ['a', 'b'],
@@ -169,6 +170,7 @@ describe('the scheduled run', () => {
               } as never
             }
             tried.push(args.p_item)
+            limits.push(timeoutMs)
             if (args.p_item === 'huge') {
               throw new UpstreamError(500, '57014')
             }
@@ -181,6 +183,8 @@ describe('the scheduled run', () => {
       async () => {}
     )
     expect(tried).toEqual(['huge', 'small'])
+    // Longer than the 120 seconds the function in 0009 may take.
+    expect(limits).toEqual([125_000, 125_000])
     expect(result).toEqual({ requeued: 2, expired: 1, removed: 0 })
   })
 })
