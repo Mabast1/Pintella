@@ -9,7 +9,7 @@ import {
   getWorkspacePortsByWorktreeId,
   workspacePortTargetForWorktree
 } from '@/lib/workspace-ports/workspace-port-groups'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
@@ -21,9 +21,6 @@ import {
 import { getDeleteStateForWorktreeHost } from '../../workspace-actions/deletion/worktree-delete-state-host-match'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
 import { useWorktreeCardHostStatus } from './use-worktree-card-host-status'
-
-// Non-hook helper so React Compiler does not treat `useAppStore.getState()` as a bare hook reference.
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 
 function selectWorktreeCardSettings(settings: GlobalSettings | null) {
   if (!settings) {
@@ -46,7 +43,6 @@ export function useWorktreeCardFoundation({
   compactLine = false,
   renameRowKey
 }: Pick<WorktreeCardProps, 'worktree' | 'repo' | 'compactLine'> & { renameRowKey?: string }) {
-  // Static store actions never trigger re-renders; read once without registering 12 per-card subscriptions.
   const {
     openModal,
     openTaskPage,
@@ -60,7 +56,7 @@ export function useWorktreeCardFoundation({
     fetchHostedReviewForBranch,
     fetchIssue,
     fetchLinearIssue
-  } = getAppStoreState()
+  } = appStoreActions
   const shouldBeginRename = useAppStoreKey('renamingWorktreeId', (id) =>
     shouldBeginWorktreeRename(id, worktree.id, renameRowKey)
   )
