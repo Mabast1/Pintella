@@ -5,6 +5,7 @@ import type { OAuthProvider } from '../config'
 import { OCTOPUS_PATH } from '../logo'
 import { escapeHtml as e } from '../pages'
 import { PRODUCT_NAME } from '../product-name'
+import { knowledgeAuditSentence } from './knowledge-audit'
 import {
   ORG_ROLES,
   ROLE_RANK,
@@ -129,7 +130,7 @@ p { margin: 0; }
 .back:hover { color: var(--text); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow); }
-.card + .card { margin-top: 16px; }
+.card + .card, .section + .card { margin-top: 16px; }
 .card > p + p { margin-top: 8px; }
 .card .lead { color: var(--muted); max-width: 62ch; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 16px; }
@@ -369,7 +370,7 @@ const roleLabel = (value: unknown): string =>
     : String(value ?? 'unknown')
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`
+  `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`
 
 function day(iso: string): string {
   const at = Date.parse(iso)
@@ -560,6 +561,8 @@ export type FlashView = {
   error?: string
   /** A link that was just created or resent: shown this once, never stored. */
   invite?: { email: string; link: string; emailed: boolean; expiresAt: string; resent: boolean }
+  /** A group name and description that were refused, put back into the form. */
+  draft?: { name: string; description: string }
 }
 
 export type Frame = {
@@ -936,8 +939,8 @@ const text = (value: unknown): string =>
   typeof value === 'string' ? value : typeof value === 'number' ? String(value) : ''
 
 /** The sentence after the actor's name, already escaped. */
-const people = (count: unknown): string =>
-  typeof count === 'number' ? plural(count, 'person', 'people') : 'people'
+const members = (count: unknown): string =>
+  typeof count === 'number' ? plural(count, 'member') : 'members'
 
 function auditSentence(entry: OrgAuditEntry): string {
   const target = `<strong>${e(entry.targetLabel ?? 'someone')}</strong>`
@@ -1000,11 +1003,14 @@ function auditSentence(entry: OrgAuditEntry): string {
     case 'group.deleted':
       return `deleted the group ${target}`
     case 'group.members_added':
-      return `added ${e(people(after.added))} to the group ${target}`
+      return `added ${e(members(after.added))} to the group ${target}`
     case 'group.members_removed':
-      return `removed ${e(people(before.removed))} from the group ${target}`
+      return `removed ${e(members(before.removed))} from the group ${target}`
     default:
-      return `made a change (${e(entry.action.replace(/[._]/g, ' '))})${entry.targetLabel ? ` to ${target}` : ''}`
+      return (
+        knowledgeAuditSentence(entry) ??
+        `made a change (${e(entry.action.replace(/[._]/g, ' '))})${entry.targetLabel ? ` to ${target}` : ''}`
+      )
   }
 }
 

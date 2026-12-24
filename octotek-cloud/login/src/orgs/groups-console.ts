@@ -12,7 +12,7 @@ import {
 type Done = { to: string; ok: string }
 export type GroupAction = { back: string; run: () => Promise<Done> }
 
-const people = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}`
+const members = (count: number) => `${count} ${count === 1 ? 'member' : 'members'}`
 
 /** The action a posted form asks for; null when the path is not one. `parts` starts at the slug. */
 export function groupAction(args: {
@@ -91,7 +91,7 @@ export function groupAction(args: {
           ok:
             added === 0
               ? `Those people were already in ${group.name}.`
-              : `${people(added)} added to ${group.name}.`
+              : `${members(added)} added to ${group.name}.`
         }
       }
     }
@@ -107,7 +107,7 @@ export function groupAction(args: {
           ok:
             removed === 0
               ? `Nobody was removed from ${group.name}.`
-              : `${people(removed)} removed from ${group.name}. Access they had only through this group ends now.`
+              : `${members(removed)} removed from ${group.name}. Access they had only through this group ends now.`
         }
       }
     }

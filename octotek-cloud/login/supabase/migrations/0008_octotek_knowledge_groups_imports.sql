@@ -759,6 +759,12 @@ begin
   perform octotek_private.audit(p_org, a, 'kb.access_removed', 'kb_item', p_item::text,
     (r.item).name,
     jsonb_build_object('principalType', g.principal_type, 'principalId', g.principal_id,
+                       'who', case g.principal_type
+                         when 'user' then (select lower(u.email) from auth.users u
+                                            where u.id = g.principal_id)
+                         when 'group' then (select x.name from public.octotek_org_groups x
+                                             where x.org_id = p_org and x.id = g.principal_id)
+                         else 'everyone' end,
                        'level', octotek_kb_private.level_name(g.level)),
     jsonb_build_object('oversight', r.oversight), p_context);
   perform octotek_kb_private.fold_empty_list(p_org, g.list_id);

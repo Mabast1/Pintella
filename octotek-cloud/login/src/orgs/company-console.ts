@@ -109,6 +109,8 @@ type StoredFlash = {
   ok?: string
   error?: string
   invite?: { email: string; secret: string; emailed: boolean; expiresAt: string; resent: boolean }
+  /** What was typed into a group form that was refused, so the person does not type it again. */
+  draft?: { name: string; description: string }
 }
 type Who = { session: Session; user: SupabaseUser; viewer: Viewer }
 /** One request: cookies gathered here go on whatever response it ends with. */
@@ -241,7 +243,11 @@ export function createCompanyConsole(deps: CompanyDeps) {
             resent: stored.invite.resent
           }
         : undefined
-    return { ok: stored.ok, error: stored.error, invite }
+    const draft =
+      typeof stored.draft?.name === 'string' && typeof stored.draft.description === 'string'
+        ? stored.draft
+        : undefined
+    return { ok: stored.ok, error: stored.error, invite, draft }
   }
 
   // ---- sign-in
@@ -741,19 +747,27 @@ export function createCompanyConsole(deps: CompanyDeps) {
     }
 
     if (!run) return notFound(who)
+    // Clipped so the cookie stays small whatever was posted.
+    const draft =
+      section === 'groups' && form.has('name')
+        ? {
+            name: (form.get('name') ?? '').slice(0, 200),
+            description: (form.get('description') ?? '').slice(0, 600)
+          }
+        : undefined
     try {
       const done = await run()
       setFlash(visit, who, { ok: done.ok, invite: done.invite })
       return redirect(done.to)
     } catch (error) {
       if (error instanceof FormError) {
-        setFlash(visit, who, { error: error.message })
+        setFlash(visit, who, { error: error.message, draft })
         return redirect(back)
       }
       if (!(error instanceof OrgError)) throw error
       if (error.code === 'org_not_found') return notFound(who)
       if (error.code === 'not_signed_in') return redirect('/company/login')
-      setFlash(visit, who, { error: ERROR_TEXT[error.code] ?? ERROR_TEXT.invalid_request })
+      setFlash(visit, who, { error: ERROR_TEXT[error.code] ?? ERROR_TEXT.invalid_request, draft })
       // A person who is gone has no manage page to go back to.
       if (error.code === 'group_not_found') return redirect(`${base}/groups`)
       return redirect(error.code === 'member_not_found' && section !== 'groups' ? members : back)

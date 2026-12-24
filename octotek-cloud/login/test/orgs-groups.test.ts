@@ -377,15 +377,15 @@ describe('groups in the organization console', () => {
       ['userId', t.mia.id],
       ['userId', t.gus.id]
     ])
-    expect(added.html).toContain('2 people added to Finance.')
+    expect(added.html).toContain('2 members added to Finance.')
     expect(added.html).toContain('mia@acme.test')
     expect(added.html).not.toContain(`type="checkbox" name="userId" value="${t.mia.id}"`)
-    expect(await b.text('/company/acme/groups')).toContain('2 people')
+    expect(await b.text('/company/acme/groups')).toContain('2 members')
 
     const removed = await b.post(`/company/acme/groups/${id}/members/remove`, [
       ['userId', t.gus.id]
     ])
-    expect(removed.html).toContain('1 person removed from Finance.')
+    expect(removed.html).toContain('1 member removed from Finance.')
     expect(t.groups.rows[0].userIds).toEqual([t.mia.id])
 
     const saved = await b.post(`/company/acme/groups/${id}/update`, [

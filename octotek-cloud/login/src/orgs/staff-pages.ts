@@ -1,6 +1,7 @@
 // The Organizations section of the staff portal: list, create form, detail and confirmation pages.
 import { errorBox, shell, when, type Viewer } from '../admin-pages'
 import { escapeHtml as e } from '../pages'
+import { KNOWLEDGE_AUDIT_NAMES } from './knowledge-audit'
 import {
   ROLE_RANK,
   type MemberStatus,
@@ -403,7 +404,13 @@ const AUDIT_NAMES: Record<string, string> = {
   'invite.resent': 'Resent the invite to',
   'invite.revoked': 'Revoked the invite to',
   'support_access.granted': 'Turned on support access',
-  'support_access.revoked': 'Turned off support access'
+  'support_access.revoked': 'Turned off support access',
+  'group.created': 'Created the group',
+  'group.updated': 'Changed the group',
+  'group.deleted': 'Deleted the group',
+  'group.members_added': 'Added members to the group',
+  'group.members_removed': 'Removed members from the group',
+  ...KNOWLEDGE_AUDIT_NAMES
 }
 
 const AUDIT_SELF_ACTIONS = new Set([
