@@ -27,7 +27,7 @@ export type IngestResult =
   | { status: 'gone'; versionId: string }
   | { status: 'idle' }
 
-type Released = { released: boolean; retryInSeconds?: number }
+type Released = { released: boolean; retryInSeconds?: number; failed?: string }
 
 // Small enough that one request to the database stays well under a megabyte.
 const BATCH = 40
@@ -117,6 +117,9 @@ export async function processNext(deps: IngestDeps): Promise<IngestResult> {
       p_version: versionId,
       p_outage: isOutage(error)
     })
+    if (released.failed) {
+      return { status: 'failed', versionId, code: released.failed }
+    }
     return {
       status: 'waiting',
       versionId,
@@ -141,13 +144,23 @@ export async function sweep(
   requestReads: (count: number) => Promise<void>
 ): Promise<{ requeued: number; expired: number; removed: number }> {
   const found = await deps.db.asService<Sweep>('octotek_kb_worker_sweep', { p_limit: 200 })
-  // First, so that trouble with the cleanup below never keeps files from being read.
+  // Three separate jobs: trouble with one never keeps the others from running.
+  const failures: unknown[] = []
+  const attempt = async (job: () => Promise<void>): Promise<void> => {
+    try {
+      await job()
+    } catch (error) {
+      failures.push(error)
+    }
+  }
   if (found.waiting.length > 0) {
-    await requestReads(found.waiting.length)
+    await attempt(() => requestReads(found.waiting.length))
   }
   if (found.blobDeletes.length > 0) {
-    await deps.blobs.delete(found.blobDeletes)
-    await deps.db.asService('octotek_kb_worker_blobs_deleted', { p_keys: found.blobDeletes })
+    await attempt(async () => {
+      await deps.blobs.delete(found.blobDeletes)
+      await deps.db.asService('octotek_kb_worker_blobs_deleted', { p_keys: found.blobDeletes })
+    })
   }
   let expired = 0
   for (const { orgId, itemId } of found.expired) {
@@ -161,6 +174,10 @@ export async function sweep(
       // The next run lists it again.
       console.error('trash', itemId, String(error))
     }
+  }
+  if (failures.length > 0) {
+    // The run is reported as failed; the next one finds whatever is left.
+    throw new AggregateError(failures, `sweep: ${failures.map(String).join('; ')}`)
   }
   return { requeued: found.waiting.length, expired, removed: found.blobDeletes.length }
 }

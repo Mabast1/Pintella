@@ -30,12 +30,38 @@ create table if not exists octotek_kb_private.turns (
 );
 revoke all on octotek_kb_private.turns from public, anon, authenticated, service_role;
 
+-- When an organization was last switched on again after a suspension. Kept apart from its
+-- updated_at, which any change moves, a new name included.
+create table if not exists octotek_kb_private.reactivations (
+  org_id uuid primary key references public.octotek_orgs (id) on delete cascade,
+  at timestamptz not null
+);
+revoke all on octotek_kb_private.reactivations from public, anon, authenticated, service_role;
+
+create or replace function octotek_kb_private.note_reactivation() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into octotek_kb_private.reactivations (org_id, at) values (new.id, now())
+    on conflict (org_id) do update set at = excluded.at;
+  return null;
+end;
+$$;
+
+drop trigger if exists octotek_orgs_reactivated on public.octotek_orgs;
+create trigger octotek_orgs_reactivated
+  after update of status on public.octotek_orgs
+  for each row when (old.status <> 'active' and new.status = 'active')
+  execute function octotek_kb_private.note_reactivation();
+
 -- ---------------------------------------------------------------------------------------------
 -- 2. Trash
 -- ---------------------------------------------------------------------------------------------
 
 -- A suspended organization cannot restore anything, so nothing expires while it is suspended,
--- nor in the first week after it is back (its row was changed when it was switched on again).
+-- nor in the first week after it is back.
 create or replace function octotek_kb_private.trash_expired(
   p_org uuid,
   p_trashed_at timestamptz
@@ -45,8 +71,20 @@ set search_path = ''
 as $$
   select p_trashed_at < now() - interval '30 days'
      and exists (select 1 from public.octotek_orgs o
-                  where o.id = p_org and o.status = 'active'
-                    and o.updated_at < now() - interval '7 days')
+                  where o.id = p_org and o.status = 'active')
+     and not exists (select 1 from octotek_kb_private.reactivations r
+                      where r.org_id = p_org and r.at > now() - interval '7 days')
+$$;
+
+-- Something in use inside a trashed folder: before this migration a file trashed on its own
+-- could be restored into a folder that was trashed after it.
+create or replace function octotek_kb_private.holds_active(p_org uuid, p_item uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (select 1 from octotek_kb_private.subtree(p_org, p_item) s
+                  where s.status = 'active')
 $$;
 
 -- Gone for good: the rows, the passages and (through the queue) the stored files. Answers how
@@ -117,6 +155,56 @@ begin
 end;
 $$;
 
+-- As in 0007, except that nothing is restored into a folder that is itself in the Trash: it
+-- would be in use there, and go when that folder does.
+create or replace function public.octotek_kb_item_restore(
+  p_org uuid,
+  p_item uuid,
+  p_context jsonb default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a octotek_private.actor := octotek_kb_private.enter(p_org, true);
+  r record;
+  v_now public.octotek_kb_items;
+  v_ids uuid[];
+begin
+  select * into r from octotek_kb_private.open_item(p_org, a, p_item, 2, true, true);
+  if (r.item).status = 'trashed' then
+    if (r.item).trash_root_id <> p_item then
+      perform octotek_private.fail('parent_trashed');
+    end if;
+    -- Locked, so the folder cannot go to the Trash between this check and the end.
+    perform 1 from public.octotek_kb_items p
+      where p.org_id = p_org and p.id = (r.item).parent_id for share;
+    if exists (select 1 from public.octotek_kb_items p
+                where p.org_id = p_org and p.id = (r.item).parent_id
+                  and p.status = 'trashed') then
+      perform octotek_private.fail('parent_trashed');
+    end if;
+    v_ids := array(select i.id from public.octotek_kb_items i
+                    where i.org_id = p_org and i.trash_root_id = p_item);
+    begin
+      update public.octotek_kb_items i
+         set status = 'active', trashed_at = null, trashed_by = null, trash_root_id = null,
+             updated_at = now()
+       where i.org_id = p_org and i.id = any (v_ids);
+    exception when unique_violation then
+      perform octotek_private.fail('name_taken');
+    end;
+    perform octotek_kb_private.sync_live(p_org, v_ids);
+    perform octotek_private.audit(p_org, a, 'kb.item_restored', 'kb_item', p_item::text,
+      (r.item).name, null,
+      jsonb_build_object('items', cardinality(v_ids), 'oversight', r.oversight), p_context);
+  end if;
+  select * into v_now from public.octotek_kb_items where org_id = p_org and id = p_item;
+  return octotek_kb_private.item_json(v_now, r.level);
+end;
+$$;
+
 -- One expired item per call, so one very large folder cannot hold up the rest of the sweep.
 -- The Data API applies the longer time limit set here to the whole call.
 create or replace function public.octotek_kb_worker_trash_delete(
@@ -132,11 +220,14 @@ declare
   i public.octotek_kb_items;
   a octotek_private.actor;
 begin
+  -- A suspension waits for this to finish, or is seen by the check below.
+  perform 1 from public.octotek_orgs o where o.id = p_org for share;
   select * into i from public.octotek_kb_items x
    where x.org_id = p_org and x.id = p_item for update;
   -- Restored, or deleted by a person, since the sweep listed it.
   if not found or i.trash_root_id is distinct from i.id
-     or not octotek_kb_private.trash_expired(p_org, i.trashed_at) then
+     or not octotek_kb_private.trash_expired(p_org, i.trashed_at)
+     or octotek_kb_private.holds_active(p_org, p_item) then
     return jsonb_build_object('deleted', false, 'files', 0);
   end if;
   a.kind := 'system';
@@ -226,6 +317,7 @@ declare
   v_org uuid;
   v_version uuid;
   v_claim jsonb;
+  v_passed uuid[] := '{}';
 begin
   -- One choice at a time, or two readers would both see the same organization as next.
   perform pg_catalog.pg_advisory_xact_lock(
@@ -235,7 +327,7 @@ begin
       from (select v.org_id,
                    count(*) filter (where v.status = 'processing' and v.updated_at > v_stale) as busy
               from public.octotek_kb_versions v
-             where v.status in ('queued', 'processing')
+             where v.status in ('queued', 'processing') and v.org_id <> all (v_passed)
              group by v.org_id
             having bool_or(case v.status
                              when 'queued' then v.retry_at is null or v.retry_at <= now()
@@ -250,7 +342,14 @@ begin
        and ((v.status = 'queued' and (v.retry_at is null or v.retry_at <= now()))
          or (v.status = 'processing' and v.updated_at <= v_stale))
      order by v.created_at, v.id
-     limit 1;
+     limit 1
+     for update skip locked;
+    -- Locked by someone else, or no longer due. Everybody waits for this choice, so it never
+    -- waits for a file: on to the next organization.
+    if not found then
+      v_passed := v_passed || v_org;
+      continue;
+    end if;
     v_claim := octotek_kb_private.claim_version(v_version, p_stale_minutes);
     if (v_claim ->> 'claimed')::boolean then
       insert into octotek_kb_private.turns (org_id, last_at) values (v_org, clock_timestamp())
@@ -285,7 +384,7 @@ begin
   end if;
   if p_outage and v.outage_since < now() - interval '7 days' then
     perform public.octotek_kb_worker_fail(p_version, 'too_many_attempts');
-    return jsonb_build_object('released', false);
+    return jsonb_build_object('released', false, 'failed', 'too_many_attempts');
   end if;
   v_wait := case when p_outage then least(60 * 2 ^ least(v.outages, 10), 3600)
                  else least(60 * 2 ^ greatest(v.attempts - 1, 0), 900) end;
@@ -356,6 +455,7 @@ begin
     from (select i.org_id, i.id from public.octotek_kb_items i
            where i.trash_root_id = i.id and i.trashed_at < now() - interval '30 days'
              and octotek_kb_private.trash_expired(i.org_id, i.trashed_at)
+             and not octotek_kb_private.holds_active(i.org_id, i.id)
            order by i.trashed_at limit 20) t;
   return jsonb_build_object('waiting', v_waiting, 'blobDeletes', v_blobs,
                             'expired', v_expired,

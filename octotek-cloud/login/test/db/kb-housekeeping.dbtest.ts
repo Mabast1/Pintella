@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { closePool, makeCompany, rpc, sql, type Organization } from './helpers'
+import { closePool, makeCompany, pool, rpc, sql, type Organization } from './helpers'
 import {
   beginUpload,
   children,
@@ -97,6 +97,26 @@ describe('taking turns', () => {
     expect(got).toHaveLength(6)
   })
 
+  it('passes over a file someone else holds instead of making everybody wait', async () => {
+    const a = await place('A')
+    const b = await place('B')
+    const held = await queued(a, 'held.txt')
+    const free = await queued(b, 'free.txt')
+    const holder = await pool.connect()
+    try {
+      await holder.query('begin')
+      await holder.query('select 1 from public.octotek_kb_versions where id = $1 for update', [
+        held.versionId
+      ])
+      expect((await next()).versionId).toBe(free.versionId)
+      expect(await next()).toEqual({ claimed: false, reason: 'idle' })
+      await holder.query('rollback')
+      expect((await next()).versionId).toBe(held.versionId)
+    } finally {
+      holder.release()
+    }
+  })
+
   it('takes over a file whose reader died, and gives up on it after five', async () => {
     const { versionId } = await queued(await place('A'), 'crashes.pdf')
     for (let attempt = 1; attempt <= 5; attempt += 1) {
@@ -140,7 +160,10 @@ describe('taking turns', () => {
       [versionId]
     )
     await next()
-    expect(await release(versionId, true)).toEqual({ released: false })
+    expect(await release(versionId, true)).toEqual({
+      released: false,
+      failed: 'too_many_attempts'
+    })
     expect((await version(versionId)).error_code).toBe('too_many_attempts')
   })
 
@@ -174,11 +197,6 @@ describe('Trash that empties itself', () => {
         where trash_root_id = $1`,
       [item, days]
     )
-  /** As an organization that nothing has happened to lately. */
-  const settle = (at: Place) =>
-    sql(`update public.octotek_orgs set updated_at = now() - interval '60 days' where id = $1`, [
-      at.company.id
-    ])
   const expired = async (at: Place): Promise<string[]> =>
     (await sweep()).expired
       .filter((entry: { orgId: string }) => entry.orgId === at.company.id)
@@ -189,7 +207,6 @@ describe('Trash that empties itself', () => {
   it('deletes a folder after 30 days: files, passages, stored bytes, space, and a log entry', async () => {
     const at = await place('Policies')
     const { owner, id: org } = at.company
-    await settle(at)
     const old = await folder(owner, org, at.dept.id, 'Old')
     const inner = await folder(owner, org, old.id, 'Inner')
     const gone = await file(owner, org, inner.id, 'gone.txt', [{ content: 'Zebra rule', axis: 3 }])
@@ -232,7 +249,6 @@ describe('Trash that empties itself', () => {
   it('leaves what was restored after the sweep listed it', async () => {
     const at = await place('Second thoughts')
     const { owner, id: org } = at.company
-    await settle(at)
     const back = await folder(owner, org, at.dept.id, 'Back')
     await trash(at, back.id)
     await age(back.id, 31)
@@ -245,7 +261,6 @@ describe('Trash that empties itself', () => {
   it('will not delete part of a trashed folder, or something in use', async () => {
     const at = await place('Parts')
     const { owner, id: org } = at.company
-    await settle(at)
     const outer = await folder(owner, org, at.dept.id, 'Outer')
     const part = await folder(owner, org, outer.id, 'Part')
     expect((await remove(at, part.id)).deleted).toBe(false)
@@ -257,20 +272,70 @@ describe('Trash that empties itself', () => {
   it('waits while an organization is suspended, and for a week after it is back', async () => {
     const at = await place('Paused')
     const { owner, id: org } = at.company
-    await settle(at)
     const old = await folder(owner, org, at.dept.id, 'Old')
     await trash(at, old.id)
     await age(old.id, 90)
     await sql(`update public.octotek_orgs set status = 'suspended' where id = $1`, [org])
     expect(await expired(at)).toEqual([])
     expect((await remove(at, old.id)).deleted).toBe(false)
-    await sql(
-      `update public.octotek_orgs set status = 'active', updated_at = now() where id = $1`,
-      [org]
-    )
+    await sql(`update public.octotek_orgs set status = 'active' where id = $1`, [org])
     expect(await expired(at)).toEqual([])
     expect((await remove(at, old.id)).deleted).toBe(false)
-    await settle(at)
+    await sql(
+      `update octotek_kb_private.reactivations set at = now() - interval '8 days' where org_id = $1`,
+      [org]
+    )
+    // Any other change to the organization, such as a new name, makes no difference.
+    await sql(`update public.octotek_orgs set name = 'New', updated_at = now() where id = $1`, [
+      org
+    ])
     expect(await expired(at)).toEqual([old.id])
+  })
+
+  it('makes a suspension wait for a deletion under way, and obeys one that came first', async () => {
+    const at = await place('Race')
+    const { owner, id: org } = at.company
+    const old = await folder(owner, org, at.dept.id, 'Old')
+    await trash(at, old.id)
+    await age(old.id, 31)
+    const suspending = await pool.connect()
+    try {
+      await suspending.query('begin')
+      await suspending.query('select 1 from public.octotek_orgs where id = $1 for update', [org])
+      const removing = remove(at, old.id)
+      await suspending.query(`update public.octotek_orgs set status = 'suspended' where id = $1`, [
+        org
+      ])
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      await suspending.query('commit')
+      expect(await removing).toEqual({ deleted: false, files: 0 })
+    } finally {
+      suspending.release()
+    }
+  })
+
+  it('restores nothing into a trashed folder, and spares what was restored there before', async () => {
+    const at = await place('Nested')
+    const { owner, id: org } = at.company
+    const outer = await folder(owner, org, at.dept.id, 'Outer')
+    const inner = await folder(owner, org, outer.id, 'Inner')
+    await trash(at, inner.id)
+    await trash(at, outer.id)
+    const restore = (item: string) =>
+      rpc(owner, 'octotek_kb_item_restore', { p_org: org, p_item: item })
+    await expect(restore(inner.id)).rejects.toThrow('parent_trashed')
+    await age(outer.id, 31)
+    expect(await expired(at)).toEqual([outer.id])
+    // As the restore of 0007 left it.
+    await sql(
+      `update public.octotek_kb_items
+          set status = 'active', trashed_at = null, trashed_by = null, trash_root_id = null
+        where id = $1`,
+      [inner.id]
+    )
+    expect(await expired(at)).toEqual([])
+    expect((await remove(at, outer.id)).deleted).toBe(false)
+    await restore(outer.id)
+    expect(await children(owner, org, outer.id)).toEqual(['Inner'])
   })
 })

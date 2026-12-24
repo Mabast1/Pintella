@@ -12,6 +12,7 @@ type Options = {
   embedder?: Embedder
   blobs?: Partial<Blobs>
   refuse?: Record<string, Error>
+  released?: object
 }
 
 /** The database as the service sees it, recording what it is told about the file. */
@@ -40,7 +41,9 @@ async function run(options: Options = {}) {
           } as never
         }
         return (
-          name === 'octotek_kb_worker_release' ? { released: true, retryInSeconds: 120 } : {}
+          name === 'octotek_kb_worker_release'
+            ? (options.released ?? { released: true, retryInSeconds: 120 })
+            : {}
         ) as never
       }
     },
@@ -107,7 +110,47 @@ describe('a file that cannot be finished', () => {
   })
 })
 
+it('says a file failed when the database gave up on it after a week of outages', async () => {
+  const { result } = await run({
+    embedder: voyageAnswering(503),
+    released: { released: false, failed: 'too_many_attempts' }
+  })
+  expect(result).toEqual({ status: 'failed', versionId: VERSION, code: 'too_many_attempts' })
+})
+
 describe('the scheduled run', () => {
+  it('still cleans up when the queue and the file store are down, then reports it', async () => {
+    const called: string[] = []
+    const blobs: Blobs = {
+      ...memoryBlobs(),
+      delete: async () => {
+        throw new Error('store down')
+      }
+    }
+    const run = sweep(
+      {
+        db: {
+          asPerson: async () => null as never,
+          async asService(name: string) {
+            called.push(name)
+            return (
+              name === 'octotek_kb_worker_sweep'
+                ? { waiting: ['a'], blobDeletes: ['k'], expired: [{ orgId: 'o', itemId: 'i' }] }
+                : { deleted: true }
+            ) as never
+          }
+        },
+        blobs,
+        embedder: hashEmbedder()
+      },
+      async () => {
+        throw new Error('queue down')
+      }
+    )
+    await expect(run).rejects.toThrow(/queue down.*store down/)
+    expect(called).toEqual(['octotek_kb_worker_sweep', 'octotek_kb_worker_trash_delete'])
+  })
+
   it('goes on with the rest when one Trash item cannot be deleted', async () => {
     const tried: string[] = []
     const result = await sweep(
