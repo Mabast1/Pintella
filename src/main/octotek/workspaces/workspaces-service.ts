@@ -122,10 +122,11 @@ export class OctotekWorkspaces {
   }
 
   /** Opens a company's web console, for its owners and admins only. */
-  async openConsole(workspaceId: string): Promise<boolean> {
+  async openConsole(workspaceId: string, page?: 'groups'): Promise<boolean> {
     await this.adopt()
     const target = this.workspaces().find((workspace) => workspace.id === workspaceId)
-    const path = target ? octotekWorkspaceConsolePath(target) : null
+    const home = target ? octotekWorkspaceConsolePath(target) : null
+    const path = home && page ? `${home}/${page}` : home
     if (!path || !this.apiBaseUrl) {
       return false
     }

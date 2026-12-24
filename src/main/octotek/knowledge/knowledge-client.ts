@@ -31,7 +31,7 @@ export type KnowledgeConnection = {
 }
 
 const JSON_TIMEOUT_MS = 30_000
-const FILE_TIMEOUT_MS = 5 * 60_000
+export const FILE_TIMEOUT_MS = 5 * 60_000
 const CODE = /^[a-z][a-z0-9_]{1,63}$/
 
 const fail = <T>(error: string): KbResult<T> => ({ ok: false, error })
@@ -77,7 +77,8 @@ async function send(
   }
 }
 
-async function call<T>(
+/** One JSON call; `knowledge-imports-client` uses it for groups and imports. */
+export async function knowledgeCall<T>(
   connection: Pick<KnowledgeConnection, 'fetch' | 'apiBaseUrl' | 'accessToken'>,
   method: string,
   path: string,
@@ -98,12 +99,17 @@ async function call<T>(
   return { ok: true, value: value as T }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 const id = (value: string): string => encodeURIComponent(value)
 
-export type KnowledgeHealth = { ok: boolean; model: string; maxFileBytes: number }
+export type KnowledgeHealth = {
+  ok: boolean
+  model: string
+  maxFileBytes: number
+  features?: unknown
+}
 
 const isKnowledgeHealth = (body: unknown): body is KnowledgeHealth =>
   isRecord(body) && 'maxFileBytes' in body
@@ -130,7 +136,7 @@ export async function knowledgeHealth(
 export async function organizationPeople(
   connection: KnowledgeConnection
 ): Promise<KbResult<KbPerson[]>> {
-  const roster = await call<{ members?: unknown }>(
+  const roster = await knowledgeCall<{ members?: unknown }>(
     connection,
     'GET',
     `/v1/orgs/${id(connection.orgId)}/members`
@@ -160,7 +166,7 @@ export function knowledgeApi(connection: KnowledgeConnection) {
   const base = `/v1/knowledge/orgs/${id(connection.orgId)}`
   const item = (itemId: string): string => `${base}/items/${id(itemId)}`
   const items = (path: string): Promise<KbResult<KbItem[]>> =>
-    call<{ items: KbItem[] }>(connection, 'GET', path).then((result) =>
+    knowledgeCall<{ items: KbItem[] }>(connection, 'GET', path).then((result) =>
       result.ok ? { ok: true, value: result.value.items ?? [] } : result
     )
   return {
@@ -179,39 +185,49 @@ export function knowledgeApi(connection: KnowledgeConnection) {
       return items(`${base}/items${text ? `?${text}` : ''}`)
     },
     sharedWithMe: () => items(`${base}/shared`),
-    usage: () => call<KbUsage>(connection, 'GET', `${base}/usage`),
-    get: (itemId: string) => call<KbItem>(connection, 'GET', item(itemId)),
+    usage: () => knowledgeCall<KbUsage>(connection, 'GET', `${base}/usage`),
+    get: (itemId: string) => knowledgeCall<KbItem>(connection, 'GET', item(itemId)),
     createFolder: (parentId: string | null, name: string, open?: boolean) =>
-      call<KbItem>(connection, 'POST', `${base}/folders`, { json: { parentId, name, open } }),
+      knowledgeCall<KbItem>(connection, 'POST', `${base}/folders`, {
+        json: { parentId, name, open }
+      }),
     rename: (itemId: string, name: string) =>
-      call<KbItem>(connection, 'PATCH', item(itemId), { json: { name } }),
+      knowledgeCall<KbItem>(connection, 'PATCH', item(itemId), { json: { name } }),
     previewMove: (itemId: string, parentId: string) =>
-      call<KbMovePreview>(connection, 'PATCH', item(itemId), { json: { parentId, dryRun: true } }),
+      knowledgeCall<KbMovePreview>(connection, 'PATCH', item(itemId), {
+        json: { parentId, dryRun: true }
+      }),
     move: (itemId: string, parentId: string) =>
-      call<KbItem>(connection, 'PATCH', item(itemId), { json: { parentId } }),
-    trash: (itemId: string) => call<KbItem>(connection, 'POST', `${item(itemId)}/trash`),
-    restore: (itemId: string) => call<KbItem>(connection, 'POST', `${item(itemId)}/restore`),
-    remove: (itemId: string) => call<unknown>(connection, 'DELETE', item(itemId)),
-    access: (itemId: string) => call<KbAccess>(connection, 'GET', `${item(itemId)}/access`),
+      knowledgeCall<KbItem>(connection, 'PATCH', item(itemId), { json: { parentId } }),
+    trash: (itemId: string) => knowledgeCall<KbItem>(connection, 'POST', `${item(itemId)}/trash`),
+    restore: (itemId: string) =>
+      knowledgeCall<KbItem>(connection, 'POST', `${item(itemId)}/restore`),
+    remove: (itemId: string) => knowledgeCall<unknown>(connection, 'DELETE', item(itemId)),
+    access: (itemId: string) =>
+      knowledgeCall<KbAccess>(connection, 'GET', `${item(itemId)}/access`),
     share: (itemId: string, target: KbGrantTarget, level: KbLevel) =>
-      call<KbAccess>(connection, 'POST', `${item(itemId)}/access`, {
+      knowledgeCall<KbAccess>(connection, 'POST', `${item(itemId)}/access`, {
         json: { ...target, level }
       }),
     unshare: (itemId: string, target: KbGrantTarget) =>
-      call<KbAccess>(connection, 'POST', `${item(itemId)}/access/remove`, { json: target }),
+      knowledgeCall<KbAccess>(connection, 'POST', `${item(itemId)}/access/remove`, {
+        json: target
+      }),
     restrict: (itemId: string) =>
-      call<KbAccess>(connection, 'POST', `${item(itemId)}/access/restrict`),
+      knowledgeCall<KbAccess>(connection, 'POST', `${item(itemId)}/access/restrict`),
     inherit: (itemId: string) =>
-      call<KbAccess>(connection, 'POST', `${item(itemId)}/access/inherit`),
+      knowledgeCall<KbAccess>(connection, 'POST', `${item(itemId)}/access/inherit`),
     search: (query: string, limit: number, via: string) =>
-      call<KbSearchAnswer>(connection, 'POST', `${base}/search`, { json: { query, limit, via } }),
+      knowledgeCall<KbSearchAnswer>(connection, 'POST', `${base}/search`, {
+        json: { query, limit, via }
+      }),
     read: (itemId: string, chunkIndex: number, before: number, after: number, via: string) =>
-      call<KbSection>(connection, 'POST', `${base}/read`, {
+      knowledgeCall<KbSection>(connection, 'POST', `${base}/read`, {
         json: { itemId, chunkIndex, before, after, via }
       }),
     /** Announces a file, then sends its bytes; an upload that fails half way is given up cleanly. */
     async upload(target: { parentId: string } | { itemId: string }, file: KbUploadFile) {
-      const announced = await call<KbUploadResult>(connection, 'POST', `${base}/uploads`, {
+      const announced = await knowledgeCall<KbUploadResult>(connection, 'POST', `${base}/uploads`, {
         json: {
           ...target,
           name: file.name,
@@ -224,14 +240,16 @@ export function knowledgeApi(connection: KnowledgeConnection) {
         return announced
       }
       const version = id(announced.value.version.id)
-      const sent = await call<{ version: KbUploadResult['version'] }>(
+      const sent = await knowledgeCall<{ version: KbUploadResult['version'] }>(
         connection,
         'PUT',
         `${base}/uploads/${version}`,
         { bytes: file.bytes, timeoutMs: FILE_TIMEOUT_MS }
       )
       if (!sent.ok) {
-        await call<unknown>(connection, 'DELETE', `${base}/uploads/${version}`).catch(() => null)
+        await knowledgeCall<unknown>(connection, 'DELETE', `${base}/uploads/${version}`).catch(
+          () => null
+        )
         return sent
       }
       return {

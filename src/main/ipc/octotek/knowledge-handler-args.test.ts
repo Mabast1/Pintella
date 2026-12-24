@@ -47,7 +47,12 @@ describe('knowledge IPC arguments', () => {
       principalId: ID
     })
     expect(grantTargetArg({ principalType: 'user', principalId: null })).toBeNull()
-    expect(grantTargetArg({ principalType: 'group', principalId: ID })).toBeNull()
+    expect(grantTargetArg({ principalType: 'group', principalId: ID })).toEqual({
+      principalType: 'group',
+      principalId: ID
+    })
+    expect(grantTargetArg({ principalType: 'group', principalId: null })).toBeNull()
+    expect(grantTargetArg({ principalType: 'role', principalId: ID })).toBeNull()
   })
 
   it('needs exactly one upload target and an absolute path', () => {

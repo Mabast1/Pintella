@@ -82,12 +82,15 @@ export type KbPassage = {
 
 export type KbSection = { itemId: string; title: string; path: string[]; passages: KbPassage[] }
 
-export type KbPrincipalType = 'user' | 'everyone'
+export type KbPrincipalType = 'user' | 'group' | 'everyone'
 
 export type KbAccessEntry = {
   principalType: KbPrincipalType
   principalId: string | null
   email: string | null
+  /** Set for a group only; missing from a service that has no groups yet. */
+  name?: string | null
+  memberCount?: number | null
   level: KbLevel
   inherited: boolean
   fromItemId: string | null
@@ -126,7 +129,16 @@ export type KbStatus = {
   personal: boolean
   role: string | null
   maxFileBytes: number | null
+  /** What this version of the service adds; missing means it has neither. */
+  features?: KbFeatures
 }
+
+export type KbFeatures = { groups: boolean; imports: boolean }
+
+export const kbHasFeature = (
+  status: Pick<KbStatus, 'features'> | null | undefined,
+  feature: keyof KbFeatures
+): boolean => status?.features?.[feature] === true
 
 /** Refusal codes come from the service (octotek-cloud/knowledge/src/errors.ts) plus these local ones. */
 export type KbLocalError =

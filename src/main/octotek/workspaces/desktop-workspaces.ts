@@ -99,8 +99,8 @@ export async function selectOctotekWorkspace(id: string): Promise<OctotekWorkspa
   return (await workspaces()?.select(id)) ?? NOT_AVAILABLE
 }
 
-export async function openOctotekWorkspaceConsole(id: string): Promise<boolean> {
-  return (await workspaces()?.openConsole(id)) ?? false
+export async function openOctotekWorkspaceConsole(id: string, page?: 'groups'): Promise<boolean> {
+  return (await workspaces()?.openConsole(id, page)) ?? false
 }
 
 /** The workspace the signed-in person is working in on this computer; null when signed out or not available. */
