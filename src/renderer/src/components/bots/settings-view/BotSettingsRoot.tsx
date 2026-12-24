@@ -43,8 +43,8 @@ import {
 import { useBotPictureSetting } from '../../settings/bots/use-bot-picture-setting'
 import { BotNameInlineEdit } from '../BotNameInlineEdit'
 import { BotRoleInlineEdit } from '../BotRoleBadge'
-import { BotPictureButton } from '../BotPictureButton'
-import { ACCOUNT_CONNECTORS, useBotConnectorState } from '../bot-connectors'
+import { BotPictureButton } from '../avatars/BotPictureButton'
+import { ACCOUNT_CONNECTORS, useBotConnectorState } from '../connectors/bot-connectors'
 import { botAgentLabel } from '../bot-presentation'
 import {
   countValue,
@@ -53,7 +53,7 @@ import {
   tidyUpValue,
   whoCanAskValue
 } from '../bot-settings-row-states'
-import { useBotTools } from '../bot-tool-checks'
+import { useBotTools } from '../tools/bot-tool-checks'
 import { useDeleteBot } from '../use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotShareFlow } from '../sharing/BotShareFlow'

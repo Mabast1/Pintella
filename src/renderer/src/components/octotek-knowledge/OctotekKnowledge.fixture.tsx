@@ -1,91 +1,17 @@
 import React from 'react'
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import type { KbItem, KbStatus } from '../../../../shared/octotek/knowledge'
-import type { OctotekKnowledgeApi } from '../../../../shared/octotek/knowledge-bridge'
 import KnowledgePage from './KnowledgePage'
 import { KnowledgeShareDialog } from './KnowledgeShareDialog'
-import { crumbOf } from './knowledge-client'
+import { DEPARTMENTS, OPERATIONS_ROWS, ORG_STATUS } from './knowledge-fixture-data'
 import {
-  ACCESS,
-  DEPARTMENTS,
-  LIBRARY_ROWS,
-  OPERATIONS,
-  OPERATIONS_ROWS,
-  ORG_STATUS,
-  PEOPLE,
-  PERSONAL_STATUS,
-  SEARCH_RESULTS,
-  SHARED_WITH_ME,
-  USAGE
-} from './knowledge-fixture-data'
-
-const ok = <T,>(value: T): Promise<{ ok: true; value: T }> => Promise.resolve({ ok: true, value })
-const refuse = (error: string) => (): Promise<{ ok: false; error: string }> =>
-  Promise.resolve({ ok: false, error })
-const never = <T,>(): Promise<T> => new Promise<T>(() => {})
-
-type Canned = {
-  status: KbStatus
-  rows?: (parentId: string | null, trashed: boolean) => KbItem[]
-  listError?: string
-  overrides?: Partial<OctotekKnowledgeApi>
-}
-
-function stub({ status, rows, listError, overrides }: Canned): () => void {
-  return () => {
-    const answer = (parentId: string | null, trashed: boolean): KbItem[] =>
-      rows ? rows(parentId, trashed) : parentId === null ? DEPARTMENTS : OPERATIONS_ROWS
-    const api: OctotekKnowledgeApi = {
-      status: async (scope) => (scope === 'private' ? PERSONAL_STATUS : status),
-      list: (scope, options) =>
-        listError
-          ? refuse(listError)()
-          : ok(
-              scope === 'private' || status.personal
-                ? options.parentId === null && !options.trashed
-                  ? LIBRARY_ROWS
-                  : []
-                : answer(options.parentId, options.trashed === true)
-            ),
-      sharedWithMe: (scope) => ok(scope === 'private' || status.personal ? [] : SHARED_WITH_ME),
-      usage: () => ok(USAGE),
-      get: (_scope, itemId) => {
-        const found = [...DEPARTMENTS, ...OPERATIONS_ROWS].find((row) => row.id === itemId)
-        return found ? ok(found) : refuse('item_not_found')()
-      },
-      createFolder: refuse('forbidden'),
-      rename: refuse('forbidden'),
-      previewMove: refuse('forbidden'),
-      move: refuse('forbidden'),
-      trash: refuse('forbidden'),
-      restore: refuse('forbidden'),
-      remove: refuse('forbidden'),
-      access: () => ok(ACCESS),
-      share: () => ok(ACCESS),
-      unshare: () => ok(ACCESS),
-      restrict: () => ok(ACCESS),
-      inherit: () => ok(ACCESS),
-      people: () => ok(PEOPLE),
-      search: () => ok({ results: SEARCH_RESULTS, keywordsOnly: true }),
-      chooseFiles: async () => [],
-      upload: refuse('forbidden'),
-      download: refuse('canceled'),
-      ...overrides
-    }
-    Reflect.set(window.api.orcaProfiles, 'octotekKnowledge', api)
-    Reflect.set(window.api.orcaProfiles, 'onOctotekWorkspacesStatusChanged', () => () => {})
-  }
-}
-
-const SIGNED_IN = {
-  orcaProfileAuthStatus: {
-    activeProfileId: 'local-default',
-    configured: true,
-    state: 'connected' as const,
-    persistence: 'encrypted' as const,
-    cloud: { cloudProfileId: 'usr_1', userId: 'usr_1', email: 'sam@example.com', linkedAt: 1 }
-  }
-}
+  IN_OPERATIONS_START,
+  SIGNED_IN,
+  never,
+  ok,
+  refuse,
+  settle,
+  stub
+} from './knowledge-fixture-stub'
 
 function Frame({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
@@ -96,8 +22,7 @@ function Frame({ children }: { children: React.ReactNode }): React.JSX.Element {
   )
 }
 
-const IN_OPERATIONS = { trail: [crumbOf(OPERATIONS)] }
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 400))
+const IN_OPERATIONS = IN_OPERATIONS_START
 
 export const browse = defineFixture({
   width: 1180,

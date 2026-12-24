@@ -41,7 +41,8 @@ export async function beginUpload(
   target: { parent?: string; item?: string },
   name: string,
   bytes = 1000,
-  content: string = randomBytes(8).toString('hex')
+  content: string = randomBytes(8).toString('hex'),
+  importId?: string
 ): Promise<Uploaded> {
   const begun = await rpc(who, 'octotek_kb_upload_begin', {
     p_org: org,
@@ -50,7 +51,8 @@ export async function beginUpload(
     p_name: name,
     p_bytes: bytes,
     p_mime: 'text/plain',
-    p_sha256: createHash('sha256').update(content).digest('hex')
+    p_sha256: createHash('sha256').update(content).digest('hex'),
+    ...(importId ? { p_import: importId } : {})
   })
   return { item: begun.item, versionId: begun.version.id, storageKey: begun.storageKey }
 }
@@ -139,3 +141,78 @@ export const children = async (who: Person, org: string, parent: string | null) 
   ((await rpc(who, 'octotek_kb_children', { p_org: org, p_parent: parent })).items as Item[]).map(
     (item) => item.name
   )
+
+export type Group = {
+  id: string
+  name: string
+  description: string
+  memberCount: number
+  mine: boolean
+  members: Array<{ userId: string; email: string }> | null
+}
+
+export async function group(
+  who: Person,
+  org: string,
+  name: string,
+  people: Person[] = []
+): Promise<Group> {
+  const made = await rpc<Group>(who, 'octotek_org_group_create', { p_org: org, p_name: name })
+  if (people.length === 0) {
+    return made
+  }
+  return rpc<Group>(who, 'octotek_org_group_members_add', {
+    p_org: org,
+    p_group: made.id,
+    p_users: people.map((person) => person.id)
+  })
+}
+
+export const shareGroup = (
+  who: Person,
+  org: string,
+  item: string,
+  groupId: string,
+  level: string
+) =>
+  rpc(who, 'octotek_kb_access_share', {
+    p_org: org,
+    p_item: item,
+    p_principal_type: 'group',
+    p_principal_id: groupId,
+    p_level: level
+  })
+
+export type ImportEntry = { path: string; bytes: number }
+export type PlannedFile = {
+  path: string
+  action: 'upload' | 'skip'
+  reason?: string | null
+  parentId?: string | null
+  name?: string | null
+}
+
+export const importArgs = (org: string, target: string | null, entries: ImportEntry[]) => ({
+  p_org: org,
+  p_target: target,
+  p_source_kind: 'folder',
+  p_source_name: 'Fixture folder',
+  p_entries: entries
+})
+
+export const importPlan = (who: Person, org: string, target: string, entries: ImportEntry[]) =>
+  rpc<{
+    foldersToCreate: string[]
+    files: PlannedFile[]
+    totals: Record<string, number>
+    audience: Array<Record<string, unknown>> | null
+    widerThanStarter: boolean
+  }>(who, 'octotek_kb_import_plan', importArgs(org, target, entries))
+
+export const importBegin = (who: Person, org: string, target: string, entries: ImportEntry[]) =>
+  rpc<{
+    importId: string
+    folders: Record<string, string>
+    files: PlannedFile[]
+    totals: Record<string, number>
+  }>(who, 'octotek_kb_import_begin', importArgs(org, target, entries))

@@ -1,4 +1,3 @@
-import '../../../../../shared/remote-runtime/protocol/protocol-version'
 import { AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY } from '../../../../../shared/automations/automation-runtime-capabilities'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
 import type { AutomationOwnerPrecondition } from '../../../../../shared/automations/ownership/automation-owner-precondition'
@@ -13,32 +12,28 @@ import {
   AutomationCreate,
   AutomationId,
   AutomationList,
-  AutomationRunCancel,
   AutomationRunNow,
+  AutomationRunRef,
   AutomationRuns,
   AutomationUpdate
 } from '../../../../../shared/rpc-contract/automations/automation-params'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/bot-wait-cancel'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
-import { automationForClient, readsGoogleRules } from '../../google-rules-for-client'
+import { automationForClient } from '../../google-rules-for-client'
 import {
   assertBotGroupRoomAutomationCaller,
   targetInCallerChat,
   withCallerHome
 } from './runs-in-caller-chat'
 import { firedWaits, triggerOmissions } from './automation-trigger-omissions'
+import { withLiveBotChatTitle } from './live-bot-chat-title'
 import { getAppEnvironment } from '../../../../../shared/app-lifecycle/app-environment'
 import {
   assertWslMoveAutomationRunsHere,
   withoutWslMoveHostHeldAutomations
 } from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
-import {
-  askedByColleague,
-  colleagueAutomationCreate,
-  colleagueAutomationEditRefusal
-} from '../../../../bots/automation-owner-press'
-import { isPersonRpcCaller } from '../../callers/rpc-caller-identity'
+import { assertColleagueMayEdit, colleagueCreateHold } from './colleague-automation-gates'
 import {
   assertNotStandingAutomation,
   withoutStandingAutomations,
@@ -79,10 +74,6 @@ function refuseFromLookAround(callerSessionId: string | undefined, context: RpcC
   }
 }
 
-/** A person's own window or phone may name any chat; only the agent in one is held to its owner. */
-const fromColleague = (caller: string | undefined, context: RpcContext): boolean =>
-  !isPersonRpcCaller(context) && askedByColleague(context.runtime.bots, caller)
-
 export const AUTOMATION_METHODS = [
   defineMethod({
     name: 'automation.list',
@@ -100,11 +91,9 @@ export const AUTOMATION_METHODS = [
       return {
         ...listed,
         ...(await triggerOmissions(context, listed.automations, fired)),
-        ...(readsGoogleRules(context)
-          ? {}
-          : {
-              automations: listed.automations.map((entry) => automationForClient(entry, context))
-            }),
+        automations: listed.automations.map((entry) =>
+          automationForClient(withLiveBotChatTitle(entry), context)
+        ),
         ...(fired.length > 0 ? { firedWaits: fired } : {})
       }
     }
@@ -118,7 +107,7 @@ export const AUTOMATION_METHODS = [
     handler: async (params, context) => {
       const { runtime } = context
       const automation = automationForClient(
-        runtime.showAutomation(params.id, params.expectedOwner),
+        withLiveBotChatTitle(runtime.showAutomation(params.id, params.expectedOwner)),
         context
       )
       const owner = runtime.automationOwnerPrecondition(params.id)
@@ -148,12 +137,7 @@ export const AUTOMATION_METHODS = [
           : params.bot
       const bot = inChat && withCallerHome(context.runtime, caller, inChat)
       assertBotGroupRoomAutomationCaller(bot, caller, context)
-      const owned = fromColleague(caller, context)
-        ? colleagueAutomationCreate({ once: params.once, routine })
-        : null
-      if (owned && 'refusal' in owned) {
-        throw new InvalidArgumentError(owned.refusal)
-      }
+      const owned = colleagueCreateHold(caller, context, { once: params.once, routine })
       const { plugin } = context
       const input = { ...params, bot, ...owned?.held }
       const automation = plugin
@@ -167,7 +151,7 @@ export const AUTOMATION_METHODS = [
         : await context.runtime.createAutomation(input)
       recordAutomationSavedCard(caller, 'created', automation)
       return {
-        automation: automationForClient(automation, context),
+        automation: automationForClient(withLiveBotChatTitle(automation), context),
         ...(owned ? { awaitsOwner: owned.awaitsOwner } : {}),
         ...(await triggerOmissions(context, [automation]))
       }
@@ -186,10 +170,7 @@ export const AUTOMATION_METHODS = [
       const current = context.runtime.showAutomation(params.id, expectedOwner)
       assertNotStandingAutomation(current)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
-      const refusal = colleagueAutomationEditRefusal(current, params.updates)
-      if (refusal && fromColleague(caller, context)) {
-        throw new InvalidArgumentError(refusal)
-      }
+      assertColleagueMayEdit(caller, context, current, params.updates)
       const automation = await context.runtime.updateAutomation(params.id, params.updates, {
         expectedOwner,
         destination: params.destination,
@@ -198,7 +179,7 @@ export const AUTOMATION_METHODS = [
       })
       recordAutomationSavedCard(caller, 'updated', automation)
       return {
-        automation: automationForClient(automation, context),
+        automation: automationForClient(withLiveBotChatTitle(automation), context),
         ...(await triggerOmissions(context, [automation]))
       }
     }
@@ -236,11 +217,31 @@ export const AUTOMATION_METHODS = [
       }
     }
   }),
+  // Its own method: an older host refuses it instead of dropping the run id and running for today.
+  defineMethod({
+    name: 'automation.rerun',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AutomationRunRef,
+    handler: async (params, context) => {
+      assertWslMoveAutomationRunsHere(
+        context.runtime.showAutomation(params.automationId),
+        userDataPath
+      )
+      return {
+        run: await context.runtime.rerunAutomation(
+          params.automationId,
+          params.runId,
+          mutationOwner(params.automationId, params.expectedOwner, context)
+        )
+      }
+    }
+  }),
   defineMethod({
     name: 'automation.cancelRun',
     permission: 'workspace',
     share: 'not-shared',
-    params: AutomationRunCancel,
+    params: AutomationRunRef,
     handler: async (params, context) => ({
       run: await context.runtime.cancelAutomationRun(
         params.automationId,

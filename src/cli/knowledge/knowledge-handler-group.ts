@@ -10,7 +10,10 @@ export const KNOWLEDGE_HANDLER_GROUP: HandlerGroup = {
     'knowledge get',
     'knowledge mkdir',
     'knowledge upload',
-    'knowledge download'
+    'knowledge download',
+    'knowledge import',
+    'knowledge imports',
+    'knowledge import-status'
   ],
   load: async () => (await import('./knowledge.js')).KNOWLEDGE_HANDLERS
 }

@@ -181,6 +181,14 @@ describe('OctotekWorkspaces', () => {
     expect(await service.openConsole('org-unknown')).toBe(false)
     world.apiBaseUrl = 'http://login.test'
     expect(await service.openConsole('org-acme')).toBe(false)
-    expect(world.opened).toEqual(['https://login.test/company/acme'])
+    // Plain http is only for a service on this computer.
+    world.apiBaseUrl = 'http://127.0.0.1:8788'
+    expect(await service.openConsole('org-acme', 'groups')).toBe(true)
+    world.apiBaseUrl = 'http://localhost.evil.test'
+    expect(await service.openConsole('org-acme')).toBe(false)
+    expect(world.opened).toEqual([
+      'https://login.test/company/acme',
+      'http://127.0.0.1:8788/company/acme/groups'
+    ])
   })
 })

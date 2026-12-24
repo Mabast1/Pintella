@@ -40,9 +40,17 @@ export function kbLevelHint(level: KbLevel, t: Translate): string {
 }
 
 /** "PDF", "Word document", "Folder": what a row is, in the words of an office. */
-export function kbKindLabel(item: Pick<KbItem, 'kind' | 'name'>, t: Translate): string {
-  if (item.kind === 'department') {
+export function kbKindLabel(
+  item: Pick<KbItem, 'kind' | 'name'>,
+  t: Translate,
+  personal = false
+): string {
+  // A person's own library has no departments: its top level is just folders.
+  if (item.kind === 'department' && !personal) {
     return t('octotek.knowledge.kind.department', 'Department')
+  }
+  if (item.kind === 'department') {
+    return t('octotek.knowledge.kind.folder', 'Folder')
   }
   if (item.kind === 'folder') {
     return t('octotek.knowledge.kind.folder', 'Folder')
@@ -72,8 +80,8 @@ export function kbKindLabel(item: Pick<KbItem, 'kind' | 'name'>, t: Translate): 
   }
 }
 
-export function kbKindLine(item: KbItem, t: Translate): string {
-  const kind = kbKindLabel(item, t)
+export function kbKindLine(item: KbItem, t: Translate, personal = false): string {
+  const kind = kbKindLabel(item, t, personal)
   return item.file ? `${kind} · ${formatFileSize(item.file.bytes)}` : kind
 }
 
@@ -194,6 +202,52 @@ export function kbErrorText(code: string, t: Translate): string {
       )
     case 'not_ready':
       return t('octotek.knowledge.error.notReady', 'This file is still being read. Try again soon.')
+    case 'group_not_found':
+      return t('octotek.knowledge.error.groupNotFound', 'That group no longer exists.')
+    case 'imports_not_available':
+      return t(
+        'octotek.knowledge.error.importsNotAvailable',
+        'Importing folders is not available yet.'
+      )
+    case 'import_plan_expired':
+      return t(
+        'octotek.knowledge.error.importPlanExpired',
+        'This preview is too old. Choose the folder or ZIP file again.'
+      )
+    case 'import_empty':
+      return t('octotek.knowledge.error.importEmpty', 'There are no files to import there.')
+    case 'import_too_many_files':
+      return t(
+        'octotek.knowledge.error.importTooManyFiles',
+        'There are more than 20,000 files there. Import a smaller folder, or its subfolders one at a time.'
+      )
+    case 'import_too_big':
+      return t(
+        'octotek.knowledge.error.importTooBig',
+        'The files there add up to more than 5 GB. Import a smaller folder, or its subfolders one at a time.'
+      )
+    case 'too_many_entries':
+      return t(
+        'octotek.knowledge.error.tooManyEntries',
+        'Too many files in one import. Import a smaller folder.'
+      )
+    case 'import_not_found':
+      return t('octotek.knowledge.error.importNotFound', 'This import is no longer kept.')
+    case 'import_not_zip':
+      return t(
+        'octotek.knowledge.error.importNotZip',
+        'This is not a ZIP file, or the ZIP file is damaged.'
+      )
+    case 'import_single_file':
+      return t(
+        'octotek.knowledge.error.importSingleFile',
+        'This is a single file, not a folder or a ZIP file. Upload it instead.'
+      )
+    case 'console_not_opened':
+      return t(
+        'octotek.knowledge.error.consoleNotOpened',
+        'The Organization console could not be opened. Try again, or ask an owner or admin.'
+      )
     case 'invalid_request':
       return t(
         'octotek.knowledge.error.invalid',

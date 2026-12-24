@@ -145,7 +145,10 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   // OctoTEK: signed-in people get their look and preferences on every computer.
   startOctotekSettingsSyncLater(store, fallbackMs)
   // OctoTEK: the CLI's knowledge commands read through this desktop's sign-in, loaded on first use.
-  installKnowledgeForRpc(() => import('../octotek/knowledge/desktop-knowledge'))
+  installKnowledgeForRpc(async () => ({
+    ...(await import('../octotek/knowledge/desktop-knowledge')),
+    imports: await import('../octotek/knowledge/desktop-knowledge-imports')
+  }))
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 

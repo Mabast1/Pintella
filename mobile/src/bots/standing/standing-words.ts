@@ -11,7 +11,7 @@ import {
 import { describeAutomationSchedule } from '../../../../src/shared/automations/scheduling/automation-schedules'
 import { formatAutomationScheduleDescriptor } from '../../automations/automation-schedule-label'
 import type { Translate } from '../../i18n/mobile-i18n'
-import { eventLabel } from '../mobile-bot-sheet-copy'
+import { eventLabel } from '../core/mobile-bot-sheet-copy'
 
 const OPERATIONS: Record<StandingOperation, (t: Translate) => string> = {
   'gmail.search': (t) => t('bots.standing.operation.gmailSearch', 'searches email'),

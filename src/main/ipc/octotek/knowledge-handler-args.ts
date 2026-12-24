@@ -1,6 +1,7 @@
 // OctoTEK: checks for everything the Knowledge page sends over IPC. Null means refuse the call.
 import { isAbsolute } from 'node:path'
 import type { KbLevel } from '../../../shared/octotek/knowledge'
+import type { KbImportSourceKind } from '../../../shared/octotek/knowledge-imports'
 import {
   KB_NAME_MAX_LENGTH,
   KB_QUERY_MAX_LENGTH,
@@ -54,8 +55,22 @@ export function grantTargetArg(value: unknown): KbGrantTarget | null {
   if (value.principalType === 'everyone') {
     return { principalType: 'everyone', principalId: null }
   }
-  const principalId = value.principalType === 'user' ? idArg(value.principalId) : null
-  return principalId ? { principalType: 'user', principalId } : null
+  const principalType =
+    value.principalType === 'user' || value.principalType === 'group' ? value.principalType : null
+  const principalId = principalType ? idArg(value.principalId) : null
+  return principalType && principalId ? { principalType, principalId } : null
+}
+
+export const importKindArg = (value: unknown): KbImportSourceKind | null =>
+  value === 'folder' || value === 'zip' ? value : null
+
+/** The service's import ids of one import, as the page got them from a list. */
+export function idListArg(value: unknown, max: number): string[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > max) {
+    return null
+  }
+  const ids = value.map(idArg)
+  return ids.every((id): id is string => id !== null) ? ids : null
 }
 
 export function queryArg(value: unknown): string | null {

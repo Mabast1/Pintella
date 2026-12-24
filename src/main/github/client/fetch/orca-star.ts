@@ -3,6 +3,7 @@ import { acquire, release } from '../../execution/github-operation-slots'
 import { runAsDefaultWslCliUserAct } from '../../../git/command-runner/hosted-cli/default-wsl-cli-fallback'
 import { noteRateLimitSpend, rateLimitGuard } from '../../api/rate-limit'
 import { RELEASE_REPOSITORY } from '../../../../shared/branding/product-brand'
+import { errorMessage } from '../../../../shared/errors/error-message'
 // Stars go to this fork's repository, not upstream Orca.
 export const ORCA_REPO = RELEASE_REPOSITORY
 
@@ -57,7 +58,7 @@ async function runOrcaStarredCheck(): Promise<boolean | null> {
     }
     return null
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = errorMessage(err)
     // Only a confirmed 404 establishes that the user has not starred.
     if (message.includes('HTTP 404')) {
       noteRateLimitSpend('core', 1)

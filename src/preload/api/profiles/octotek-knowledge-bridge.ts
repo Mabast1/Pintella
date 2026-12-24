@@ -28,5 +28,17 @@ export const octotekKnowledgeBridge: OctotekKnowledgeApi = {
   search: call('search'),
   chooseFiles: call('chooseFiles'),
   upload: call('upload'),
-  download: call('download')
+  download: call('download'),
+  groups: call('groups'),
+  openGroupsConsole: call('openGroupsConsole'),
+  chooseImportSource: call('chooseImportSource'),
+  importSources: call('importSources'),
+  importPlan: call('importPlan'),
+  importStart: call('importStart'),
+  importJobs: call('importJobs'),
+  importJobReport: call('importJobReport'),
+  importCancel: call('importCancel'),
+  importDismiss: call('importDismiss'),
+  imports: call('imports'),
+  importReport: call('importReport')
 }

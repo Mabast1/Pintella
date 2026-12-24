@@ -32,7 +32,6 @@ import {
   usageLimitAlreadyNoted
 } from './bot-look-around-failures'
 import {
-  BACKGROUND_RUN_STOP_GRACE_MS,
   awaitRunEnd,
   stopIfKept,
   runGate,
@@ -45,9 +44,6 @@ import { UnsettledBotSessions } from './bot-unsettled-sessions'
 
 /** A look still going after this long awake is stopped on its host and recorded as stopped. */
 export const LOOK_RUN_LIMIT_MS = 10 * 60 * 1000
-/** How long a stopped look's turn gets to end before its Stop is asked again. */
-export const LOOK_STOP_GRACE_MS = BACKGROUND_RUN_STOP_GRACE_MS
-
 export const LOOK_FAILURE_CODES = {
   unfinished: botFailure('lookUnfinished'),
   timedOut: botFailure('lookTimedOut', { minutes: LOOK_RUN_LIMIT_MS / 60_000 }),

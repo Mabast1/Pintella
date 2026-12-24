@@ -5,6 +5,7 @@ import type { KbUsage } from '../../../../shared/octotek/knowledge'
 import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { formatFileSize } from '../../../../shared/text/format-bytes'
 import { kb } from './knowledge-client'
+import { kbCount } from './knowledge-import-numbers'
 
 /** A quiet footer: how much is stored against the plan. Hidden for people who may not see it. */
 export function KnowledgeUsageLine({
@@ -36,13 +37,14 @@ export function KnowledgeUsageLine({
   }
   const documents =
     usage.documentLimit === null
-      ? t('octotek.knowledge.usage.documents', '{{count}} documents', {
+      ? t('octotek.knowledge.usage.documentsShown', '{{shown}} documents', {
           count: usage.documents,
-          defaultValue_one: '{{count}} document'
+          shown: kbCount(usage.documents),
+          defaultValue_one: '{{shown}} document'
         })
       : t('octotek.knowledge.usage.documentsOf', '{{used}} of {{limit}} documents', {
-          used: usage.documents,
-          limit: usage.documentLimit
+          used: kbCount(usage.documents),
+          limit: kbCount(usage.documentLimit)
         })
   const storage =
     usage.storageLimitBytes === null

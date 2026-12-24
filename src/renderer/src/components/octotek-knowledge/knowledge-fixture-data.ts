@@ -9,7 +9,7 @@ import type {
   KbUsage
 } from '../../../../shared/octotek/knowledge'
 
-const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+export const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
 export const ORG_STATUS: KbStatus = {
   available: true,
@@ -18,7 +18,8 @@ export const ORG_STATUS: KbStatus = {
   orgName: 'Harbor Dental Group',
   personal: false,
   role: 'admin',
-  maxFileBytes: 25 * 1024 * 1024
+  maxFileBytes: 25 * 1024 * 1024,
+  features: { groups: true, imports: true }
 }
 
 export const PERSONAL_STATUS: KbStatus = {

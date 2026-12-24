@@ -56,3 +56,19 @@ export const KnowledgeUploadParams = lazyZodSchema(() =>
 export const KnowledgeDownloadParams = lazyZodSchema(() =>
   z.object({ ...caller(), itemId: itemId(), destinationPath: filePath() })
 )
+
+export const KnowledgeImportPlanParams = lazyZodSchema(() =>
+  z.object({ ...caller(), sourcePath: filePath(), targetId: itemId() })
+)
+
+export const KnowledgeImportStartParams = lazyZodSchema(() =>
+  z.object({ ...caller(), planId: itemId() })
+)
+
+export const KnowledgeImportJobParams = lazyZodSchema(() =>
+  z.object({ ...caller(), jobId: itemId() })
+)
+
+export const KnowledgeImportStatusParams = lazyZodSchema(() =>
+  z.object({ ...caller(), importId: itemId() })
+)

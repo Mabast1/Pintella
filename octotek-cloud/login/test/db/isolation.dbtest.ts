@@ -26,6 +26,7 @@ type World = {
   member: Person
   guest: Person
   pending: Invite
+  group: string
 }
 
 // Two full organizations, each with every role, a pending invite, support access and a domain row,
@@ -50,7 +51,16 @@ async function makeWorld(): Promise<World> {
     organization.id,
     `${organization.slug}.example.test`
   ])
-  return { organization, admin, member, guest, pending }
+  const group = await rpc(organization.owner, 'octotek_org_group_create', {
+    p_org: organization.id,
+    p_name: 'Fixture group'
+  })
+  await rpc(organization.owner, 'octotek_org_group_members_add', {
+    p_org: organization.id,
+    p_group: group.id,
+    p_users: [member.id, guest.id]
+  })
+  return { organization, admin, member, guest, pending, group: group.id }
 }
 
 let a: World
@@ -349,7 +359,19 @@ describe('people functions across organizations', () => {
       octotek_org_support_get: [{ p_org }, 'org_not_found'],
       octotek_org_support_grant: [{ p_org, p_hours: 672, p_reason: 'let me in' }, 'org_not_found'],
       octotek_org_support_revoke: [{ p_org }, 'org_not_found'],
-      octotek_org_audit_list: [{ p_org }, 'org_not_found']
+      octotek_org_audit_list: [{ p_org }, 'org_not_found'],
+      octotek_org_group_list: [{ p_org }, 'org_not_found'],
+      octotek_org_group_create: [{ p_org, p_name: 'Planted' }, 'org_not_found'],
+      octotek_org_group_update: [{ p_org, p_group: b.group, p_name: 'Renamed' }, 'org_not_found'],
+      octotek_org_group_delete: [{ p_org, p_group: b.group }, 'org_not_found'],
+      octotek_org_group_members_add: [
+        { p_org, p_group: b.group, p_users: [a.member.id] },
+        'org_not_found'
+      ],
+      octotek_org_group_members_remove: [
+        { p_org, p_group: b.group, p_users: [b.member.id] },
+        'org_not_found'
+      ]
     }
   }
 
@@ -420,7 +442,28 @@ describe('people functions across organizations', () => {
         { p_org, p_user: b.member.id, p_status: 'active' },
         'member_not_found'
       ],
-      ['octotek_org_transfer_primary', { p_org, p_user: b.member.id }, 'member_not_found']
+      ['octotek_org_transfer_primary', { p_org, p_user: b.member.id }, 'member_not_found'],
+      [
+        'octotek_org_group_update',
+        { p_org, p_group: b.group, p_name: 'Renamed' },
+        'group_not_found'
+      ],
+      ['octotek_org_group_delete', { p_org, p_group: b.group }, 'group_not_found'],
+      [
+        'octotek_org_group_members_add',
+        { p_org, p_group: b.group, p_users: [a.member.id] },
+        'group_not_found'
+      ],
+      [
+        'octotek_org_group_members_remove',
+        { p_org, p_group: b.group, p_users: [b.member.id] },
+        'group_not_found'
+      ],
+      [
+        'octotek_org_group_members_add',
+        { p_org, p_group: a.group, p_users: [b.member.id] },
+        'member_not_found'
+      ]
     ]
     for (const [name, args, expected] of mixed) {
       expect(await outcome(rpc(owner, name, args)), name).toBe(expected)

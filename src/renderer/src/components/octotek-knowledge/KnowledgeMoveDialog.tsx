@@ -12,48 +12,16 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
-import type { KbAccessEntry, KbItem, KbMovePreview } from '../../../../shared/octotek/knowledge'
+import {
+  kbMoveChanges,
+  type KbItem,
+  type KbMovePreview
+} from '../../../../shared/octotek/knowledge'
 import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
+import { KnowledgeAudienceList } from './KnowledgeAudienceList'
 import { KnowledgeItemIcon } from './KnowledgeItemIcon'
 import { crumbOf, kb, type KbCrumb } from './knowledge-client'
-import { canEdit, kbErrorText, kbLevelLabel } from './knowledge-labels'
-
-const entryKey = (entry: KbAccessEntry): string =>
-  `${entry.principalType}:${entry.principalId ?? ''}`
-
-function AudienceList({
-  title,
-  entries,
-  orgName
-}: {
-  title: string
-  entries: readonly KbAccessEntry[]
-  orgName: string
-}): React.JSX.Element | null {
-  const t = useTranslate()
-  if (entries.length === 0) {
-    return null
-  }
-  return (
-    <div className="min-w-0">
-      <h3 className="text-xs font-semibold">{title}</h3>
-      <ul className="mt-1 space-y-0.5 text-[13px] text-muted-foreground">
-        {entries.map((entry) => (
-          <li key={entryKey(entry)} className="flex min-w-0 gap-2">
-            <span className="min-w-0 flex-1 truncate">
-              {entry.principalType === 'everyone'
-                ? t('octotek.knowledge.share.everyoneIn', 'Everyone in {{organization}}', {
-                    organization: orgName
-                  })
-                : (entry.email ?? t('octotek.knowledge.share.unknownPerson', 'Former member'))}
-            </span>
-            <span className="shrink-0">{kbLevelLabel(entry.level, t)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
+import { canEdit, kbErrorText } from './knowledge-labels'
 
 /** Pick a folder, then move. A move that changes who has access asks first, naming those people. */
 export function KnowledgeMoveDialog({
@@ -135,10 +103,7 @@ export function KnowledgeMoveDialog({
     setError(moved.error)
   }
 
-  const before = new Set(preview?.before.map(entryKey))
-  const after = new Set(preview?.after.map(entryKey))
-  const gains = preview?.after.filter((entry) => !before.has(entryKey(entry))) ?? []
-  const loses = preview?.before.filter((entry) => !after.has(entryKey(entry))) ?? []
+  const { gains, losses: loses } = preview ? kbMoveChanges(preview) : { gains: [], losses: [] }
 
   return (
     <Dialog open onOpenChange={(open) => !open && !working && onClose()}>
@@ -161,12 +126,12 @@ export function KnowledgeMoveDialog({
         </DialogHeader>
         {preview ? (
           <div className="grid gap-3">
-            <AudienceList
+            <KnowledgeAudienceList
               title={t('octotek.knowledge.move.gains', 'Will get access')}
               entries={gains}
               orgName={orgName}
             />
-            <AudienceList
+            <KnowledgeAudienceList
               title={t('octotek.knowledge.move.loses', 'Will lose access')}
               entries={loses}
               orgName={orgName}

@@ -16,7 +16,7 @@ import { botTarget } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { StandingLogEntry } from '../../../../../shared/bots/standing-instruction-log-entry'
 import type { StandingInstructionView } from '../../../../../shared/bots/standing-instruction-view'
-import { botToolErrorMessage } from '../bot-tools-client'
+import { botToolErrorMessage } from '../tools/bot-tools-client'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'
 import {
   standingFilledText,

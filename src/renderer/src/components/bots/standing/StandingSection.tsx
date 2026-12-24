@@ -13,7 +13,7 @@ import type {
 } from '../../../../../shared/bots/standing-instruction-view'
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import { BotPanelSection } from '../BotPanelSection'
-import { botToolErrorMessage } from '../bot-tools-client'
+import { botToolErrorMessage } from '../tools/bot-tools-client'
 import { useBotPanelFold } from '../use-bot-panel-fold'
 import {
   chooseStanding,

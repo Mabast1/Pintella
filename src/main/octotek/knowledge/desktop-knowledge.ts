@@ -6,11 +6,13 @@ import { OCTOTEK_LOGIN_ACTIVE } from '../../../shared/branding/cloud-sign-in'
 import {
   KB_MAX_FILE_BYTES,
   kbMimeForName,
+  type KbFeatures,
   type KbPerson,
   type KbResult,
   type KbStatus,
   type KbUploadResult
 } from '../../../shared/octotek/knowledge'
+import { isActiveCloudFlagOff } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { currentAccount, getActiveOctotekWorkspace } from '../workspaces/desktop-workspaces'
 import { WorkspacesRequestError } from '../workspaces/workspaces-client'
@@ -31,14 +33,21 @@ const HEALTH_GAP_MS = 5 * 60_000
 const fetchImpl: KnowledgeFetch = (url, init) => mainSessionFetch(url, init)
 const fail = <T>(error: string): KbResult<T> => ({ ok: false, error })
 
-let health: { at: number; maxFileBytes: number | null } | null = null
+type Health = { at: number; maxFileBytes: number | null; features: KbFeatures }
+let health: Health | null = null
 
-async function maxFileBytes(apiBaseUrl: string): Promise<number | null> {
+/** What the service says about itself; an older one lists no features, so the app offers none. */
+async function serviceHealth(apiBaseUrl: string): Promise<Health> {
   if (!health || Date.now() - health.at > HEALTH_GAP_MS) {
     const answer = await knowledgeHealth(fetchImpl, apiBaseUrl)
-    health = { at: Date.now(), maxFileBytes: answer?.maxFileBytes ?? null }
+    const listed: unknown[] = Array.isArray(answer?.features) ? answer.features : []
+    health = {
+      at: Date.now(),
+      maxFileBytes: answer?.maxFileBytes ?? null,
+      features: { groups: listed.includes('groups'), imports: listed.includes('imports') }
+    }
   }
-  return health.maxFileBytes
+  return health
 }
 
 const NOT_AVAILABLE: KbStatus = {
@@ -58,7 +67,7 @@ export async function getKnowledgeStatus(
   if (!account) {
     return NOT_AVAILABLE
   }
-  const limit = await maxFileBytes(account.apiBaseUrl)
+  const { maxFileBytes: limit, features } = await serviceHealth(account.apiBaseUrl)
   const active = scope === 'organization' ? await getActiveOctotekWorkspace() : null
   const team = active && active.kind === 'team' ? active : null
   return {
@@ -68,20 +77,32 @@ export async function getKnowledgeStatus(
     orgName: team?.name ?? null,
     personal: !team,
     role: team?.role ?? 'owner',
-    maxFileBytes: limit
+    maxFileBytes: limit,
+    // The sign-in service can also say that it has no groups.
+    features: { ...features, groups: features.groups && !isActiveCloudFlagOff('octotek.groups') }
   }
 }
 
-async function connect<T>(
+/** The organization a scope reads right now; an import keeps it for all of its calls. */
+export async function knowledgeOrgId(scope: KnowledgeScope): Promise<string | null> {
+  const account = OCTOTEK_LOGIN_ACTIVE ? await currentAccount() : null
+  const active = account && scope === 'organization' ? await getActiveOctotekWorkspace() : null
+  return account ? (active && active.kind === 'team' ? active.id : account.userId) : null
+}
+
+export async function connect<T>(
   scope: KnowledgeScope,
-  operation: (connection: KnowledgeConnection) => Promise<KbResult<T>>
+  operation: (connection: KnowledgeConnection) => Promise<KbResult<T>>,
+  /** Set to stay in one organization even when the person switches to another meanwhile. */
+  pinnedOrgId?: string
 ): Promise<KbResult<T>> {
   const account = OCTOTEK_LOGIN_ACTIVE ? await currentAccount() : null
   if (!account) {
     return fail('not_signed_in')
   }
-  const active = scope === 'organization' ? await getActiveOctotekWorkspace() : null
-  const orgId = active && active.kind === 'team' ? active.id : account.userId
+  const active =
+    pinnedOrgId === undefined && scope === 'organization' ? await getActiveOctotekWorkspace() : null
+  const orgId = pinnedOrgId ?? (active && active.kind === 'team' ? active.id : account.userId)
   try {
     const result = await account.withAccessToken((accessToken) =>
       operation({ fetch: fetchImpl, apiBaseUrl: account.apiBaseUrl, accessToken, orgId }).catch(

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { OCTOTEK_MASCOT_NAMES } from '../../../../shared/branding/octotek-mascots'
-import { NewBotDialog } from './NewBotDialog'
+import { NewBotDialog } from './create/NewBotDialog'
 
 vi.mock('@/lib/bot-catalog', () => ({
   createBot: async () => ({ id: 'bot-1', name: 'Pip', hostId: 'local' }),

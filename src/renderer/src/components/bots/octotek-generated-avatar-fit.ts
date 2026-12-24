@@ -1,7 +1,7 @@
 // OctoTEK: a generated octopus, before the usual square crop, gets no background and the built-in
 // octopi's size and centering. Anything that fails leaves the picture as it came.
 import { BOT_AVATAR_SIZE } from '../../../../shared/bot-avatar'
-import { avatarPngFromBlob } from './bot-avatar-intake'
+import { avatarPngFromBlob } from './avatars/bot-avatar-intake'
 import {
   clearFaintHaze,
   clearFlatBackground,

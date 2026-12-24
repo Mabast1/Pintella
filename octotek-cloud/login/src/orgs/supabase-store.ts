@@ -40,7 +40,7 @@ function safeJson(text: string): unknown {
 }
 
 // The shared call() keeps only `code`; the database puts the refusal in `message`.
-async function callRpc(
+export async function callRpc(
   fetchImpl: Fetch,
   url: string,
   headers: Record<string, string>,

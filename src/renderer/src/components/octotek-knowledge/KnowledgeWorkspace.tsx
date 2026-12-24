@@ -11,19 +11,27 @@ import { RailPageBody } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOsFileDropOwner } from '@/lib/files/drop/use-os-file-drop-owner'
 import { appStoreActions } from '@/store/actions'
-import type { KbItem, KbSearchResult, KbStatus } from '../../../../shared/octotek/knowledge'
+import {
+  kbHasFeature,
+  type KbItem,
+  type KbSearchResult,
+  type KbStatus
+} from '../../../../shared/octotek/knowledge'
 import type { KbLocalFile, KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { KnowledgeDialogs } from './KnowledgeDialogs'
+import { KnowledgeImportMenu } from './KnowledgeImportMenu'
 import { KnowledgeItemList } from './KnowledgeItemList'
 import { KnowledgeSearchResults } from './KnowledgeSearchResults'
 import { KnowledgeEmpty, KnowledgeLoadError, KnowledgeSkeleton } from './KnowledgeStates'
 import { KnowledgeToolbar } from './KnowledgeToolbar'
+import { kbDropKind, type KbDropKind } from './knowledge-drop-hint'
 import { KnowledgeUploadPanel } from './KnowledgeUploadPanel'
 import { KnowledgeUsageLine } from './KnowledgeUsageLine'
 import { crumbOf, kb, kbTrailTo, type KbCrumb } from './knowledge-client'
 import { canEdit, kbErrorText } from './knowledge-labels'
 import { useKnowledgeActions, type KbDialog } from './use-knowledge-actions'
 import { useKnowledgeFolder } from './use-knowledge-folder'
+import { useKnowledgeImports } from './use-knowledge-imports'
 import { useKnowledgeSearch } from './use-knowledge-search'
 import { useKnowledgeUploads } from './use-knowledge-uploads'
 
@@ -71,7 +79,7 @@ export function KnowledgeWorkspace({
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<KbDialog | null>(null)
   const [usageKey, setUsageKey] = useState(0)
-  const [dragging, setDragging] = useState(false)
+  const [dragging, setDragging] = useState<KbDropKind | null>(null)
   const dragDepth = useRef(0)
   const current = trail.at(-1) ?? null
   const folder = useKnowledgeFolder(scope, trashed ? null : (current?.id ?? null), trashed)
@@ -83,14 +91,19 @@ export function KnowledgeWorkspace({
   const uploads = useKnowledgeUploads(scope, status.maxFileBytes, changed)
   const search = useKnowledgeSearch(scope, text)
   const searching = search.query !== ''
+  const isAdmin = status.role === 'owner' || status.role === 'admin'
   const canUpload = !trashed && !searching && current !== null && canEdit(current.level)
   const canCreate =
-    !trashed &&
-    !searching &&
-    (current
-      ? canEdit(current.level)
-      : personal || status.role === 'owner' || status.role === 'admin')
+    !trashed && !searching && (current ? canEdit(current.level) : personal || isAdmin)
 
+  const canImport = kbHasFeature(status, 'imports')
+  const imports = useKnowledgeImports({
+    scope,
+    enabled: canImport,
+    orgName: status.orgName ?? rootName,
+    personal,
+    onChanged: changed
+  })
   const openFolder = useCallback((item: KbItem) => {
     setHighlightId(null)
     setTrail((steps) => [...steps, crumbOf(item)])
@@ -132,7 +145,7 @@ export function KnowledgeWorkspace({
     kind: 'files',
     onFiles: (files) => {
       dragDepth.current = 0
-      setDragging(false)
+      setDragging(null)
       if (!canUpload || !current) {
         toast.message(
           t(
@@ -142,7 +155,34 @@ export function KnowledgeWorkspace({
         )
         return
       }
-      uploads.add(localFiles(files), { parentId: current.id })
+      const dropped = localFiles(files)
+      const target = current
+      if (!canImport) {
+        uploads.add(dropped, { parentId: target.id })
+        return
+      }
+      // A folder or a ZIP file is imported with its tree; anything else uploads as before.
+      void kb()
+        .importSources(dropped.map((file) => file.path))
+        .catch(() => [])
+        .then((sources) => {
+          const taken = new Set(sources.map((source) => source.path))
+          uploads.add(
+            dropped.filter((file) => !taken.has(file.path)),
+            { parentId: target.id }
+          )
+          if (sources.length > 0) {
+            imports.begin(sources[0], target)
+          }
+          if (sources.length > 1) {
+            toast.message(
+              t(
+                'octotek.knowledge.import.oneAtATime',
+                'One folder or ZIP file is imported at a time. Drop the others after this one.'
+              )
+            )
+          }
+        })
     }
   })
   const dragHasFiles = (event: React.DragEvent): boolean =>
@@ -208,6 +248,13 @@ export function KnowledgeWorkspace({
               disabled={!canCreate}
               onClick={() => setDialog({ kind: 'newFolder' })}
             />
+            {canImport ? (
+              <KnowledgeImportMenu
+                disabled={!canUpload || !current}
+                onChoose={(kind) => current && imports.choose(kind, current)}
+                onRecent={imports.openRecent}
+              />
+            ) : null}
             <RailPagePrimaryButton
               icon={<Upload className="size-3.5" />}
               label={t('octotek.knowledge.upload.action', 'Upload')}
@@ -246,6 +293,7 @@ export function KnowledgeWorkspace({
           setTrashed((value) => !value)
         }}
       />
+      {imports.rows}
       <RailPageBody className="relative">
         <div
           ref={attachDrop}
@@ -253,13 +301,13 @@ export function KnowledgeWorkspace({
           onDragEnter={(event) => {
             if (dragHasFiles(event)) {
               dragDepth.current += 1
-              setDragging(true)
+              setDragging(canImport ? kbDropKind(Array.from(event.dataTransfer.items)) : 'upload')
             }
           }}
           onDragLeave={(event) => {
             if (dragHasFiles(event)) {
               dragDepth.current = Math.max(0, dragDepth.current - 1)
-              setDragging(dragDepth.current > 0)
+              setDragging((kind) => (dragDepth.current > 0 ? kind : null))
             }
           }}
         >
@@ -270,9 +318,17 @@ export function KnowledgeWorkspace({
             aria-hidden
             className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-lg border border-dashed border-ring bg-background/80 text-sm font-medium"
           >
-            {t('octotek.knowledge.drop.hint', 'Drop to upload to "{{folder}}"', {
-              folder: current?.name ?? ''
-            })}
+            {dragging === 'import'
+              ? t('octotek.knowledge.drop.hintImport', 'Drop to import into "{{folder}}"', {
+                  folder: current?.name ?? ''
+                })
+              : dragging === 'add'
+                ? t('octotek.knowledge.drop.hintAdd', 'Drop to add to "{{folder}}"', {
+                    folder: current?.name ?? ''
+                  })
+                : t('octotek.knowledge.drop.hint', 'Drop to upload to "{{folder}}"', {
+                    folder: current?.name ?? ''
+                  })}
           </div>
         ) : null}
         <KnowledgeUploadPanel rows={uploads.rows} onClose={uploads.clearFinished} />
@@ -283,9 +339,11 @@ export function KnowledgeWorkspace({
         scope={scope}
         parentId={current?.id ?? null}
         orgName={status.orgName ?? rootName}
+        groups={!personal && kbHasFeature(status, 'groups') ? { canManage: isAdmin } : undefined}
         changed={changed}
         onClose={() => setDialog(null)}
       />
+      {imports.dialogs}
     </>
   )
 }

@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import { BotSchema, type Bot } from '../../shared/bot-types'
 import type { JournalConnectorReplyRow } from '../../shared/agent-session/journal/journal-connector-reply'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
@@ -655,7 +656,9 @@ describe('TelegramBridge', () => {
     await vi.waitFor(() => {
       expect(
         fake.recordedCalls.some(
-          (c) => c.method === 'sendMessage' && c.body.text === 'Needs attention in Orca.'
+          (c) =>
+            c.method === 'sendMessage' &&
+            c.body.text === `Needs attention in ${PRODUCT_DISPLAY_NAME}.`
         )
       ).toBe(true)
     })

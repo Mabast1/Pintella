@@ -16,8 +16,9 @@ import type { AdminStore, DeviceReport, MfaProvider } from './admin-supabase'
 import { deviceReport } from './device-report'
 import type { ResourceFiles } from './resources'
 import { ORGS_FLAG, createOrgApi } from './orgs/api'
+import { GROUPS_FLAG } from './orgs/groups-api'
 import { COMPANY_CALLBACK_FLAG, createCompanyConsole } from './orgs/company-console'
-import type { InviteMailer, OrgStore, StaffOrgStore } from './orgs/types'
+import type { GroupStore, InviteMailer, OrgStore, StaffOrgStore } from './orgs/types'
 import {
   UpstreamError,
   type AuthProvider,
@@ -37,7 +38,7 @@ export type HandlerDeps = {
   /** Super admin portal (/admin) and device check-ins; off when missing. */
   admin?: { mfa: MfaProvider; store: AdminStore; resources?: ResourceFiles }
   /** Organizations, seats and invites; also needs config.orgsEnabled. */
-  orgs?: { store: OrgStore; staff?: StaffOrgStore; mailer?: InviteMailer }
+  orgs?: { store: OrgStore; staff?: StaffOrgStore; mailer?: InviteMailer; groups?: GroupStore }
   /** The knowledge service (/v1/knowledge), which checks each caller's token itself; off when missing. */
   knowledge?: (request: Request) => Promise<Response>
   now?: () => number
@@ -128,7 +129,9 @@ function organizations(user: SupabaseUser) {
   return [{ orgId: user.id, name: 'Personal', role: 'owner' }]
 }
 
-function capabilities(now: number, orgs: boolean, knowledge = false) {
+type Features = { orgs: boolean; knowledge: boolean; groups: boolean }
+
+function capabilities(now: number, { orgs, knowledge, groups }: Features) {
   // relay.use: every OctoTEK account may pair a phone through the OctoTEK relay.
   return {
     flags: {
@@ -136,20 +139,21 @@ function capabilities(now: number, orgs: boolean, knowledge = false) {
       [COLLEAGUE_SYNC_FLAG]: true,
       'relay.use': true,
       ...(orgs ? { [ORGS_FLAG]: true } : {}),
-      ...(knowledge ? { [KNOWLEDGE_FLAG]: true } : {})
+      ...(knowledge ? { [KNOWLEDGE_FLAG]: true } : {}),
+      ...(groups ? { [GROUPS_FLAG]: true } : {})
     },
     refreshedAt: now
   }
 }
 
-function sessionBody(session: SupabaseSession, now: number, orgs: boolean, knowledge = false) {
+function sessionBody(session: SupabaseSession, now: number, features: Features) {
   return {
     accessToken: session.accessToken,
     refreshToken: session.refreshToken,
     expiresAt: session.expiresAt,
     cloud: cloudSummary(session.user, now),
     organizations: organizations(session.user),
-    capabilities: capabilities(now, orgs, knowledge)
+    capabilities: capabilities(now, features)
   }
 }
 
@@ -221,6 +225,11 @@ export function createHandler(
   const orgsOn = Boolean(config.orgsEnabled && deps.orgs)
   // Knowledge lives inside organizations (a Personal space included), so it needs them on.
   const knowledgeOn = Boolean(orgsOn && deps.knowledge)
+  const features: Features = {
+    orgs: orgsOn,
+    knowledge: knowledgeOn,
+    groups: Boolean(orgsOn && deps.orgs?.groups)
+  }
 
   /** Notes which computer (or relay host) used an account; never blocks or fails the request. */
   function noteDevice(defer: Defer, report: DeviceReport | null): void {
@@ -454,7 +463,7 @@ export function createHandler(
     }
     const session = JSON.parse(unseal(issued.sealedSession, config.codeSecret)) as SupabaseSession
     noteDevice(defer, deviceReport(request, session.user.id, str(body.machineId), 'seen'))
-    return json(200, sessionBody(session, now(), orgsOn, knowledgeOn))
+    return json(200, sessionBody(session, now(), features))
   }
 
   async function refresh(request: Request, defer: Defer): Promise<Response> {
@@ -466,7 +475,7 @@ export function createHandler(
     try {
       const session = await auth.refresh(refreshToken)
       noteDevice(defer, deviceReport(request, session.user.id, str(body.machineId), 'seen'))
-      return json(200, sessionBody(session, now(), orgsOn, knowledgeOn))
+      return json(200, sessionBody(session, now(), features))
     } catch (error) {
       // The app signs out only on this exact answer, so outages must not look like it.
       if (error instanceof UpstreamError && (error.status === 400 || error.status === 401)) {
@@ -497,6 +506,7 @@ export function createHandler(
           store: deps.orgs.store,
           staff: deps.orgs.staff,
           mailer: deps.orgs.mailer,
+          groups: deps.orgs.groups,
           requireUser,
           publicUrl: (request) => config.publicUrl || url0(request),
           now
@@ -511,6 +521,7 @@ export function createHandler(
           store: deps.orgs.store,
           staff: deps.orgs.staff,
           mailer: deps.orgs.mailer,
+          groups: deps.orgs.groups,
           now
         })
       : null
@@ -560,7 +571,7 @@ export function createHandler(
     return json(200, {
       cloud: cloudSummary(user, now()),
       organizations: organizations(user),
-      capabilities: capabilities(now(), orgsOn, knowledgeOn)
+      capabilities: capabilities(now(), features)
     })
   }
 
@@ -575,7 +586,7 @@ export function createHandler(
     if (!refreshToken) {
       return json(400, { error: 'invalid_request' })
     }
-    return json(200, sessionBody(await auth.refresh(refreshToken), now(), orgsOn, knowledgeOn))
+    return json(200, sessionBody(await auth.refresh(refreshToken), now(), features))
   }
 
   async function org(request: Request): Promise<Response> {
@@ -587,7 +598,7 @@ export function createHandler(
     return json(200, {
       cloud: cloudSummary(user, now()),
       organizations: organizations(user),
-      capabilities: capabilities(now(), orgsOn, knowledgeOn)
+      capabilities: capabilities(now(), features)
     })
   }
 

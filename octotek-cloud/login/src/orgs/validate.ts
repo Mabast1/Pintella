@@ -9,6 +9,10 @@ import {
 export const ORG_NAME_MAX = 80
 export const SUPPORT_REASON_MAX = 500
 export const EMAIL_MAX = 254
+export const GROUP_NAME_MAX = 80
+export const GROUP_DESCRIPTION_MAX = 300
+/** People one call may add to or remove from a group. */
+export const GROUP_USERS_MAX = 200
 export const AUDIT_PAGE_DEFAULT = 50
 export const AUDIT_PAGE_MAX = 200
 
@@ -51,6 +55,31 @@ export function parseOrgName(value: unknown): string | null {
     !/:\/\/|www\./i.test(name)
   return ok ? name : null
 }
+
+/** A group name: trimmed, single spaces, 1 to 80 characters. Null when it is not. */
+export function parseGroupName(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const name = value.trim().replace(/\s+/g, ' ')
+  return name.length >= 1 && name.length <= GROUP_NAME_MAX && !UNSAFE_TEXT.test(name) ? name : null
+}
+
+/** Optional: '' clears it. Null when it is not text, too long or holds control characters. */
+export function parseGroupDescription(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const description = value.trim().replace(/\s+/g, ' ')
+  return description.length <= GROUP_DESCRIPTION_MAX && !UNSAFE_TEXT.test(description)
+    ? description
+    : null
+}
+
+/** 1 to 200 distinct user ids. Null when the list is empty, too long or holds anything else. */
+export function parseUserIds(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > GROUP_USERS_MAX) return null
+  return value.every(isUuid) ? [...new Set(value.map((id) => id.toLowerCase()))] : null
+}
+
+/** A message for the person who sent a form, shown back on the page they came from. */
+export class FormError extends Error {}
 
 export function parseSupportHours(value: unknown): number | null {
   return typeof value === 'number' && SUPPORT_ACCESS_HOURS.includes(value) ? value : null

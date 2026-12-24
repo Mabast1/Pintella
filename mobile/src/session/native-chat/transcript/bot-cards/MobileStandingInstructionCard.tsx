@@ -17,7 +17,7 @@ import {
   standingStepChoices
 } from '../../../../../../src/shared/bots/standing-instruction-words'
 import { errorMessage } from '../../../../../../src/shared/errors/error-message'
-import { useHostBotById } from '../../../../bots/host-bot-store'
+import { useHostBotById } from '../../../../bots/core/host-bot-store'
 import { MobileStandingTerms } from '../../../../bots/standing/MobileStandingTerms'
 import {
   standingConfirm,

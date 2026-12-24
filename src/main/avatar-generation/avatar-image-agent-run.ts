@@ -12,6 +12,7 @@ import {
   resolveGrokSessionsDir
 } from '../../shared/agent-hook-listener/providers/grok/grok-session-paths'
 import { removeTree } from '../../shared/file-write/windows-transient-lock-removal'
+import { CODEX_DISABLE_PLUGINS_ARGS } from '../codex-cli/codex-read-only-app-server-args'
 import {
   findSourceControlAgentBinary,
   spawnSourceControlAgent
@@ -31,11 +32,7 @@ import {
   isStrictDescendant,
   readContainedAvatarImage
 } from './avatar-image-file-read'
-import {
-  avatarRunPrompt,
-  withStyleReference,
-  type AvatarRunInput
-} from './octotek-avatar-style-reference-copy'
+import * as styleReference from './octotek-avatar-style-reference-copy'
 import {
   agentReplyText,
   avatarRunFailure,
@@ -79,6 +76,7 @@ function agentArgs(agent: AvatarImageAgent, cwd: string, prompt: string): string
       '--ephemeral',
       '-s',
       'read-only',
+      ...CODEX_DISABLE_PLUGINS_ARGS,
       '-c',
       'model_reasoning_effort="low"',
       '-C',
@@ -182,7 +180,9 @@ async function readGeneratedImage(
 }
 
 /** Runs the agent once in an empty temp folder; `signal` stops it and its process tree. */
-export async function runAvatarImageAgent(input: AvatarRunInput): Promise<AvatarRunOutcome> {
+export async function runAvatarImageAgent(
+  input: styleReference.AvatarRunInput
+): Promise<AvatarRunOutcome> {
   const { agent, env, signal } = input
   if (signal.aborted) {
     return { ok: false, error: 'canceled' }
@@ -192,7 +192,7 @@ export async function runAvatarImageAgent(input: AvatarRunInput): Promise<Avatar
   let antigravitySnapshot: AntigravityPreRunSnapshot | null = null
   let antigravityOwnedIds: string[] = []
   try {
-    const { prompt, reference } = await avatarRunPrompt(input, cwd)
+    const { prompt, reference } = await styleReference.avatarRunPrompt(input, cwd)
     if (agent === 'grok') {
       // A file keeps the prompt out of argv: no Windows shim quoting, nothing in `ps`.
       await writeFile(join(cwd, PROMPT_FILE), prompt, 'utf-8')
@@ -223,7 +223,7 @@ export async function runAvatarImageAgent(input: AvatarRunInput): Promise<Avatar
         child = spawnSourceControlAgent({
           ...launch,
           binary,
-          args: withStyleReference(agentArgs(agent, cwd, prompt), reference),
+          args: styleReference.withStyleReference(agentArgs(agent, cwd, prompt), reference),
           stdinMode: agent === 'codex' ? 'pipe' : 'ignore'
         })
       } catch (error) {

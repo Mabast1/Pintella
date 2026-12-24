@@ -122,10 +122,11 @@ export class OctotekWorkspaces {
   }
 
   /** Opens a company's web console, for its owners and admins only. */
-  async openConsole(workspaceId: string): Promise<boolean> {
+  async openConsole(workspaceId: string, page?: 'groups'): Promise<boolean> {
     await this.adopt()
     const target = this.workspaces().find((workspace) => workspace.id === workspaceId)
-    const path = target ? octotekWorkspaceConsolePath(target) : null
+    const home = target ? octotekWorkspaceConsolePath(target) : null
+    const path = home && page ? `${home}/${page}` : home
     if (!path || !this.apiBaseUrl) {
       return false
     }
@@ -135,7 +136,9 @@ export class OctotekWorkspaces {
     } catch {
       return false
     }
-    if (url.protocol !== 'https:') {
+    // Plain http only reaches a service on this computer, for local development.
+    const local = ['localhost', '127.0.0.1'].includes(url.hostname)
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
       return false
     }
     try {

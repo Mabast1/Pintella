@@ -1,18 +1,14 @@
-import { EmbedError, vectorLiteral, type Embedder } from './embed'
-import { KB_ERROR_STATUS, KbError, UpstreamError, type KbErrorCode } from './errors'
+import type { Embedder } from './embed'
+import { KbError, UpstreamError } from './errors'
+import { importRoute } from './imports'
+import { id, json, need, readJson, refuse, text, via, type Body, type Call } from './request'
+import { search } from './search'
 import type { Blobs } from './storage'
 import type { Database } from './supabase'
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024
-const MAX_JSON_BYTES = 16 * 1024
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-/** How many found passages the second pass chooses from. */
-const RERANK_POOL = 30
-type Found = { title?: string; heading?: string | null; content?: string }
-const rerankText = (found: Found): string =>
-  [found.title, found.heading, found.content].filter(Boolean).join('\n')
-const VIA = ['app', 'cli', 'agent', 'mcp', 'console']
-
+/** What this version can do beyond the first release, so the app can tell before it offers it. */
+const FEATURES = ['groups', 'imports']
 export type ApiDeps = {
   db: Database
   blobs: Blobs
@@ -20,16 +16,6 @@ export type ApiDeps = {
   /** Hands a stored upload to the reader (a queue in production). */
   enqueue: (versionId: string) => Promise<void>
 }
-
-type Body = Record<string, unknown>
-
-const json = (status: number, body: unknown): Response =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
-  })
-
-const refuse = (code: KbErrorCode): Response => json(KB_ERROR_STATUS[code], { error: code })
 
 function bearer(request: Request): string {
   const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
@@ -39,40 +25,26 @@ function bearer(request: Request): string {
   return token
 }
 
-async function readJson(request: Request): Promise<Body> {
-  const text = await request.text()
-  if (text.length > MAX_JSON_BYTES) {
-    throw new KbError('invalid_request')
-  }
-  try {
-    const body: unknown = text ? JSON.parse(text) : {}
-    if (body && typeof body === 'object' && !Array.isArray(body)) {
-      return body as Body
-    }
-  } catch {
-    // Falls through to the refusal below.
-  }
-  throw new KbError('invalid_request')
-}
-
-const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
-const id = (value: unknown): string | null =>
-  typeof value === 'string' && UUID.test(value) ? value : null
-function need<T>(value: T | null | undefined): T {
-  if (value === null || value === undefined) {
-    throw new KbError('invalid_request')
-  }
-  return value
-}
-const via = (value: unknown): string =>
-  typeof value === 'string' && VIA.includes(value) ? value : 'app'
-
 /** Recorded with every change in the audit log. */
 const context = (request: Request): Body => ({
   ip: request.headers.get('cf-connecting-ip') ?? undefined,
   userAgent: request.headers.get('user-agent')?.slice(0, 200) ?? undefined,
   requestId: request.headers.get('cf-ray') ?? undefined
 })
+
+const PRINCIPALS = ['everyone', 'user', 'group']
+
+/** Who an access entry names. A missing type means a person, as before groups existed. */
+function principal(body: Body): { p_principal_type: string; p_principal_id: string | null } {
+  const type = body.principalType === undefined ? 'user' : body.principalType
+  if (typeof type !== 'string' || !PRINCIPALS.includes(type)) {
+    throw new KbError('invalid_request')
+  }
+  return {
+    p_principal_type: type,
+    p_principal_id: type === 'everyone' ? null : need(id(body.principalId))
+  }
+}
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes)
@@ -97,7 +69,12 @@ export function createApi(deps: ApiDeps) {
   ): Promise<Response | null> {
     const method = request.method
     if (path === '/v1/knowledge/health' && method === 'GET') {
-      return json(200, { ok: true, model: embedder.model, maxFileBytes: MAX_FILE_BYTES })
+      return json(200, {
+        ok: true,
+        model: embedder.model,
+        maxFileBytes: MAX_FILE_BYTES,
+        features: FEATURES
+      })
     }
     const match = /^\/v1\/knowledge\/orgs\/([^/]+)(\/.*)?$/.exec(path)
     if (!match) {
@@ -143,7 +120,7 @@ export function createApi(deps: ApiDeps) {
       )
     }
     if (rest === '/search' && method === 'POST') {
-      return search(call, await readJson(request))
+      return search(embedder, call, await readJson(request))
     }
     if (rest === '/read' && method === 'POST') {
       const body = await readJson(request)
@@ -170,13 +147,17 @@ export function createApi(deps: ApiDeps) {
         p_name: need(text(body.name)),
         p_bytes: bytes,
         p_mime: text(body.mime) ?? '',
-        p_sha256: need(text(body.sha256)).toLowerCase()
+        p_sha256: need(text(body.sha256)).toLowerCase(),
+        p_import: body.importId == null ? null : need(id(body.importId))
       })
       return json(201, {
         item: begun.item,
         version: begun.version,
         uploadPath: `/v1/knowledge/orgs/${p_org}/uploads/${begun.version.id}`
       })
+    }
+    if (rest === '/imports' || rest.startsWith('/imports/')) {
+      return importRoute(request, rest, call, p_context)
     }
     const upload = /^\/uploads\/([^/]+)$/.exec(rest)
     if (upload) {
@@ -226,13 +207,7 @@ export function createApi(deps: ApiDeps) {
       case 'POST /access':
       case 'POST /access/remove': {
         const body = await readJson(request)
-        const everyone = body.principalType === 'everyone'
-        const who = {
-          p_item,
-          p_principal_type: everyone ? 'everyone' : 'user',
-          p_principal_id: everyone ? null : need(id(body.principalId)),
-          p_context
-        }
+        const who = { p_item, ...principal(body), p_context }
         return json(
           200,
           action === 'POST /access'
@@ -249,54 +224,6 @@ export function createApi(deps: ApiDeps) {
       default:
         return null
     }
-  }
-
-  type Call = <T = unknown>(name: string, args?: Body) => Promise<T>
-
-  async function search(call: Call, body: Body): Promise<Response> {
-    const query = need(text(body.query)).trim()
-    if (!query || query.length > 1000) {
-      throw new KbError('invalid_request')
-    }
-    const limit = Number.isInteger(body.limit) ? Math.min(Math.max(body.limit as number, 1), 20) : 8
-    let embedding: string | null = null
-    try {
-      embedding = vectorLiteral(await embedder.embedQuery(query))
-    } catch (error) {
-      if (!(error instanceof EmbedError)) {
-        throw error
-      }
-      // The embedding service is down: answer by keywords alone, and say so.
-    }
-    const rerank = embedder.rerank?.bind(embedder)
-    const found = await call<{ results: Found[] }>('search', {
-      p_query: query,
-      p_embedding: embedding,
-      p_model: embedding ? embedder.model : null,
-      // A wider net when a second pass will pick the best of it.
-      p_limit: rerank ? RERANK_POOL : limit,
-      p_via: via(body.via),
-      p_min_similarity: embedder.minSimilarity
-    })
-    let results = found.results
-    let reranked = false
-    if (rerank && results.length > 1) {
-      try {
-        const order = await rerank(query, results.map(rerankText))
-        results = order.map((index) => results[index])
-        reranked = true
-      } catch (error) {
-        if (!(error instanceof EmbedError)) {
-          throw error
-        }
-        // The second pass is down: the first ranking stands.
-      }
-    }
-    return json(200, {
-      results: results.slice(0, limit),
-      keywordsOnly: embedding === null,
-      reranked
-    })
   }
 
   async function receive(request: Request, call: Call, p_version: string): Promise<Response> {

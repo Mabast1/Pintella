@@ -282,7 +282,7 @@ describe('trash, versions and limits', () => {
     await rpc(owner, 'octotek_kb_item_trash', { p_org: org, p_item: doc.item.id })
     expect(await trashNames(owner)).toEqual(['lease.txt'])
     expect(await trashNames(guest)).toEqual([])
-    expect((await children(owner, org, box.id)).map((i: Item) => i.name)).toEqual([])
+    expect(await children(owner, org, box.id)).toEqual([])
     await rpc(owner, 'octotek_kb_item_restore', { p_org: org, p_item: doc.item.id })
     await rpc(owner, 'octotek_kb_item_trash', { p_org: org, p_item: box.id })
     expect(await trashNames(owner)).toEqual([box.name])

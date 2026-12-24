@@ -1,7 +1,7 @@
 // OctoTEK: who a generated octopus is for, filling the avatar prompt's character brief.
 import type { AvatarCharacter } from '../../../../shared/avatar-generation/avatar-generation-contract'
 import { botRoleLabel, suggestBotRole } from '../../../../shared/branding/octotek-bot-role'
-import type { AvatarRequestOwner } from './avatar-generation-request-apply'
+import type { AvatarRequestOwner } from './avatars/avatar-generation-request-apply'
 
 export type { AvatarCharacter }
 

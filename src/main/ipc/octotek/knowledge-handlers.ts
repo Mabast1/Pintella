@@ -8,6 +8,7 @@ import { KB_SEARCH_LIMIT, type KbLocalFile } from '../../../shared/octotek/knowl
 import * as knowledge from '../../octotek/knowledge/desktop-knowledge'
 import type { KnowledgeApi } from '../../octotek/knowledge/knowledge-client'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
+import { registerOctotekKnowledgeImportHandlers } from './knowledge-import-handlers'
 import {
   filePathArg,
   grantTargetArg,
@@ -86,6 +87,7 @@ async function download(
 }
 
 export function registerOctotekKnowledgeHandlers(ipc: IpcHandleRegistrar): void {
+  registerOctotekKnowledgeImportHandlers(ipc)
   /** One call on an item: the scope and the item id are checked, then `run` gets the service. */
   const onItem = <T>(
     channel: string,

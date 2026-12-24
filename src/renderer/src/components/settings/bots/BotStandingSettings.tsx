@@ -1,6 +1,6 @@
 // Standing instructions in a bot's settings: how to give one in chat, and the switch that stops all.
 import { toast } from 'sonner'
-import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
+import { botToolErrorMessage } from '@/components/bots/tools/bot-tools-client'
 import { setAllStandingPaused, useStandingList } from '@/components/bots/standing/standing-client'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'

@@ -41,12 +41,19 @@ export const KNOWLEDGE_ROW_ATTRIBUTE = 'data-knowledge-row'
 
 const DATE: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
 
-function StatusBadges({ item }: { item: KbItem }): React.JSX.Element | null {
+function StatusBadges({
+  item,
+  personal
+}: {
+  item: KbItem
+  personal: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const status = item.file?.status
   return (
     <>
-      {item.access === 'shared' ? (
+      {/* Nothing in a person's own library is shared, so access badges would only confuse. */}
+      {personal ? null : item.access === 'shared' ? (
         <Badge variant="compactOutline">{t('octotek.knowledge.badge.shared', 'Shared')}</Badge>
       ) : item.access === 'restricted' && !item.open ? (
         <Badge variant="compactOutline">
@@ -136,7 +143,7 @@ export function KnowledgeItemRow({
                 <span className="truncate font-medium" title={item.name}>
                   {item.name}
                 </span>
-                <StatusBadges item={item} />
+                <StatusBadges item={item} personal={personal} />
               </div>
               {failed ? (
                 <p className="truncate text-xs text-destructive">
@@ -151,7 +158,7 @@ export function KnowledgeItemRow({
             role="gridcell"
             className={cn('truncate text-xs text-muted-foreground', KNOWLEDGE_HIDE_NARROW)}
           >
-            {kbKindLine(item, t)}
+            {kbKindLine(item, t, personal)}
           </div>
           <div
             role="gridcell"

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Bot } from '../../../../shared/bot-types'
 import { octotekMascotName } from '../../../../shared/branding/octotek-mascots'
 import { freeBotName } from './sharing/new-bot-from-share'
-import type { NewBotPicture } from './use-new-bot-picture'
+import type { NewBotPicture } from './avatars/use-new-bot-picture'
 import { newColleagueCharacter, type AvatarCharacter } from './octotek-avatar-character'
 
 /** OctoTEK: until the owner types a name, the picked octopus's own name fills the field. */

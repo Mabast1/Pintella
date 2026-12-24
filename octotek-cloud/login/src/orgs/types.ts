@@ -1,6 +1,8 @@
 // Organizations (organizations), seats and roles: the contract between the database functions
 // (supabase/migrations/0006_octotek_organizations.sql), the JSON API, and the two web consoles.
 
+export type { GroupMember, GroupStore, OrgGroup } from './groups-types'
+
 export type OrgKind = 'personal' | 'team'
 export type OrgRole = 'owner' | 'admin' | 'member' | 'guest'
 export type OrgStatus = 'active' | 'suspended' | 'scheduled_deletion'
@@ -139,6 +141,9 @@ export type OrgErrorCode =
   | 'personal_org' // Personal spaces have no members, invites or seats to manage
   | 'slug_taken'
   | 'support_access_required' // staff member actions need a live grant from the organization
+  | 'group_not_found'
+  | 'name_taken' // another group of the organization has that name
+  | 'limit_reached' // 200 groups in an organization, 1,000 people in a group
   | 'invalid_request'
   | 'rate_limited'
 
@@ -168,6 +173,9 @@ export const ORG_ERROR_STATUS: Record<OrgErrorCode, number> = {
   personal_org: 400,
   slug_taken: 409,
   support_access_required: 403,
+  group_not_found: 404,
+  name_taken: 409,
+  limit_reached: 409,
   invalid_request: 400,
   rate_limited: 429
 }

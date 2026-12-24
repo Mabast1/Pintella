@@ -1,4 +1,4 @@
-import { brandAgentProse } from '../../shared/branding/product-brand'
+import { brandAgentProse, CLI_DISPLAY_COMMAND } from '../../shared/branding/product-brand'
 import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import type { CommandSpec } from './command-spec'
 import {
@@ -11,14 +11,19 @@ import { unknownCommandData } from './command-suggestion'
 import { formatCommandScopedFlagHelp } from './command-scoped-flag-help'
 import { BROWSER_GROUP_HELP_TEXT } from './browser-group-help-text'
 import { FLAG_HELP_TEXT } from './flag-help-text'
-import { ROOT_HELP_TEXT_PRIMARY } from './root-help-text-primary'
-import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
-
-const ROOT_HELP_TEXT = [ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n')
+import { formatRootHelp } from './root-help'
 
 export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
   // OctoTEK: agents read help and repeat its wording, so it names the app OctoTEK.
-  console.log(brandAgentProse(formatHelp(specs, commandPath)))
+  const help = brandAgentProse(formatHelp(specs, commandPath))
+  console.log(commandPath[0] === 'knowledge' ? withProductCliCommand(help) : help)
+}
+
+/** OctoTEK: knowledge is this product's own command group, so its help names the product's command. */
+export function withProductCliCommand(text: string): string {
+  return text
+    .replace(/(^|[\s`(])orca(?:-ide)?(?=\s|$)/gm, `$1${CLI_DISPLAY_COMMAND}`)
+    .replace(' using an orca://pair?... code', ' using its pairing code')
 }
 
 function formatHelp(specs: CommandSpec[], commandPath: string[]): string {
@@ -34,10 +39,10 @@ function formatHelp(specs: CommandSpec[], commandPath: string[]): string {
   if (commandPath.length > 0) {
     const { nextSteps } = unknownCommandData(specs, commandPath)
     const recovery = nextSteps.map((step) => `Next step: ${withInvokedCliCommand(step)}`).join('\n')
-    return `Unknown command: ${commandPath.join(' ')}${recovery ? `\n${recovery}` : ''}\n\n${withInvokedCliCommand(ROOT_HELP_TEXT)}`
+    return `Unknown command: ${commandPath.join(' ')}${recovery ? `\n${recovery}` : ''}\n\n${withInvokedCliCommand(formatRootHelp(specs))}`
   }
 
-  return withInvokedCliCommand(ROOT_HELP_TEXT)
+  return withInvokedCliCommand(formatRootHelp(specs))
 }
 
 export function formatCommandHelp(spec: CommandSpec): string {

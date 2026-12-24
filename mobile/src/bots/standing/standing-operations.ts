@@ -8,7 +8,7 @@ import { StandingProposalSchema } from '../../../../src/shared/bots/standing-ins
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
-import { startHostBotRefresh } from '../host-bot-refresh'
+import { startHostBotRefresh } from '../core/host-bot-refresh'
 
 export const standingProposalRead = bindDeferredRpcOperation(
   defineRpcOperation({

@@ -1,11 +1,13 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { AlertCircle, Check, ChevronDown, Clock, X } from 'lucide-react'
+import { useKeepFloatingTerminalTriggerClear } from '@/components/floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Progress } from '@/components/ui/progress'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { formatFileSize } from '../../../../shared/text/format-bytes'
+import { kbCount } from './knowledge-import-numbers'
 import { kbErrorText, kbReadFailureText } from './knowledge-labels'
 import type { KbUploadRow } from './use-knowledge-uploads'
 
@@ -62,6 +64,9 @@ export function KnowledgeUploadPanel({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [folded, setFolded] = useState(false)
+  const panel = useRef<HTMLElement | null>(null)
+  // The round terminal button moves off the panel instead of covering its last rows.
+  useKeepFloatingTerminalTriggerClear(panel, rows.length > 0)
   if (rows.length === 0) {
     return null
   }
@@ -70,17 +75,18 @@ export function KnowledgeUploadPanel({
   const busy = ended < rows.length
   const title = busy
     ? t('octotek.knowledge.upload.progress', 'Uploading {{done}} of {{total}}', {
-        done: Math.min(ended + 1, rows.length),
-        total: rows.length
+        done: kbCount(Math.min(ended + 1, rows.length)),
+        total: kbCount(rows.length)
       })
     : failed > 0
       ? t('octotek.knowledge.upload.endedWithFailures', '{{failed}} of {{total}} not added', {
-          failed,
-          total: rows.length
+          failed: kbCount(failed),
+          total: kbCount(rows.length)
         })
       : t('octotek.knowledge.upload.allDone', 'Uploads finished')
   return (
     <section
+      ref={panel}
       aria-label={t('octotek.knowledge.upload.label', 'Uploads')}
       className="absolute right-(--rail-page-gutter) bottom-4 z-40 flex max-h-[min(22rem,70%)] w-[min(24rem,calc(100%-2*var(--rail-page-gutter)))] flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-floating"
     >

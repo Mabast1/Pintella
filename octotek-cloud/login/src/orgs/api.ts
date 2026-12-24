@@ -1,8 +1,10 @@
 import type { SupabaseUser } from '../types'
+import { groupRoutes } from './groups-api'
 import { hashInviteSecret, inviteLink, isInviteSecret, newInviteSecret } from './invite-links'
 import {
   ORG_ERROR_STATUS,
   OrgError,
+  type GroupStore,
   type InviteMailer,
   type OrgErrorCode,
   type OrgInvite,
@@ -33,6 +35,8 @@ const MAX_BODY_BYTES = 16 * 1024
 export type OrgApiDeps = {
   store: OrgStore
   mailer?: InviteMailer
+  /** Groups (/v1/orgs/:org/groups); those routes answer 404 when missing. */
+  groups?: GroupStore
   /** Not used by the JSON routes; the join page reads the preview through it. */
   staff?: Pick<StaffOrgStore, 'invitePreview'>
   /** Throws for a missing or dead token; the caller turns that into 401. */
@@ -82,17 +86,6 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
     refuse('invalid_request')
   }
   return value as Record<string, unknown>
-}
-
-export function inviterName(user: SupabaseUser): string | null {
-  const meta = user.user_metadata ?? {}
-  for (const key of ['full_name', 'name']) {
-    const value = meta[key]
-    if (typeof value === 'string' && value.trim()) {
-      return value.trim().slice(0, 120)
-    }
-  }
-  return user.email ?? null
 }
 
 export function createOrgApi(deps: OrgApiDeps): OrgApi {
@@ -271,6 +264,8 @@ export function createOrgApi(deps: OrgApiDeps): OrgApi {
     audit
   }
 
+  const groups = deps.groups ? groupRoutes(deps.groups, { json, readBody }) : null
+
   function match(path: string): { methods: Methods; ids: string[] } | null {
     if (path === '/v1/invites/accept') {
       return { methods: accept, ids: [] }
@@ -285,6 +280,10 @@ export function createOrgApi(deps: OrgApiDeps): OrgApi {
     }
     if (parts.length === 3) {
       return { methods: org, ids: [orgId] }
+    }
+    const group = parts.length >= 4 && groups ? groups(orgId, parts.slice(3)) : null
+    if (group) {
+      return group
     }
     if (parts.length === 4 && Object.hasOwn(ORG_ACTIONS, action)) {
       return { methods: ORG_ACTIONS[action], ids: [orgId] }

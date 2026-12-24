@@ -5,7 +5,7 @@ import { isSameOrigin } from '../admin'
 import type { LoginConfig } from '../config'
 import { randomToken, sha256Base64Url } from '../crypto'
 import { UpstreamError, type AuthProvider, type SupabaseSession, type SupabaseUser } from '../types'
-import { INVITE_CALLS_PER_MINUTE, inviterName } from './api'
+import { INVITE_CALLS_PER_MINUTE } from './api'
 import {
   COMPANY_CSP,
   ERROR_TEXT,
@@ -28,10 +28,19 @@ import {
   type Frame,
   type Viewer
 } from './company-pages'
-import { hashInviteSecret, inviteLink, isInviteSecret, newInviteSecret } from './invite-links'
+import { groupAction } from './groups-console'
+import { groupPage, groupsPage } from './groups-pages'
+import {
+  hashInviteSecret,
+  inviteLink,
+  inviterName,
+  isInviteSecret,
+  newInviteSecret
+} from './invite-links'
 import {
   OrgError,
   ROLE_RANK,
+  type GroupStore,
   type InviteMailer,
   type InvitePreview,
   type OrgDetail,
@@ -42,6 +51,7 @@ import {
 } from './types'
 import {
   AUDIT_PAGE_DEFAULT,
+  FormError,
   createRateLimiter,
   readLimitedText,
   isUuid,
@@ -62,6 +72,8 @@ export type CompanyDeps = {
   /** Reads what an invite link is for before the visitor signs in. */
   staff?: Pick<StaffOrgStore, 'invitePreview'>
   mailer?: InviteMailer
+  /** Groups; the section is not shown when missing. */
+  groups?: GroupStore
   now: () => number
 }
 
@@ -97,6 +109,8 @@ type StoredFlash = {
   ok?: string
   error?: string
   invite?: { email: string; secret: string; emailed: boolean; expiresAt: string; resent: boolean }
+  /** What was typed into a group form that was refused, so the person does not type it again. */
+  draft?: { name: string; description: string }
 }
 type Who = { session: Session; user: SupabaseUser; viewer: Viewer }
 /** One request: cookies gathered here go on whatever response it ends with. */
@@ -229,7 +243,11 @@ export function createCompanyConsole(deps: CompanyDeps) {
             resent: stored.invite.resent
           }
         : undefined
-    return { ok: stored.ok, error: stored.error, invite }
+    const draft =
+      typeof stored.draft?.name === 'string' && typeof stored.draft.description === 'string'
+        ? stored.draft
+        : undefined
+    return { ok: stored.ok, error: stored.error, invite, draft }
   }
 
   // ---- sign-in
@@ -516,7 +534,8 @@ export function createCompanyConsole(deps: CompanyDeps) {
       viewer: who.viewer,
       org,
       flash: takeFlash(visit, who),
-      now: now()
+      now: now(),
+      groups: Boolean(deps.groups)
     })
     const admin = ROLE_RANK[org.role] >= ROLE_RANK.admin
     const [, section, item] = parts
@@ -533,6 +552,19 @@ export function createCompanyConsole(deps: CompanyDeps) {
         return redirect(`/company/${org.slug}/members`)
       }
       return page(200, memberPage(frame(), member))
+    }
+    if (section === 'groups' && deps.groups && parts.length <= 3) {
+      if (!admin) {
+        return page(
+          403,
+          restrictedPage(frame(), 'groups', 'Groups', 'Only owners and admins can manage groups.')
+        )
+      }
+      const groups = await deps.groups.list(token, org.id)
+      if (parts.length === 2) return page(200, groupsPage(frame(), groups))
+      const group = groups.find((g) => g.id === item)
+      if (!group) return redirect(`/company/${org.slug}/groups`)
+      return page(200, groupPage(frame(), group, (await store.roster(token, org.id)).members))
     }
     if (section === 'settings' && parts.length === 2) {
       const grant = admin ? await store.supportAccess(token, org.id) : null
@@ -708,24 +740,37 @@ export function createCompanyConsole(deps: CompanyDeps) {
         await store.leave(token, org.id, ctx)
         return { to: '/company', ok: `You left ${org.name}.` }
       }
+    } else if (section === 'groups' && deps.groups) {
+      const action = groupAction({ groups: deps.groups, token, org, ctx, form, parts })
+      back = action?.back ?? back
+      run = action?.run ?? null
     }
 
     if (!run) return notFound(who)
+    // Clipped so the cookie stays small whatever was posted.
+    const draft =
+      section === 'groups' && form.has('name')
+        ? {
+            name: (form.get('name') ?? '').slice(0, 200),
+            description: (form.get('description') ?? '').slice(0, 600)
+          }
+        : undefined
     try {
       const done = await run()
       setFlash(visit, who, { ok: done.ok, invite: done.invite })
       return redirect(done.to)
     } catch (error) {
       if (error instanceof FormError) {
-        setFlash(visit, who, { error: error.message })
+        setFlash(visit, who, { error: error.message, draft })
         return redirect(back)
       }
       if (!(error instanceof OrgError)) throw error
       if (error.code === 'org_not_found') return notFound(who)
       if (error.code === 'not_signed_in') return redirect('/company/login')
-      setFlash(visit, who, { error: ERROR_TEXT[error.code] ?? ERROR_TEXT.invalid_request })
+      setFlash(visit, who, { error: ERROR_TEXT[error.code] ?? ERROR_TEXT.invalid_request, draft })
       // A person who is gone has no manage page to go back to.
-      return redirect(error.code === 'member_not_found' ? members : back)
+      if (error.code === 'group_not_found') return redirect(`${base}/groups`)
+      return redirect(error.code === 'member_not_found' && section !== 'groups' ? members : back)
     }
   }
 
@@ -815,5 +860,3 @@ export function createCompanyConsole(deps: CompanyDeps) {
     }
   }
 }
-
-class FormError extends Error {}

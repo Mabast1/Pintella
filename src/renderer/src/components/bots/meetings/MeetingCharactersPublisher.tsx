@@ -16,8 +16,8 @@ import {
   meetingCharacterLook,
   meetingColor
 } from '../../../../../shared/octotek/meeting-character-look'
-import { readBotUploadSrc } from '../bot-avatar-image'
-import { drawBotSlackIcon } from '../bot-slack-icon-raster'
+import { readBotUploadSrc } from '../avatars/bot-avatar-image'
+import { drawBotSlackIcon } from '../connectors/bot-slack-icon-raster'
 
 const made = new Map<string, string>()
 let running = false
