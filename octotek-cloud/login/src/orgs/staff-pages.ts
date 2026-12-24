@@ -31,7 +31,7 @@ export const STAFF_ERRORS: Record<OrgErrorCode, string> = {
   invite_email_mismatch: 'That invite was sent to a different email address.',
   member_not_found: 'That person is not a member of this organization.',
   role_not_allowed: 'That role cannot be given here.',
-  last_owner: 'A organization always keeps at least one owner. Make someone else an owner first.',
+  last_owner: 'An organization always keeps at least one owner. Make someone else an owner first.',
   primary_owner_protected:
     'The primary owner cannot be changed here. They need to transfer primary ownership first.',
   personal_org: 'Personal spaces have no members, invites or seats to manage.',
