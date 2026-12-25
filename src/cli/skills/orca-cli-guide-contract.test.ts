@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { SKILL_GUIDE_GET_HANDLER } from './skill-guide-get'
 
@@ -45,7 +46,8 @@ describe('orca-cli guide contract', () => {
     const core = await served(BOTH_ON)
     expect(core).toMatch(/^# Pintella™ CLI\n/)
     expect(core).not.toContain('host-capability')
-    expect(core.length).toBeLessThanOrEqual(MAX_CORE_CHARS)
+    // Our longer product name must not eat upstream's budget.
+    expect(core.replaceAll(PRODUCT_DISPLAY_NAME, 'Orca').length).toBeLessThanOrEqual(MAX_CORE_CHARS)
   })
 
   it('hides each publishing feature on its own, without a trace', async () => {

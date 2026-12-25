@@ -22,7 +22,12 @@ import { KnowledgeDialogs } from './KnowledgeDialogs'
 import { KnowledgeImportMenu } from './KnowledgeImportMenu'
 import { KnowledgeItemList } from './KnowledgeItemList'
 import { KnowledgeSearchResults } from './KnowledgeSearchResults'
-import { KnowledgeEmpty, KnowledgeLoadError, KnowledgeSkeleton } from './KnowledgeStates'
+import {
+  KnowledgeEmpty,
+  KnowledgeLoadError,
+  KnowledgeSkeleton,
+  KnowledgeTrashNotice
+} from './KnowledgeStates'
 import { KnowledgeToolbar } from './KnowledgeToolbar'
 import { kbDropKind, type KbDropKind } from './knowledge-drop-hint'
 import { KnowledgeUploadPanel } from './KnowledgeUploadPanel'
@@ -190,6 +195,8 @@ export function KnowledgeWorkspace({
 
   const place = searching ? 'search' : trashed ? 'trash' : 'browse'
   const listLabel = trashed ? t('octotek.knowledge.trash', 'Trash') : (current?.name ?? rootName)
+  const trashNotice =
+    trashed && kbHasFeature(status, 'trashExpires') ? <KnowledgeTrashNotice /> : null
   const body = searching ? (
     <KnowledgeSearchResults
       search={search}
@@ -202,23 +209,29 @@ export function KnowledgeWorkspace({
   ) : folder.error ? (
     <KnowledgeLoadError code={folder.error} onRetry={folder.reload} />
   ) : folder.items.length === 0 && folder.shared.length === 0 ? (
-    <KnowledgeEmpty
-      place={trashed ? 'trash' : current ? 'folder' : 'top'}
-      canUpload={canUpload}
-      canCreate={canCreate}
-      onUpload={chooseFiles}
-      onNewFolder={() => setDialog({ kind: 'newFolder' })}
-    />
+    <>
+      {trashNotice}
+      <KnowledgeEmpty
+        place={trashed ? 'trash' : current ? 'folder' : 'top'}
+        canUpload={canUpload}
+        canCreate={canCreate}
+        onUpload={chooseFiles}
+        onNewFolder={() => setDialog({ kind: 'newFolder' })}
+      />
+    </>
   ) : (
-    <KnowledgeItemList
-      label={listLabel}
-      items={folder.items}
-      shared={folder.shared}
-      personal={personal}
-      trashed={trashed}
-      highlightId={highlightId}
-      onAction={onAction}
-    />
+    <>
+      {trashNotice}
+      <KnowledgeItemList
+        label={listLabel}
+        items={folder.items}
+        shared={folder.shared}
+        personal={personal}
+        trashed={trashed}
+        highlightId={highlightId}
+        onAction={onAction}
+      />
+    </>
   )
 
   return (

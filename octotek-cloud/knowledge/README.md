@@ -2,8 +2,8 @@
 
 Stores the files an organization uploads, reads them into passages, and answers searches with
 the asking person's own access. Runs on Cloudflare Workers (`octotek-knowledge`); the data lives
-in Supabase (migrations `0007_octotek_knowledge.sql` and `0008_octotek_knowledge_groups_imports.sql`
-in `login/supabase/migrations`) and the original files in an R2 bucket.
+in Supabase (migrations `0007_octotek_knowledge.sql`, `0008_octotek_knowledge_groups_imports.sql` and
+`0009_octotek_knowledge_housekeeping.sql` in `login/supabase/migrations`) and the original files in an R2 bucket.
 
 ## How it fits together
 
@@ -21,6 +21,14 @@ in `login/supabase/migrations`) and the original files in an R2 bucket.
 - Uploads: the app announces a file (name, size, SHA-256), the limits are checked, then it sends
   the bytes. The bytes must match what was announced. A queue then reads the file: parse, split,
   embed, store, and swap in as the current version in one step.
+- Whose file is read next is decided by the database, not by the order of the queue: the
+  organization with the fewest files being read, then the one that has waited longest since its
+  last turn, and within it the oldest upload. A queue message only says that something is waiting.
+- When something we depend on is down (the embedding service, the file store, the database), the
+  file waits and is tried again after 1 minute, then 2, 4 and so on up to an hour, for a week. Only
+  a run that breaks on the file itself, or dies, uses up one of its five tries.
+- What has been in the Trash for 30 days is deleted for good by the scheduled run, with an entry in
+  the audit log. Not while the organization is suspended, nor in the week after it is back.
 - Search: the question is embedded here, then one database call runs meaning search and keyword
   search over the passages the person may see and fuses the two by rank. Keyword search
   matches any word of the question (file name and headings count more) and ranks passages that
@@ -34,7 +42,7 @@ person's own user id names their private library.
 
 | Route                                                                                   | Does                                                                                                                                                                         |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/knowledge/health`                                                              | `{ ok, model, maxFileBytes, features }`. `features` lists what this version adds: `groups`, `imports`.                                                                       |
+| `GET /v1/knowledge/health`                                                              | `{ ok, model, maxFileBytes, features }`. `features` lists what this version adds: `groups`, `imports`, `trash-30-days`.                                                      |
 | `GET /orgs/:org/items?parent=<id>&oversight=1`                                          | Folders and files under a folder; no `parent` lists departments. `oversight=1` (owners, admins) shows everything there and is logged.                                        |
 | `GET /orgs/:org/shared`                                                                 | Items shared with the caller whose folder they cannot open.                                                                                                                  |
 | `GET /orgs/:org/usage`                                                                  | Storage, documents, passages and the plan limits.                                                                                                                            |
@@ -364,11 +372,12 @@ cd ../login && npm run local -- --reset --seed   # try it by hand at http://loca
 
 ## Go live
 
-1. Run migrations `0007_octotek_knowledge.sql` (it enables `vector`) and then
-   `0008_octotek_knowledge_groups_imports.sql` in the Supabase SQL editor.
+1. Run migrations `0007_octotek_knowledge.sql` (it enables `vector`),
+   `0008_octotek_knowledge_groups_imports.sql` and `0009_octotek_knowledge_housekeeping.sql` in
+   the Supabase SQL editor, all as the same role. 0009 goes before the worker that needs it; the
+   worker before it keeps working on the new database.
 2. `npx wrangler r2 bucket create octotek-knowledge`
-3. `npx wrangler queues create octotek-knowledge-ingest` and `octotek-knowledge-ingest-dlq`
-   (queues need the Workers Paid plan).
+3. `npx wrangler queues create octotek-knowledge-ingest` (queues need the Workers Paid plan).
 4. Set the secrets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
 5. `npx wrangler deploy` here, then deploy the login service (its binding needs this worker to
    exist first).

@@ -19,7 +19,7 @@ export const ORG_STATUS: KbStatus = {
   personal: false,
   role: 'admin',
   maxFileBytes: 25 * 1024 * 1024,
-  features: { groups: true, imports: true }
+  features: { groups: true, imports: true, trashExpires: true }
 }
 
 export const PERSONAL_STATUS: KbStatus = {

@@ -148,11 +148,16 @@ export type KbStatus = {
   personal: boolean
   role: string | null
   maxFileBytes: number | null
-  /** What this version of the service adds; missing means it has neither. */
+  /** What this version of the service adds; missing means it has none. */
   features?: KbFeatures
 }
 
-export type KbFeatures = { groups: boolean; imports: boolean }
+export type KbFeatures = {
+  groups: boolean
+  imports: boolean
+  /** Items are deleted for good after 30 days in the trash. */
+  trashExpires: boolean
+}
 
 export const kbHasFeature = (
   status: Pick<KbStatus, 'features'> | null | undefined,

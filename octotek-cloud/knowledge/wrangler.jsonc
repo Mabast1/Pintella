@@ -14,7 +14,7 @@
   // Create once: npx wrangler r2 bucket create octotek-knowledge
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "octotek-knowledge" }],
   "ai": { "binding": "AI" },
-  // Create once: npx wrangler queues create octotek-knowledge-ingest (and -dlq)
+  // Create once: npx wrangler queues create octotek-knowledge-ingest
   "queues": {
     "producers": [{ "binding": "INGEST", "queue": "octotek-knowledge-ingest" }],
     "consumers": [
@@ -22,12 +22,13 @@
         "queue": "octotek-knowledge-ingest",
         "max_batch_size": 1,
         "max_retries": 5,
-        "max_concurrency": 4,
-        "dead_letter_queue": "octotek-knowledge-ingest-dlq"
+        // No dead letter queue: a message only says "something is waiting", and the sweep below
+        // says so again for as long as that is true.
+        "max_concurrency": 4
       }
     ]
   },
-  // Picks up anything left waiting and removes the stored files of deleted items.
+  // Picks up anything left waiting, empties old Trash, removes the stored files of deleted items.
   "triggers": { "crons": ["*/5 * * * *"] }
   // Secrets (npx wrangler secret put <NAME>): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
   // SUPABASE_SECRET_KEY. Optional: VOYAGE_API_KEY with KNOWLEDGE_EMBEDDER=voyage.

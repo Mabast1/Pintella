@@ -1,6 +1,6 @@
 import { createApi } from './api'
 import { hashEmbedder, voyageEmbedder, workersAiEmbedder, type Embedder } from './embed'
-import { processVersion, sweep, type IngestDeps } from './ingest'
+import { processNext, sweep, type IngestDeps } from './ingest'
 import { memoryBlobs, r2Blobs, type Blobs } from './storage'
 import { createDatabase } from './supabase'
 
@@ -22,7 +22,11 @@ export type Env = {
   INGEST?: Queue<IngestMessage>
 }
 
-type IngestMessage = { versionId: string }
+/**
+ * A message only says that something is waiting; the database decides which file is next. So a
+ * lost or repeated message does no harm. `versionId` is there for the logs.
+ */
+type IngestMessage = { versionId?: string }
 type Deps = IngestDeps & { blobs: Blobs; embedder: Embedder }
 
 // Without a bucket binding (local runs) files live in memory for the life of the process.
@@ -83,9 +87,7 @@ export default {
           await env.INGEST.send({ versionId })
         } else {
           // No queue (local runs): read the file after the response has gone out.
-          ctx.waitUntil(
-            processVersion(deps, versionId).catch((error) => console.error('ingest', error))
-          )
+          ctx.waitUntil(processNext(deps).catch((error) => console.error('ingest', error)))
         }
       }
     })
@@ -96,12 +98,16 @@ export default {
     const deps = depsFor(env)
     for (const message of batch.messages) {
       try {
-        const result = await processVersion(deps, message.body.versionId)
-        console.log('ingest', message.body.versionId, JSON.stringify(result))
-        message.ack()
+        const result = await processNext(deps)
+        console.log('ingest', JSON.stringify(result))
+        if (result.status === 'waiting' && result.retryInSeconds !== null) {
+          message.retry({ delaySeconds: result.retryInSeconds })
+        } else {
+          message.ack()
+        }
       } catch (error) {
-        console.error('ingest retry', message.body.versionId, String(error))
-        // Busy upstream: wait longer each time. The database gives up after five tries.
+        // The database is out of reach. If it outlasts the retries, the sweep asks again.
+        console.error('ingest retry', String(error))
         message.retry({ delaySeconds: Math.min(60 * 2 ** message.attempts, 900) })
       }
     }
@@ -109,11 +115,18 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const deps = depsFor(env)
-    const result = await sweep(deps, async (versionId) => {
-      if (env.INGEST) {
-        await env.INGEST.send({ versionId })
-      } else {
-        await processVersion(deps, versionId)
+    const result = await sweep(deps, async (count) => {
+      if (!env.INGEST) {
+        for (let read = 0; read < count; read += 1) {
+          await processNext(deps)
+        }
+        return
+      }
+      // At most 100 messages a call.
+      for (let left = count; left > 0; left -= 100) {
+        await env.INGEST.sendBatch(
+          Array.from({ length: Math.min(left, 100) }, () => ({ body: {} }))
+        )
       }
     })
     console.log('sweep', JSON.stringify(result))

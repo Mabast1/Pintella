@@ -2,7 +2,13 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { rm } from '../../../filesystem/asar-transparent-fs'
-import { LEGACY_MAC_TERMINAL_HOST_BUNDLE, MAC_TERMINAL_HOST_BUNDLE } from './macos-daemon-bundle'
+import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
+import { macDaemonJitCopiesToKeep } from './macos-daemon-jit-copy'
+import {
+  isMacDaemonCopyClaimed,
+  LEGACY_MAC_TERMINAL_HOST_BUNDLE,
+  MAC_TERMINAL_HOST_BUNDLE
+} from './macos-daemon-bundle'
 
 const LSREGISTER =
   '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
@@ -24,7 +30,7 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
       result.code === 1 &&
       !result.timedOut &&
       !result.outputTruncated
-    if (!unused) {
+    if (!unused || isMacDaemonCopyClaimed(directory)) {
       return
     }
     // Old copies retain their original bundle name when the helper is renamed.
@@ -41,6 +47,9 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
         maxOutputBytes: 8192
       }).catch(() => {})
     }
+    if (isMacDaemonCopyClaimed(directory)) {
+      return
+    }
     await rm(directory, { recursive: true, force: true })
   } catch {
     // Retain code when its use cannot be verified.
@@ -54,6 +63,7 @@ async function collect(
   protectedDirs?: ReadonlySet<string>
 ): Promise<void> {
   const names = await readdir(root).catch(() => [])
+  const fetchedAhead = await macDaemonJitCopiesToKeep(root, getAppEnvironment().getVersion())
   for (const name of names) {
     if (prefix && !name.startsWith(prefix)) {
       continue
@@ -63,6 +73,7 @@ async function collect(
     if (
       directory !== current &&
       !protectedDirs?.has(directory) &&
+      !fetchedAhead.has(directory) &&
       !name.includes(`.staging-${process.pid}-`) &&
       !name.endsWith('.lock')
     ) {

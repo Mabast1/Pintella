@@ -69,6 +69,8 @@ export function connectorFailureSentence(
       return bot
         ? `${bot}’s folder is missing on ${ownersMachine}, so it can’t run.`
         : `The folder is missing on ${ownersMachine}.`
+    case 'model_unavailable':
+      return `${agent} can’t use this chat’s model, so ${actor} stopped. The bot’s owner can pick another model in ${PRODUCT_DISPLAY_NAME}.`
     case 'unconfirmed':
       return `Lost track of this on ${ownersMachine}. It may still finish. Check ${PRODUCT_DISPLAY_NAME}.`
     case 'agent_error':
