@@ -30,6 +30,9 @@ function setup({ mcpUrl = 'https://mcp.example.test' } = {}) {
     staffOn: true,
     orgOn: true,
     localOn: false,
+    suspended: false,
+    blocked: false,
+    blockedPeople: [],
     requestedAt: null,
     requestedBy: null,
     departments: [{ id: DEPARTMENT, name: EVIL, keptOut: true }],
@@ -43,7 +46,8 @@ function setup({ mcpUrl = 'https://mcp.example.test' } = {}) {
         createdAt: new Date(fakes.now()).toISOString(),
         lastUsedAt: null,
         expiresAt: new Date(fakes.now() + 1).toISOString(),
-        requests: 0
+        requests: 0,
+        blocks: true
       }
     ]
   }
@@ -60,6 +64,7 @@ function setup({ mcpUrl = 'https://mcp.example.test' } = {}) {
     ask: did('ask', () => access),
     update: did('update', () => access),
     disconnect: did('disconnect', () => access),
+    unblock: did('unblock', () => access),
     signIn: async (_token, id) => {
       if (id !== SIGN_IN) throw new OrgError('sign_in_not_found')
       return {
@@ -211,22 +216,70 @@ describe('AI access', () => {
     const t = setup()
     const send = await t.browser(t.owner.email)
     const path = '/company/acme/ai-access/settings'
-    await send(path, [['on', '1']], 'https://evil.example')
-    await send(path, [
-      ['on', '1'],
-      ['keptOut', 'nonsense']
-    ])
+    await send(path, [['local', '1']], 'https://evil.example')
+    await send(path, [['keptOut', 'nonsense']])
     expect(t.calls).toEqual([])
     await send(path, [
-      ['on', '1'],
       ['local', '1'],
+      ['wasKeptOut', SIGN_IN],
       ['keptOut', DEPARTMENT]
     ])
-    expect(t.calls[0].slice(0, 3)).toEqual([
-      'update',
-      expect.any(String),
-      { on: true, local: true, keptOut: [DEPARTMENT] }
+    const change = () => t.calls.at(-1)![2]
+    expect(change()).toEqual({ on: null, local: true, keepOut: [DEPARTMENT], letIn: [SIGN_IN] })
+    // Nothing touched, nothing sent on: an old page cannot undo what someone else changed.
+    await send(path, [
+      ['local', '1'],
+      ['wasLocal', '1'],
+      ['wasKeptOut', DEPARTMENT],
+      ['keptOut', DEPARTMENT]
     ])
+    expect(change()).toEqual({ on: null, local: null, keepOut: [], letIn: [] })
+    await send('/company/acme/ai-access/on', [['keptOut', DEPARTMENT]])
+    expect(change()).toEqual({ on: true, local: null, keepOut: [DEPARTMENT], letIn: [] })
+    await send('/company/acme/ai-access/off', [])
+    expect(change()).toEqual({ on: false, local: null, keepOut: [], letIn: [] })
+  })
+
+  it('takes a form with hundreds of departments and changes nothing for one that is too big', async () => {
+    const t = setup()
+    const send = await t.browser(t.owner.email)
+    const path = '/company/acme/ai-access/settings'
+    const many = (count: number): [string, string][] =>
+      Array.from({ length: count }, (_, index) => [
+        'keptOut',
+        `22222222-2222-4222-8222-${String(index).padStart(12, '0')}`
+      ])
+    await send(path, many(500))
+    expect((t.calls[0][2] as { keepOut: string[] }).keepOut).toHaveLength(500)
+    expect((await send(path, many(4000))).status).toBe(413)
+    expect(t.calls).toHaveLength(1)
+  })
+
+  it('says that disconnecting someone keeps them out, and lets them back in', async () => {
+    const t = setup()
+    const send = await t.browser(t.owner.email)
+    expect((await send('/company/acme/ai-access')).text).toContain('cannot connect one again until')
+    t.access.blockedPeople!.push({
+      userId: t.mia.id,
+      email: t.mia.email,
+      blockedAt: new Date().toISOString(),
+      blockedBy: t.owner.email
+    })
+    expect((await send('/company/acme/ai-access')).text).toContain('Allow again')
+    await send('/company/acme/ai-access/unblock', [['person', t.mia.id]])
+    expect(t.calls.at(-1)!.slice(0, 3)).toEqual(['unblock', expect.any(String), t.mia.id])
+    Object.assign(t.access, { blocked: true, blockedPeople: null })
+    const member = await (await t.browser(t.mia.email))('/company/acme/ai-access')
+    expect(member.text).toContain('You cannot connect apps')
+    expect(member.text).not.toContain('mcp.example.test')
+  })
+
+  it('says paused, not switched off, while the organization is suspended', async () => {
+    const t = setup()
+    Object.assign(t.access, { on: false, suspended: true })
+    const page = await (await t.browser(t.owner.email))('/company/acme/ai-access')
+    expect(page.text).toContain('Paused')
+    expect(page.text).not.toContain('Members can connect one once')
   })
 })
 

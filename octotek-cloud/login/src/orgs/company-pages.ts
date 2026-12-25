@@ -61,6 +61,7 @@ export const ERROR_TEXT: Record<OrgErrorCode, string> = {
   limit_reached:
     'That is over the limit of 200 groups in an organization or 1,000 people in a group.',
   outside_off: 'Outside AI apps are off for this organization.',
+  outside_blocked: 'An owner or admin has ended your access from outside AI apps.',
   app_not_allowed: 'This organization does not allow that kind of app.',
   connection_not_found: 'That app was already disconnected.',
   sign_in_not_found: 'That took too long. Start again from the AI app.',

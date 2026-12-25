@@ -45,6 +45,7 @@ export const STAFF_ERRORS: Record<OrgErrorCode, string> = {
   name_taken: 'Another group already has that name.',
   limit_reached: 'That is over the limit for groups or group members.',
   outside_off: 'Outside AI apps are off for this organization.',
+  outside_blocked: 'This person may not connect outside AI apps.',
   app_not_allowed: 'This organization does not allow that kind of app.',
   connection_not_found: 'That app was already disconnected.',
   sign_in_not_found: 'That sign-in is no longer valid.',
@@ -640,12 +641,12 @@ function outsideSection(base: string, outside: StaffOutsideState, now: number): 
     ? `<p class="muted">Last changed${outside.changedBy ? ` by ${e(outside.changedBy)}` : ''} · ${when(outside.changedAt, now)}</p>`
     : ''
   const state = staffOn
-    ? `<p>${outside.orgOn ? 'Members can connect their own Claude or ChatGPT to read Knowledge.' : 'Allowed here, but the organization has switched it off itself.'} ${count(connections)} ${connections === 1 ? 'app is' : 'apps are'} connected.</p>`
-    : '<p>Members use Knowledge in the app only. Switching this on lets them connect their own Claude or ChatGPT to read it.</p>'
+    ? `<p>${outside.orgOn ? 'Members can connect their own Claude or ChatGPT to read Knowledge.' : 'Allowed here, but switched off in the organization. An owner or admin switches it on under AI access in their console.'} ${count(connections)} ${connections === 1 ? 'app is' : 'apps are'} connected.</p>`
+    : '<p>Members use Knowledge in the app only. Once you allow it, an owner or admin chooses what stays out and switches it on. Members can then connect their own Claude or ChatGPT to read it.</p>'
   const actions = staffOn
-    ? `<details class="act"><summary>Switch off</summary><div class="act-body" style="left:0;right:auto"><span class="muted">This ends every connection at once. People have to connect again if you switch it back on.</span>${button(false, 'Yes, switch off')}</div></details>`
-    : `<div class="actions">${button(true, 'Switch on')}${asked ? button(false, 'Close the request', false) : ''}</div>`
-  return `<section class="sec" id="outside"><h2>Outside AI apps ${staffOn ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</h2><div class="box">${asked}${state}${changed}${actions}</div></section>`
+    ? `<details class="act"><summary>Stop access</summary><div class="act-body" style="left:0;right:auto"><span class="muted">This ends every connection at once. If you allow it again, an owner or admin has to switch it on, and people have to connect again.</span>${button(false, 'Yes, stop access')}</div></details>`
+    : `<div class="actions">${button(true, 'Allow access')}${asked ? button(false, 'Close the request', false) : ''}</div>`
+  return `<section class="sec" id="outside"><h2>Outside AI apps ${staffOn ? '<span class="pill ok">Allowed</span>' : '<span class="pill">Off</span>'}</h2><div class="box">${asked}${state}${changed}${actions}</div></section>`
 }
 
 export function companyPage(args: {

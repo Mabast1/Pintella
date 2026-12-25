@@ -1,13 +1,17 @@
 -- OctoTEK organization knowledge base: access for outside AI apps (Claude, ChatGPT and others).
 --
--- Off for every organization. Only OctoTEK staff can switch it on, one organization at a time;
--- owners and admins can ask for it, switch it off again and choose what stays out. A person then
+-- Off for every organization. Only OctoTEK staff can allow it, one organization at a time, and
+-- owners and admins can ask for that. Then an owner or admin chooses what stays out and switches
+-- it on, or off again. A person then
 -- connects an app once and the app reads what that person may read, and nothing else.
 --
 -- Safe to run again. Run it as the role that owns the functions of 0007 to 0009. After running
 -- any of 0006 to 0010 again, run the later ones again too, this one last.
 
 begin;
+
+-- Give up rather than hold up everyone behind this migration; it is safe to run again.
+set local lock_timeout = '10s';
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. Tables
@@ -20,7 +24,8 @@ create table if not exists octotek_kb_private.outside_settings (
   staff_on boolean not null default false,
   staff_changed_at timestamptz,
   staff_changed_by text,
-  org_on boolean not null default true,
+  -- OctoTEK's switch only allows it. An owner or admin then chooses what stays out and starts it.
+  org_on boolean not null default false,
   -- Apps that run on a person's own computer (Claude Code and the like).
   local_on boolean not null default false,
   requested_at timestamptz,
@@ -34,6 +39,15 @@ create table if not exists octotek_kb_private.outside_kept_out (
   item_id uuid not null,
   primary key (org_id, item_id),
   foreign key (org_id, item_id) references public.octotek_kb_items (org_id, id) on delete cascade
+);
+
+-- People whose access an owner or admin ended. They cannot connect again until it is allowed.
+create table if not exists octotek_kb_private.outside_blocked (
+  org_id uuid not null references public.octotek_orgs (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  blocked_at timestamptz not null default now(),
+  blocked_by text,
+  primary key (org_id, user_id)
 );
 
 -- One app connected by one person to one organization. An ended connection never works again.
@@ -71,11 +85,9 @@ create index if not exists outside_sign_ins_age
   on octotek_kb_private.outside_sign_ins (created_at);
 
 revoke all on octotek_kb_private.outside_settings, octotek_kb_private.outside_kept_out,
-  octotek_kb_private.outside_connections, octotek_kb_private.outside_sign_ins
+  octotek_kb_private.outside_connections, octotek_kb_private.outside_sign_ins,
+  octotek_kb_private.outside_blocked
   from public, anon, authenticated, service_role;
-
--- Which connection a retrieval came through; null for everything inside Pintella.
-alter table public.octotek_kb_retrievals add column if not exists connection_id uuid;
 
 -- ---------------------------------------------------------------------------------------------
 -- 2. Rules
@@ -110,6 +122,13 @@ begin
      and (p_user is null or c.user_id = p_user)
      and (p_app is null or c.app = p_app);
   get diagnostics v_count = row_count;
+  -- A yes given before must not become a connection after. (Replacing one is part of a yes.)
+  if p_reason <> 'replaced' then
+    delete from octotek_kb_private.outside_sign_ins x
+     where x.org_id = p_org and x.used_at is null
+       and (p_user is null or x.approved_by = p_user)
+       and (p_app is null or x.app = p_app);
+  end if;
   return v_count;
 end;
 $$;
@@ -137,6 +156,10 @@ create trigger octotek_org_members_outside_deleted
   after delete on public.octotek_org_members
   for each row execute function octotek_kb_private.outside_member_changed();
 
+-- Which connection a retrieval came through; null for everything inside Pintella. After the
+-- triggers: a search locks the members first and this table second, and so does this file.
+alter table public.octotek_kb_retrievals add column if not exists connection_id uuid;
+
 -- A connection works for 90 days in all and ends after 30 days without use.
 create or replace function octotek_kb_private.outside_live(
   c octotek_kb_private.outside_connections
@@ -162,10 +185,17 @@ as $$
     when not exists (select 1 from public.octotek_org_members m
                       where m.org_id = p_org and m.user_id = p_user and m.status = 'active')
       then 'org_not_found'
+    when not exists (select 1 from auth.users u
+                      where u.id = p_user and u.deleted_at is null
+                        and (u.banned_until is null or u.banned_until <= now()))
+      then 'not_signed_in'
     when not octotek_kb_private.outside_on(p_org) then 'outside_off'
     when exists (select 1 from public.octotek_org_members m
                   where m.org_id = p_org and m.user_id = p_user and m.role = 'guest')
       then 'forbidden'
+    when exists (select 1 from octotek_kb_private.outside_blocked b
+                  where b.org_id = p_org and b.user_id = p_user)
+      then 'outside_blocked'
     when p_app = 'local' and not exists (
       select 1 from octotek_kb_private.outside_settings s
        where s.org_id = p_org and s.local_on) then 'app_not_allowed'
@@ -189,11 +219,18 @@ set search_path = ''
 as $$
 declare
   c octotek_kb_private.outside_connections;
+  v_refusal text;
 begin
   select * into c from octotek_kb_private.outside_connections x
    where x.id = p_connection and x.org_id = p_org;
-  if c.id is null or not octotek_kb_private.outside_live(c)
-     or octotek_kb_private.outside_refusal(c.org_id, c.user_id, c.app) is not null then
+  if c.id is null or not octotek_kb_private.outside_live(c) then
+    perform octotek_private.fail('connection_ended');
+  end if;
+  v_refusal := octotek_kb_private.outside_refusal(c.org_id, c.user_id, c.app);
+  -- Switching off ends connections, so a live one that is "off" is only paused.
+  if v_refusal = 'outside_off' then
+    perform octotek_private.fail('org_suspended');
+  elsif v_refusal is not null then
     perform octotek_private.fail('connection_ended');
   end if;
   return c;
@@ -211,7 +248,10 @@ as $$
 declare
   c octotek_kb_private.outside_connections;
 begin
-  -- The lock comes first, so a connection's requests are counted one after the other and one
+  -- Every change to an organization locks it first and its connections after. The same order
+  -- here, or switching off would collide with the searches it is meant to stop.
+  perform 1 from public.octotek_orgs o where o.id = p_org for key share;
+  -- This lock comes before the check, so a connection's requests are counted one after the other and one
   -- that is being ended is seen as ended.
   perform 1 from octotek_kb_private.outside_connections x
     where x.id = p_connection and x.org_id = p_org for update;
@@ -272,6 +312,10 @@ begin
     -- Only a real connection may be recorded as one.
     v_via := 'app';
   end if;
+  -- One at a time per person, so several apps at once cannot count past the limits.
+  if v_connection is not null then
+    perform pg_advisory_xact_lock(hashtextextended('octotek_kb.outside:' || p_org || p_user, 0));
+  end if;
   select count(*) into v_recent
     from (select 1 from public.octotek_kb_retrievals r
            where r.org_id = p_org and r.user_id = p_user
@@ -306,7 +350,8 @@ begin
 end;
 $$;
 
--- As in 0007, and passages an outside app may not have are never looked at.
+-- As in 0007, and passages an outside app may not have are never looked at. (`not in` a
+-- subquery, because it is hashed: thousands of hidden items cost next to nothing.)
 create or replace function public.octotek_kb_search(
   p_org uuid,
   p_query text,
@@ -365,7 +410,7 @@ begin
           select c.id, c.embedding operator(extensions.<=>) v_q as distance
             from public.octotek_kb_chunks c
            where c.org_id = p_org and c.live and c.access_list_id = any (v_lists)
-             and c.item_id <> all (v_hidden)
+             and c.item_id not in (select unnest(v_hidden))
              and c.embedding_model = p_model and c.embedding is not null
           offset 0) x
          where x.distance <= v_max_distance
@@ -382,7 +427,7 @@ begin
           select c.id, c.embedding operator(extensions.<=>) v_q as distance
             from public.octotek_kb_chunks c
            where c.org_id = p_org and c.live and c.access_list_id = any (v_lists)
-             and c.item_id <> all (v_hidden)
+             and c.item_id not in (select unnest(v_hidden))
              and c.embedding_model = p_model
            order by c.embedding operator(extensions.<=>) v_q
            limit 50) x
@@ -403,7 +448,7 @@ begin
       select c.id
         from public.octotek_kb_chunks c
        where c.org_id = p_org and c.live and c.access_list_id = any (v_lists)
-             and c.item_id <> all (v_hidden)
+             and c.item_id not in (select unnest(v_hidden))
          and c.tsv @@ v_ts
        order by ts_rank_cd('{0.4, 0.4, 0.7, 0.9}'::real[], c.tsv, v_ts, 1) desc, c.id
        limit 50);
@@ -456,8 +501,25 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 -- 3. For people in the organization
 -- ---------------------------------------------------------------------------------------------
+-- Does ending p_user's connection also keep them from connecting again? It does when an owner or
+-- admin ends someone else's, except that an admin cannot shut out an owner.
+create or replace function octotek_kb_private.outside_blocks(
+  p_org uuid,
+  p_user uuid,
+  a octotek_private.actor
+) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select a.rank >= 2 and p_user <> a.id and not exists (
+    select 1 from public.octotek_org_members m
+     where m.org_id = p_org and m.user_id = p_user and m.status = 'active'
+       and octotek_private.role_rank(m.role) > a.rank)
+$$;
+
 create or replace function octotek_kb_private.outside_connection_json(
-  c octotek_kb_private.outside_connections
+  c octotek_kb_private.outside_connections,
+  a octotek_private.actor
 ) returns jsonb
 language sql stable security definer
 set search_path = ''
@@ -471,11 +533,13 @@ as $$
     'createdAt', c.created_at,
     'lastUsedAt', c.last_used_at,
     'expiresAt', c.created_at + interval '90 days',
-    'requests', c.requests)
+    'requests', c.requests,
+    'blocks', octotek_kb_private.outside_blocks(c.org_id, c.user_id, a))
 $$;
 
--- Owners and admins get the settings, the departments and every connection; members get
--- whether it is on and their own connections.
+-- Owners and admins get the settings, every department and every connection; members get
+-- whether it is on and their own connections. The departments include ones an admin is not on:
+-- they cannot keep out what they do not know of, and it is the name alone.
 create or replace function public.octotek_kb_outside_get(p_org uuid) returns jsonb
 language plpgsql stable
 security definer
@@ -490,7 +554,20 @@ begin
   return jsonb_build_object(
     'on', octotek_kb_private.outside_on(p_org),
     'staffOn', coalesce(s.staff_on, false),
-    'orgOn', coalesce(s.org_on, true),
+    'orgOn', coalesce(s.org_on, false),
+    'suspended', exists (select 1 from public.octotek_orgs o
+                          where o.id = p_org and o.status <> 'active'),
+    'blocked', exists (select 1 from octotek_kb_private.outside_blocked b
+                        where b.org_id = p_org and b.user_id = a.id),
+    'blockedPeople', case when v_admin then coalesce((
+      select jsonb_agg(jsonb_build_object('userId', b.user_id, 'email', lower(u.email),
+               'blockedAt', b.blocked_at, 'blockedBy', b.blocked_by)
+               order by b.blocked_at desc, b.user_id)
+        from octotek_kb_private.outside_blocked b
+        join auth.users u on u.id = b.user_id
+        join public.octotek_org_members m
+          on m.org_id = b.org_id and m.user_id = b.user_id and m.status = 'active'
+       where b.org_id = p_org), '[]'::jsonb) end,
     'localOn', coalesce(s.local_on, false),
     'requestedAt', case when v_admin then s.requested_at end,
     'requestedBy', case when v_admin then
@@ -503,7 +580,8 @@ begin
         from public.octotek_kb_items i
        where i.org_id = p_org and i.kind = 'department' and i.status = 'active'), '[]'::jsonb) end,
     'connections', coalesce((
-      select jsonb_agg(octotek_kb_private.outside_connection_json(c) order by c.created_at desc, c.id)
+      select jsonb_agg(octotek_kb_private.outside_connection_json(c, a)
+                       order by c.created_at desc, c.id)
         from octotek_kb_private.outside_connections c
        where c.org_id = p_org and octotek_kb_private.outside_live(c)
          and (v_admin or c.user_id = a.id)), '[]'::jsonb));
@@ -543,13 +621,15 @@ begin
 end;
 $$;
 
--- The organization's own settings, all at once. Switching off, or no longer allowing apps on a
--- computer, ends the connections it covers for good.
+-- Changes the organization's own settings. Null leaves a switch as it is, and departments come as
+-- changes, not as a whole list: a page someone left open cannot undo what another admin did.
+-- Switching off, or no longer allowing apps on a computer, ends the connections it covers.
 create or replace function public.octotek_kb_outside_update(
   p_org uuid,
-  p_on boolean,
-  p_local boolean,
-  p_kept_out jsonb default '[]'::jsonb,
+  p_on boolean default null,
+  p_local boolean default null,
+  p_keep_out jsonb default '[]'::jsonb,
+  p_let_in jsonb default '[]'::jsonb,
   p_context jsonb default null
 ) returns jsonb
 language plpgsql
@@ -559,12 +639,18 @@ as $$
 declare
   a octotek_private.actor := octotek_private.begin_change(p_org, 2);
   s octotek_kb_private.outside_settings;
-  v_items uuid[];
-  v_before integer;
+  n octotek_kb_private.outside_settings;
+  v_keep uuid[];
+  v_let uuid[];
+  v_kept jsonb;
+  v_opened jsonb;
   v_ended integer := 0;
 begin
-  if p_on is null or p_local is null or jsonb_typeof(p_kept_out) is distinct from 'array'
-     or jsonb_array_length(p_kept_out) > 500 then
+  if jsonb_typeof(p_keep_out) is distinct from 'array'
+     or jsonb_typeof(p_let_in) is distinct from 'array' then
+    perform octotek_private.fail('invalid_request');
+  end if;
+  if jsonb_array_length(p_keep_out) > 1000 or jsonb_array_length(p_let_in) > 1000 then
     perform octotek_private.fail('invalid_request');
   end if;
   select * into s from octotek_kb_private.outside_settings x where x.org_id = p_org for update;
@@ -572,42 +658,50 @@ begin
     perform octotek_private.fail('outside_off');
   end if;
   begin
-    v_items := array(select distinct value::uuid from jsonb_array_elements_text(p_kept_out));
+    v_keep := array(select distinct value::uuid from jsonb_array_elements_text(p_keep_out));
+    v_let := array(select distinct value::uuid from jsonb_array_elements_text(p_let_in));
   exception when others then
     perform octotek_private.fail('invalid_request');
   end;
-  if exists (select 1 from unnest(v_items) w (id)
+  if exists (select 1 from unnest(v_keep) w (id)
               where not exists (select 1 from public.octotek_kb_items i
                                  where i.org_id = p_org and i.id = w.id and i.kind = 'department')) then
     perform octotek_private.fail('item_not_found');
   end if;
-  select count(*) into v_before from octotek_kb_private.outside_kept_out k where k.org_id = p_org;
-  -- A department in the Trash is not on the form: it stays kept out in case it is restored.
-  delete from octotek_kb_private.outside_kept_out k
-   using public.octotek_kb_items i
-   where k.org_id = p_org and i.org_id = p_org and i.id = k.item_id
-     and i.status = 'active' and k.item_id <> all (v_items);
-  insert into octotek_kb_private.outside_kept_out (org_id, item_id)
-    select p_org, w.id from unnest(v_items) w (id)
-    on conflict do nothing;
+  with gone as (
+    delete from octotek_kb_private.outside_kept_out k
+     where k.org_id = p_org and k.item_id = any (v_let) and k.item_id <> all (v_keep)
+    returning k.item_id)
+  select coalesce(jsonb_agg(i.name order by lower(i.name)), '[]'::jsonb) into v_opened
+    from gone join public.octotek_kb_items i on i.org_id = p_org and i.id = gone.item_id;
+  with added as (
+    insert into octotek_kb_private.outside_kept_out (org_id, item_id)
+      select p_org, w.id from unnest(v_keep) w (id)
+      on conflict do nothing
+    returning item_id)
+  select coalesce(jsonb_agg(i.name order by lower(i.name)), '[]'::jsonb) into v_kept
+    from added join public.octotek_kb_items i on i.org_id = p_org and i.id = added.item_id;
   update octotek_kb_private.outside_settings x
-     set org_on = p_on, local_on = p_local
-   where x.org_id = p_org;
-  if not p_on then
+     set org_on = coalesce(p_on, x.org_on), local_on = coalesce(p_local, x.local_on)
+   where x.org_id = p_org
+  returning * into n;
+  if not n.org_on then
     v_ended := octotek_kb_private.outside_end(p_org, null, null, 'turned_off');
-  elsif not p_local then
+  elsif not n.local_on then
     v_ended := octotek_kb_private.outside_end(p_org, null, 'local', 'turned_off');
   end if;
-  perform octotek_private.audit(p_org, a, 'kb.outside_changed', 'org', p_org::text, null,
-    jsonb_build_object('on', s.org_on, 'local', s.local_on, 'keptOut', v_before),
-    jsonb_build_object('on', p_on, 'local', p_local, 'keptOut',
-      (select count(*) from octotek_kb_private.outside_kept_out k where k.org_id = p_org),
-      'ended', v_ended), p_context);
+  if n is distinct from s or v_kept <> '[]' or v_opened <> '[]' then
+    perform octotek_private.audit(p_org, a, 'kb.outside_changed', 'org', p_org::text, null,
+      jsonb_build_object('on', s.org_on, 'local', s.local_on),
+      jsonb_build_object('on', n.org_on, 'local', n.local_on, 'keptOut', v_kept,
+        'letIn', v_opened, 'ended', v_ended), p_context);
+  end if;
   return public.octotek_kb_outside_get(p_org);
 end;
 $$;
 
--- Your own connection, or anyone's for an owner or admin. Works while suspended too.
+-- Your own connection, or anyone's for an owner or admin. Ending someone else's ends all of
+-- theirs and keeps them from connecting again (see outside_blocks). Works while suspended too.
 create or replace function public.octotek_kb_outside_disconnect(
   p_org uuid,
   p_connection uuid,
@@ -620,6 +714,7 @@ as $$
 declare
   a octotek_private.actor := octotek_private.begin_change(p_org, 1, true);
   c octotek_kb_private.outside_connections;
+  v_blocks boolean;
 begin
   update octotek_kb_private.outside_connections x
      set ended_at = now(), end_reason = 'disconnected'
@@ -629,9 +724,41 @@ begin
   if c.id is null then
     perform octotek_private.fail('connection_not_found');
   end if;
+  v_blocks := octotek_kb_private.outside_blocks(p_org, c.user_id, a);
+  if v_blocks then
+    insert into octotek_kb_private.outside_blocked (org_id, user_id, blocked_by)
+      values (p_org, c.user_id, a.email)
+      on conflict do nothing;
+    perform octotek_kb_private.outside_end(p_org, c.user_id, null, 'disconnected');
+  end if;
   perform octotek_private.audit(p_org, a, 'kb.outside_disconnected', 'connection', c.id::text,
     (select lower(u.email) from auth.users u where u.id = c.user_id),
-    jsonb_build_object('app', c.app), null, p_context);
+    jsonb_build_object('app', c.app), jsonb_build_object('blocked', v_blocks), p_context);
+  return public.octotek_kb_outside_get(p_org);
+end;
+$$;
+
+-- Lets someone connect again. Nobody lifts their own block, except an owner.
+create or replace function public.octotek_kb_outside_unblock(
+  p_org uuid,
+  p_user uuid,
+  p_context jsonb default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  a octotek_private.actor := octotek_private.begin_change(p_org, 2);
+begin
+  if p_user = a.id and a.rank < octotek_private.role_rank('owner') then
+    perform octotek_private.fail('forbidden');
+  end if;
+  delete from octotek_kb_private.outside_blocked b where b.org_id = p_org and b.user_id = p_user;
+  if found then
+    perform octotek_private.audit(p_org, a, 'kb.outside_unblocked', 'user', p_user::text,
+      (select lower(u.email) from auth.users u where u.id = p_user), null, null, p_context);
+  end if;
   return public.octotek_kb_outside_get(p_org);
 end;
 $$;
@@ -664,7 +791,7 @@ begin
     'refusal', v_refusal,
     -- The name is for members only.
     'orgName', case when v_refusal is distinct from 'org_not_found' then o.name end,
-    'keepsSomeOut', exists (select 1 from octotek_kb_private.outside_kept_out k
+    'keepsSomeOut', v_refusal is null and exists (select 1 from octotek_kb_private.outside_kept_out k
                              where k.org_id = r.org_id));
 end;
 $$;
@@ -762,6 +889,11 @@ declare
   a octotek_private.actor;
   v_refusal text;
 begin
+  -- The organization first, like every change to it. Held until the connection exists, so
+  -- switching off or removing the person at this moment still ends it.
+  perform 1 from public.octotek_orgs o
+    where o.id = (select x.org_id from octotek_kb_private.outside_sign_ins x where x.id = p_sign_in)
+    for update;
   select * into r from octotek_kb_private.outside_sign_ins x
    where x.id = p_sign_in and x.approved_by is not null and x.used_at is null
      and x.code_hash = p_code_hash and x.created_at > now() - interval '15 minutes'
@@ -769,10 +901,6 @@ begin
   if r.id is null then
     perform octotek_private.fail('sign_in_not_found');
   end if;
-  -- Held until the connection exists, so switching off at this moment still ends it.
-  perform 1 from octotek_kb_private.outside_settings s where s.org_id = r.org_id for share;
-  perform 1 from public.octotek_org_members m
-    where m.org_id = r.org_id and m.user_id = r.approved_by for share;
   v_refusal := octotek_kb_private.outside_refusal(r.org_id, r.approved_by, r.app);
   if v_refusal is not null then
     perform octotek_private.fail(v_refusal);
@@ -823,10 +951,20 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_results jsonb;
+  v_hidden uuid[];
 begin
   perform octotek_kb_private.outside_begin(p_connection, p_org);
-  return public.octotek_kb_search(p_org, p_query, p_embedding, p_model, p_limit, 'mcp',
-                                  p_min_similarity);
+  v_results := public.octotek_kb_search(p_org, p_query, p_embedding, p_model, p_limit, 'mcp',
+                                        p_min_similarity) -> 'results';
+  -- Already left out by the search above. Checked again because running 0007 on its own brings
+  -- back a search that knows nothing of this.
+  v_hidden := octotek_kb_private.outside_hidden(p_org);
+  return jsonb_build_object('results', coalesce((
+    select jsonb_agg(h.hit order by h.ord)
+      from jsonb_array_elements(v_results) with ordinality h (hit, ord)
+     where (h.hit ->> 'itemId')::uuid not in (select unnest(v_hidden))), '[]'::jsonb));
 end;
 $$;
 
@@ -889,7 +1027,7 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'staffOn', coalesce(s.staff_on, false),
-    'orgOn', coalesce(s.org_on, true),
+    'orgOn', coalesce(s.org_on, false),
     'changedAt', s.staff_changed_at,
     'changedBy', s.staff_changed_by,
     'requestedAt', s.requested_at,
@@ -952,10 +1090,9 @@ begin
     on conflict (org_id) do update
       set staff_on = excluded.staff_on, staff_changed_at = excluded.staff_changed_at,
           staff_changed_by = excluded.staff_changed_by,
-          -- Switched on again after a break, the organization starts from "on" too.
-          org_on = case when excluded.staff_on
-                          and not octotek_kb_private.outside_settings.staff_on then true
-                        else octotek_kb_private.outside_settings.org_on end,
+          -- After a break the organization starts it again itself, as the first time.
+          org_on = octotek_kb_private.outside_settings.org_on
+                     and octotek_kb_private.outside_settings.staff_on and excluded.staff_on,
           requested_at = null, requested_by = null, request_note = null;
   if not p_on then
     v_ended := octotek_kb_private.outside_end(p_org, null, null, 'turned_off');

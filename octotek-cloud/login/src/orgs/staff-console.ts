@@ -82,7 +82,8 @@ const FLASH: Record<string, string> = {
   suspended: 'Organization suspended.',
   active: 'Organization reactivated.',
   scheduled_deletion: 'Organization scheduled for deletion.',
-  outside_on: 'Outside AI apps are on for this organization.',
+  outside_on:
+    'Outside AI apps are allowed for this organization. An owner or admin can switch them on now.',
   outside_off: 'Outside AI apps are off for this organization.'
 }
 

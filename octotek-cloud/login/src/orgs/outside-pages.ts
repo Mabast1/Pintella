@@ -53,7 +53,17 @@ function connectionsSection(frame: Frame, access: OutsideAccess): string {
 ${admin ? `<td data-l="Person" class="trunc" title="${e(email)}">${e(email)}${mine ? ' <span class="pill quiet">You</span>' : ''}</td>` : ''}
 <td data-l="Connected">${when(connection.createdAt, now)}</td>
 <td data-l="Last used">${connection.lastUsedAt ? `${when(connection.lastUsedAt, now)} <span class="muted small">(${e(plural(connection.requests, 'request'))})</span>` : '<span class="muted">Not yet</span>'}</td>
-<td class="act"><form class="inline" method="post" action="${base}/disconnect">${hidden('connection', connection.id)}<button class="btn sm danger" type="submit">Disconnect<span class="skip"> ${e(APP_NAMES[connection.app])} of ${e(email)}</span></button></form></td></tr>`
+<td class="act">${
+        connection.blocks
+          ? confirm({
+              label: 'Disconnect',
+              question: `Disconnect ${email}? All of their outside AI apps stop working, and they cannot connect one again until an owner or admin allows it.`,
+              action: `${base}/disconnect`,
+              fields: hidden('connection', connection.id),
+              button: 'Yes, disconnect'
+            })
+          : `<form class="inline" method="post" action="${base}/disconnect">${hidden('connection', connection.id)}<button class="btn sm danger" type="submit">Disconnect<span class="skip"> ${e(APP_NAMES[connection.app])} of ${e(email)}</span></button></form>`
+      }</td></tr>`
     })
     .join('')
   return `<section class="section"><h2>${admin ? 'Connected apps' : 'Your connected apps'}<span class="count">${access.connections.length}</span></h2>
@@ -62,6 +72,25 @@ ${
     ? `<div class="panel"><table class="cards"><thead><tr><th>App</th>${admin ? '<th>Person</th>' : ''}<th>Connected</th><th>Last used</th><th class="act"><span class="skip">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div><p class="hint">A connection ends by itself after 30 days without use, and after 90 days at the latest.</p>`
     : '<div class="card empty"><strong>No apps connected</strong>An app shows up here once someone connects it.</div>'
 }</section>`
+}
+
+function blockedSection(frame: Frame, access: OutsideAccess): string {
+  const { org, viewer, now } = frame
+  const people = access.blockedPeople ?? []
+  if (!people.length) return ''
+  const action = `/company/${e(org.slug ?? '')}/ai-access/unblock`
+  const rows = people
+    .map((person) => {
+      const email = e(person.email ?? 'Unknown')
+      const allowed = canManage(org) && (person.userId !== viewer.id || org.role === 'owner')
+      return `<tr><td class="main trunc" title="${email}">${email}</td>
+<td data-l="Since">${when(person.blockedAt, now)}</td>
+<td data-l="By" class="trunc">${e(person.blockedBy ?? 'Unknown')}</td>
+<td class="act">${allowed ? `<form class="inline" method="post" action="${action}">${hidden('person', person.userId)}<button class="btn sm" type="submit">Allow again<span class="skip"> for ${email}</span></button></form>` : ''}</td></tr>`
+    })
+    .join('')
+  return `<section class="section"><h2>Not allowed to connect<span class="count">${people.length}</span></h2>
+<div class="panel"><table class="cards"><thead><tr><th>Person</th><th>Since</th><th>By</th><th class="act"><span class="skip">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div><p class="hint">They still use Knowledge in ${NAME} as before.</p></section>`
 }
 
 function connectCard(address: string, localOn: boolean): string {
@@ -91,12 +120,22 @@ export function outsidePage(frame: Frame, access: OutsideAccess, address: string
     )
   } else {
     if (access.on) {
-      parts.push(connectCard(address, access.localOn), connectionsSection(frame, access))
+      parts.push(
+        access.blocked
+          ? '<div class="card"><h2>You cannot connect apps</h2><p class="lead">An owner or admin has ended your access from outside AI apps. Ask them to allow it again.</p></div>'
+          : connectCard(address, access.localOn),
+        connectionsSection(frame, access)
+      )
+    } else if (access.suspended) {
+      parts.push(
+        '<div class="card"><h2>Outside AI apps <span class="pill quiet tag">Paused</span></h2><p class="lead">No app can read your Knowledge while the organization is suspended. Connected apps may have to connect again afterwards.</p></div>'
+      )
     } else {
       parts.push(
-        `<div class="card"><h2>Outside AI apps <span class="pill quiet tag">Off</span></h2><p class="lead">${isAdmin(org) ? 'Your organization has switched this off. No app can read your Knowledge.' : `${e(org.name)} has switched this off.`}</p></div>`
+        `<div class="card"><h2>Outside AI apps <span class="pill quiet tag">Off</span></h2><p class="lead">${isAdmin(org) ? 'No app can read your Knowledge. Members can connect one once an owner or admin switches this on.' : `This is not switched on for ${e(org.name)}.`}</p></div>`
       )
     }
+    parts.push(blockedSection(frame, access))
     if (manage) parts.push(settingsCard(base, org.name, access))
   }
   return shell(
@@ -108,30 +147,33 @@ export function outsidePage(frame: Frame, access: OutsideAccess, address: string
 }
 
 function settingsCard(base: string, orgName: string, access: OutsideAccess): string {
-  const keptOut = (access.departments ?? []).filter((department) => department.keptOut)
-  if (!access.orgOn) {
-    return `<div class="card"><div class="setting"><div><h2>Switch it back on</h2><p class="lead">Members can connect apps again. Earlier connections stay ended, so everyone connects once more.</p></div>
-<form method="post" action="${base}/settings">${hidden('on', '1')}${access.localOn ? hidden('local', '1') : ''}${keptOut.map((department) => hidden('keptOut', department.id)).join('')}<button class="btn primary" type="submit">Switch on</button></form></div></div>`
-  }
-  const departments = (access.departments ?? [])
+  const { orgOn, localOn } = access
+  const all = access.departments ?? []
+  const departments = all
     .map(
       (department) =>
         `<li><label><input type="checkbox" name="keptOut" value="${e(department.id)}"${department.keptOut ? ' checked' : ''}><span>${e(department.name)}</span></label></li>`
     )
     .join('')
-  return `<div class="card"><h2>Settings</h2>
-<form method="post" action="${base}/settings" style="margin-top:14px">${hidden('on', '1')}
-<h3>Keep out of outside apps</h3><p class="lead">No outside app can find or read anything in the departments you check, not even for people who can open them in ${NAME}.</p>
-${departments ? `<ul class="picks" style="margin-top:12px">${departments}</ul>` : '<p class="hint">There are no departments yet.</p>'}
-<h3 style="margin-top:20px">Apps on a computer</h3><p class="lead">Apps such as Claude Code run on a person's own computer, so ${NAME} cannot check who made them. Uncheck this to end their connections.</p>
-<ul class="picks" style="margin-top:12px"><li><label><input type="checkbox" name="local" value="1"${access.localOn ? ' checked' : ''}><span>Allow apps on a computer</span></label></li></ul>
-<button class="btn primary" type="submit">Save settings</button></form></div>
+  // How it was when this page was made, so that only what is changed here is sent on.
+  const before = `${all
+    .filter((department) => department.keptOut)
+    .map((department) => hidden('wasKeptOut', department.id))
+    .join('')}${localOn ? hidden('wasLocal', '1') : ''}`
+  const form = `<div class="card"><h2>${orgOn ? 'Settings' : 'Switch it on'}</h2>${orgOn ? '' : '<p class="lead">Choose what stays out first. Then members can connect their own Claude or ChatGPT.</p>'}
+<form method="post" action="${base}/${orgOn ? 'settings' : 'on'}" style="margin-top:14px">${before}
+<h3 id="kept-out">Keep out of outside apps</h3><p class="lead">No outside app can find or read anything in the departments you check, not even for people who can open them in ${NAME}.</p>
+${departments ? `<ul class="picks" style="margin-top:12px" aria-labelledby="kept-out">${departments}</ul>` : '<p class="hint">There are no departments yet.</p>'}
+<h3 style="margin-top:20px">Apps on a computer</h3><p class="lead">Apps such as Claude Code run on a person's own computer, so ${NAME} cannot check who made them.${orgOn ? ' Uncheck this to end their connections.' : ''}</p>
+<ul class="picks" style="margin-top:12px"><li><label><input type="checkbox" name="local" value="1"${localOn ? ' checked' : ''}><span>Allow apps on a computer</span></label></li></ul>
+<button class="btn primary" type="submit">${orgOn ? 'Save settings' : 'Switch on'}</button></form></div>`
+  if (!orgOn) return form
+  return `${form}
 <div class="card"><div class="setting"><div><h2>Switch off</h2><p class="lead">Ends every connection at once. What an app has already read stays in that person's chats there.</p></div>
 ${confirm({
   label: 'Switch off',
   question: `Switch off outside AI apps for ${orgName}? Everyone has to connect again if you switch it back on.`,
-  action: `${base}/settings`,
-  fields: `${access.localOn ? hidden('local', '1') : ''}${keptOut.map((department) => hidden('keptOut', department.id)).join('')}`,
+  action: `${base}/off`,
   button: 'Yes, switch off'
 })}</div></div>`
 }
@@ -144,10 +186,10 @@ const switchPerson = (viewer: Viewer, id: string) =>
 function refusalText(signIn: OutsideSignIn): string {
   const org = signIn.orgName ?? 'This organization'
   switch (signIn.refusal) {
-    case 'org_not_found':
-      return 'This account is not in the organization the app asked for. Use the account you have there.'
     case 'forbidden':
       return `Guests of ${org} cannot connect outside AI apps.`
+    case 'outside_blocked':
+      return `An owner or admin of ${org} has ended your access from outside AI apps. Ask them to allow it again.`
     case 'app_not_allowed':
       return `${org} does not allow apps that run on a computer. An owner or admin can change that under AI access.`
     default:
@@ -155,11 +197,22 @@ function refusalText(signIn: OutsideSignIn): string {
   }
 }
 
+const goBack = (id: string) =>
+  `<form method="post" action="/connect/${e(id)}"><button class="btn" type="submit" name="decision" value="deny">Go back to the app</button></form>`
+
+/** Also for a person who is not in the organization, so nobody learns that it exists. */
+export function connectUnavailablePage(viewer: Viewer, id: string): string {
+  return boxPage(
+    'This sign-in is not available',
+    `<h1>This sign-in is not available</h1><p>It was already used or took longer than ten minutes, this account is not in the organization, or outside AI apps are off there.</p><p>Check that you are signed in with the right account, or start again from the AI app.</p>${switchPerson(viewer, id)}`
+  )
+}
+
 export function connectPage(viewer: Viewer, signIn: OutsideSignIn): string {
   if (signIn.refusal) {
     return boxPage(
       'You cannot connect this',
-      `<h1>You cannot connect this app</h1><p>${e(refusalText(signIn))}</p>${switchPerson(viewer, signIn.id)}`
+      `<h1>You cannot connect this app</h1><p>${e(refusalText(signIn))}</p>${goBack(signIn.id)}${switchPerson(viewer, signIn.id)}`
     )
   }
   const app = signIn.app === 'local' ? 'an app on this computer' : APP_NAMES[signIn.app]
@@ -182,7 +235,7 @@ ${switchPerson(viewer, signIn.id)}`
 /** A page, not a redirect: browsers refuse a redirect to another site as the answer to a form. */
 export function handBackPage(to: string, allowed: boolean): string {
   return boxPage(
-    allowed ? 'Connected' : 'Not connected',
+    allowed ? 'Almost done' : 'Not connected',
     `<h1>${allowed ? 'Almost done' : 'Nothing was connected'}</h1><p>Taking you back to the app.</p><p class="alt"><a href="${e(to)}">Continue</a> if nothing happens.</p>`,
     `<meta http-equiv="refresh" content="0;url=${e(to)}">`
   )

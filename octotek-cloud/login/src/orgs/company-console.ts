@@ -31,7 +31,13 @@ import {
 import { groupAction } from './groups-console'
 import { groupPage, groupsPage } from './groups-pages'
 import { outsideAction } from './outside-console'
-import { connectPage, handBackPage, outsidePage, sourcePage } from './outside-pages'
+import {
+  connectPage,
+  connectUnavailablePage,
+  handBackPage,
+  outsidePage,
+  sourcePage
+} from './outside-pages'
 import {
   hashInviteSecret,
   inviteLink,
@@ -105,7 +111,8 @@ export const JOIN_VIEWS_PER_MINUTE = 30
 export const SIGN_IN_EMAILS_PER_MINUTE = 10
 const RATE_WINDOW_MS = 60_000
 const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
-const MAX_FORM_BYTES = 16 * 1024
+/** Holds the ids of a thousand departments twice, the largest form there is. */
+const MAX_FORM_BYTES = 128 * 1024
 
 type Session = { a: string; r: string; e: number; s: number }
 type Pending = {
@@ -151,8 +158,13 @@ function redirect(location: string): Response {
   })
 }
 
+class FormTooLarge extends Error {}
+
 async function readForm(request: Request): Promise<URLSearchParams> {
-  return new URLSearchParams((await readLimitedText(request, MAX_FORM_BYTES)) ?? '')
+  const text = await readLimitedText(request, MAX_FORM_BYTES)
+  // Never read as an empty form: that would mean "nothing checked".
+  if (text === null) throw new FormTooLarge()
+  return new URLSearchParams(text)
 }
 
 function viewerOf(user: SupabaseUser): Viewer {
@@ -812,24 +824,20 @@ export function createCompanyConsole(deps: CompanyDeps) {
 
   // ---- an outside AI app asking for a person's yes
 
-  const startAgain = () =>
-    page(
-      404,
-      messagePage(
-        'This sign-in is no longer valid',
-        'It was already used or took longer than ten minutes. Start again from the AI app.',
-        null
-      )
-    )
+  /** One answer for every reason a stranger could learn from, such as whether the address exists. */
+  const unavailable = (who: Who, id: string) => page(404, connectUnavailablePage(who.viewer, id))
 
   async function connectView(visit: Visit, who: Who, id: string): Promise<Response> {
     if (!outside) return notFound(who)
     try {
-      return page(200, connectPage(who.viewer, await outside.signIn(who.session.a, id)))
+      const signIn = await outside.signIn(who.session.a, id)
+      return signIn.refusal === 'org_not_found'
+        ? unavailable(who, id)
+        : page(200, connectPage(who.viewer, signIn))
     } catch (error) {
       if (!(error instanceof OrgError)) throw error
       if (error.code === 'not_signed_in') return toSignIn(visit, `/connect/${id}`)
-      return startAgain()
+      return unavailable(who, id)
     }
   }
 
@@ -850,7 +858,7 @@ export function createCompanyConsole(deps: CompanyDeps) {
     } catch (error) {
       if (!(error instanceof OrgError)) throw error
       // Anything else is a refusal the page explains.
-      return error.code === 'sign_in_not_found' ? startAgain() : redirect(`/connect/${id}`)
+      return error.code === 'sign_in_not_found' ? unavailable(who, id) : redirect(`/connect/${id}`)
     }
     back.searchParams.set('code', code)
     return page(200, handBackPage(back.toString(), true))
@@ -911,6 +919,15 @@ export function createCompanyConsole(deps: CompanyDeps) {
     try {
       return finish(visit, await work())
     } catch (error) {
+      if (error instanceof FormTooLarge) {
+        return finish(
+          visit,
+          page(
+            413,
+            messagePage('That was too much at once', 'Nothing was changed. Go back and try again.')
+          )
+        )
+      }
       // Never the path: an invite link's secret is part of it.
       console.error('pintella-company', error instanceof Error ? error.message : 'failed')
       return finish(

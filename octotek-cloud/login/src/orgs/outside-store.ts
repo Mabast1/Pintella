@@ -39,18 +39,25 @@ export function createSupabaseOutsideStore(
         p_note: note || null,
         p_context: ctx ?? null
       }),
-    update: (token, orgId, settings, ctx) =>
+    update: (token, orgId, change, ctx) =>
       rpc<OutsideAccess>(token, 'outside_update', {
         p_org: orgId,
-        p_on: settings.on,
-        p_local: settings.local,
-        p_kept_out: settings.keptOut,
+        p_on: change.on,
+        p_local: change.local,
+        p_keep_out: change.keepOut,
+        p_let_in: change.letIn,
         p_context: ctx ?? null
       }),
     disconnect: (token, orgId, connectionId, ctx) =>
       rpc<OutsideAccess>(token, 'outside_disconnect', {
         p_org: orgId,
         p_connection: connectionId,
+        p_context: ctx ?? null
+      }),
+    unblock: (token, orgId, userId, ctx) =>
+      rpc<OutsideAccess>(token, 'outside_unblock', {
+        p_org: orgId,
+        p_user: userId,
         p_context: ctx ?? null
       }),
     signIn: (token, signInId) =>

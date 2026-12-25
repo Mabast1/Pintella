@@ -4,6 +4,8 @@
 export type { GroupMember, GroupStore, OrgGroup } from './groups-types'
 export type {
   OutsideAccess,
+  OutsideBlocked,
+  OutsideChange,
   OutsideApp,
   OutsideConnection,
   OutsideSignIn,
@@ -156,6 +158,7 @@ export type OrgErrorCode =
   | 'name_taken' // another group of the organization has that name
   | 'limit_reached' // 200 groups in an organization, 1,000 people in a group
   | 'outside_off' // outside AI apps are not switched on for the organization
+  | 'outside_blocked' // an owner or admin ended this person's outside access
   | 'app_not_allowed' // the organization does not allow this kind of outside app
   | 'connection_not_found' // unknown, already ended, or someone else's
   | 'sign_in_not_found' // an app's sign-in that is unknown, used or too old
@@ -193,6 +196,7 @@ export const ORG_ERROR_STATUS: Record<OrgErrorCode, number> = {
   name_taken: 409,
   limit_reached: 409,
   outside_off: 409,
+  outside_blocked: 403,
   app_not_allowed: 403,
   connection_not_found: 404,
   sign_in_not_found: 404,

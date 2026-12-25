@@ -36,10 +36,13 @@ type Outside = {
   staffOn: boolean
   orgOn: boolean
   localOn: boolean
+  suspended: boolean
+  blocked: boolean
+  blockedPeople: Array<{ userId: string; email: string; blockedBy: string }> | null
   requestedAt: string | null
   requestedBy: string | null
   departments: Array<{ id: string; name: string; keptOut: boolean }> | null
-  connections: Array<{ id: string; app: string; email: string; requests: number }>
+  connections: Array<{ id: string; app: string; email: string; requests: number; blocks: boolean }>
 }
 type Connected = { connectionId: string; orgId: string; userId: string }
 
@@ -49,14 +52,20 @@ const staffSet = (org: Organization, on: boolean) =>
 const update = (
   who: Who,
   org: string,
-  change: { on?: boolean; local?: boolean; keptOut?: string[] } = {}
+  change: { on?: boolean; local?: boolean; keepOut?: string[]; letIn?: string[] } = {}
 ) =>
   rpc<Outside>(who, 'octotek_kb_outside_update', {
     p_org: org,
-    p_on: change.on ?? true,
-    p_local: change.local ?? false,
-    p_kept_out: change.keptOut ?? []
+    p_on: change.on ?? null,
+    p_local: change.local ?? null,
+    p_keep_out: change.keepOut ?? [],
+    p_let_in: change.letIn ?? []
   })
+/** Both switches: OctoTEK allows it, then the owner starts it. */
+async function openUp(org: Organization): Promise<void> {
+  await staffSet(org, true)
+  await update(org.owner, org.id, { on: true })
+}
 const start = async (org: string, app = 'claude'): Promise<string> =>
   (
     await rpc('service', 'octotek_kb_worker_outside_start', {
@@ -164,6 +173,10 @@ describe('the switch', () => {
     ])
     expect(await staffSet(fresh, true)).toMatchObject({ staffOn: true, requestedAt: null })
     expect(await waiting()).toEqual([])
+    // Allowed is not on: nothing leaves before an owner or admin has chosen what stays out.
+    expect((await get(plain, fresh.id)).on).toBe(false)
+    expect(await outcome(start(fresh.id))).toBe('outside_off')
+    await update(fresh.owner, fresh.id, { on: true })
     expect((await get(plain, fresh.id)).on).toBe(true)
     expect(await auditActions(fresh.id)).toEqual(
       expect.arrayContaining(['kb.outside_requested', 'kb.outside_allowed'])
@@ -204,9 +217,7 @@ describe('the switch', () => {
 })
 
 describe('connecting', () => {
-  beforeAll(async () => {
-    await staffSet(org, true)
-  })
+  beforeAll(() => openUp(org))
 
   it('needs the yes of an active member, and hides the name from strangers', async () => {
     const signIn = await start(org.id)
@@ -306,7 +317,7 @@ describe('reading through a connection', () => {
     ).item.id
     const mine = await connect(member, org.id)
     expect(await find(mine, 'giraffe', 7)).toEqual(['giraffe.txt'])
-    const after = await update(admin, org.id, { keptOut: [secret.id] })
+    const after = await update(admin, org.id, { keepOut: [secret.id] })
     expect(after.departments!.filter((d) => d.keptOut).map((d) => d.name)).toEqual(['Deals'])
     expect(await find(mine, 'giraffe', 7)).toEqual([])
     expect(await outcome(read(mine, deal))).toBe('item_not_found')
@@ -321,7 +332,24 @@ describe('reading through a connection', () => {
       p_new_parent: open.id
     })
     expect(await outcome(read(mine, deal))).toBe('ok')
-    await update(admin, org.id)
+    await update(admin, org.id, { letIn: [secret.id] })
+  })
+
+  it('still leaves them out if the search of 0007 comes back', async () => {
+    const [kept] = await sql<{ code: string }>(
+      `select pg_get_functiondef('public.octotek_kb_search'::regproc) as code`
+    )
+    const mine = await connect(member, org.id)
+    await update(admin, org.id, { keepOut: [open.id] })
+    try {
+      const old = kept.code.replaceAll('and c.item_id not in (select unnest(v_hidden))', '')
+      expect(old).not.toBe(kept.code)
+      await as('owner', (query) => query(old))
+      expect(await find(mine, 'zebra', 3)).toEqual([])
+    } finally {
+      await as('owner', (query) => query(kept.code))
+      await update(admin, org.id, { letIn: [open.id] })
+    }
   })
 
   it('records the connection, and nobody can pretend to be one', async () => {
@@ -373,14 +401,17 @@ describe('reading through a connection', () => {
 })
 
 describe('ending', () => {
+  const end = (who: Who, c: Connected) =>
+    rpc<Outside>(who, 'octotek_kb_outside_disconnect', {
+      p_org: org.id,
+      p_connection: c.connectionId
+    })
+  const allow = (who: Who, person: Person) =>
+    rpc<Outside>(who, 'octotek_kb_outside_unblock', { p_org: org.id, p_user: person.id })
+
   it('lets people end their own connections and owners and admins end any', async () => {
     const mine = await connect(member, org.id)
     const theirs = await connect(other, org.id)
-    const end = (who: Who, c: Connected) =>
-      rpc<Outside>(who, 'octotek_kb_outside_disconnect', {
-        p_org: org.id,
-        p_connection: c.connectionId
-      })
     const seen = (await get(member, org.id)).connections
     expect(seen.every((c) => c.email === member.email)).toBe(true)
     expect((await get(member, org.id)).departments).toBeNull()
@@ -391,6 +422,121 @@ describe('ending', () => {
     await end(admin, theirs)
     expect(await check(theirs)).toBe('connection_ended')
     expect(await outcome(update(member, org.id))).toBe('forbidden')
+    await allow(admin, other)
+  })
+
+  it('keeps someone an admin disconnected from connecting again until it is allowed', async () => {
+    const person = await join(org, 'member')
+    await update(admin, org.id, { local: true })
+    const [claude, local] = [await connect(person, org.id), await connect(person, org.id, 'local')]
+    const early = await start(org.id)
+    await approve(person, early, 'code')
+    const after = await end(admin, claude)
+    expect(after.blockedPeople).toMatchObject([{ userId: person.id, blockedBy: admin.email }])
+    expect(await check(local)).toBe('connection_ended')
+    // Not with a yes from before, and not with a new one.
+    expect(await outcome(finish(early, 'code'))).toBe('sign_in_not_found')
+    expect(await outcome(connect(person, org.id))).toBe('outside_blocked')
+    const signIn = await start(org.id)
+    expect(await rpc(person, 'octotek_kb_outside_sign_in', { p_sign_in: signIn })).toMatchObject({
+      refusal: 'outside_blocked',
+      orgName: org.name
+    })
+    expect(await get(person, org.id)).toMatchObject({ blocked: true, blockedPeople: null })
+    expect(await outcome(allow(person, person))).toBe('forbidden')
+    expect(await outcome(search(person, org.id, 'zebra'))).toBe('ok')
+    expect((await allow(org.owner, person)).blockedPeople).toEqual([])
+    expect(await outcome(connect(person, org.id))).toBe('ok')
+    expect(await auditActions(org.id)).toContain('kb.outside_unblocked')
+    await update(admin, org.id, { local: false })
+  })
+
+  it('does not block yourself or an owner, and an admin cannot lift their own block', async () => {
+    const mine = await connect(admin, org.id)
+    const owners = await connect(org.owner, org.id)
+    const seen = (await get(admin, org.id)).connections
+    expect(seen.find((c) => c.id === mine.connectionId)?.blocks).toBe(false)
+    expect(seen.find((c) => c.id === owners.connectionId)?.blocks).toBe(false)
+    expect((await end(admin, mine)).blockedPeople).toEqual([])
+    expect((await end(admin, owners)).blockedPeople).toEqual([])
+    await end(org.owner, await connect(admin, org.id))
+    expect(await outcome(allow(admin, admin))).toBe('forbidden')
+    await allow(org.owner, admin)
+    expect(await outcome(connect(admin, org.id))).toBe('ok')
+  })
+
+  it('forgets a yes given before it was switched off', async () => {
+    const signIn = await start(org.id)
+    await approve(member, signIn, 'code')
+    await update(admin, org.id, { on: false })
+    await update(admin, org.id, { on: true })
+    expect(await outcome(finish(signIn, 'code'))).toBe('sign_in_not_found')
+  })
+
+  it('works while apps are searching and connecting', async () => {
+    const people = await Promise.all([1, 2, 3].map(() => join(org, 'member')))
+    let ended = 0
+    for (let round = 0; round < 4; round++) {
+      const live = await Promise.all(people.map((person) => connect(person, org.id)))
+      const signIn = await start(org.id)
+      await approve(member, signIn, 'code')
+      const all = await Promise.all([
+        ...live.flatMap((c) => [1, 2, 3].map(() => outcome(find(c, 'zebra', 3)))),
+        outcome(finish(signIn, 'code')),
+        outcome(update(admin, org.id, { on: false }))
+      ])
+      expect(all.at(-1)).toBe('ok')
+      expect(all.filter((one) => one.startsWith('pg:'))).toEqual([])
+      ended += (await Promise.all(live.map((c) => check(c)))).filter(
+        (one) => one === 'connection_ended'
+      ).length
+      expect((await get(admin, org.id)).connections).toEqual([])
+      await update(admin, org.id, { on: true })
+    }
+    expect(ended).toBe(12)
+  })
+
+  it('waits for a search that is under way instead of failing', async () => {
+    const mine = await connect(member, org.id)
+    let off: Promise<string> | undefined
+    await as('service', async (query) => {
+      await query('select public.octotek_kb_worker_outside_check($1, $2)', [
+        mine.connectionId,
+        org.id
+      ])
+      // Up to the point where a search holds its connection and has yet to log itself.
+      await query('reset role')
+      await query('select octotek_kb_private.outside_begin($1, $2)', [mine.connectionId, org.id])
+      off = outcome(update(admin, org.id, { on: false }))
+      await new Promise((done) => setTimeout(done, 300))
+      await query(
+        `select octotek_kb_private.log_retrieval($1, $2, 'mcp', 'search', '{}'::uuid[])`,
+        [org.id, member.id]
+      )
+    })
+    expect(await off).toBe('ok')
+    expect(await check(mine)).toBe('connection_ended')
+    await update(admin, org.id, { on: true })
+  })
+
+  it('sends only what changed, and says which departments in the audit log', async () => {
+    const team = await makeCompany()
+    const [a, b] = [
+      await department(team.owner, team.id, 'Alpha'),
+      await department(team.owner, team.id, 'Beta')
+    ]
+    await openUp(team)
+    await update(team.owner, team.id, { keepOut: [a.id] })
+    // A page opened before that saves its own change, and Alpha stays out.
+    const later = await update(team.owner, team.id, { keepOut: [b.id] })
+    expect(later.departments!.map((d) => d.keptOut)).toEqual([true, true])
+    await update(team.owner, team.id, { on: false })
+    expect((await update(team.owner, team.id, { letIn: [a.id] })).orgOn).toBe(false)
+    const [last] = await sql<{ after: unknown }>(
+      `select after from public.octotek_org_audit where org_id = $1 order by id desc limit 1`,
+      [team.id]
+    )
+    expect(last.after).toMatchObject({ keptOut: [], letIn: ['Alpha'], on: false })
   })
 
   it('ends everything for good when either side switches off', async () => {
@@ -404,6 +550,8 @@ describe('ending', () => {
     await staffSet(org, false)
     expect(await check(second)).toBe('connection_ended')
     await staffSet(org, true)
+    expect((await get(org.owner, org.id)).orgOn).toBe(false)
+    await update(org.owner, org.id, { on: true })
     expect(await check(second)).toBe('connection_ended')
   })
 
@@ -436,8 +584,10 @@ describe('ending', () => {
         p_status: value
       })
     await status('suspended')
-    expect(await check(mine)).toBe('connection_ended')
-    expect(await outcome(find(mine, 'zebra'))).toBe('connection_ended')
+    // Paused, not ended: the app must not throw its ticket away.
+    expect(await check(mine)).toBe('org_suspended')
+    expect(await outcome(find(mine, 'zebra'))).toBe('org_suspended')
+    expect(await get(admin, org.id)).toMatchObject({ on: false, suspended: true })
     await status('active')
     expect(await check(mine)).toBe('ok')
   })
@@ -465,11 +615,11 @@ describe('ending', () => {
 describe('other organizations', () => {
   it('cannot be reached with a connection, a department or an id of this one', async () => {
     const theirs = await makeCompany()
-    await staffSet(theirs, true)
+    await openUp(theirs)
     const mine = await connect(member, org.id)
     expect(await check(mine, theirs.id)).toBe('connection_ended')
     expect(await outcome(find({ ...mine, orgId: theirs.id }, 'zebra'))).toBe('connection_ended')
-    expect(await outcome(update(theirs.owner, theirs.id, { keptOut: [open.id] }))).toBe(
+    expect(await outcome(update(theirs.owner, theirs.id, { keepOut: [open.id] }))).toBe(
       'item_not_found'
     )
     expect(await outcome(get(theirs.owner, org.id))).toBe('org_not_found')

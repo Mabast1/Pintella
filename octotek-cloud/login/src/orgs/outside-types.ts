@@ -15,6 +15,24 @@ export type OutsideConnection = {
   lastUsedAt: string | null
   expiresAt: string
   requests: number
+  /** Whether ending it here also keeps that person from connecting again. */
+  blocks: boolean
+}
+
+/** Someone whose access an owner or admin ended. */
+export type OutsideBlocked = {
+  userId: string
+  email: string | null
+  blockedAt: string
+  blockedBy: string | null
+}
+
+/** Null leaves it as it is. Departments are changes, so an old page cannot undo newer ones. */
+export type OutsideChange = {
+  on: boolean | null
+  local: boolean | null
+  keepOut: string[]
+  letIn: string[]
 }
 
 export type OutsideAccess = {
@@ -23,10 +41,15 @@ export type OutsideAccess = {
   staffOn: boolean
   orgOn: boolean
   localOn: boolean
-  /** The next three are for owners and admins; everyone else gets null. */
+  /** The organization itself is suspended, so nothing works for now. */
+  suspended: boolean
+  /** The caller may not connect apps until an owner or admin allows it again. */
+  blocked: boolean
+  /** The next four are for owners and admins; everyone else gets null. */
   requestedAt: string | null
   requestedBy: string | null
   departments: Array<{ id: string; name: string; keptOut: boolean }> | null
+  blockedPeople: OutsideBlocked[] | null
   /** Everyone's for owners and admins, otherwise only the caller's own. */
   connections: OutsideConnection[]
 }
@@ -38,7 +61,13 @@ export type OutsideSignIn = {
   clientName: string
   returnHost: string
   /** Why this person may not connect it, or null when they may. */
-  refusal: 'org_not_found' | 'outside_off' | 'forbidden' | 'app_not_allowed' | null
+  refusal:
+    | 'org_not_found'
+    | 'outside_off'
+    | 'forbidden'
+    | 'outside_blocked'
+    | 'app_not_allowed'
+    | null
   /** Null for someone who is not in the organization. */
   orgName: string | null
   keepsSomeOut: boolean
@@ -66,13 +95,21 @@ export interface OutsideStore {
   update(
     accessToken: string,
     orgId: string,
-    settings: { on: boolean; local: boolean; keptOut: string[] },
+    change: OutsideChange,
     ctx?: RequestContext
   ): Promise<OutsideAccess>
+  /** Your own, or anyone's for owners and admins; see `blocks`. */
   disconnect(
     accessToken: string,
     orgId: string,
     connectionId: string,
+    ctx?: RequestContext
+  ): Promise<OutsideAccess>
+  /** Lets someone connect again. Owners and admins, but not for themselves unless owner. */
+  unblock(
+    accessToken: string,
+    orgId: string,
+    userId: string,
     ctx?: RequestContext
   ): Promise<OutsideAccess>
   signIn(accessToken: string, signInId: string): Promise<OutsideSignIn>
