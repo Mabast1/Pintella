@@ -1,4 +1,5 @@
 // OctoTEK: lists and reads the files of a folder picked for import. Links are never followed.
+import type { Dirent } from 'node:fs'
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { KB_MAX_FILE_BYTES } from '../../../shared/octotek/knowledge'
@@ -33,6 +34,24 @@ const MAX_DEPTH = 64
 /** Folders whose whole content the service would ignore; not worth walking. */
 export const isHiddenImportFolder = (name: string): boolean =>
   name.startsWith('.') || name === '__MACOSX'
+
+/**
+ * What a folder holds under a name. Windows may list what OneDrive keeps online as a link, though
+ * it is an ordinary file or folder, so a link is looked at once more before it is taken for one.
+ */
+export async function entryKind(
+  entry: Dirent,
+  path: string
+): Promise<'file' | 'folder' | 'link' | null> {
+  const seen = entry.isSymbolicLink() ? await lstat(path).catch(() => entry) : entry
+  return seen.isSymbolicLink()
+    ? 'link'
+    : seen.isDirectory()
+      ? 'folder'
+      : seen.isFile()
+        ? 'file'
+        : null
+}
 
 /** Adds a file to a listing, or stops the listing when the source is too big to import. */
 export function countImportFile(
@@ -83,13 +102,14 @@ export async function listImportFolder(
       const name = child.name.normalize('NFC')
       const childPath = path ? `${path}/${name}` : name
       const file = join(dir, child.name)
-      if (child.isSymbolicLink()) {
+      const kind = await entryKind(child, file)
+      if (kind === 'link') {
         skipped.push({ path: childPath, reason: 'link' })
-      } else if (child.isDirectory()) {
+      } else if (kind === 'folder') {
         if (!isHiddenImportFolder(name) && depth < MAX_DEPTH) {
           folders.push({ dir: file, path: childPath, depth: depth + 1 })
         }
-      } else if (child.isFile()) {
+      } else if (kind === 'file') {
         const info = await lstat(file).catch(() => null)
         if (!info?.isFile()) {
           continue

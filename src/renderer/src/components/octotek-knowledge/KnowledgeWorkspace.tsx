@@ -39,6 +39,7 @@ import { useKnowledgeFolder } from './use-knowledge-folder'
 import { useKnowledgeImports } from './use-knowledge-imports'
 import { useKnowledgeSearch } from './use-knowledge-search'
 import { useKnowledgeUploads } from './use-knowledge-uploads'
+import { useKnowledgeWatch } from './use-knowledge-watch'
 
 /** Dropped files as paths: the main process reads them, the page never holds their bytes. */
 function localFiles(files: readonly File[]): KbLocalFile[] {
@@ -103,6 +104,13 @@ export function KnowledgeWorkspace({
 
   const canImport = kbHasFeature(status, 'imports')
   const imports = useKnowledgeImports({
+    scope,
+    enabled: canImport,
+    orgName: status.orgName ?? rootName,
+    personal,
+    onChanged: changed
+  })
+  const watch = useKnowledgeWatch({
     scope,
     enabled: canImport,
     orgName: status.orgName ?? rootName,
@@ -200,6 +208,7 @@ export function KnowledgeWorkspace({
   const body = searching ? (
     <KnowledgeSearchResults
       search={search}
+      withDrive={watch.driveLiveSearch}
       onRetry={search.retry}
       onOpen={openResult}
       onDownload={(result) => download(result.itemId, result.title)}
@@ -265,6 +274,9 @@ export function KnowledgeWorkspace({
               <KnowledgeImportMenu
                 disabled={!canUpload || !current}
                 onChoose={(kind) => current && imports.choose(kind, current)}
+                onWatchFolder={() => current && watch.chooseFolder(current)}
+                onDrive={() => watch.openDrive(canUpload ? current : null)}
+                onWatched={watch.openList}
                 onRecent={imports.openRecent}
               />
             ) : null}
@@ -307,6 +319,7 @@ export function KnowledgeWorkspace({
         }}
       />
       {imports.rows}
+      {watch.row}
       <RailPageBody className="relative">
         <div
           ref={attachDrop}
@@ -357,6 +370,7 @@ export function KnowledgeWorkspace({
         onClose={() => setDialog(null)}
       />
       {imports.dialogs}
+      {watch.dialogs}
     </>
   )
 }

@@ -14,6 +14,7 @@ import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccount
 import { useOrcaCloudSignedOut } from '@/components/bots/connectors/orca-cloud-signed-out'
 import { useBotDiscordRead } from '@/lib/bot-discord-state'
 import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
+import { BOTS_GOOGLE_SECTION_ID } from './bot-settings-section-ids'
 import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
 import { useGoogleHost } from '@/components/bots/google/google-connect-client'
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
@@ -369,6 +370,19 @@ function LocalPairedServers(): React.JSX.Element | null {
   )
 }
 
+export function LocalGoogleAccounts({
+  computer
+}: {
+  computer: BotSettingsComputer
+}): React.JSX.Element {
+  return (
+    <GoogleAccountSettings
+      target={botHostTarget(computer.hostId)}
+      sectionId={BOTS_GOOGLE_SECTION_ID}
+    />
+  )
+}
+
 /** This computer's group: its connectors, Google and Composio key; its switch is at the top. */
 function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
   const email = useAppStoreKey('orcaProfileAuthStatus', (s) => s?.cloud?.email ?? null)
@@ -377,7 +391,7 @@ function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.
       <ComputerBots computer={computer} />
       <LocalPairedServers />
       <ComputerConnectors computer={computer} />
-      <GoogleAccountSettings target={botHostTarget(computer.hostId)} />
+      <LocalGoogleAccounts computer={computer} />
       <ComposioKeySection computer={computer} />
     </BotHostGroup>
   )

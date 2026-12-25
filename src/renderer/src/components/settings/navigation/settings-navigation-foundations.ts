@@ -9,7 +9,7 @@ import type {
   SettingsNavTarget
 } from '@/components/settings/navigation/settings-navigation-types'
 import type { SettingsDeepLinkTargetWatch } from './settings-deep-link-target-watcher'
-import { botSettingsSectionId } from '../bots/bot-settings-section-ids'
+import { BOTS_GOOGLE_SECTION_ID, botSettingsSectionId } from '../bots/bot-settings-section-ids'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { parseSettingsTitleTargetId } from '../section-layout/settings-target-highlight'
 
@@ -23,7 +23,7 @@ export function getSettingsSectionId(
   repoIdToRepresentative: Map<string, string>,
   sectionId?: string
 ): string {
-  if (pane === 'bots' && sectionId) {
+  if (pane === 'bots' && sectionId && sectionId !== BOTS_GOOGLE_SECTION_ID) {
     return botSettingsSectionId(sectionId)
   }
   if (pane === 'repo' && repoId) {

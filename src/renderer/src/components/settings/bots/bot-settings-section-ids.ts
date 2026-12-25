@@ -1,5 +1,8 @@
 export const BOTS_SETTINGS_SECTION_ID = 'bots'
 
+/** OctoTEK: this computer's Google accounts, a place on the Bots page and not a bot. */
+export const BOTS_GOOGLE_SECTION_ID = 'bots-google'
+
 const BOT_SECTION_PREFIX = 'bot-'
 
 export function botSettingsSectionId(botId: string): string {

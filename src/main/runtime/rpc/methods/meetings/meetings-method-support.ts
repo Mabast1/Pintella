@@ -11,7 +11,7 @@ import {
   MEETINGS_OWNER_ONLY,
   MEETINGS_SEVERAL_LIVE_CALLS
 } from '../../../../../shared/rpc-contract/meetings/meetings-rpc'
-import { botOfToken } from '../../../../bots/bot-of-caller'
+import { botOfToken } from '../../../../bots/access/bot-of-caller'
 import {
   meetingsForRpc,
   type MeetingsForRpc as Meetings

@@ -1,4 +1,3 @@
-import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 // Lark's gateway answers some words (`sleep 70` as inline code) with an empty HTTP 403.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LarkRegion } from '../../shared/connector-bot-lark-contract'
@@ -12,7 +11,7 @@ import { LarkStateStore } from './lark-state-store'
 
 const APP = 'cli_a1b2c3d4e5f60001'
 const GATEWAY_REFUSES = /(?<!`)`[^`\n]*sleep \d+[^`\n]*`(?!`)/
-const LINE = `Lark refused this answer. Read it in ${PRODUCT_DISPLAY_NAME}.`
+const LINE = 'Lark refused this answer. Read it in Orca.'
 
 type Post = { path: string; body: string; status: number }
 
@@ -131,7 +130,7 @@ describe('an answer whose words Lark refuses', () => {
 
   it.each<[LarkRegion, string]>([
     ['lark', LINE],
-    ['feishu', `Feishu refused this answer. Read it in ${PRODUCT_DISPLAY_NAME}.`]
+    ['feishu', 'Feishu refused this answer. Read it in Orca.']
   ])('posts one line when %s refuses it twice', async (region, line) => {
     owe('Wait with `sleep 70`')
     const { posts, drain } = run({ region, refuses: ({ body }) => body.includes('sleep 70') })

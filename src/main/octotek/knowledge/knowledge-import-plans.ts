@@ -10,6 +10,7 @@ import {
   KB_IMPORT_NOT_ZIP,
   KB_IMPORT_SINGLE_FILE,
   kbImportPartName,
+  type KbImportEntry,
   type KbImportPlan,
   type KbImportPlanFile,
   type KbImportPreview,
@@ -94,29 +95,22 @@ async function listSource(
   }
 }
 
-/** Lists the source and plans every part; nothing is written anywhere. */
-export async function planKnowledgeImport(
+/** Asks the service what bringing these files in would do; nothing is written anywhere. */
+export async function planImportEntries<T extends KbImportEntry>(
   calls: ImportCalls,
   targetId: string,
-  path: string,
-  kind?: KbImportSourceKind
-): Promise<KbResult<KbImportPreview>> {
-  const source = await importSourceAt(path)
-  if (!source || (kind && source.kind !== kind)) {
-    return fail(await notImportable(path, kind))
-  }
-  let listed: Awaited<ReturnType<typeof listSource>>
-  try {
-    listed = await listSource(source)
-  } catch (error) {
-    const code = error instanceof ImportSourceError ? error.code : 'file_unreadable'
-    return fail(source.kind === 'zip' && code === 'file_unreadable' ? KB_IMPORT_NOT_ZIP : code)
-  }
-  if (listed.files.length === 0) {
-    return fail('import_empty')
-  }
-  const batches = batchKbImportEntries(listed.files)
-  const parts: ImportPlanRecord['parts'] = []
+  source: Pick<KbImportSource, 'kind' | 'name'>,
+  entries: readonly T[],
+  skipped: readonly { path: string; reason: string }[]
+): Promise<
+  KbResult<{
+    preview: KbImportPreview
+    orgId: string
+    parts: { body: KbImportBody; files: T[]; planned: KbImportPlanFile[] }[]
+  }>
+> {
+  const batches = batchKbImportEntries(entries)
+  const parts: { body: KbImportBody; files: T[]; planned: KbImportPlanFile[] }[] = []
   const answers: KbImportPlan[] = []
   let orgId = ''
   for (const [index, files] of batches.entries()) {
@@ -140,7 +134,7 @@ export async function planKnowledgeImport(
     parts.push({ body, files, planned: plan.value.files })
   }
   const combined = combineKbImportPlans(answers)
-  const skips = [...listed.skipped, ...combined.files.filter((file) => file.action === 'skip')]
+  const skips = [...skipped, ...combined.files.filter((file) => file.action === 'skip')]
   const preview: KbImportPreview = {
     planId: randomUUID(),
     sourceKind: source.kind,
@@ -156,6 +150,35 @@ export async function planKnowledgeImport(
     audience: combined.audience,
     parts: parts.length
   }
+  return { ok: true, value: { preview, orgId, parts } }
+}
+
+/** Lists the source and plans every part; nothing is written anywhere. */
+export async function planKnowledgeImport(
+  calls: ImportCalls,
+  targetId: string,
+  path: string,
+  kind?: KbImportSourceKind
+): Promise<KbResult<KbImportPreview>> {
+  const source = await importSourceAt(path)
+  if (!source || (kind && source.kind !== kind)) {
+    return fail(await notImportable(path, kind))
+  }
+  let listed: Awaited<ReturnType<typeof listSource>>
+  try {
+    listed = await listSource(source)
+  } catch (error) {
+    const code = error instanceof ImportSourceError ? error.code : 'file_unreadable'
+    return fail(source.kind === 'zip' && code === 'file_unreadable' ? KB_IMPORT_NOT_ZIP : code)
+  }
+  if (listed.files.length === 0) {
+    return fail('import_empty')
+  }
+  const planned = await planImportEntries(calls, targetId, source, listed.files, listed.skipped)
+  if (!planned.ok) {
+    return planned
+  }
+  const { preview, orgId, parts } = planned.value
   const now = Date.now()
   for (const [planId, plan] of plans) {
     if (now - plan.createdAt > PLAN_LIFETIME_MS || plans.size >= MAX_KEPT_PLANS) {

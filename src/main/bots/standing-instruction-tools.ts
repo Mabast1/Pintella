@@ -8,7 +8,7 @@ import {
 } from '../../shared/bots/standing-instruction'
 import { CONNECTOR_SOURCES } from '../../shared/connectors/external-conversation-link'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
-import { botGoogleRefusal } from './bot-google-access'
+import { botGoogleRefusal } from './connectors/bot-google-access'
 import { StandingTermsRefused } from './standing-instruction-terms'
 import { composioTool } from './standing-targets/composio-target'
 import { connectorStandingShape } from './standing-targets/connector-target'

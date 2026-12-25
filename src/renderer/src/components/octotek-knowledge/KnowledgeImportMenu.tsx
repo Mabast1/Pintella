@@ -1,5 +1,5 @@
 import React from 'react'
-import { FileArchive, FolderUp, History } from 'lucide-react'
+import { CloudDownload, FileArchive, FolderSync, FolderUp, History, RefreshCw } from 'lucide-react'
 import { RailPageSecondaryButton } from '@/components/rail-page/RailPageHeader'
 import {
   DropdownMenu,
@@ -15,11 +15,18 @@ import type { KbImportSourceKind } from '../../../../shared/octotek/knowledge-im
 export function KnowledgeImportMenu({
   disabled,
   onChoose,
+  onWatchFolder,
+  onDrive,
+  onWatched,
   onRecent
 }: {
   /** True where the person cannot add files: no folder is open, or they can only view it. */
   disabled: boolean
   onChoose: (kind: KbImportSourceKind) => void
+  /** Pick a folder on this computer to keep up to date. */
+  onWatchFolder: () => void
+  onDrive: () => void
+  onWatched: () => void
   onRecent: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -43,6 +50,19 @@ export function KnowledgeImportMenu({
           {t('octotek.knowledge.import.zip', 'Import ZIP')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={disabled} onSelect={onWatchFolder}>
+          <FolderSync />
+          {t('octotek.knowledge.watch.menuFolder', 'Keep a folder up to date')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onDrive}>
+          <CloudDownload />
+          {t('octotek.knowledge.watch.menuDrive', 'Google Drive')}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onWatched}>
+          <RefreshCw />
+          {t('octotek.knowledge.watch.menuWatched', 'Folders kept up to date')}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onRecent}>
           <History />
           {t('octotek.knowledge.import.recent', 'Recent imports')}

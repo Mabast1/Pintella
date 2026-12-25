@@ -4,6 +4,7 @@ import {
   groupKbImports,
   type KbGroup,
   type KbImport,
+  type KbImportEntry,
   type KbImportGroup,
   type KbImportJob,
   type KbImportPreview,
@@ -18,7 +19,12 @@ import {
   type KnowledgeScope
 } from './desktop-knowledge'
 import { startImportJob } from './knowledge-import-jobs'
-import { planKnowledgeImport, takeImportPlan, type ImportCalls } from './knowledge-import-plans'
+import {
+  planImportEntries,
+  planKnowledgeImport,
+  takeImportPlan,
+  type ImportCalls
+} from './knowledge-import-plans'
 import { knowledgeImportsApi, organizationGroups } from './knowledge-imports-client'
 
 export {
@@ -70,6 +76,25 @@ export async function planImport(
 ): Promise<KbResult<KbImportPreview>> {
   const calls = await importCalls(scope)
   return calls ? planKnowledgeImport(calls, targetId, path, kind) : fail('imports_not_available')
+}
+
+/** What bringing files from somewhere else than this computer's disk would do. */
+export async function planImportOf(
+  scope: KnowledgeScope,
+  targetId: string,
+  name: string,
+  files: readonly KbImportEntry[],
+  skipped: readonly { path: string; reason: string }[]
+): Promise<KbResult<KbImportPreview>> {
+  const calls = await importCalls(scope)
+  if (!calls) {
+    return fail('imports_not_available')
+  }
+  if (files.length === 0) {
+    return fail('import_empty')
+  }
+  const planned = await planImportEntries(calls, targetId, { kind: 'folder', name }, files, skipped)
+  return planned.ok ? { ok: true, value: planned.value.preview } : planned
 }
 
 /** Starts the import a plan described; the plan can be used once. */
