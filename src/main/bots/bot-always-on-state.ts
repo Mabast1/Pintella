@@ -3,8 +3,8 @@
 import { startOfLocalDay } from '../../shared/automations/scheduling/automation-cron-occurrence'
 import { ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
 import { insightList } from '../../shared/bots/bot-insight'
-import { suggestionKey, suggestionTitleKey } from '../../shared/bots/bot-look-around'
-import type { BotLookState, SuggestInput } from './bot-look-around-state'
+import { suggestionKey, suggestionTitleKey } from '../../shared/bots/look-around/bot-look-around'
+import type { BotLookState, SuggestInput } from './look-around/bot-look-around-state'
 
 export type BotAlwaysOnState = {
   /** The expert brief the bot wrote for itself. */

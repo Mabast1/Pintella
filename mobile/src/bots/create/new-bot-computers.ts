@@ -7,7 +7,7 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import type { BotComputerAnswer } from '../links/bot-link-host-reads'
 import { hostBotsKey, pairedHostIdOfBotsKey } from '../core/host-bots-read'
 import { serverHostDownWord, type HostBotListing, type NewBotRefusal } from '../host-bot-listing'
-import { freeBotName } from '../../../../src/shared/bots/bot-template-view'
+import { freeBotName } from '../../../../src/shared/bots/create/bot-template-view'
 import { octotekMascotName } from '../../../../src/shared/branding/octotek-mascots'
 
 /** A computer New bot's Runs on lists; `refusal` says why it can't take a bot now. */

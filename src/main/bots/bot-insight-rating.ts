@@ -10,7 +10,7 @@ import {
   OPEN_FOR_MS,
   type BotLookState,
   type LookHistoryEntry
-} from './bot-look-around-state'
+} from './look-around/bot-look-around-state'
 
 const RATED_FOR_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_RATED = 20

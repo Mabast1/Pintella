@@ -17,10 +17,10 @@ import {
   StandingSetEnabled,
   StandingTools
 } from '../../../../shared/rpc-contract/bots-standing-params'
-import { writeInChatThrough } from '../../../bots/bot-chat-status-line'
-import { refuseBotGroupRoomCard } from '../../../bots/bot-group-session-access'
+import { writeInChatThrough } from '../../../bots/chats/bot-chat-status-line'
+import { refuseBotGroupRoomCard } from '../../../bots/groups/bot-group-session-access'
 import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
-import { botOfSession } from '../../../bots/bot-session-tabs'
+import { botOfSession } from '../../../bots/chats/bot-session-tabs'
 import { StandingDeskRefused } from '../../../bots/standing-instruction-desk'
 import { standingDeskOf, standingListOf } from '../../../bots/standing-instruction-desk-runtime'
 import { standingInstructionsOf } from '../../../bots/standing-instruction-runtime'

@@ -14,11 +14,11 @@ import {
   unwrapShell,
   windowsLauncherWordRefusal,
   words
-} from './bot-look-around-shell-syntax'
-import { withBareOrcaName } from './bot-orca-cli-command'
+} from './look-around/bot-look-around-shell-syntax'
+import { withBareOrcaName } from './turns/bot-orca-cli-command'
 
 import { catAnswer, reviewCommands, reviewRefusedArguments } from './bot-review-reads'
-export type { LookAroundShell } from './bot-look-around-shell-syntax'
+export type { LookAroundShell } from './look-around/bot-look-around-shell-syntax'
 
 export const LOOK_AROUND_REFUSAL =
   'Looking around can only read. Suggest this as a next step instead.'

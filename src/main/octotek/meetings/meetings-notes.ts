@@ -9,7 +9,11 @@ import {
   type MeetingDetail,
   type MeetingSummary
 } from '../../../shared/octotek/meetings'
-import { botHomeFolder, botsRootFolder, localBotHomeFilesystem } from '../../bots/bot-home'
+import {
+  botHomeFolder,
+  botsRootFolder,
+  localBotHomeFilesystem
+} from '../../bots/workspaces/bot-home'
 import {
   listMeetings,
   localBot,

@@ -16,7 +16,7 @@ import { WORK_ROLES, readWorkRole } from '../../../shared/work-mode/work-roles'
 import type { WorkRoleId } from '../../../shared/work-mode/work-mode-types'
 import { workModeCopy, workRoleCopy } from './work-role-copy'
 import { workRolePackTemplates } from '../../../shared/work-mode/work-role-packs'
-import { botTemplateWord } from '../../../shared/bots/bot-template-text'
+import { botTemplateWord } from '../../../shared/bots/create/bot-template-text'
 import { BotTemplateMascot } from '@/components/bots/templates/BotTemplateMascot'
 
 type WorkRolePickerProps = {

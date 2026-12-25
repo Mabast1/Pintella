@@ -2,7 +2,7 @@
 // what it does without waiting for the next scheduled hour.
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
-import { lookNow } from './bot-up-next-actions'
+import { lookNow } from './automations/bot-up-next-actions'
 
 export async function setAlwaysOn(
   update: (updates: BotUpdateParams['updates']) => Promise<Bot | null>,

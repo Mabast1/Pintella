@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../shared/bot-types'
 import type { InsightRating } from '../../../../shared/bots/bot-insight'
-import { rateInsight } from './bot-up-next-actions'
+import { rateInsight } from './automations/bot-up-next-actions'
 
 export function InsightRatingButtons({
   bot,

@@ -23,7 +23,7 @@ import {
   resolve,
   suggest,
   type BotLookState
-} from './bot-look-around-state'
+} from './look-around/bot-look-around-state'
 
 const NOW = new Date(2026, 11, 22, 10, 0).getTime()
 const base = { why: 'because', ask: 'please look' }

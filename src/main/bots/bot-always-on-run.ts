@@ -7,17 +7,17 @@ import {
   botAlwaysOn,
   effectiveLookAround
 } from '../../shared/bots/bot-always-on'
-import { botLookAround } from '../../shared/bots/bot-look-around'
+import { botLookAround } from '../../shared/bots/look-around/bot-look-around'
 import { reviewBudgetSpent, reviewSlotSkipped, withAlwaysOn } from './bot-always-on-state'
-import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
-import { lookAroundPrompt } from './bot-look-around-prompt'
-import { botOrcaCliCommand } from './bot-orca-cli-command'
+import type { BotLookAroundRunnerDeps } from './look-around/bot-look-around-runner-deps'
+import { lookAroundPrompt } from './look-around/bot-look-around-prompt'
+import { botOrcaCliCommand } from './turns/bot-orca-cli-command'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import { lookAroundDueAt, lookAroundNextAt } from './bot-look-around-schedule'
+import { lookAroundDueAt, lookAroundNextAt } from './look-around/bot-look-around-schedule'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { reviewHistory } from './bot-insight-rating'
 import type { BotTurnEnd } from './bot-run-turn-watch'
-import type { BotLookState } from './bot-look-around-state'
+import type { BotLookState } from './look-around/bot-look-around-state'
 
 export { effectiveLookAround }
 

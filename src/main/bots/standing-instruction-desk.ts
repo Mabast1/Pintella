@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
-import { lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { lookAroundSupported } from '../../shared/bots/look-around/bot-look-around'
 import {
   fitsInHeader,
   STANDING_LIMITS,

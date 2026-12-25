@@ -1,9 +1,9 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { fixtureCos } from '../../component-fixtures/fixture-bot-panel'
 import type { InsightConfidence, InsightKind } from '../../../../shared/bots/bot-insight'
-import type { BotUpNext, Suggestion } from '../../../../shared/bots/bot-look-around'
+import type { BotUpNext, Suggestion } from '../../../../shared/bots/look-around/bot-look-around'
 import { BotInsightsSection } from './BotInsightsSection'
-import { BotUpNextSection } from './BotUpNextSection'
+import { BotUpNextSection } from './automations/BotUpNextSection'
 
 const now = Date.now()
 

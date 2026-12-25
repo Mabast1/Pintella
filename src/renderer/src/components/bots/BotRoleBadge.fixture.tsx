@@ -3,7 +3,7 @@ import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import type { Bot } from '../../../../shared/bot-types'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
-import { BotRow } from './BotRow'
+import { BotRow } from './sidebar/rows/BotRow'
 import { BotRoleInlineEdit } from './BotRoleBadge'
 
 function bot(id: string, name: string, avatar: string, fields: Partial<Bot> = {}): Bot {

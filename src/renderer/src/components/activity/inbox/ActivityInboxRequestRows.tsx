@@ -1,7 +1,7 @@
 // The inbox rows only you can decide: an access request, and what a bot's standing instructions wait to do.
 import React from 'react'
 import { Shield, UserPlus } from 'lucide-react'
-import { openBotHomePanelFromSidebar } from '@/components/bots/BotRow'
+import { openBotHomePanelFromSidebar } from '@/components/bots/sidebar/rows/BotRow'
 import { standingHeldText } from '@/components/bots/standing/standing-copy'
 import { useTranslate } from '@/i18n/use-translate'
 import { reviewAccessRequest } from '@/lib/bot-access-requests'

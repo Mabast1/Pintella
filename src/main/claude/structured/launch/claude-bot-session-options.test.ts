@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { claudeProviderHandle } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
+import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
@@ -63,7 +64,7 @@ it("takes Claude's own schedulers away from a colleague only", async () => {
   const options = async (bot: { botId: string; folder: string } | null) =>
     claudeBotSessionOptions(
       { instructions: async () => null },
-      [],
+      NO_LINKED_SKILLS,
       await SessionMcpTools.for(
         { grant: async () => ({ origin: 'http://127.0.0.1:1', token: 'fixture-token' }) },
         { bot, agent: 'claude' },

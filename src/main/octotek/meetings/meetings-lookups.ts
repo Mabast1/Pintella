@@ -3,15 +3,15 @@
 // colleague's own agent answers it in a chat of its own, with its tools, memory and connected apps.
 // The answer goes back on the live socket and the colleague says it in the call.
 import type { Bot } from '../../../shared/bot-types'
-import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-acts-for'
-import { botTurns, runtimeBotAutomationSessions } from '../../bots/bot-automation-sessions'
+import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/access/bot-acts-for'
+import { botTurns, runtimeBotAutomationSessions } from '../../bots/runs/bot-automation-sessions'
 import { withLimit } from '../../bots/automations/bot-background-run'
 import { requireStructuredHost } from '../../bots/bot-chat-session'
 import { watchBotTurnEnds, type BotRunSend } from '../../bots/bot-run-turn-watch'
 import { mainProcessState as state } from '../../startup/main-process-state'
 import { localBot } from './meetings-session'
-import { botHomeFolder, botsRootFolder } from '../../bots/bot-home'
-import { readRawBotToolsSnapshot } from '../../bots/bot-tools-snapshot'
+import { botHomeFolder, botsRootFolder } from '../../bots/workspaces/bot-home'
+import { readRawBotToolsSnapshot } from '../../bots/tools/bot-tools-snapshot'
 import {
   BRIEF_CALENDAR_HINT,
   LOOKUP_COMMAND_RULE,
