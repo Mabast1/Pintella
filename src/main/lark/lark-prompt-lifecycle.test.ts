@@ -275,7 +275,7 @@ describe('Lark prompt lifecycle', () => {
           (op) =>
             op.kind === 'reply' &&
             op.targetId === 'om_group_root_saved' &&
-            op.content?.includes('Needs attention in Pintella™.')
+            op.content?.includes('Needs attention in Orca.')
         )
       ).toBe(true)
     )
@@ -365,7 +365,7 @@ describe('Lark prompt lifecycle', () => {
     )!
     expect(JSON.parse(supPatch.content ?? '{}').header?.template).toBe('grey')
     expect(supPatch.content).toContain('This prompt is no longer pending.')
-    expect(supPatch.content).not.toContain('Answered in Pintella™')
+    expect(supPatch.content).not.toContain('Answered in Orca')
     expect(service.router.promptCards.find(`${APP_SCOUT}:${firstOp.messageId}`) !== undefined).toBe(
       false
     )
@@ -418,7 +418,7 @@ describe('Lark prompt lifecycle', () => {
     )!
     expect(JSON.parse(endPatch.content ?? '{}').header?.template).toBe('grey')
     expect(endPatch.content).toContain('This prompt is no longer pending.')
-    expect(endPatch.content).not.toContain('Answered in Pintella™')
+    expect(endPatch.content).not.toContain('Answered in Orca')
     expect(
       service.router.promptCards.find(`${APP_SCOUT}:${secondOp.messageId}`) !== undefined
     ).toBe(false)

@@ -49,10 +49,6 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS = [
     ])
     return [...CONNECTOR_METHODS, ...CONNECTOR_SLACK_MIRROR_METHODS]
   }),
-  prefixRpcMethodGroup(
-    ['knowledge.'],
-    async () => (await import('./knowledge/knowledge')).KNOWLEDGE_METHODS
-  ),
   prefixRpcMethodGroup(['google.'], async () => {
     const [
       { GOOGLE_METHODS },
