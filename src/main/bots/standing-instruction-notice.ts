@@ -3,7 +3,7 @@ import type { StandingStep } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import { standingFilledText } from '../../shared/bots/standing-instruction-words'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
-import { BOT_COULD_NOT_FINISH_COPY } from './bot-could-not-finish'
+import { BOT_COULD_NOT_FINISH_COPY } from './automations/bot-could-not-finish'
 import { botOwnerNoticeText } from './bot-owner-notice-copy'
 import type { StandingRunEnd } from './standing-instruction-run'
 
