@@ -66,4 +66,6 @@ Nothing about outside apps shows in the portal until step 5.
 6. Allow it for a test organization, switch it on there, and connect a real Claude and a real ChatGPT account
    before any customer gets it.
 
-To go back: set `OUTSIDE_ACCESS` to `off`, or take `OCTOTEK_MCP_URL` away to hide the screens.
+To go back: set `OUTSIDE_ACCESS` to `off` here and deploy, which stops every app. Only then take
+`OCTOTEK_MCP_URL` away from the login service if the screens should go too. On its own that stops
+nothing: connected apps would keep reading while nobody could disconnect them.

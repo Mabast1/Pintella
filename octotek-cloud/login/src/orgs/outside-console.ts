@@ -42,8 +42,13 @@ export function outsideAction(args: {
           if (note.length > OUTSIDE_NOTE_MAX) {
             throw new FormError(`Keep the note under ${OUTSIDE_NOTE_MAX} characters.`)
           }
-          await outside.ask(token, org.id, note, ctx)
-          return { to, ok: 'Your request was sent to OctoTEK.' }
+          const { staffOn } = await outside.ask(token, org.id, note, ctx)
+          return {
+            to,
+            ok: staffOn
+              ? 'OctoTEK already allows this. You can switch it on now.'
+              : 'Your request was sent to OctoTEK.'
+          }
         }
       }
     case 'settings':

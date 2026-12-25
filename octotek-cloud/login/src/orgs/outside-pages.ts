@@ -123,8 +123,7 @@ export function outsidePage(frame: Frame, access: OutsideAccess, address: string
       parts.push(
         access.blocked
           ? '<div class="card"><h2>You cannot connect apps</h2><p class="lead">An owner or admin has ended your access from outside AI apps. Ask them to allow it again.</p></div>'
-          : connectCard(address, access.localOn),
-        connectionsSection(frame, access)
+          : connectCard(address, access.localOn)
       )
     } else if (access.suspended) {
       parts.push(
@@ -135,6 +134,8 @@ export function outsidePage(frame: Frame, access: OutsideAccess, address: string
         `<div class="card"><h2>Outside AI apps <span class="pill quiet tag">Off</span></h2><p class="lead">${isAdmin(org) ? 'No app can read your Knowledge. Members can connect one once an owner or admin switches this on.' : `This is not switched on for ${e(org.name)}.`}</p></div>`
       )
     }
+    // While paused too: a connection that should not come back can be ended before that.
+    if (access.on || access.suspended) parts.push(connectionsSection(frame, access))
     parts.push(blockedSection(frame, access))
     if (manage) parts.push(settingsCard(base, org.name, access))
   }

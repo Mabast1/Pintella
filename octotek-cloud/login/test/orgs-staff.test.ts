@@ -111,7 +111,7 @@ function setup(
     requestNote: '<b>For sales</b>',
     connections: 0
   }
-  const switched: Array<[string, string, boolean]> = []
+  const switched: Array<[string, string, boolean | null]> = []
   const handle = createHandler({
     config: { ...config, orgsEnabled: options.enabled ?? true, mcpUrl: options.mcpUrl ?? '' },
     auth,
@@ -132,7 +132,7 @@ function setup(
               ],
               async set(staff, orgId, on) {
                 switched.push([staff.email, orgId, on])
-                return Object.assign(outside, { staffOn: on, requestedAt: null })
+                return Object.assign(outside, { staffOn: on ?? outside.staffOn, requestedAt: null })
               }
             }
           },
@@ -215,16 +215,18 @@ describe('staff organizations: outside AI apps', () => {
     expect(await text('/companies')).toContain('owner@acme.test')
     const asked = await text(base)
     expect(asked).toContain('Allow access')
-    expect(asked).toContain('Close the request')
+    expect(asked).toContain('value="close"')
     expect(asked).toContain('&lt;b&gt;For sales')
     await t.send(`${base}/outside`, { form: { on: '1' }, origin: 'https://evil.example' })
     expect(t.switched).toEqual([])
     await t.send(`${base}/outside`, { form: { on: '1' } })
     // Allowed is not on yet: the page says whose turn it is.
     expect(await text(base)).toContain('An owner or admin switches it on')
+    await t.send(`${base}/outside`, { form: { on: 'close' } })
     await t.send(`${base}/outside`, { form: { on: '0' } })
     expect(t.switched).toEqual([
       [STAFF.email, org.id, true],
+      [STAFF.email, org.id, null],
       [STAFF.email, org.id, false]
     ])
   })

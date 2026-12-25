@@ -739,9 +739,10 @@ begin
   if c.ended_at is not null and not (v_blocks and c.end_reason = 'replaced') then
     perform octotek_private.fail('connection_not_found');
   end if;
+  -- Also marks a replaced one, so the same old page cannot undo a later yes.
   update octotek_kb_private.outside_connections x
-     set ended_at = now(), end_reason = 'disconnected'
-   where x.id = c.id and x.ended_at is null;
+     set ended_at = coalesce(x.ended_at, now()), end_reason = 'disconnected'
+   where x.id = c.id;
   if v_blocks then
     insert into octotek_kb_private.outside_blocked (org_id, user_id, blocked_by)
       values (p_org, c.user_id, a.email)
@@ -1027,6 +1028,8 @@ begin
     into v_passages, v_last
     from (select * from public.octotek_kb_chunks x
            where x.org_id = p_org and x.item_id = p_item and x.live and x.chunk_index >= v_from
+             -- Again, in case it was moved into a kept-out department since the check above.
+             and p_item <> all ((select octotek_kb_private.outside_hidden(p_org))::uuid[])
            order by x.chunk_index limit v_limit) c;
   perform octotek_kb_private.log_retrieval(p_org, a.id, 'mcp', 'read', array[p_item]);
   return jsonb_build_object(
@@ -1083,7 +1086,8 @@ as $$
            order by s.requested_at limit 100) w
 $$;
 
--- The switch. Off ends every connection for good; either answer settles an open request.
+-- The switch. Off ends every connection for good; either answer settles an open request. Null only
+-- turns down an open request, and does nothing once a colleague has allowed it.
 create or replace function public.octotek_staff_outside_set(
   p_staff_user uuid,
   p_staff_email text,
@@ -1102,11 +1106,14 @@ declare
   o public.octotek_orgs;
   v_ended integer := 0;
 begin
-  if p_on is null then
-    perform octotek_private.fail('invalid_request');
-  end if;
   select * into o from public.octotek_orgs x where x.id = p_org;
   select * into s from octotek_kb_private.outside_settings x where x.org_id = p_org for update;
+  if p_on is null then
+    if coalesce(s.staff_on, false) then
+      return public.octotek_staff_outside_get(p_org);
+    end if;
+    p_on := false;
+  end if;
   if coalesce(s.staff_on, false) = p_on and s.requested_at is null then
     return public.octotek_staff_outside_get(p_org);
   end if;

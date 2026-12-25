@@ -446,6 +446,7 @@ export function createCompanyConsole(deps: CompanyDeps) {
   }
 
   async function signOut(visit: Visit): Promise<Response> {
+    const next = safeNext((await readForm(visit.request)).get('next'))
     const session = openJson<Session>(visit.request, COMPANY_SESSION_COOKIE, secret)
     if (session && typeof session.a === 'string') {
       await auth.logout(session.a).catch(() => undefined)
@@ -455,7 +456,6 @@ export function createCompanyConsole(deps: CompanyDeps) {
       clearCookie(PENDING_COOKIE),
       clearCookie(FLASH_COOKIE)
     )
-    const next = safeNext((await readForm(visit.request)).get('next'))
     if (connectIdOf(next)) {
       return redirect(`/company/login?next=${encodeURIComponent(next as string)}`)
     }

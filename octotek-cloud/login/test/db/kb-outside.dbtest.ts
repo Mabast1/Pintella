@@ -47,7 +47,7 @@ type Outside = {
 type Connected = { connectionId: string; orgId: string; userId: string }
 
 const get = (who: Who, org: string) => rpc<Outside>(who, 'octotek_kb_outside_get', { p_org: org })
-const staffSet = (org: Organization, on: boolean) =>
+const staffSet = (org: Organization, on: boolean | null) =>
   rpc('service', 'octotek_staff_outside_set', { ...org.staff, p_org: org.id, p_on: on })
 const update = (
   who: Who,
@@ -211,8 +211,11 @@ describe('the switch', () => {
       )
     ).toBe('pg:42501')
     await rpc(fresh.owner, 'octotek_kb_outside_ask', { p_org: fresh.id })
-    expect(await staffSet(fresh, false)).toMatchObject({ staffOn: false, requestedAt: null })
+    expect(await staffSet(fresh, null)).toMatchObject({ staffOn: false, requestedAt: null })
     expect(await auditActions(fresh.id)).toContain('kb.outside_declined')
+    // Closing it on an old page does not take away what a colleague has allowed since.
+    await staffSet(fresh, true)
+    expect(await staffSet(fresh, null)).toMatchObject({ staffOn: true })
   })
 })
 
@@ -461,7 +464,10 @@ describe('ending', () => {
     expect(await check(again)).toBe('connection_ended')
     // Ended for good, so an old page cannot undo a later yes.
     await allow(admin, person)
-    expect(await outcome(end(admin, again))).toBe('connection_not_found')
+    await connect(person, org.id)
+    for (const old of [shown, again]) {
+      expect(await outcome(end(admin, old))).toBe('connection_not_found')
+    }
   })
 
   it('does not block yourself or an owner, and an admin cannot lift their own block', async () => {

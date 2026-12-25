@@ -632,8 +632,8 @@ function statusSection(base: string, org: StaffOrgDetail): string {
 
 function outsideSection(base: string, outside: StaffOutsideState, now: number): string {
   const { staffOn, connections } = outside
-  const button = (on: boolean, label: string, primary = true) =>
-    `<form method="post" action="${base}/outside"><input type="hidden" name="on" value="${on ? '1' : '0'}"><button${primary ? ' class="primary"' : ' class="btn quiet"'} type="submit">${label}</button></form>`
+  const button = (value: '1' | '0' | 'close', label: string, primary = true) =>
+    `<form method="post" action="${base}/outside"><input type="hidden" name="on" value="${value}"><button${primary ? ' class="primary"' : ' class="btn quiet"'} type="submit">${label}</button></form>`
   const asked = outside.requestedAt
     ? `<p><strong>Requested</strong>${outside.requestedBy ? ` by ${e(outside.requestedBy)}` : ''} · ${when(outside.requestedAt, now)}</p>${outside.requestNote ? `<p>They wrote: ${e(outside.requestNote)}</p>` : ''}`
     : ''
@@ -644,8 +644,8 @@ function outsideSection(base: string, outside: StaffOutsideState, now: number): 
     ? `<p>${outside.orgOn ? 'Members can connect their own Claude or ChatGPT to read Knowledge.' : 'Allowed here, but switched off in the organization. An owner or admin switches it on under AI access in their console.'} ${count(connections)} ${connections === 1 ? 'app is' : 'apps are'} connected.</p>`
     : '<p>Members use Knowledge in the app only. Once you allow it, an owner or admin chooses what stays out and switches it on. Members can then connect their own Claude or ChatGPT to read it.</p>'
   const actions = staffOn
-    ? `<details class="act"><summary>Stop access</summary><div class="act-body" style="left:0;right:auto"><span class="muted">This ends every connection at once. If you allow it again, an owner or admin has to switch it on, and people have to connect again.</span>${button(false, 'Yes, stop access')}</div></details>`
-    : `<div class="actions">${button(true, 'Allow access')}${asked ? button(false, 'Close the request', false) : ''}</div>`
+    ? `<details class="act"><summary>Stop access</summary><div class="act-body" style="left:0;right:auto"><span class="muted">This ends every connection at once. If you allow it again, an owner or admin has to switch it on, and people have to connect again.</span>${button('0', 'Yes, stop access')}</div></details>`
+    : `<div class="actions">${button('1', 'Allow access')}${asked ? button('close', 'Close the request', false) : ''}</div>`
   return `<section class="sec" id="outside"><h2>Outside AI apps ${staffOn ? '<span class="pill ok">Allowed</span>' : '<span class="pill">Off</span>'}</h2><div class="box">${asked}${state}${changed}${actions}</div></section>`
 }
 

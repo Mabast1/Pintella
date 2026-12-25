@@ -17,7 +17,8 @@ const pg = createRequire(here('../../../login/package.json'))('pg')
 /** Built by wrangler exactly as a deploy would, without deploying. */
 function bundle(folder: string): string {
   const outdir = mkdtempSync(join(tmpdir(), 'octotek-mcp-'))
-  execFileSync('npx', ['wrangler', 'deploy', '--dry-run', '--outdir', outdir], {
+  const wrangler = join(folder, 'node_modules/wrangler/bin/wrangler.js')
+  execFileSync(process.execPath, [wrangler, 'deploy', '--dry-run', '--outdir', outdir], {
     cwd: folder,
     stdio: 'pipe',
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
@@ -32,19 +33,39 @@ export type Person = { id: string; email: string; token: string }
  * services in Cloudflare's own runtime, bound to each other as in production.
  */
 export async function startWorld() {
+  const scripts = { mcp: bundle(here('../..')), knowledge: bundle(here('../../../knowledge')) }
   const stack = await startStack({
     database: `octotek_mcpstack_${process.pid}`,
     temporary: true,
     quiet: true,
     env: { OCTOTEK_MCP_URL: MCP }
   })
+  const stops: (() => Promise<unknown>)[] = [() => stack.stop()]
+  const stop = async () => {
+    while (stops.length) {
+      await stops.pop()!()
+    }
+  }
+  try {
+    return { ...(await openWorld(stack, scripts, stops)), stop }
+  } catch (error) {
+    await stop()
+    throw error
+  }
+}
+
+async function openWorld(
+  stack: Awaited<ReturnType<typeof startStack>>,
+  scripts: { mcp: string; knowledge: string },
+  stops: (() => Promise<unknown>)[]
+) {
   const service = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
         {
           name: 'octotek-mcp',
           modules: true,
-          script: bundle(here('../..')),
+          script: scripts.mcp,
           compatibilityDate: '2026-11-01',
           compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
           kvNamespaces: ['OAUTH_KV'],
@@ -67,7 +88,7 @@ export async function startWorld() {
         {
           name: 'octotek-knowledge',
           modules: true,
-          script: bundle(here('../../../knowledge')),
+          script: scripts.knowledge,
           compatibilityDate: '2026-11-01',
           compatibilityFlags: ['nodejs_compat'],
           bindings: {
@@ -80,9 +101,11 @@ export async function startWorld() {
       ]
     })
   )
+  stops.push(() => service.dispose())
   await service.ready
   const db = new pg.Client({ connectionString: stack.databaseUrl })
   await db.connect()
+  stops.push(() => db.end())
 
   /** Reaches the MCP service; everything else goes over real HTTP. */
   const send = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -209,12 +232,7 @@ export async function startWorld() {
     organization,
     join: join_,
     upload,
-    staffSwitch,
-    async stop() {
-      await db.end()
-      await service.dispose()
-      await stack.stop()
-    }
+    staffSwitch
   }
 }
 export type World = Awaited<ReturnType<typeof startWorld>>

@@ -84,7 +84,8 @@ const FLASH: Record<string, string> = {
   scheduled_deletion: 'Organization scheduled for deletion.',
   outside_on:
     'Outside AI apps are allowed for this organization. An owner or admin can switch them on now.',
-  outside_off: 'Outside AI apps are off for this organization.'
+  outside_off: 'Outside AI apps are off for this organization.',
+  outside_closed: 'The request for outside AI apps is closed.'
 }
 
 type Once = {
@@ -552,6 +553,9 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     switches: StaffOutsideStore
   ): Promise<Response> {
     const value = (await readForm(req.request)).get('on')
+    if (value === 'close') {
+      return change(req, orgId, 'outside_closed', () => switches.set(req.staff, orgId, null))
+    }
     if (value !== '1' && value !== '0') return invalid(req, orgId, STAFF_ERRORS.invalid_request)
     const on = value === '1'
     return change(req, orgId, on ? 'outside_on' : 'outside_off', () =>

@@ -253,6 +253,9 @@ describe('AI access', () => {
     expect((t.calls[0][2] as { keepOut: string[] }).keepOut).toHaveLength(500)
     expect((await send(path, many(4000))).status).toBe(413)
     expect(t.calls).toHaveLength(1)
+    // A form that is refused leaves the person signed in.
+    expect((await send('/company/sign-out', [['next', 'x'.repeat(200_000)]])).status).toBe(413)
+    expect((await send('/company/acme/ai-access')).status).toBe(200)
   })
 
   it('says that disconnecting someone keeps them out, and lets them back in', async () => {
@@ -280,6 +283,9 @@ describe('AI access', () => {
     const page = await (await t.browser(t.owner.email))('/company/acme/ai-access')
     expect(page.text).toContain('Paused')
     expect(page.text).not.toContain('Members can connect one once')
+    // Someone can still be disconnected before it resumes, and nobody can connect.
+    expect(page.text).toContain('/ai-access/disconnect')
+    expect(page.text).not.toContain('mcp.example.test')
   })
 })
 

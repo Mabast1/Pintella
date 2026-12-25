@@ -141,5 +141,6 @@ export type StaffOutsideRequest = {
 export interface StaffOutsideStore {
   get(orgId: string): Promise<StaffOutsideState | null>
   requests(): Promise<StaffOutsideRequest[]>
-  set(staff: StaffActor, orgId: string, on: boolean): Promise<StaffOutsideState>
+  /** Null turns down a request without touching access that was allowed since. */
+  set(staff: StaffActor, orgId: string, on: boolean | null): Promise<StaffOutsideState>
 }
