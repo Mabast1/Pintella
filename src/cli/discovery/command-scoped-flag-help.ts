@@ -1,4 +1,5 @@
 import { KNOWLEDGE_COMMAND_SCOPED_FLAG_HELP } from './knowledge-flag-help'
+import { MEETING_COMMAND_SCOPED_FLAG_HELP } from './meeting-flag-help'
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
 import { BROWSER_COMMAND_SCOPED_FLAG_HELP } from './browser-command-flag-help'
 
@@ -265,8 +266,9 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     all: '--all                  List every listener on the workspace host, not just this workspace'
   },
   ...BROWSER_COMMAND_SCOPED_FLAG_HELP,
-  // OctoTEK: the knowledge commands keep their option help in their own file.
-  ...KNOWLEDGE_COMMAND_SCOPED_FLAG_HELP
+  // OctoTEK: our own command groups keep their option help in their own files.
+  ...KNOWLEDGE_COMMAND_SCOPED_FLAG_HELP,
+  ...MEETING_COMMAND_SCOPED_FLAG_HELP
 }
 
 export function formatCommandScopedFlagHelp(command: string, flag: string): string | undefined {

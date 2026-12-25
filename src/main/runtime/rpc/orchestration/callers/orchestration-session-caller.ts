@@ -37,7 +37,7 @@ import {
   BOT_ITEM_WRITE_METHOD_NAMES
 } from '../../../../../shared/bots/bot-items'
 import { CONNECTOR_POST_METHOD_NAMES } from '../../../../../shared/connector-action-contract'
-import { isKnowledgeRpcMethod } from '../../../../../shared/rpc-contract/knowledge/knowledge-rpc'
+import { isOwnerOnlyRpcMethod } from '../../../../../shared/rpc-contract/owner-only-rpc'
 import type { RpcRequest } from '../../core'
 import { BACKGROUND_WAKE_SENDER } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import { isOwnBackgroundWakeSend } from '../../../orchestration/mailbox/senders/own-background-wake'
@@ -80,8 +80,8 @@ export function needsOrchestrationCallerResolution(
   request: RpcRequest,
   callerField: OrchestrationCallerField | undefined
 ): boolean {
-  // Knowledge calls too: the host checks the calling chat works for the owner.
-  if (SESSION_CALLER_METHODS.has(request.method) || isKnowledgeRpcMethod(request.method)) {
+  // Knowledge and meetings calls too: the host checks the calling chat works for the owner.
+  if (SESSION_CALLER_METHODS.has(request.method) || isOwnerOnlyRpcMethod(request.method)) {
     return request.orchestrationCompatibilityEvidence?.agentSessionId !== undefined
   }
   if (!request.method.startsWith('orchestration.')) {

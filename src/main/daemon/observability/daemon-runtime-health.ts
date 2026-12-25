@@ -29,6 +29,9 @@ function noteDaemonRuntime(launchNonce: string, helper: BunAotHelper): void {
   }
 }
 
+export const helperForDaemon = (launchNonce: string): BunAotHelper | undefined =>
+  helperByNonce.get(launchNonce)
+
 export const startDaemonHealthProbe = (
   { forkEntryPath }: { forkEntryPath: string },
   bunRole: 'daemon' | 'jit_daemon' | null

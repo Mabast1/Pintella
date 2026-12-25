@@ -74,7 +74,13 @@ export function parseLookup(frame: unknown): LookupMessage | null {
   }
 }
 
-/** One chat per colleague per call, so follow-up questions keep what it already found. */
+/** Which chat a lookup continues. A chat acts for whoever it started for, so a guest's question never
+ *  goes to the chat that acts for the owner. */
+export const callChatKey = (
+  message: Pick<LookupMessage, 'meetingId' | 'botId' | 'asOwner'>
+): string => `${message.meetingId}:${message.botId}:${message.asOwner ? 'owner' : 'guest'}`
+
+/** One chat per colleague per call and kind of asker, so follow-up questions keep what it found. */
 const callChats = new Map<string, { sessionId: string; release: ReturnType<typeof setTimeout> }>()
 const running = new Map<string, string>()
 
@@ -166,7 +172,7 @@ export async function runLookup(
     return
   }
   const sessions = runtimeBotAutomationSessions(runtime)
-  const key = `${message.meetingId}:${message.botId}`
+  const key = callChatKey(message)
   const text = lookupPrompt(message, bot, await ownTools(bot))
   const actsFor: BotRequestAsker[] = message.asOwner ? [...OWNER_ACTS_FOR] : [{ kind: 'unknown' }]
   let send: BotRunSend | undefined
