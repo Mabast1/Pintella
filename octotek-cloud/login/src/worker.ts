@@ -5,6 +5,7 @@ import { createSupabaseAdminStore, createSupabaseMfa } from './admin-supabase'
 import { isR2Bucket, r2ResourceFiles } from './resources'
 import { createSupabaseGroupStore } from './orgs/groups-store'
 import { createResendMailer } from './orgs/mailer'
+import { createSupabaseOutsideStore, createSupabaseStaffOutsideStore } from './orgs/outside-store'
 import { createSupabaseOrgStore, createSupabaseStaffOrgStore } from './orgs/supabase-store'
 
 /** Text settings, plus the RESOURCES bucket and KNOWLEDGE service bindings (see wrangler.toml). */
@@ -40,6 +41,8 @@ function handlerFor(env: Env) {
               store: createSupabaseOrgStore(config),
               staff: createSupabaseStaffOrgStore(config),
               groups: createSupabaseGroupStore(config),
+              outside: createSupabaseOutsideStore(config),
+              staffOutside: createSupabaseStaffOutsideStore(config),
               mailer: config.resendApiKey
                 ? createResendMailer({ apiKey: config.resendApiKey, from: config.inviteFrom })
                 : undefined

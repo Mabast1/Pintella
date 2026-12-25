@@ -13,7 +13,9 @@ import {
   type OrgStatus,
   type PlanSummary,
   type StaffOrgDetail,
-  type StaffOrgRow
+  type StaffOrgRow,
+  type StaffOutsideRequest,
+  type StaffOutsideState
 } from './types'
 
 export const SLUG_RULE =
@@ -42,6 +44,11 @@ export const STAFF_ERRORS: Record<OrgErrorCode, string> = {
   group_not_found: 'That group no longer exists.',
   name_taken: 'Another group already has that name.',
   limit_reached: 'That is over the limit for groups or group members.',
+  outside_off: 'Outside AI apps are off for this organization.',
+  app_not_allowed: 'This organization does not allow that kind of app.',
+  connection_not_found: 'That app was already disconnected.',
+  sign_in_not_found: 'That sign-in is no longer valid.',
+  item_not_found: 'That department or file no longer exists.',
   invalid_request: 'Something in that form was not valid. Check it and try again.',
   rate_limited: 'Too many requests. Wait a minute and try again.'
 }
@@ -257,6 +264,17 @@ const planOptions = (plans: PlanSummary[]) =>
 
 // ---- list ----
 
+function requestsBox(requests: StaffOutsideRequest[], now: number): string {
+  if (!requests.length) return ''
+  const rows = requests
+    .map(
+      (request) =>
+        `<tr><td class="clip"><a href="/companies/${encodeURIComponent(request.orgId)}#outside"><strong>${e(request.orgName)}</strong></a></td><td class="clip">${e(request.requestedBy ?? 'Unknown')}</td><td>${request.requestNote ? e(request.requestNote) : '<span class="muted">No note</span>'}</td><td>${when(request.requestedAt, now)}</td></tr>`
+    )
+    .join('')
+  return `<section class="sec"><h2>Requests for outside AI apps</h2><div class="panel"><table class="tight"><thead><tr><th>Organization</th><th>Asked by</th><th>Note</th><th>When</th></tr></thead><tbody>${rows}</tbody></table></div></section>`
+}
+
 export function companiesPage(args: {
   viewer: Viewer
   search: string
@@ -264,6 +282,8 @@ export function companiesPage(args: {
   pageSize: number
   total: number
   orgs: StaffOrgRow[]
+  /** Organizations waiting for outside AI apps. */
+  requests?: StaffOutsideRequest[]
   now: number
 }): string {
   const { search, pageSize, total, orgs, now } = args
@@ -294,11 +314,11 @@ export function companiesPage(args: {
     'Organizations',
     `<div class="head"><div><h1>Organizations</h1><p class="sub">Team workspaces, their plans and seats. Search by name, web address or owner email.</p></div><a class="primary" href="/companies/new">New organization</a></div>
 <form class="search" method="get" action="/companies"><input name="q" value="${e(search)}" placeholder="Name, web address or owner email" aria-label="Search organizations"><button class="primary" type="submit">Search</button></form>
-${
-  orgs.length
-    ? `<div class="panel"><table class="tight"><thead><tr><th>Organization</th><th>Plan</th><th>Seats</th><th class="num">Members</th><th>Owner</th><th>Status</th><th>Support access</th><th>Created</th></tr></thead><tbody>${rows}</tbody></table></div>${pager}`
-    : empty
-}`
+${requestsBox(args.requests ?? [], now)}${
+      orgs.length
+        ? `<div class="panel"><table class="tight"><thead><tr><th>Organization</th><th>Plan</th><th>Seats</th><th class="num">Members</th><th>Owner</th><th>Status</th><th>Support access</th><th>Created</th></tr></thead><tbody>${rows}</tbody></table></div>${pager}`
+        : empty
+    }`
   )
 }
 
@@ -609,6 +629,25 @@ function statusSection(base: string, org: StaffOrgDetail): string {
     .join('')}</div></div></section>`
 }
 
+function outsideSection(base: string, outside: StaffOutsideState, now: number): string {
+  const { staffOn, connections } = outside
+  const button = (on: boolean, label: string, primary = true) =>
+    `<form method="post" action="${base}/outside"><input type="hidden" name="on" value="${on ? '1' : '0'}"><button${primary ? ' class="primary"' : ' class="btn quiet"'} type="submit">${label}</button></form>`
+  const asked = outside.requestedAt
+    ? `<p><strong>Requested</strong>${outside.requestedBy ? ` by ${e(outside.requestedBy)}` : ''} · ${when(outside.requestedAt, now)}</p>${outside.requestNote ? `<p>They wrote: ${e(outside.requestNote)}</p>` : ''}`
+    : ''
+  const changed = outside.changedAt
+    ? `<p class="muted">Last changed${outside.changedBy ? ` by ${e(outside.changedBy)}` : ''} · ${when(outside.changedAt, now)}</p>`
+    : ''
+  const state = staffOn
+    ? `<p>${outside.orgOn ? 'Members can connect their own Claude or ChatGPT to read Knowledge.' : 'Allowed here, but the organization has switched it off itself.'} ${count(connections)} ${connections === 1 ? 'app is' : 'apps are'} connected.</p>`
+    : '<p>Members use Knowledge in the app only. Switching this on lets them connect their own Claude or ChatGPT to read it.</p>'
+  const actions = staffOn
+    ? `<details class="act"><summary>Switch off</summary><div class="act-body" style="left:0;right:auto"><span class="muted">This ends every connection at once. People have to connect again if you switch it back on.</span>${button(false, 'Yes, switch off')}</div></details>`
+    : `<div class="actions">${button(true, 'Switch on')}${asked ? button(false, 'Close the request', false) : ''}</div>`
+  return `<section class="sec" id="outside"><h2>Outside AI apps ${staffOn ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</h2><div class="box">${asked}${state}${changed}${actions}</div></section>`
+}
+
 export function companyPage(args: {
   viewer: Viewer
   org: StaffOrgDetail
@@ -617,6 +656,7 @@ export function companyPage(args: {
   flash?: string
   error?: string
   invite?: InviteNotice
+  outside?: StaffOutsideState | null
 }): string {
   const { org, now } = args
   const base = `/companies/${encodeURIComponent(org.id)}`
@@ -655,6 +695,7 @@ ${textArea({ id: 'notes', name: 'notes', label: 'Staff note', value: org.notes ?
 <div class="actions"><button class="primary" type="submit">Save details</button></div></form></section>
 ${ownerSection(base, org)}
 ${supportSection(org)}
+${args.outside ? outsideSection(base, args.outside, now) : ''}
 ${statusSection(base, org)}
 </div></div>`
   )

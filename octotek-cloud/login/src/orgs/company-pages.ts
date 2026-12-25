@@ -60,6 +60,11 @@ export const ERROR_TEXT: Record<OrgErrorCode, string> = {
   name_taken: 'Another group already has that name. Pick a different one.',
   limit_reached:
     'That is over the limit of 200 groups in an organization or 1,000 people in a group.',
+  outside_off: 'Outside AI apps are off for this organization.',
+  app_not_allowed: 'This organization does not allow that kind of app.',
+  connection_not_found: 'That app was already disconnected.',
+  sign_in_not_found: 'That took too long. Start again from the AI app.',
+  item_not_found: 'That department or file no longer exists.',
   invalid_request: 'Something in that form was not valid. Check it and try again.',
   rate_limited: 'Too many requests. Wait a minute and try again.'
 }
@@ -319,6 +324,7 @@ time { font-variant-numeric: tabular-nums; }
   .log .when span::before { content: " · "; }
   .row > .f.role { flex: 1 1 140px; }
   .once .share { flex-direction: column; }
+  .once .share input { flex: none; }
 }
 `
 
@@ -327,11 +333,11 @@ const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www
 const NAME = e(PRODUCT_NAME)
 const FOOT = `<footer class="foot">${NAME} by OctoTEK</footer>`
 
-function doc(title: string, body: string): string {
+function doc(title: string, body: string, head = ''): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow"><title>${e(title)} · ${NAME}</title>
-<link rel="icon" href="${FAVICON}">
+<link rel="icon" href="${FAVICON}">${head}
 <style>${STYLE}</style></head><body>${body}<script>${COPY_SCRIPT}</script></body></html>`
 }
 
@@ -409,7 +415,7 @@ function relative(iso: string, now: number): string {
   return day(iso)
 }
 
-const when = (iso: string, now: number) =>
+export const when = (iso: string, now: number) =>
   `<time datetime="${e(iso)}" title="${e(dayTime(iso))}">${e(relative(iso, now))}</time>`
 
 function initials(name: string | null, email: string): string {
@@ -433,10 +439,11 @@ export const hidden = (name: string, value: string) =>
 
 // ---- sign-in, invite and message pages
 
-function boxPage(title: string, inner: string): string {
+export function boxPage(title: string, inner: string, head = ''): string {
   return doc(
     title,
-    `<div class="center">${brand('/company')}<main class="box">${inner}</main>${FOOT}</div>`
+    `<div class="center">${brand('/company')}<main class="box">${inner}</main>${FOOT}</div>`,
+    head
   )
 }
 
@@ -572,9 +579,11 @@ export type Frame = {
   now: number
   /** Whether this service has groups; the tab is shown to owners and admins only. */
   groups?: boolean
+  /** Whether outside AI apps exist on this service; the tab is not shown to guests. */
+  outside?: boolean
 }
 
-type Tab = 'overview' | 'members' | 'groups' | 'settings' | 'audit'
+type Tab = 'overview' | 'members' | 'groups' | 'ai-access' | 'settings' | 'audit'
 
 export const isAdmin = (org: OrgSummary) => ROLE_RANK[org.role] >= ROLE_RANK.admin
 export const canManage = (org: OrgSummary) => isAdmin(org) && org.status === 'active'
@@ -633,7 +642,7 @@ export function shell(frame: Frame, tab: Tab, title: string, body: string, narro
   return doc(
     `${title} · ${org.name}`,
     `<a class="skip" href="#main">Skip to content</a><header class="top"><div class="bar">${brand('/company')}<span class="sep" aria-hidden="true">/</span><a class="org" href="${base}">${e(org.name)}</a>${userArea(viewer)}</div>
-<nav class="tabs" aria-label="Organization">${link('overview', base, 'Overview')}${link('members', `${base}/members`, 'Members')}${frame.groups && isAdmin(org) ? link('groups', `${base}/groups`, 'Groups') : ''}${link('settings', `${base}/settings`, 'Settings')}${isAdmin(org) ? link('audit', `${base}/audit`, 'Audit log') : ''}</nav></header>
+<nav class="tabs" aria-label="Organization">${link('overview', base, 'Overview')}${link('members', `${base}/members`, 'Members')}${frame.groups && isAdmin(org) ? link('groups', `${base}/groups`, 'Groups') : ''}${frame.outside && org.role !== 'guest' ? link('ai-access', `${base}/ai-access`, 'AI access') : ''}${link('settings', `${base}/settings`, 'Settings')}${isAdmin(org) ? link('audit', `${base}/audit`, 'Audit log') : ''}</nav></header>
 <main id="main"${narrow ? ' class="narrow"' : ''}>${statusBanner(org)}${flashBox(frame.flash)}${body}</main>${FOOT}`
   )
 }

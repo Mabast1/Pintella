@@ -66,7 +66,8 @@ writes run as that user under row level security.
    | `OCTOTEK_CODE_SECRET`      | Secret | A long random string, e.g. from `openssl rand -base64 48` |
    | `OCTOTEK_OAUTH_PROVIDERS`  | Text   | Optional: `github`, `google` or `github,google`           |
 
-   Then deploy again so they take effect.
+   Then deploy again so they take effect. `OCTOTEK_MCP_URL` (text, optional) is the address of the
+   service for outside AI apps; until it is set, nothing about them shows (see `../mcp/README.md`).
 
 4. Check `https://<address>/v1/health` shows `{"ok":true}`. If a setting is
    missing it shows which one, for example `missing_env_SUPABASE_URL`.

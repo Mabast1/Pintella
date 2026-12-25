@@ -8,6 +8,7 @@ import { build } from 'esbuild'
 const CACHE = fileURLToPath(new URL('./.cache/', import.meta.url))
 const ENTRY = fileURLToPath(new URL('../../src/worker.ts', import.meta.url))
 const KNOWLEDGE_ENTRY = fileURLToPath(new URL('../../../knowledge/src/index.ts', import.meta.url))
+const RUNTIME = fileURLToPath(new URL('./cloudflare-workers.mjs', import.meta.url))
 // Above the knowledge service's own 25 MB limit, so that limit is the one that answers.
 const MAX_BODY = 27 * 1024 * 1024
 
@@ -22,6 +23,7 @@ async function loadWorker(entry = ENTRY) {
     format: 'esm',
     platform: 'node',
     target: 'node20',
+    alias: { 'cloudflare:workers': RUNTIME },
     logLevel: 'error'
   })
   try {

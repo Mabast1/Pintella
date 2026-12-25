@@ -1,13 +1,14 @@
 {
-  "name": "@octotek/mcp-proof",
+  "name": "@octotek/mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "Test service with made-up files that proves how Claude and ChatGPT can read organization knowledge over MCP. Not part of the product.",
+  "description": "Public MCP service on Cloudflare Workers: lets people connect Claude, ChatGPT or an app on their computer to read their organization's Knowledge, where the organization has it switched on.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest run",
+    "test:stack": "vitest run --config test/stack/vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

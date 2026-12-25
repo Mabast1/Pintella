@@ -15,7 +15,17 @@ import {
   type Person,
   type Who
 } from './helpers'
-import { MODEL, department, file, folder, search, share, unshare, vector, type Item } from './kb-helpers'
+import {
+  MODEL,
+  department,
+  file,
+  folder,
+  search,
+  share,
+  unshare,
+  vector,
+  type Item
+} from './kb-helpers'
 
 afterAll(closePool)
 
@@ -180,7 +190,11 @@ describe('the switch', () => {
     ).toBe('forbidden')
     expect(
       await outcome(
-        rpc(fresh.owner, 'octotek_staff_outside_set', { ...fresh.staff, p_org: fresh.id, p_on: true })
+        rpc(fresh.owner, 'octotek_staff_outside_set', {
+          ...fresh.staff,
+          p_org: fresh.id,
+          p_on: true
+        })
       )
     ).toBe('pg:42501')
     await rpc(fresh.owner, 'octotek_kb_outside_ask', { p_org: fresh.id })
@@ -333,22 +347,28 @@ describe('reading through a connection', () => {
   it('has its own limits per person, apart from those in Pintella', async () => {
     const busy = await join(org, 'member')
     const mine = await connect(busy, org.id)
-    const fill = (count: number, items: string, at: string) =>
+    const fill = (count: number, items: string, at: string, kind = 'read') =>
       sql(
         `insert into public.octotek_kb_retrievals (org_id, user_id, via, kind, item_ids, connection_id, at)
-         select $1, $2, 'mcp', 'read', ${items}, $3, ${at} from generate_series(1, $4::int)`,
+         select $1, $2, 'mcp', '${kind}', ${items}, $3, ${at} from generate_series(1, $4::int)`,
         [org.id, busy.id, mine.connectionId, count]
       )
     await fill(60, `'{}'`, 'now()')
     expect(await outcome(find(mine, 'zebra'))).toBe('rate_limited')
     expect(await outcome(search(busy, org.id, 'zebra'))).toBe('ok')
-    await sql(`update public.octotek_kb_retrievals set at = now() - interval '2 minutes'
-                where connection_id = $1`, [mine.connectionId])
+    await sql(
+      `update public.octotek_kb_retrievals set at = now() - interval '2 minutes'
+                where connection_id = $1`,
+      [mine.connectionId]
+    )
     expect(await outcome(find(mine, 'zebra'))).toBe('ok')
     await fill(500, 'array[gen_random_uuid()]', `now() - interval '2 hours'`)
     // Connecting again does not start the day over.
     const again = await connect(busy, org.id)
     expect(await outcome(read(again, openFile))).toBe('daily_limit')
+    expect(await outcome(find(again, 'zebra'))).toBe('ok')
+    await fill(1000, 'array[gen_random_uuid()]', `now() - interval '2 hours'`, 'search')
+    expect(await outcome(find(again, 'zebra'))).toBe('daily_limit')
   })
 })
 

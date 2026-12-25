@@ -243,8 +243,8 @@ as $$
 $$;
 
 -- As in 0007 for people in Pintella: 120 retrievals a minute. Outside apps have their own
--- allowance, so neither uses up the other's: 60 a minute and 500 different documents a day per
--- person, however many apps they connect.
+-- allowance, so neither uses up the other's: 60 a minute, and per day 1,000 searches and 500
+-- different documents opened. It is per person, however many apps they connect.
 create or replace function octotek_kb_private.log_retrieval(
   p_org uuid,
   p_user uuid,
@@ -281,12 +281,18 @@ begin
   if v_recent >= v_allowed then
     perform octotek_private.fail('rate_limited');
   end if;
-  if v_connection is not null and cardinality(p_items) > 0 then
+  if v_connection is not null and p_kind = 'search' then
+    if (select count(*) from public.octotek_kb_retrievals r
+         where r.org_id = p_org and r.user_id = p_user and r.connection_id is not null
+           and r.kind = 'search' and r.at > now() - interval '1 day') >= 1000 then
+      perform octotek_private.fail('daily_limit');
+    end if;
+  elsif v_connection is not null then
     select count(*) into v_documents
       from (select x.id
               from public.octotek_kb_retrievals r, unnest(r.item_ids) x (id)
              where r.org_id = p_org and r.user_id = p_user and r.connection_id is not null
-               and r.at > now() - interval '1 day'
+               and r.kind = p_kind and r.at > now() - interval '1 day'
             union
             select n.id from unnest(p_items) n (id)) seen;
     if v_documents > 500 then

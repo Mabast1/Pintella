@@ -3,7 +3,7 @@
 // decides; these pages only hide what would be refused.
 import { isSameOrigin } from '../admin'
 import type { LoginConfig } from '../config'
-import { randomToken, sha256Base64Url } from '../crypto'
+import { randomToken, sha256Base64Url, sha256Hex } from '../crypto'
 import { UpstreamError, type AuthProvider, type SupabaseSession, type SupabaseUser } from '../types'
 import { INVITE_CALLS_PER_MINUTE } from './api'
 import {
@@ -30,6 +30,8 @@ import {
 } from './company-pages'
 import { groupAction } from './groups-console'
 import { groupPage, groupsPage } from './groups-pages'
+import { outsideAction } from './outside-console'
+import { connectPage, handBackPage, outsidePage, sourcePage } from './outside-pages'
 import {
   hashInviteSecret,
   inviteLink,
@@ -47,6 +49,7 @@ import {
   type OrgErrorCode,
   type OrgInvite,
   type OrgStore,
+  type OutsideStore,
   type StaffOrgStore
 } from './types'
 import {
@@ -63,7 +66,15 @@ import {
   parseSupportReason,
   requestContext
 } from './validate'
-import { clearCookie, cookie, joinSecretOf, openJson, safeNext, sealJson } from './web-session'
+import {
+  clearCookie,
+  connectIdOf,
+  cookie,
+  joinSecretOf,
+  openJson,
+  safeNext,
+  sealJson
+} from './web-session'
 
 export type CompanyDeps = {
   config: LoginConfig
@@ -74,6 +85,8 @@ export type CompanyDeps = {
   mailer?: InviteMailer
   /** Groups; the section is not shown when missing. */
   groups?: GroupStore
+  /** Outside AI apps; also needs config.mcpUrl, and nothing about them is shown without both. */
+  outside?: OutsideStore
   now: () => number
 }
 
@@ -151,6 +164,7 @@ function viewerOf(user: SupabaseUser): Viewer {
 export function createCompanyConsole(deps: CompanyDeps) {
   const { config, auth, store, mailer, now } = deps
   const secret = config.codeSecret
+  const outside = config.mcpUrl ? deps.outside : undefined
   const limiter = (perWindow: number) =>
     createRateLimiter({ perWindow, windowMs: RATE_WINDOW_MS, now })
   const joinLimited = limiter(JOIN_VIEWS_PER_MINUTE)
@@ -430,6 +444,9 @@ export function createCompanyConsole(deps: CompanyDeps) {
       clearCookie(FLASH_COOKIE)
     )
     const next = safeNext((await readForm(visit.request)).get('next'))
+    if (connectIdOf(next)) {
+      return redirect(`/company/login?next=${encodeURIComponent(next as string)}`)
+    }
     return redirect(joinSecretOf(next) ? (next as string) : '/company/login')
   }
 
@@ -535,7 +552,8 @@ export function createCompanyConsole(deps: CompanyDeps) {
       org,
       flash: takeFlash(visit, who),
       now: now(),
-      groups: Boolean(deps.groups)
+      groups: Boolean(deps.groups),
+      outside: Boolean(outside)
     })
     const admin = ROLE_RANK[org.role] >= ROLE_RANK.admin
     const [, section, item] = parts
@@ -565,6 +583,20 @@ export function createCompanyConsole(deps: CompanyDeps) {
       const group = groups.find((g) => g.id === item)
       if (!group) return redirect(`/company/${org.slug}/groups`)
       return page(200, groupPage(frame(), group, (await store.roster(token, org.id)).members))
+    }
+    if (outside && org.role !== 'guest' && section === 'ai-access' && parts.length === 2) {
+      const address = `${config.mcpUrl}/o/${org.slug}/mcp`
+      return page(200, outsidePage(frame(), await outside.get(token, org.id), address))
+    }
+    if (outside && section === 'source' && parts.length === 3 && isUuid(item)) {
+      const at = Number(visit.url.searchParams.get('at') ?? 0)
+      try {
+        const from = Number.isInteger(at) && at >= 0 && at < 100_000 ? at : 0
+        return page(200, sourcePage(frame(), await outside.source(token, org.id, item, from)))
+      } catch (error) {
+        if (!(error instanceof OrgError)) throw error
+        return error.code === 'rate_limited' ? tooMany() : notFound(who)
+      }
     }
     if (section === 'settings' && parts.length === 2) {
       const grant = admin ? await store.supportAccess(token, org.id) : null
@@ -744,6 +776,10 @@ export function createCompanyConsole(deps: CompanyDeps) {
       const action = groupAction({ groups: deps.groups, token, org, ctx, form, parts })
       back = action?.back ?? back
       run = action?.run ?? null
+    } else if (section === 'ai-access' && outside) {
+      const action = outsideAction({ outside, token, org, ctx, form, parts })
+      back = action?.back ?? back
+      run = action?.run ?? null
     }
 
     if (!run) return notFound(who)
@@ -774,6 +810,52 @@ export function createCompanyConsole(deps: CompanyDeps) {
     }
   }
 
+  // ---- an outside AI app asking for a person's yes
+
+  const startAgain = () =>
+    page(
+      404,
+      messagePage(
+        'This sign-in is no longer valid',
+        'It was already used or took longer than ten minutes. Start again from the AI app.',
+        null
+      )
+    )
+
+  async function connectView(visit: Visit, who: Who, id: string): Promise<Response> {
+    if (!outside) return notFound(who)
+    try {
+      return page(200, connectPage(who.viewer, await outside.signIn(who.session.a, id)))
+    } catch (error) {
+      if (!(error instanceof OrgError)) throw error
+      if (error.code === 'not_signed_in') return toSignIn(visit, `/connect/${id}`)
+      return startAgain()
+    }
+  }
+
+  async function connectDecide(visit: Visit, who: Who, id: string): Promise<Response> {
+    if (!outside) return notFound(who)
+    const form = await readForm(visit.request)
+    const back = new URL(`${config.mcpUrl}/connected`)
+    back.searchParams.set('request', id)
+    if (form.get('decision') !== 'allow') {
+      back.searchParams.set('denied', '1')
+      return page(200, handBackPage(back.toString(), false))
+    }
+    // The person named on the page must still be the one signed in.
+    if (form.get('person') !== who.user.id) return redirect(`/connect/${id}`)
+    const code = randomToken()
+    try {
+      await outside.approve(who.session.a, id, sha256Hex(code))
+    } catch (error) {
+      if (!(error instanceof OrgError)) throw error
+      // Anything else is a refusal the page explains.
+      return error.code === 'sign_in_not_found' ? startAgain() : redirect(`/connect/${id}`)
+    }
+    back.searchParams.set('code', code)
+    return page(200, handBackPage(back.toString(), true))
+  }
+
   // ---- routing
 
   async function get(visit: Visit, path: string): Promise<Response> {
@@ -792,6 +874,8 @@ export function createCompanyConsole(deps: CompanyDeps) {
     }
     const who = await signedIn(visit)
     if (!who) return toSignIn(visit, path)
+    const connect = connectIdOf(path)
+    if (connect) return connectView(visit, who, connect)
     if (parts.length === 0) return companies(visit, who)
     return companyPage(visit, who, parts)
   }
@@ -811,7 +895,9 @@ export function createCompanyConsole(deps: CompanyDeps) {
     if (path === '/company/verify') return verifyCode(visit)
     if (path === '/company/sign-out') return signOut(visit)
     const who = await signedIn(visit)
-    if (!who) return redirect('/company/login')
+    const connect = connectIdOf(path)
+    if (!who) return connect ? toSignIn(visit, path) : redirect('/company/login')
+    if (connect) return connectDecide(visit, who, connect)
     const parts = path.split('/').slice(2)
     return parts.length >= 2 ? companyAction(visit, who, parts) : notFound(who)
   }
@@ -841,11 +927,13 @@ export function createCompanyConsole(deps: CompanyDeps) {
   }
 
   return {
-    /** Handles /company and /join; null for any other path. */
+    /** Handles /company, /join and /connect; null for any other path. */
     async handle(request: Request, url: URL, rawPath: string): Promise<Response | null> {
       const path = rawPath.replace(/\/+$/, '')
       const join = /^\/join\/[^/]+$/.test(path)
-      if (path !== '/company' && !path.startsWith('/company/') && !join) return null
+      if (path !== '/company' && !path.startsWith('/company/') && !join && !connectIdOf(path)) {
+        return null
+      }
       const visit: Visit = { request, url, cookies: [] }
       return guarded(visit, async () => {
         if (request.method === 'GET' || request.method === 'HEAD') return get(visit, path)

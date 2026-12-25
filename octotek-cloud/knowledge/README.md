@@ -34,6 +34,9 @@ in Supabase (migrations `0007_octotek_knowledge.sql`, `0008_octotek_knowledge_gr
   matches any word of the question (file name and headings count more) and ranks passages that
   hold more of the words, close together, first.
 
+- Outside AI apps reach it only through `../mcp`, which is bound to the `Outside` entrypoint
+  (`src/outside.ts`). That entrypoint is not reachable over HTTP. See `../mcp/README.md`.
+
 ## API
 
 All routes need `Authorization: Bearer <access token>` except `health`. Refusals are

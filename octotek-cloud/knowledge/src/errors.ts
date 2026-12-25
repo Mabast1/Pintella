@@ -3,6 +3,7 @@ export const KB_ERROR_STATUS = {
   not_signed_in: 401,
   org_not_found: 404,
   item_not_found: 404,
+  sign_in_not_found: 404,
   version_not_found: 404,
   member_not_found: 404,
   grant_not_found: 404,
@@ -10,6 +11,9 @@ export const KB_ERROR_STATUS = {
   import_not_found: 404,
   forbidden: 403,
   org_suspended: 403,
+  outside_off: 403,
+  app_not_allowed: 403,
+  connection_ended: 403,
   personal_org: 409,
   invalid_request: 400,
   not_a_folder: 400,
@@ -27,6 +31,7 @@ export const KB_ERROR_STATUS = {
   storage_limit: 402,
   document_limit: 402,
   rate_limited: 429,
+  daily_limit: 429,
   search_unavailable: 503,
   not_ready: 409
 } as const

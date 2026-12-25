@@ -2,6 +2,17 @@
 // (supabase/migrations/0006_octotek_organizations.sql), the JSON API, and the two web consoles.
 
 export type { GroupMember, GroupStore, OrgGroup } from './groups-types'
+export type {
+  OutsideAccess,
+  OutsideApp,
+  OutsideConnection,
+  OutsideSignIn,
+  OutsideStore,
+  SourceView,
+  StaffOutsideRequest,
+  StaffOutsideState,
+  StaffOutsideStore
+} from './outside-types'
 
 export type OrgKind = 'personal' | 'team'
 export type OrgRole = 'owner' | 'admin' | 'member' | 'guest'
@@ -144,6 +155,11 @@ export type OrgErrorCode =
   | 'group_not_found'
   | 'name_taken' // another group of the organization has that name
   | 'limit_reached' // 200 groups in an organization, 1,000 people in a group
+  | 'outside_off' // outside AI apps are not switched on for the organization
+  | 'app_not_allowed' // the organization does not allow this kind of outside app
+  | 'connection_not_found' // unknown, already ended, or someone else's
+  | 'sign_in_not_found' // an app's sign-in that is unknown, used or too old
+  | 'item_not_found' // a knowledge file or department the caller cannot see
   | 'invalid_request'
   | 'rate_limited'
 
@@ -176,6 +192,11 @@ export const ORG_ERROR_STATUS: Record<OrgErrorCode, number> = {
   group_not_found: 404,
   name_taken: 409,
   limit_reached: 409,
+  outside_off: 409,
+  app_not_allowed: 403,
+  connection_not_found: 404,
+  sign_in_not_found: 404,
+  item_not_found: 404,
   invalid_request: 400,
   rate_limited: 429
 }

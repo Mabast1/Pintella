@@ -1,8 +1,14 @@
-// Plain sentences for the knowledge base actions in the audit log (kb.* from migrations 0007 to 0009).
+// Plain sentences for the knowledge base actions in the audit log (kb.* from migrations 0007 to 0011).
 import { escapeHtml as e } from '../pages'
 import type { OrgAuditEntry } from './types'
 
 const LEVELS: Record<string, string> = { viewer: 'Viewer', editor: 'Editor', manager: 'Manager' }
+
+const APPS: Record<string, string> = {
+  claude: 'Claude',
+  chatgpt: 'ChatGPT',
+  local: 'an app on a computer'
+}
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
 const count = (value: unknown, one: string): string =>
@@ -76,6 +82,31 @@ export function knowledgeAuditSentence(entry: OrgAuditEntry): string | null {
       return after.what === 'access'
         ? `looked at who has access to ${item} as an owner or admin who is not on its access list`
         : `opened ${item} as an owner or admin who is not on its access list`
+    case 'kb.outside_requested':
+      return 'asked OctoTEK to switch on outside AI apps'
+    case 'kb.outside_allowed':
+      return 'switched on outside AI apps for this organization'
+    case 'kb.outside_stopped':
+      return 'switched off outside AI apps for this organization, which ended every connection'
+    case 'kb.outside_declined':
+      return 'closed the request for outside AI apps without switching them on'
+    case 'kb.outside_changed': {
+      if (before.on !== after.on) {
+        return after.on === true
+          ? 'switched outside AI apps back on'
+          : 'switched off outside AI apps, which ended every connection'
+      }
+      const kept = count(after.keptOut, 'department')
+      return `changed the settings for outside AI apps (${e(kept || 'no departments')} kept out, apps on a computer ${after.local === true ? 'allowed' : 'not allowed'})`
+    }
+    case 'kb.outside_connected':
+      return `connected ${APPS[text(after.app)] ?? 'an outside AI app'} to Knowledge`
+    case 'kb.outside_disconnected': {
+      const app = APPS[text(before.app)] ?? 'an outside AI app'
+      return entry.targetLabel && entry.targetLabel !== entry.actorEmail
+        ? `disconnected ${app} of <strong>${e(entry.targetLabel)}</strong> from Knowledge`
+        : `disconnected ${app} from Knowledge`
+    }
     default:
       return null
   }
@@ -95,5 +126,12 @@ export const KNOWLEDGE_AUDIT_NAMES: Record<string, string> = {
   'kb.access_restricted': 'Restricted the knowledge item',
   'kb.access_inherited': 'Reset the access of the knowledge item',
   'kb.import_started': 'Started a knowledge import into',
+  'kb.outside_requested': 'Requested outside AI apps',
+  'kb.outside_allowed': 'Switched on outside AI apps',
+  'kb.outside_stopped': 'Switched off outside AI apps',
+  'kb.outside_declined': 'Closed the request for outside AI apps',
+  'kb.outside_changed': 'Changed the settings for outside AI apps',
+  'kb.outside_connected': 'Connected an outside AI app for',
+  'kb.outside_disconnected': 'Disconnected an outside AI app of',
   'kb.oversight_viewed': 'Used owner or admin oversight on the knowledge item'
 }

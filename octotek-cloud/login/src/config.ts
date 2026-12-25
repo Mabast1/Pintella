@@ -15,6 +15,8 @@ export type LoginConfig = {
   clientId: string
   /** Short address for share links (https://share.octotek.io/<slug>); empty keeps <publicUrl>/a/<slug>. */
   shareUrl: string
+  /** Address of the service outside AI apps talk to (octotek-cloud/mcp); empty hides AI access. */
+  mcpUrl: string
   /** Extra sign-in buttons shown under the email form, e.g. ["github", "google"]. */
   oauthProviders: OAuthProvider[]
   /** Organizations, seats and invites (/v1/orgs); off keeps those routes answering 404. */
@@ -53,6 +55,7 @@ export function readLoginConfig(
     codeSecret: required(env, 'OCTOTEK_CODE_SECRET'),
     clientId: env.OCTOTEK_CLIENT_ID?.trim() || 'octotek-desktop',
     shareUrl: (env.OCTOTEK_SHARE_URL ?? 'https://share.octotek.io').trim().replace(/\/+$/, ''),
+    mcpUrl: (env.OCTOTEK_MCP_URL ?? '').trim().replace(/\/+$/, ''),
     oauthProviders: [...new Set(providers)],
     orgsEnabled: ['1', 'true'].includes((env.OCTOTEK_ORGS_ENABLED ?? '').trim().toLowerCase()),
     resendApiKey: env.RESEND_API_KEY?.trim() || undefined,
