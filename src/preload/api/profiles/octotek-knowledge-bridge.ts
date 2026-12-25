@@ -40,5 +40,14 @@ export const octotekKnowledgeBridge: OctotekKnowledgeApi = {
   importCancel: call('importCancel'),
   importDismiss: call('importDismiss'),
   imports: call('imports'),
-  importReport: call('importReport')
+  importReport: call('importReport'),
+  watchPreview: call('watchPreview'),
+  watchAdd: call('watchAdd'),
+  watchedFolders: call('watchedFolders'),
+  watchPause: call('watchPause'),
+  watchCheck: call('watchCheck'),
+  watchRemove: call('watchRemove'),
+  driveSearch: call('driveSearch'),
+  driveFolders: call('driveFolders'),
+  openDriveFile: call('openDriveFile')
 }
