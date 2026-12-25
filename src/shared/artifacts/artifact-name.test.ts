@@ -19,6 +19,7 @@ describe('artifact names', () => {
     expect(artifactDisplayName(artifact)).toBe('Pricing for 2027')
     expect(artifactDisplayName({ ...artifact, title: 'Untitled' })).toBe('Pricing v3')
     expect(artifactDisplayName({ ...artifact, title: 'pricing-v3.html' })).toBe('Pricing v3')
+    expect(artifactDisplayName({ ...artifact, title: '.html' })).toBe('Pricing v3')
     expect(artifactDisplayName({ title: null, originalFileName: null, slug: 'a1' })).toBe('a1')
     expect(artifactDisplayName({ title: null, originalFileName: '.md', slug: 'a1' })).toBe('a1')
   })

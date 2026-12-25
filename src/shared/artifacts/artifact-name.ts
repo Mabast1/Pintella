@@ -25,9 +25,13 @@ export function artifactDisplayName({ title, originalFileName, slug }: NamedArti
   const ownTitle = title?.trim() ?? ''
   if (ownTitle && !PLACEHOLDER_TITLES.has(ownTitle.toLowerCase())) {
     // A title that is only a file name reads as well as the file name does.
-    return FILE_EXTENSION.test(ownTitle) && !ownTitle.includes(' ')
-      ? readableFileName(ownTitle)
-      : ownTitle
+    const name =
+      FILE_EXTENSION.test(ownTitle) && !ownTitle.includes(' ')
+        ? readableFileName(ownTitle)
+        : ownTitle
+    if (name) {
+      return name
+    }
   }
   return (originalFileName && readableFileName(originalFileName)) || ownTitle || slug
 }

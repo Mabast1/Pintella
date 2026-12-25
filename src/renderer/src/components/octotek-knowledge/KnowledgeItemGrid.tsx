@@ -25,7 +25,12 @@ export function KnowledgeItemGrid({
   const t = useTranslate()
   const folders = items.filter((item) => item.kind !== 'file')
   const files = items.filter((item) => item.kind === 'file')
-  const { tabStopId, gridProps } = useKnowledgeItemFocus(shared, items, highlightId)
+  const { tabStopId, gridProps } = useKnowledgeItemFocus(
+    shared,
+    // The order on screen, so Tab lands on the first card.
+    [...folders, ...files],
+    highlightId
+  )
   const sections = [
     {
       key: 'shared',

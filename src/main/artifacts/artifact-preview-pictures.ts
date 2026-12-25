@@ -6,7 +6,7 @@ import { OCTOTEK_LOGIN_URL } from '../../shared/branding/cloud-sign-in'
 import type { NetworkProxySettings } from '../../shared/network/network-proxy'
 import { captureArtifactPage } from './artifact-preview-capture'
 import {
-  artifactPreviewGeneration,
+  artifactPreviewState,
   readArtifactPreviewPicture,
   saveArtifactPreviewPicture
 } from './artifact-preview-picture-cache'
@@ -15,7 +15,8 @@ const MAX_AT_ONCE = 2
 /** A page that gave no picture is not opened again each time its card scrolls by. */
 const RETRY_AFTER_MS = 10 * 60 * 1000
 
-const SHARE_DOMAIN = new URL(OCTOTEK_LOGIN_URL).hostname.split('.').slice(-2).join('.')
+// Same domain as sign-in, on the login service's own share address.
+const SHARE_HOST = `share.${new URL(OCTOTEK_LOGIN_URL).hostname.split('.').slice(-2).join('.')}`
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
 /** Only this artifact's own page on the share service is ever opened. */
@@ -27,9 +28,7 @@ export function artifactPreviewUrl(
   if (!url || url.username || url.password || url.pathname.split('/').at(-1) !== slug) {
     return null
   }
-  const shared =
-    url.protocol === 'https:' &&
-    (url.hostname === SHARE_DOMAIN || url.hostname.endsWith(`.${SHARE_DOMAIN}`))
+  const shared = url.protocol === 'https:' && url.host === SHARE_HOST
   const local = allowLoopback && url.protocol === 'http:' && LOOPBACK.has(url.hostname)
   return shared || local ? url.href : null
 }
@@ -71,26 +70,29 @@ async function makePicture(
   request: ArtifactPreviewPictureRequest,
   key: string,
   { userDataPath, proxy, allowLoopback }: Options,
-  startedIn: number,
+  startedIn: string,
   isWanted: () => boolean
 ): Promise<ArtifactPreviewPicture> {
-  const kept = await readArtifactPreviewPicture(userDataPath, request.slug, request.updatedAt)
-  if (kept) {
-    return dataUrl(kept)
-  }
   const url = artifactPreviewUrl(request, allowLoopback)
-  if (!url || Date.now() - (failedAt.get(key) ?? 0) < RETRY_AFTER_MS) {
+  if (!url) {
     return null
   }
-  // Signed out: the page no longer belongs to the account on screen.
-  const isCurrent = (): boolean => startedIn === artifactPreviewGeneration()
+  // Signed out, deleted or unshared: the page no longer belongs to the account on screen.
+  const isCurrent = (): boolean => startedIn === artifactPreviewState(request.slug)
+  const kept = await readArtifactPreviewPicture(userDataPath, request.slug, request.updatedAt)
+  if (kept) {
+    return isCurrent() ? dataUrl(kept) : null
+  }
+  if (Date.now() - (failedAt.get(key) ?? 0) < RETRY_AFTER_MS) {
+    return null
+  }
   let opened = false
   const picture = await inTurn(async () => {
     opened = isCurrent() && isWanted()
     return opened ? captureArtifactPage(url, proxy()) : null
   }).catch(() => null)
   if (!picture) {
-    // A page that was never opened, or was cut short by a sign-out, has not failed.
+    // A page that was never opened, or was cut short by one of those, has not failed.
     if (opened && isCurrent()) {
       failedAt.set(key, Date.now())
     }
@@ -98,7 +100,7 @@ async function makePicture(
   }
   failedAt.delete(key)
   await saveArtifactPreviewPicture(userDataPath, request, picture, startedIn).catch(() => {})
-  return dataUrl(picture)
+  return isCurrent() ? dataUrl(picture) : null
 }
 
 export function artifactPreviewPicture(
@@ -106,7 +108,7 @@ export function artifactPreviewPicture(
   options: Options
 ): Promise<ArtifactPreviewPicture> {
   const key = pictureKey(request)
-  const startedIn = artifactPreviewGeneration()
+  const startedIn = artifactPreviewState(request.slug)
   const runKey = `${startedIn}\n${key}`
   const existing = running.get(runKey)
   if (existing) {
@@ -123,7 +125,7 @@ export function artifactPreviewPicture(
 
 /** A card that asked has left the view. */
 export function cancelArtifactPreviewPicture(request: ArtifactPreviewPictureRequest): void {
-  const run = running.get(`${artifactPreviewGeneration()}\n${pictureKey(request)}`)
+  const run = running.get(`${artifactPreviewState(request.slug)}\n${pictureKey(request)}`)
   if (run) {
     run.wanted = Math.max(0, run.wanted - 1)
   }

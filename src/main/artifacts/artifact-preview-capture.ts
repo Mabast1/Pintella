@@ -34,6 +34,12 @@ function confine(window: BrowserWindow): void {
   webContents.setAudioMuted(true)
   webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   webContents.on('will-navigate', (event) => event.preventDefault())
+  // The share service answers directly, so a redirect could only lead away from the checked address.
+  webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame) {
+      event.preventDefault()
+    }
+  })
 }
 
 async function loadPage(window: BrowserWindow, url: string): Promise<boolean> {

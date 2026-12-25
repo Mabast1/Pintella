@@ -161,10 +161,11 @@ export function ArtifactListRow({
                 />
               </span>
             </span>
+            {/* Full width before the file name gets any, less the icon and gaps (2rem). */}
             {/* The keyboard path to open the row: Enter/Space click it and the click reaches the row. */}
             <button
               type="button"
-              className="min-w-0 shrink-0 max-w-full scroll-mt-12 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="max-w-[calc(100%-2rem)] shrink-0 scroll-mt-12 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               title={name}
             >
               {name}

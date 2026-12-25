@@ -87,12 +87,13 @@ export function kbKindLine(item: KbItem, t: Translate, personal = false): string
   return item.file ? `${kind} · ${formatFileSize(item.file.bytes)}` : kind
 }
 
+// Kept as one object: the formatter cache is keyed by it.
+const ITEM_DATE: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
+
 /** When it was last changed, or put in the trash. */
 export function kbItemDate(item: KbItem, locale: string): string {
   const when = new Date(item.trashedAt ?? item.updatedAt)
-  return Number.isNaN(when.getTime())
-    ? ''
-    : uiDateTimeFormat({ dateStyle: 'medium' }, locale).format(when)
+  return Number.isNaN(when.getTime()) ? '' : uiDateTimeFormat(ITEM_DATE, locale).format(when)
 }
 
 /** Why a file could not be read, by the code kept on its version. */

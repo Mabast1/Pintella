@@ -4,9 +4,18 @@ import { join } from 'node:path'
 
 const MAX_PICTURES = 300
 
-// Bumped when the account's artifacts leave this computer, so a picture still being taken is not kept.
+// Bumped when the account's artifacts leave this computer; `retired` when one artifact is deleted or
+// unshared. A picture still being taken for an older state is neither kept nor shown.
 let generation = 0
-let clearing: Promise<void> = Promise.resolve()
+const retired = new Map<string, number>()
+
+// One change at a time, so an old save can never touch what a later save or removal did.
+let changes: Promise<void> = Promise.resolve()
+function inOrder(change: () => Promise<void>): Promise<void> {
+  const done = changes.then(change)
+  changes = done.catch(() => {})
+  return done
+}
 
 const cacheDirectory = (userDataPath: string): string => join(userDataPath, 'artifact-previews')
 const digest = (value: string): string =>
@@ -14,14 +23,16 @@ const digest = (value: string): string =>
 const fileName = (slug: string, updatedAt: string): string =>
   `${digest(slug)}-${digest(updatedAt)}.jpg`
 
-export const artifactPreviewGeneration = (): number => generation
+/** Changes whenever pictures of this artifact taken so far must no longer be used. */
+export const artifactPreviewState = (slug: string): string =>
+  `${generation}.${retired.get(slug) ?? 0}`
 
 export async function readArtifactPreviewPicture(
   userDataPath: string,
   slug: string,
   updatedAt: string
 ): Promise<Buffer | null> {
-  await clearing
+  await changes
   try {
     return await readFile(join(cacheDirectory(userDataPath), fileName(slug, updatedAt)))
   } catch {
@@ -29,12 +40,7 @@ export async function readArtifactPreviewPicture(
   }
 }
 
-/** Drops every kept version of one artifact's picture. */
-export async function removeArtifactPreviewPicture(
-  userDataPath: string,
-  slug: string
-): Promise<void> {
-  const directory = cacheDirectory(userDataPath)
+async function dropVersions(directory: string, slug: string): Promise<void> {
   const names = await readdir(directory).catch(() => [])
   const prefix = `${digest(slug)}-`
   await Promise.all(
@@ -44,25 +50,29 @@ export async function removeArtifactPreviewPicture(
   )
 }
 
-export async function saveArtifactPreviewPicture(
+/** The artifact was deleted or unshared: drops its pictures, also one still being taken. */
+export function removeArtifactPreviewPicture(userDataPath: string, slug: string): Promise<void> {
+  retired.set(slug, (retired.get(slug) ?? 0) + 1)
+  return inOrder(() => dropVersions(cacheDirectory(userDataPath), slug))
+}
+
+export function saveArtifactPreviewPicture(
   userDataPath: string,
   { slug, updatedAt }: { slug: string; updatedAt: string },
   picture: Buffer,
-  startedIn: number
+  takenIn: string
 ): Promise<void> {
-  await clearing
-  await removeArtifactPreviewPicture(userDataPath, slug)
-  if (startedIn !== generation) {
-    return
-  }
-  const directory = cacheDirectory(userDataPath)
-  await mkdir(directory, { recursive: true, mode: 0o700 })
-  await writeFile(join(directory, fileName(slug, updatedAt)), picture, { mode: 0o600 })
-  if (startedIn !== generation) {
-    await clearArtifactPreviewPictures(userDataPath)
-    return
-  }
-  await dropOldest(directory)
+  return inOrder(async () => {
+    if (takenIn !== artifactPreviewState(slug)) {
+      return
+    }
+    const directory = cacheDirectory(userDataPath)
+    await dropVersions(directory, slug)
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    // A removal or sign-out during this write waits its turn and then deletes the file.
+    await writeFile(join(directory, fileName(slug, updatedAt)), picture, { mode: 0o600 })
+    await dropOldest(directory)
+  })
 }
 
 async function dropOldest(directory: string): Promise<void> {
@@ -90,9 +100,8 @@ async function dropOldest(directory: string): Promise<void> {
 /** Signing out or switching accounts leaves no pictures of the old account's artifacts behind. */
 export function clearArtifactPreviewPictures(userDataPath: string): Promise<void> {
   generation += 1
-  clearing = clearing.then(() =>
-    // Only a cache: a locked file must not stop a sign-out.
+  // Only a cache: a locked file must not stop a sign-out.
+  return inOrder(() =>
     rm(cacheDirectory(userDataPath), { recursive: true, force: true }).catch(() => {})
   )
-  return clearing
 }
