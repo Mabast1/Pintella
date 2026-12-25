@@ -172,7 +172,7 @@ describe('AI access', () => {
     const t = setup()
     const owner = await (await t.browser(t.owner.email))('/company/acme/ai-access')
     expect(owner.text).toContain('https://mcp.example.test/o/acme/mcp')
-    expect(owner.text).toContain('Keep out of outside apps')
+    expect(owner.text).toContain('Hide from outside apps')
     const member = await (await t.browser(t.mia.email))('/company/acme/ai-access')
     expect(member.text).toContain('Your connected apps')
     expect(member.text).not.toContain('Save settings')
@@ -210,6 +210,19 @@ describe('AI access', () => {
     expect(page.text).not.toContain('mcp.example.test')
     await send('/company/acme/ai-access/request', [['note', 'x'.repeat(501)]])
     expect(t.calls).toEqual([])
+  })
+
+  it('says so when every department is hidden and apps can find nothing', async () => {
+    const t = setup()
+    const send = await t.browser(t.owner.email)
+    const text = async () => (await send('/company/acme/ai-access')).text
+    expect(await text()).toContain('Every department is hidden')
+    const other = { id: SIGN_IN, name: 'Company', keptOut: false }
+    t.access.departments = [...t.access.departments!, other]
+    expect(await text()).toContain('Hide Company')
+    expect(await text()).not.toContain('Every department is hidden')
+    t.access.departments = []
+    expect(await text()).not.toContain('Every department is hidden')
   })
 
   it('saves settings and refuses what is not from its own form', async () => {

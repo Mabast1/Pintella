@@ -153,9 +153,14 @@ function settingsCard(base: string, orgName: string, access: OutsideAccess): str
   const departments = all
     .map(
       (department) =>
-        `<li><label><input type="checkbox" name="keptOut" value="${e(department.id)}"${department.keptOut ? ' checked' : ''}><span>${e(department.name)}</span></label></li>`
+        `<li><label><input type="checkbox" name="keptOut" value="${e(department.id)}"${department.keptOut ? ' checked' : ''}><span>Hide ${e(department.name)}</span></label></li>`
     )
     .join('')
+  // People have read a check here as "share this", so an app that can find nothing says why.
+  const nothingLeft =
+    orgOn && all.length > 0 && all.every((department) => department.keptOut)
+      ? '<p class="lead" role="status"><strong>Every department is hidden, so connected apps find nothing.</strong> Uncheck the ones they may read.</p>'
+      : ''
   // How it was when this page was made, so that only what is changed here is sent on.
   const before = `${all
     .filter((department) => department.keptOut)
@@ -163,7 +168,7 @@ function settingsCard(base: string, orgName: string, access: OutsideAccess): str
     .join('')}${localOn ? hidden('wasLocal', '1') : ''}`
   const form = `<div class="card"><h2>${orgOn ? 'Settings' : 'Switch it on'}</h2>${orgOn ? '' : '<p class="lead">Choose what stays out first. Then members can connect their own Claude or ChatGPT.</p>'}
 <form method="post" action="${base}/${orgOn ? 'settings' : 'on'}" style="margin-top:14px">${before}
-<h3 id="kept-out">Keep out of outside apps</h3><p class="lead">No outside app can find or read anything in the departments you check, not even for people who can open them in ${NAME}.</p>
+<h3 id="kept-out">Hide from outside apps</h3><p class="lead">Checked departments are hidden: no outside app can find or read anything in them, not even for people who can open them in ${NAME}. An app can read whatever else its person can open.</p>${nothingLeft}
 ${departments ? `<ul class="picks" style="margin-top:12px" aria-labelledby="kept-out">${departments}</ul>` : '<p class="hint">There are no departments yet.</p>'}
 <h3 style="margin-top:20px">Apps on a computer</h3><p class="lead">Apps such as Claude Code run on a person's own computer, so ${NAME} cannot check who made them.${orgOn ? ' Uncheck this to end their connections.' : ''}</p>
 <ul class="picks" style="margin-top:12px"><li><label><input type="checkbox" name="local" value="1"${localOn ? ' checked' : ''}><span>Allow apps on a computer</span></label></li></ul>
