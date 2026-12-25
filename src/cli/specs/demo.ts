@@ -31,6 +31,15 @@ const control = (name: string, summary: string): CommandSpec => ({
   notes: [STAGE_NOTE, ...NOTES]
 })
 
+/** A rehearsal is never shared, so there is nothing to stop or share again. */
+const sharing = (name: string, summary: string): CommandSpec => ({
+  path: ['demo', name],
+  summary,
+  usage: `orca demo ${name} [--meeting <meetingId>] [--bot <name>] [--json]`,
+  allowedFlags: [...GLOBAL_FLAGS, 'bot', 'meeting'],
+  notes: ['Without --meeting it means the one call the bot is in.', ...NOTES]
+})
+
 export const DEMO_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['demo', 'list'],
@@ -110,8 +119,8 @@ export const DEMO_COMMAND_SPECS: CommandSpec[] = [
   control('status', 'Show what is on the screen now, and whether it is shared'),
   control('pause', 'Pause the demo; the screen stays as it is'),
   control('resume', 'Go on with a paused demo'),
-  control('stop', 'Stop sharing the screen'),
-  control('share', 'Share the screen again after a stop'),
+  sharing('stop', 'Stop sharing the screen'),
+  sharing('share', 'Share the screen again after a stop'),
   {
     path: ['demo', 'go'],
     summary: 'Go to one part of the demo',

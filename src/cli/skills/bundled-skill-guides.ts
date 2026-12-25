@@ -1286,7 +1286,7 @@ const ORCA_CLI_MEETINGS_REFERENCE_MARKDOWN = [
   "ORCA demo go 2 --json                          # a part, as demo status numbers them",
   "```",
   "",
-  "These mean the one call the bot is in. Add `--meeting <meetingId>` when it is in several, or `--rehearsal` for the private screen. Check `demo status` before you say the screen is shared.",
+  "These mean the one call the bot is in. Add `--meeting <meetingId>` when it is in several, or `--rehearsal` for the private screen (not with `stop` or `share`: a rehearsal is never shared). Check `demo status` before you say the screen is shared.",
   "",
   "## What stays with your owner",
   "",

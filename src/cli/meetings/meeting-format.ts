@@ -187,7 +187,7 @@ export function formatBrowsers(browsers: readonly ConnectedBrowser[]): string {
         .map((browser) => {
           const facts = [
             browser.online ? 'open' : 'closed',
-            browser.app ? 'in-app browser' : 'Chrome extension',
+            browser.app || browser.here ? 'in-app browser' : 'Chrome extension',
             ...(browser.here ? ['this computer'] : []),
             ...(browser.preferred ? ['used first'] : [])
           ]
