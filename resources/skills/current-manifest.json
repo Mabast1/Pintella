@@ -4,192 +4,192 @@
     {
       "name": "jira-tickets",
       "sourcePath": "skills/jira-tickets",
-      "packageDigest": "d09f3fa277df7d933d4f3a70c4c593811e9e7ff06e4a504ad84b7944e1bd9c0d",
+      "packageDigest": "101431c8e269046d86db0bfd6531c3fb5ea212d45234ed499e8955121518a16f",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3394,
+          "size": 3433,
           "executable": false,
           "classification": "text",
-          "exactSha256": "1be07591f57a8b8b9ff039c8d314350688cc384215c6487e98d9c71bf5542055",
-          "textNormalizedSha256": "1be07591f57a8b8b9ff039c8d314350688cc384215c6487e98d9c71bf5542055",
-          "identitySha256": "1be07591f57a8b8b9ff039c8d314350688cc384215c6487e98d9c71bf5542055"
+          "exactSha256": "e2253f7ff64dd23ecf6f52b4884b18eb43b2b5a2964d2b7a3180dfea315a92b5",
+          "textNormalizedSha256": "e2253f7ff64dd23ecf6f52b4884b18eb43b2b5a2964d2b7a3180dfea315a92b5",
+          "identitySha256": "e2253f7ff64dd23ecf6f52b4884b18eb43b2b5a2964d2b7a3180dfea315a92b5"
         }
       ]
     },
     {
       "name": "linear-tickets",
       "sourcePath": "skills/linear-tickets",
-      "packageDigest": "7e240a2fcdb80af19b08efc2cbbfa407d1d87a3cf696921359be4945a210446f",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3503,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "4460fdab0483de1a636b3918a7367eff77f82df3d323e30689eba63770fabc1b",
-          "textNormalizedSha256": "4460fdab0483de1a636b3918a7367eff77f82df3d323e30689eba63770fabc1b",
-          "identitySha256": "4460fdab0483de1a636b3918a7367eff77f82df3d323e30689eba63770fabc1b"
-        }
-      ]
-    },
-    {
-      "name": "orca-cli",
-      "sourcePath": "skills/orca-cli",
-      "packageDigest": "aa476ef0934e10bf7048409c13583ac8c167ab6263a564772bc82abfd1307089",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3964,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "e27842f8eeded23059aa67a46661f6837921c6cbe6a3c55fa8682499bdf14079",
-          "textNormalizedSha256": "e27842f8eeded23059aa67a46661f6837921c6cbe6a3c55fa8682499bdf14079",
-          "identitySha256": "e27842f8eeded23059aa67a46661f6837921c6cbe6a3c55fa8682499bdf14079"
-        }
-      ]
-    },
-    {
-      "name": "orca-computer-use",
-      "sourcePath": "skills/orca-computer-use",
-      "packageDigest": "2566db5ccd83ef88746bedf0b9de9ca6a98a7f208fef56516448a3697ee98eb2",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3613,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "88a235872bc3f10b617f36b31f6dd63bd06514f50195ea5771c5031d0154acb4",
-          "textNormalizedSha256": "88a235872bc3f10b617f36b31f6dd63bd06514f50195ea5771c5031d0154acb4",
-          "identitySha256": "88a235872bc3f10b617f36b31f6dd63bd06514f50195ea5771c5031d0154acb4"
-        }
-      ]
-    },
-    {
-      "name": "orca-emulator",
-      "sourcePath": "skills/orca-emulator",
-      "packageDigest": "845fb9bd45992085bb78032c4bc32f8cf0e782de82e2d5dffcdcf0d03f08b388",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3646,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "5bb8378e4599e78898430ae9f0656d191db5a7b6444156f82f8213b29cf828a0",
-          "textNormalizedSha256": "5bb8378e4599e78898430ae9f0656d191db5a7b6444156f82f8213b29cf828a0",
-          "identitySha256": "5bb8378e4599e78898430ae9f0656d191db5a7b6444156f82f8213b29cf828a0"
-        }
-      ]
-    },
-    {
-      "name": "orca-emulator-android",
-      "sourcePath": "skills/orca-emulator-android",
-      "packageDigest": "f46f3d0818397a5500d951e3724e4167e24037b7f5dabb581f13b493f8d3f8c5",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3527,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "a44bf2c8ac44ce09cbd9eaddf702145dd947a965706868b5842cc526c46f8dff",
-          "textNormalizedSha256": "a44bf2c8ac44ce09cbd9eaddf702145dd947a965706868b5842cc526c46f8dff",
-          "identitySha256": "a44bf2c8ac44ce09cbd9eaddf702145dd947a965706868b5842cc526c46f8dff"
-        }
-      ]
-    },
-    {
-      "name": "orca-jira",
-      "sourcePath": "skills/orca-jira",
-      "packageDigest": "eff4eeb2eeb7c5ae331715c72b0e2246023057c49bfee56149d3c21288ade615",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3366,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "872da88308f936eb4e4e6cff2dfbbbdd101a180382a6c5f1938a9e4ee758ee8c",
-          "textNormalizedSha256": "872da88308f936eb4e4e6cff2dfbbbdd101a180382a6c5f1938a9e4ee758ee8c",
-          "identitySha256": "872da88308f936eb4e4e6cff2dfbbbdd101a180382a6c5f1938a9e4ee758ee8c"
-        }
-      ]
-    },
-    {
-      "name": "orca-linear",
-      "sourcePath": "skills/orca-linear",
-      "packageDigest": "0ae0650b7edd379df7cda7d043f254c10b1f424128ee1f1a20254846ed8deb94",
-      "files": [
-        {
-          "path": "SKILL.md",
-          "size": 3374,
-          "executable": false,
-          "classification": "text",
-          "exactSha256": "cc739a864a777368bd4ad85376dd88dcfbb010f7df1d8194708a3f4b0ed76e71",
-          "textNormalizedSha256": "cc739a864a777368bd4ad85376dd88dcfbb010f7df1d8194708a3f4b0ed76e71",
-          "identitySha256": "cc739a864a777368bd4ad85376dd88dcfbb010f7df1d8194708a3f4b0ed76e71"
-        }
-      ]
-    },
-    {
-      "name": "orca-per-workspace-env",
-      "sourcePath": "skills/orca-per-workspace-env",
-      "packageDigest": "0bcf0b3e4b025ef73aa5fe3cba94082c4a93ce61b5dc29212f61ab6ad044b5b3",
+      "packageDigest": "f70a5a9f68fdab99ec9289e9a754f4d217b6ad020f15fcec754e858f7cb84b36",
       "files": [
         {
           "path": "SKILL.md",
           "size": 3542,
           "executable": false,
           "classification": "text",
-          "exactSha256": "5fcf6f773ad25cb81058b6158bb860502b158830543d36fd61e97b06c90d37e5",
-          "textNormalizedSha256": "5fcf6f773ad25cb81058b6158bb860502b158830543d36fd61e97b06c90d37e5",
-          "identitySha256": "5fcf6f773ad25cb81058b6158bb860502b158830543d36fd61e97b06c90d37e5"
+          "exactSha256": "3c2bf19d22563d95e1c287cdb6ef013a598e4b63d33b51e409cf41bdc54c0cde",
+          "textNormalizedSha256": "3c2bf19d22563d95e1c287cdb6ef013a598e4b63d33b51e409cf41bdc54c0cde",
+          "identitySha256": "3c2bf19d22563d95e1c287cdb6ef013a598e4b63d33b51e409cf41bdc54c0cde"
+        }
+      ]
+    },
+    {
+      "name": "orca-cli",
+      "sourcePath": "skills/orca-cli",
+      "packageDigest": "10cee28cbd6ba0a73883e389a1d3922d47210c1cfe5b12b3834665d6dc0a7315",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 4003,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "0ea1949df388f2564f4dad4b019a19af2d1d6ce65cb218822ec5011b6a6de544",
+          "textNormalizedSha256": "0ea1949df388f2564f4dad4b019a19af2d1d6ce65cb218822ec5011b6a6de544",
+          "identitySha256": "0ea1949df388f2564f4dad4b019a19af2d1d6ce65cb218822ec5011b6a6de544"
+        }
+      ]
+    },
+    {
+      "name": "orca-computer-use",
+      "sourcePath": "skills/orca-computer-use",
+      "packageDigest": "e36bbbbeb97109d70ac202c05203d597940061778a8fdb1e7d18318628c3d0a5",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3652,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "c5ec302089351b342f1e79c07d63e0bb2ea5414c985cc152d052d815c171a9c9",
+          "textNormalizedSha256": "c5ec302089351b342f1e79c07d63e0bb2ea5414c985cc152d052d815c171a9c9",
+          "identitySha256": "c5ec302089351b342f1e79c07d63e0bb2ea5414c985cc152d052d815c171a9c9"
+        }
+      ]
+    },
+    {
+      "name": "orca-emulator",
+      "sourcePath": "skills/orca-emulator",
+      "packageDigest": "9c20d9f0f34fba9d4686571fa384560c10c8b15e86cc075715a467c2af8add85",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3685,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "d85344ececa19605a9e8a04d1d31ea6f43e56169b0e38cc2a83cca6c16b0dfa1",
+          "textNormalizedSha256": "d85344ececa19605a9e8a04d1d31ea6f43e56169b0e38cc2a83cca6c16b0dfa1",
+          "identitySha256": "d85344ececa19605a9e8a04d1d31ea6f43e56169b0e38cc2a83cca6c16b0dfa1"
+        }
+      ]
+    },
+    {
+      "name": "orca-emulator-android",
+      "sourcePath": "skills/orca-emulator-android",
+      "packageDigest": "a59c6848504f158db8c798cb8982588647f5703e0455bf9d683e4709fe728217",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3566,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "9e660e0028284bb4816baa4b5bfaf92c137ddc8fc6714bec4bdb6305e3225845",
+          "textNormalizedSha256": "9e660e0028284bb4816baa4b5bfaf92c137ddc8fc6714bec4bdb6305e3225845",
+          "identitySha256": "9e660e0028284bb4816baa4b5bfaf92c137ddc8fc6714bec4bdb6305e3225845"
+        }
+      ]
+    },
+    {
+      "name": "orca-jira",
+      "sourcePath": "skills/orca-jira",
+      "packageDigest": "93ee05ef6d22fef8aeae7133d748af5ea4d71d684ea79127323f80719544f325",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3405,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "2aed72e012765209d4ed78f88736434b8f4a6b812339d6e11bba6e89ce2016c5",
+          "textNormalizedSha256": "2aed72e012765209d4ed78f88736434b8f4a6b812339d6e11bba6e89ce2016c5",
+          "identitySha256": "2aed72e012765209d4ed78f88736434b8f4a6b812339d6e11bba6e89ce2016c5"
+        }
+      ]
+    },
+    {
+      "name": "orca-linear",
+      "sourcePath": "skills/orca-linear",
+      "packageDigest": "e311d58e59edc847ae14810fb0487a695f5b22685160a7b051fb59290852056a",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3413,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "e89c620f2d142d25e449fe932a0deae0f4b57482ad03ca3802a2b71350803059",
+          "textNormalizedSha256": "e89c620f2d142d25e449fe932a0deae0f4b57482ad03ca3802a2b71350803059",
+          "identitySha256": "e89c620f2d142d25e449fe932a0deae0f4b57482ad03ca3802a2b71350803059"
+        }
+      ]
+    },
+    {
+      "name": "orca-per-workspace-env",
+      "sourcePath": "skills/orca-per-workspace-env",
+      "packageDigest": "6c3a1c48c1576be2a33495ae254b8d320c47aed3cdffc0979e10a629c93b3db1",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3581,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "741513ecb90930062e77dd22521f19b2ef142a66139a65eddeb9436ff035c45f",
+          "textNormalizedSha256": "741513ecb90930062e77dd22521f19b2ef142a66139a65eddeb9436ff035c45f",
+          "identitySha256": "741513ecb90930062e77dd22521f19b2ef142a66139a65eddeb9436ff035c45f"
         }
       ]
     },
     {
       "name": "orca-plugin-authoring",
       "sourcePath": "skills/orca-plugin-authoring",
-      "packageDigest": "b48c089971f4a38d6d86be272c03519feb5596e44e41e36e12de7ca47e3c3a85",
+      "packageDigest": "cceb6406f386b38127d24e7611a6aef4e14016f13d394ed7d8a4720e469776f4",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3619,
+          "size": 3658,
           "executable": false,
           "classification": "text",
-          "exactSha256": "48c6212aff66d8e4d6a9a725a1d1af0f35049e74923dcbd77db7a0193a3916c7",
-          "textNormalizedSha256": "48c6212aff66d8e4d6a9a725a1d1af0f35049e74923dcbd77db7a0193a3916c7",
-          "identitySha256": "48c6212aff66d8e4d6a9a725a1d1af0f35049e74923dcbd77db7a0193a3916c7"
+          "exactSha256": "e69e863463c76b9013d3c2226bca1bfcd71e7ad91c5d4a7d6ac161677ac2ab2a",
+          "textNormalizedSha256": "e69e863463c76b9013d3c2226bca1bfcd71e7ad91c5d4a7d6ac161677ac2ab2a",
+          "identitySha256": "e69e863463c76b9013d3c2226bca1bfcd71e7ad91c5d4a7d6ac161677ac2ab2a"
         }
       ]
     },
     {
       "name": "orchestration",
       "sourcePath": "skills/orchestration",
-      "packageDigest": "4620cb5318486329c0148d7cc5043541165cfdec7e1181463947350f028d2366",
+      "packageDigest": "efa55a1cd4b76e8ffc473912d1a24050ceb6bca15e5ef263c491d0eb61abef78",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 4516,
+          "size": 4555,
           "executable": false,
           "classification": "text",
-          "exactSha256": "ae3875c314600af1388a68f8dea0878e8b5267ac53150a58e671ea73aa28d162",
-          "textNormalizedSha256": "ae3875c314600af1388a68f8dea0878e8b5267ac53150a58e671ea73aa28d162",
-          "identitySha256": "ae3875c314600af1388a68f8dea0878e8b5267ac53150a58e671ea73aa28d162"
+          "exactSha256": "9afcba7c44db9fba78489c6695cdc2c5edc86b50f8313d11989fd5447aaeb29a",
+          "textNormalizedSha256": "9afcba7c44db9fba78489c6695cdc2c5edc86b50f8313d11989fd5447aaeb29a",
+          "identitySha256": "9afcba7c44db9fba78489c6695cdc2c5edc86b50f8313d11989fd5447aaeb29a"
         }
       ]
     },
     {
       "name": "organization-knowledge",
       "sourcePath": "skills/organization-knowledge",
-      "packageDigest": "2bbdb8cd04e07079e1ec6d04b78dee58e28af8b470dbbd4ac01bc2ca3abffc1e",
+      "packageDigest": "d485407f2b01a9ffb4de4e6bbeaa7f4b09bfe19cbb52edec98a2a49b2df23d7d",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3672,
+          "size": 3711,
           "executable": false,
           "classification": "text",
-          "exactSha256": "22f0ed560781dc9052f273e81a12e14ca92472ce0d20f405f5a3597f0391cc51",
-          "textNormalizedSha256": "22f0ed560781dc9052f273e81a12e14ca92472ce0d20f405f5a3597f0391cc51",
-          "identitySha256": "22f0ed560781dc9052f273e81a12e14ca92472ce0d20f405f5a3597f0391cc51"
+          "exactSha256": "c13ae5fa91946dbc79a06a8248506beadf85630db217422a4bff41237e333b5c",
+          "textNormalizedSha256": "c13ae5fa91946dbc79a06a8248506beadf85630db217422a4bff41237e333b5c",
+          "identitySha256": "c13ae5fa91946dbc79a06a8248506beadf85630db217422a4bff41237e333b5c"
         }
       ]
     }
