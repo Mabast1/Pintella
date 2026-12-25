@@ -5,7 +5,7 @@
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR, type BotRequestAsker } from '../../../shared/bots/bot-acts-for'
 import { botTurns, runtimeBotAutomationSessions } from '../../bots/bot-automation-sessions'
-import { withLimit } from '../../bots/bot-background-run'
+import { withLimit } from '../../bots/automations/bot-background-run'
 import { requireStructuredHost } from '../../bots/bot-chat-session'
 import { watchBotTurnEnds, type BotRunSend } from '../../bots/bot-run-turn-watch'
 import { mainProcessState as state } from '../../startup/main-process-state'

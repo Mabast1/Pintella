@@ -98,10 +98,12 @@ export async function connect<T>(
   scope: KnowledgeScope,
   operation: (connection: KnowledgeConnection) => Promise<KbResult<T>>,
   /** Set to stay in one organization even when the person switches to another meanwhile. */
-  pinnedOrgId?: string
+  pinnedOrgId?: string,
+  /** Set for work that belongs to one person, so it stops when someone else signs in. */
+  pinnedUserId?: string
 ): Promise<KbResult<T>> {
   const account = OCTOTEK_LOGIN_ACTIVE ? await currentAccount() : null
-  if (!account) {
+  if (!account || (pinnedUserId !== undefined && account.userId !== pinnedUserId)) {
     return fail('not_signed_in')
   }
   const active =

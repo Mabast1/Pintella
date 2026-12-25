@@ -244,9 +244,12 @@ function AccountList({
 
 /** Settings › Bots › Google: the team's app on this host, the accounts signed in, and their services. */
 export function GoogleAccountSettings({
-  target
+  target,
+  sectionId
 }: {
   target: RuntimeClientTarget
+  /** Where a link to these accounts lands. */
+  sectionId?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const view = useGoogleHost(target)
@@ -304,6 +307,7 @@ export function GoogleAccountSettings({
   }
   return (
     <section
+      data-settings-section={sectionId}
       {...(noApp ? file.dropTarget : {})}
       className={cn(
         SETTINGS_GROUP_BLOCK_CLASS,

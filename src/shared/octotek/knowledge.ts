@@ -1,5 +1,7 @@
 // OctoTEK: the organization knowledge base as the app sees it. Shapes match octotek-cloud/knowledge/README.md.
 
+/** `organization` is the one the person is working in; `private` is always their own library. */
+export type KbLibraryScope = 'organization' | 'private'
 export type KbItemKind = 'department' | 'folder' | 'file'
 export type KbLevel = 'viewer' | 'editor' | 'manager'
 export type KbAccessMode = 'inherited' | 'shared' | 'restricted'

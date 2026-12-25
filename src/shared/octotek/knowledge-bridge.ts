@@ -3,6 +3,7 @@ import type {
   KbAccess,
   KbItem,
   KbLevel,
+  KbLibraryScope,
   KbMovePreview,
   KbPerson,
   KbPrincipalType,
@@ -21,6 +22,8 @@ import type {
   KbImportSource,
   KbImportSourceKind
 } from './knowledge-imports'
+import type { KbDriveAnswer, KbDriveFolderQuery, KbDriveFolders } from './knowledge-drive'
+import type { KbWatchedFolder, KbWatchPreview, KbWatchSource } from './knowledge-watch'
 
 export const OCTOTEK_KNOWLEDGE_IPC_CHANNELS = [
   'octotekKnowledge:status',
@@ -56,11 +59,19 @@ export const OCTOTEK_KNOWLEDGE_IPC_CHANNELS = [
   'octotekKnowledge:importCancel',
   'octotekKnowledge:importDismiss',
   'octotekKnowledge:imports',
-  'octotekKnowledge:importReport'
+  'octotekKnowledge:importReport',
+  'octotekKnowledge:watchPreview',
+  'octotekKnowledge:watchAdd',
+  'octotekKnowledge:watchedFolders',
+  'octotekKnowledge:watchPause',
+  'octotekKnowledge:watchCheck',
+  'octotekKnowledge:watchRemove',
+  'octotekKnowledge:driveSearch',
+  'octotekKnowledge:driveFolders',
+  'octotekKnowledge:openDriveFile'
 ] as const
 
-/** `organization` is the one the person is working in; `private` is always their own library. */
-export type KbScope = 'organization' | 'private'
+export type KbScope = KbLibraryScope
 
 /** A file on this computer, named by its path; its bytes never cross to the page. */
 export type KbLocalFile = { path: string; name: string; bytes: number }
@@ -138,4 +149,28 @@ export type OctotekKnowledgeApi = {
   /** The last imports the service remembers, split ones put back together. */
   imports: (scope: KbScope) => Promise<KbResult<KbImportGroup[]>>
   importReport: (scope: KbScope, importIds: string[]) => Promise<KbResult<KbImportReportRow[]>>
+  /** What keeping a folder current would bring into a folder of Knowledge. */
+  watchPreview: (
+    scope: KbScope,
+    targetId: string,
+    source: KbWatchSource
+  ) => Promise<KbResult<KbWatchPreview>>
+  watchAdd: (
+    scope: KbScope,
+    targetId: string,
+    source: KbWatchSource
+  ) => Promise<KbResult<KbWatchedFolder>>
+  /** Every folder this computer watches for the signed-in person. */
+  watchedFolders: () => Promise<KbWatchedFolder[]>
+  watchPause: (id: string, paused: boolean) => Promise<void>
+  /** Checks now; `removal` answers a question about files that went away. */
+  watchCheck: (id: string, removal?: 'remove' | 'keep') => Promise<void>
+  /** Stops watching. Files from this computer stay in Knowledge, files from Google Drive leave it. */
+  watchRemove: (id: string) => Promise<void>
+  /** Asks Google Drive live, as the person; nothing Google answers is kept. */
+  driveSearch: (query: string) => Promise<KbResult<KbDriveAnswer>>
+  /** Folders of Google Drive to pick from. */
+  driveFolders: (query: KbDriveFolderQuery) => Promise<KbResult<KbDriveFolders>>
+  /** Opens a file of the last answers in the browser. */
+  openDriveFile: (url: string) => Promise<boolean>
 }

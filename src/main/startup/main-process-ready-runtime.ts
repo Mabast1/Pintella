@@ -29,6 +29,7 @@ import { initializeMainProcessObservers, startUsageBackend } from './main-proces
 import { runAfterFirstWindowShown } from './main-window/first-window-deferral'
 import { startOctotekSettingsSyncLater } from '../octotek/settings-sync/start-settings-sync-later'
 import { installKnowledgeForRpc } from '../octotek/knowledge/knowledge-rpc-slot'
+import { startKnowledgeWatchLater } from '../octotek/knowledge/watch/start-knowledge-watch-later'
 import {
   composeDesktopCore,
   type DesktopCoreNative
@@ -144,6 +145,7 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   }, fallbackMs)
   // OctoTEK: signed-in people get their look and preferences on every computer.
   startOctotekSettingsSyncLater(store, fallbackMs)
+  startKnowledgeWatchLater(fallbackMs)
   // OctoTEK: the CLI's knowledge commands read through this desktop's sign-in, loaded on first use.
   installKnowledgeForRpc(async () => ({
     ...(await import('../octotek/knowledge/desktop-knowledge')),

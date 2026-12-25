@@ -46,5 +46,14 @@ export const webOctotekKnowledgeApi: OctotekKnowledgeApi = {
   importCancel: async () => {},
   importDismiss: async () => {},
   imports: refuse,
-  importReport: refuse
+  importReport: refuse,
+  watchPreview: refuse,
+  watchAdd: refuse,
+  watchedFolders: async () => [],
+  watchPause: async () => {},
+  watchCheck: async () => {},
+  watchRemove: async () => {},
+  driveSearch: refuse,
+  driveFolders: refuse,
+  openDriveFile: async () => false
 }

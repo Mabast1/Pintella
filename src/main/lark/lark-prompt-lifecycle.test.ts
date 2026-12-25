@@ -172,8 +172,9 @@ describe('Lark prompt lifecycle', () => {
     // Lark renders an unescaped "1." or "-" as a list and joins the lines under it.
     const card = JSON.parse(server.ops.find((op) => op.kind === 'send')!.content!)
     expect(card.body.elements[0].content).toBe(
-      '1\\. Which branch?\nmain\n\\- old\\_one\n\n2\\. Which \\*checks\\*?\n\\*\\*Lint\\*\\*\n@all\nplan\n\nAnswer in Pintella™ to continue.'
+      '1\\. Which branch?\nmain\n\\- old\\_one\n\n2\\. Which \\*checks\\*?\n\\*\\*Lint\\*\\*\n@all\nplan'
     )
+    expect(card.body.elements[1].content).toBe('Answer in Orca to continue.')
   })
 
   it('posts prompts without an in-memory turn and masks Orca-raised prompts in groups', async () => {
@@ -274,7 +275,7 @@ describe('Lark prompt lifecycle', () => {
           (op) =>
             op.kind === 'reply' &&
             op.targetId === 'om_group_root_saved' &&
-            op.content?.includes('Needs attention in Pintella™.')
+            op.content?.includes('Needs attention in Orca.')
         )
       ).toBe(true)
     )
@@ -326,7 +327,7 @@ describe('Lark prompt lifecycle', () => {
     expect(approvalCard.body?.elements?.some((el: { tag?: string }) => el.tag === 'button')).toBe(
       false
     )
-    expect(approvalPatch.content).toContain('✓ Allow in Pintella™')
+    expect(approvalPatch.content).toContain('✓ **Allow** · Answered in Orca')
     expect(
       service.router.promptCards.find(`${APP_SCOUT}:${approvalOp.messageId}`) !== undefined
     ).toBe(false)
@@ -364,7 +365,7 @@ describe('Lark prompt lifecycle', () => {
     )!
     expect(JSON.parse(supPatch.content ?? '{}').header?.template).toBe('grey')
     expect(supPatch.content).toContain('This prompt is no longer pending.')
-    expect(supPatch.content).not.toContain('Answered in Pintella™')
+    expect(supPatch.content).not.toContain('Answered in Orca')
     expect(service.router.promptCards.find(`${APP_SCOUT}:${firstOp.messageId}`) !== undefined).toBe(
       false
     )
@@ -417,7 +418,7 @@ describe('Lark prompt lifecycle', () => {
     )!
     expect(JSON.parse(endPatch.content ?? '{}').header?.template).toBe('grey')
     expect(endPatch.content).toContain('This prompt is no longer pending.')
-    expect(endPatch.content).not.toContain('Answered in Pintella™')
+    expect(endPatch.content).not.toContain('Answered in Orca')
     expect(
       service.router.promptCards.find(`${APP_SCOUT}:${secondOp.messageId}`) !== undefined
     ).toBe(false)
@@ -538,7 +539,7 @@ describe('Lark prompt lifecycle', () => {
     release()
     await vi.waitFor(() => expect(cardOp('Race')).toBeDefined())
     await vi.waitFor(() => expect(patches(cardOp('Race')!.messageId)).toHaveLength(1))
-    expect(patches(cardOp('Race')!.messageId)[0]!.content).toContain('✓ Allow in Pintella™')
+    expect(patches(cardOp('Race')!.messageId)[0]!.content).toContain('✓ **Allow**')
 
     fake.emit({ ...base, kind: 'prompt', prompt: prompt('prompt_stale', 'Stale') })
     await vi.waitFor(() => expect(cardOp('Stale')).toBeDefined())
@@ -657,7 +658,8 @@ describe('Lark prompt lifecycle', () => {
           header: { template: 'grey', title: { content: 'Color' } },
           body: {
             elements: [
-              { tag: 'markdown', content: 'Pick a color?\n\nReply in this chat to answer.' }
+              { tag: 'markdown', content: 'Pick a color?' },
+              { tag: 'markdown', content: 'Reply in this chat to answer.' }
             ]
           }
         }

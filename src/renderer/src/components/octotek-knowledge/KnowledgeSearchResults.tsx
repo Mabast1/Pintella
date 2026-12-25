@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { kbSourceLine, type KbSearchResult } from '../../../../shared/octotek/knowledge'
+import { KnowledgeDriveResults } from './KnowledgeDriveResults'
 import { KnowledgeItemIcon } from './KnowledgeItemIcon'
 import { KnowledgeLoadError, KnowledgeMessage, KnowledgeSkeleton } from './KnowledgeStates'
 import type { KbSearchState } from './use-knowledge-search'
@@ -89,7 +90,24 @@ function Result({
   )
 }
 
+/** Matches in Knowledge, then, when the person chose that, live ones from their Google Drive. */
 export function KnowledgeSearchResults({
+  withDrive,
+  ...matches
+}: React.ComponentProps<typeof KnowledgeMatches> & { withDrive: boolean }): React.JSX.Element {
+  return withDrive ? (
+    <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="shrink-0">
+        <KnowledgeMatches {...matches} />
+      </div>
+      <KnowledgeDriveResults query={matches.search.query} />
+    </div>
+  ) : (
+    <KnowledgeMatches {...matches} />
+  )
+}
+
+function KnowledgeMatches({
   search,
   onRetry,
   onOpen,
