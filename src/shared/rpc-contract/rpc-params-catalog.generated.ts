@@ -825,6 +825,22 @@ import {
   McpServerUpdate,
   McpServersList
 } from './mcp-servers-params'
+import {
+  MeetingsCallerParams,
+  MeetingsColleagueParams,
+  MeetingsConfigureParams,
+  MeetingsFollowUpParams,
+  MeetingsItemParams,
+  MeetingsJoinParams,
+  MeetingsLeaveParams,
+  MeetingsListParams,
+  MeetingsPreferBrowserParams,
+  MeetingsRehearseParams,
+  MeetingsSaveDemoParams,
+  MeetingsStageControlParams,
+  MeetingsStageParams,
+  MeetingsStartDemoParams
+} from './meetings/meetings-params'
 import { NativeChatSession, NativeChatUnsubscribe } from './native-chat/native-chat-params'
 import {
   NotificationGetMissedSinceParams,
@@ -2342,6 +2358,23 @@ export const RPC_PARAMS_BY_METHOD = {
   'mcpServers.signIn.wait': McpServerSignInWait,
   'mcpServers.signOut': McpServerTarget,
   'mcpServers.update': McpServerUpdate,
+  'meetings.approve': MeetingsItemParams,
+  'meetings.browsers': MeetingsCallerParams,
+  'meetings.configure': MeetingsConfigureParams,
+  'meetings.decline': MeetingsItemParams,
+  'meetings.demos': MeetingsColleagueParams,
+  'meetings.followUp': MeetingsFollowUpParams,
+  'meetings.get': MeetingsItemParams,
+  'meetings.join': MeetingsJoinParams,
+  'meetings.leave': MeetingsLeaveParams,
+  'meetings.list': MeetingsListParams,
+  'meetings.preferBrowser': MeetingsPreferBrowserParams,
+  'meetings.rehearse': MeetingsRehearseParams,
+  'meetings.saveDemo': MeetingsSaveDemoParams,
+  'meetings.settings': MeetingsColleagueParams,
+  'meetings.stage': MeetingsStageParams,
+  'meetings.stageControl': MeetingsStageControlParams,
+  'meetings.startDemo': MeetingsStartDemoParams,
   'mobileRelay.hosts.list': null,
   'mobileRelay.hosts.unwatchRows': null,
   'mobileRelay.hosts.worktrees': MobileRelayHostWorktreesParamsSchema,

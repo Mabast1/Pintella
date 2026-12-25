@@ -145,8 +145,9 @@ Run `ORCA skills get orca-cli --reference <page>` and read only the page your jo
 | An error says several workspaces match or asks for a selector; folder workspaces; a parent or workspace on another server; changing a parent; adding or setting up a project; cleanup | `worktrees` |
 | Find an agent by tab name or work; rename one; message a finished worker; match replies; an unclear mail warning; an agent ID that stopped working; an old SSH terminal | `messages` |
 | Find who works on a pull request or issue; link one to a workspace | `links` |
-| Search what agents said in past sessions | `search` |
+| Search past agent sessions | `search` |
+| Video calls, demos | `meetings` |
 | Schedules, reminders, event automations, webhooks, places, waits, `watch-pr` | `automations` |
 | Install, load, approve or publish a plugin; plugin catalogs. To write one, use the `orca-plugin-authoring` skill | `plugins` |
 | You run as a bot | `bots`, which lists the rest |
-| Tap, type or take pictures in a phone emulator | the `orca-emulator` skill |
+| Use a phone emulator | the `orca-emulator` skill |

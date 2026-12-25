@@ -29,6 +29,7 @@ import { initializeMainProcessObservers, startUsageBackend } from './main-proces
 import { runAfterFirstWindowShown } from './main-window/first-window-deferral'
 import { startOctotekSettingsSyncLater } from '../octotek/settings-sync/start-settings-sync-later'
 import { installKnowledgeForRpc } from '../octotek/knowledge/knowledge-rpc-slot'
+import { installMeetingsForRpc } from '../octotek/meetings/meetings-rpc-slot'
 import {
   composeDesktopCore,
   type DesktopCoreNative
@@ -149,6 +150,8 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
     ...(await import('../octotek/knowledge/desktop-knowledge')),
     imports: await import('../octotek/knowledge/desktop-knowledge-imports')
   }))
+  // Pintella: the CLI's meeting and demo commands go through the same sign-in.
+  installMeetingsForRpc(() => import('../octotek/meetings/meetings-for-rpc'))
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 

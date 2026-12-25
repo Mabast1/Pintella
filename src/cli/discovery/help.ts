@@ -13,13 +13,16 @@ import { BROWSER_GROUP_HELP_TEXT } from './browser-group-help-text'
 import { FLAG_HELP_TEXT } from './flag-help-text'
 import { formatRootHelp } from './root-help'
 
+/** OctoTEK: command groups this product added, whose help names the product's own command. */
+const OWN_COMMAND_GROUPS: ReadonlySet<string> = new Set(['knowledge', 'meeting', 'demo'])
+
 export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
   // OctoTEK: agents read help and repeat its wording, so it names the app OctoTEK.
   const help = brandAgentProse(formatHelp(specs, commandPath))
-  console.log(commandPath[0] === 'knowledge' ? withProductCliCommand(help) : help)
+  console.log(OWN_COMMAND_GROUPS.has(commandPath[0] ?? '') ? withProductCliCommand(help) : help)
 }
 
-/** OctoTEK: knowledge is this product's own command group, so its help names the product's command. */
+/** OctoTEK: help text with the product's own command name in place of upstream's. */
 export function withProductCliCommand(text: string): string {
   return text
     .replace(/(^|[\s`(])orca(?:-ide)?(?=\s|$)/gm, `$1${CLI_DISPLAY_COMMAND}`)

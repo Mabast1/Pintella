@@ -18,6 +18,7 @@ Open a guide with `ORCA skills get orca-cli --reference <name>` only when the co
 | Google | `google` | Gmail, Calendar, Drive, Docs, Sheets, Contacts, `google status`, `google default` |
 | Automations | `automations` | Schedules, events, waits & reminders (7-day fallback, DST), `watch-pr`, `github.workflow_finished`, places, Gmail/Calendar rules, webhooks |
 | Standing instructions | `instructions` | "When X happens, do Y" every time: steps your owner confirms on a card, for any app |
+| Calls & demos | `meetings` | Joining or leaving a Zoom, Meet or Teams call, its notes and transcript, follow-up email, voice, preparing, rehearsing and running a live demo |
 | Items | `items` | Item writing style, `item:<n>` links, `--expected-version`, full `needs-you` flags, `waiting` & 3-day checkback, mail routing, bounded `memory/` search, `done\|cancel --force` |
 | Take-over & bots | `takeover` | Taking over a workspace (`worktree ps --since 7d`), paired servers (`--on`, `--on-client`), other bots, `bot chats`, `--chat new`, `bot create --offer`, `look-around`, `new-chat`, `work forget` |
 | Slack cards | `slack-cards` | Block Kit JSON schema & examples (only when a chart, table, or visual comparison beats plain text) |
