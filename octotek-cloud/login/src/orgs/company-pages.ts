@@ -50,7 +50,7 @@ export const ERROR_TEXT: Record<OrgErrorCode, string> = {
   invite_email_mismatch: 'This invite was sent to a different email address.',
   member_not_found: 'That person is no longer a member of this organization.',
   role_not_allowed: 'You cannot give or change a role above your own.',
-  last_owner: 'A organization needs at least one owner. Make someone else an owner first.',
+  last_owner: 'An organization needs at least one owner. Make someone else an owner first.',
   primary_owner_protected:
     'The primary owner cannot be changed or removed. Transfer primary ownership first.',
   personal_org: 'A Personal space has no members to manage.',
