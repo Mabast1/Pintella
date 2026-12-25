@@ -229,7 +229,10 @@ describe('watched folders', () => {
     user = 'someone else'
     await check()
     expect(await watch.list()).toEqual([])
+    await watch.setPaused(id, true)
+    await watch.remove(id)
     user = 'me'
+    expect((await only()).state).toBe('signed_out')
     await watch.setPaused(id, true)
     await check()
     expect(kb.tree()).toEqual([])

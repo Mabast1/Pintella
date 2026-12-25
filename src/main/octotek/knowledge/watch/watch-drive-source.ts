@@ -58,6 +58,7 @@ const exportOf = (entry: DriveEntry) =>
 
 /** Files that a listing left out are asked about one by one, up to this many in one check. */
 const MAX_LOOKUPS = 100
+const MAX_WAY = 50
 // oxlint-disable-next-line no-control-regex -- control characters are taken out of names on purpose
 const NOT_IN_NAMES = /[\u0000-\u001f\u007f/\\]/g
 
@@ -99,17 +100,26 @@ function sourceError(error: unknown): unknown {
   return error instanceof DriveGatewayError ? new ImportSourceError(error.code) : error
 }
 
-/** Its name in Drive, fit for a folder; null when it is deleted or not shared with the person. */
-export async function driveFolderName(
+/** The folders down to this one, top first; null when it is deleted or not shared with the person. */
+export async function driveFolderWay(
   source: DriveSource,
   calls: DriveCalls = LIVE
-): Promise<string | null> {
+): Promise<{ id: string; name: string }[] | null> {
+  const way: { id: string; name: string }[] = []
   try {
-    const entry = await calls.entry(source.account, source.folderId)
-    return entry?.mimeType === DRIVE_FOLDER_MIME ? driveFileName(entry) : null
+    for (let id: string | undefined = source.folderId; id && way.length < MAX_WAY;) {
+      const entry: DriveEntry | null = await calls.entry(source.account, id)
+      if (entry?.mimeType !== DRIVE_FOLDER_MIME) {
+        // A folder above it that the person cannot open is where the way starts.
+        break
+      }
+      way.unshift({ id, name: driveFileName(entry) })
+      id = entry.parentId
+    }
   } catch (error) {
     throw sourceError(error)
   }
+  return way.length > 0 ? way : null
 }
 
 /** Null when the folder is deleted or not shared with the person any more. */

@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DRIVE_FOLDER_MIME, type DriveEntry } from '../../../google/google-drive-gateway'
 import { DriveGatewayError } from '../../../google/google-drive-gateway-call'
 import { FakeKnowledge } from './fake-knowledge'
-import { readDriveFile, scanDriveFolder, type DriveCalls } from './watch-drive-source'
+import {
+  driveFolderWay,
+  readDriveFile,
+  scanDriveFolder,
+  type DriveCalls
+} from './watch-drive-source'
 import { DRIVE_EVERY_MS, KnowledgeWatchService } from './watch-service'
 import { WatchStore } from './watch-state'
 
@@ -303,6 +308,16 @@ describe('a watched folder in Google Drive', () => {
     await check()
     expect(await watch.list()).toEqual([])
     expect(kb.tree()).toEqual(['Policies/', 'Policies/ours.txt@1'])
+  })
+
+  it('finds the way down to a folder itself, so an inner one is noticed', async () => {
+    put('top', 'My Drive', { mimeType: DRIVE_FOLDER_MIME, parentId: undefined })
+    change(ROOT, { parentId: 'top' })
+    put('inner', 'Inner', { mimeType: DRIVE_FOLDER_MIME })
+    const way = await driveFolderWay({ folderId: 'inner', account: 'ava@harbor.test' }, calls)
+    expect(way?.map((step) => step.id)).toEqual(['top', ROOT, 'inner'])
+    drive.delete('inner')
+    expect(await driveFolderWay({ folderId: 'inner', account: 'a' }, calls)).toBeNull()
   })
 
   it('refuses a folder inside or above one it already pulls', async () => {

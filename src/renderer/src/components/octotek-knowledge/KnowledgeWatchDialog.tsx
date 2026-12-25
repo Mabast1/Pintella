@@ -59,11 +59,11 @@ function notes(shown: KbWatchPreview, matched: number, isDrive: boolean, t: Tran
     isDrive
       ? t(
           'octotek.knowledge.watch.howDrive',
-          'New, changed and deleted files are carried over about every 30 minutes while this computer is on. Google Docs, Sheets and Slides arrive as Word, Excel and PowerPoint files. If you stop, the pulled files leave Knowledge.'
+          'New, changed and deleted files are carried over about every 30 minutes while this app is open. Google Docs, Sheets and Slides arrive as Word, Excel and PowerPoint files. If you stop, the pulled files leave Knowledge.'
         )
       : t(
           'octotek.knowledge.watch.howFolder',
-          'New, changed and deleted files are carried over about every 5 minutes while this computer is on. Nothing in the folder is ever changed.'
+          'New, changed and deleted files are carried over about every 5 minutes while this app is open. Nothing in the folder is ever changed.'
         )
   ].filter((note) => note !== null)
 }
@@ -137,7 +137,7 @@ export function KnowledgeWatchDialog({
           <DialogDescription>
             {t(
               'octotek.knowledge.watch.body',
-              'Its files are copied into "{{folder}}". Nothing is uploaded until you start.',
+              'Its files are copied into "{{folder}}". This preview sends only file names and sizes. The files are sent once you start.',
               { folder: target.name }
             )}
           </DialogDescription>

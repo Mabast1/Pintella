@@ -21,6 +21,7 @@ import {
   IMPORT_REPORT,
   RECENT_IMPORTS
 } from './knowledge-import-fixture-data'
+import { saveDriveLiveSearch } from './knowledge-drive-preference'
 import { WATCH_PREVIEW, WATCHED_FOLDERS } from './knowledge-watch-fixture-data'
 
 export const ok = <T>(value: T): Promise<{ ok: true; value: T }> =>
@@ -38,6 +39,8 @@ type Canned = {
 
 export function stub({ status, rows, listError, overrides }: Canned): () => void {
   return () => {
+    // Kept in the browser, so one fixture would change the next.
+    saveDriveLiveSearch(false)
     const answer = (parentId: string | null, trashed: boolean): KbItem[] =>
       rows ? rows(parentId, trashed) : parentId === null ? DEPARTMENTS : OPERATIONS_ROWS
     const api: OctotekKnowledgeApi = {

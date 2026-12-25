@@ -370,6 +370,19 @@ function LocalPairedServers(): React.JSX.Element | null {
   )
 }
 
+export function LocalGoogleAccounts({
+  computer
+}: {
+  computer: BotSettingsComputer
+}): React.JSX.Element {
+  return (
+    <GoogleAccountSettings
+      target={botHostTarget(computer.hostId)}
+      sectionId={BOTS_GOOGLE_SECTION_ID}
+    />
+  )
+}
+
 /** This computer's group: its connectors, Google and Composio key; its switch is at the top. */
 function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
   const email = useAppStoreKey('orcaProfileAuthStatus', (s) => s?.cloud?.email ?? null)
@@ -378,10 +391,7 @@ function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.
       <ComputerBots computer={computer} />
       <LocalPairedServers />
       <ComputerConnectors computer={computer} />
-      <GoogleAccountSettings
-        target={botHostTarget(computer.hostId)}
-        sectionId={BOTS_GOOGLE_SECTION_ID}
-      />
+      <LocalGoogleAccounts computer={computer} />
       <ComposioKeySection computer={computer} />
     </BotHostGroup>
   )

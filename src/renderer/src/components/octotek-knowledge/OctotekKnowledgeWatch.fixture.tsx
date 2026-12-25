@@ -14,8 +14,7 @@ const nothing = (): void => {}
 const DRIVE_SOURCE = {
   kind: 'drive' as const,
   folderId: 'folder-Policies-2026',
-  account: 'sam@example.com',
-  trail: []
+  account: 'sam@example.com'
 }
 const base = { width: 900, store: SIGNED_IN, interact: settle }
 
@@ -113,8 +112,8 @@ export const searchWithDrive = defineFixture({
   ...base,
   width: 1180,
   setup: () => {
-    saveDriveLiveSearch(true)
     stub({ status: ORG_STATUS, overrides: { driveSearch: () => ok(DRIVE_ANSWER) } })()
+    saveDriveLiveSearch(true)
   },
   interact: () => new Promise((resolve) => setTimeout(resolve, 1300)),
   render: () => <Page query="sterilization" />

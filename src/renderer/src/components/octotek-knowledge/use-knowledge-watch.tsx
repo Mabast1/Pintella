@@ -2,6 +2,7 @@
 // manage them, and choose whether searches also ask Google Drive.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
@@ -16,6 +17,7 @@ import { KnowledgeWatchDialog } from './KnowledgeWatchDialog'
 import { KnowledgeWatchedDialog } from './KnowledgeWatchedDialog'
 import { kb, type KbCrumb } from './knowledge-client'
 import { readDriveLiveSearch, saveDriveLiveSearch } from './knowledge-drive-preference'
+import { kbErrorText } from './knowledge-labels'
 import { kbWatchStateText } from './knowledge-watch-labels'
 
 const BUSY_POLL_MS = 2000
@@ -90,6 +92,8 @@ export function useKnowledgeWatch(options: {
 
   const waiting = folders.filter(kbWatchNeedsPerson)
   const close = (): void => setOpen(null)
+  const act = (change: Promise<void>): void =>
+    void change.catch(() => toast.error(kbErrorText('server_error', t))).then(refresh)
   return {
     chooseFolder: useCallback((target) => {
       void kb()
@@ -152,9 +156,9 @@ export function useKnowledgeWatch(options: {
         <KnowledgeWatchedDialog
           folders={folders}
           actions={{
-            check: (id, removal) => void kb().watchCheck(id, removal).then(refresh),
-            pause: (id, paused) => void kb().watchPause(id, paused).then(refresh),
-            stop: (id) => void kb().watchRemove(id).then(refresh)
+            check: (id, removal) => act(kb().watchCheck(id, removal)),
+            pause: (id, paused) => act(kb().watchPause(id, paused)),
+            stop: (id) => act(kb().watchRemove(id))
           }}
           onClose={close}
         />

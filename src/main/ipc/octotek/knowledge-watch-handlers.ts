@@ -1,7 +1,6 @@
 // OctoTEK: IPC for watched folders and the live Google Drive search of the Knowledge page.
 import { shell } from 'electron'
 import type { KbResult } from '../../../shared/octotek/knowledge'
-import { KB_NAME_MAX_LENGTH } from '../../../shared/octotek/knowledge-bridge'
 import {
   isDriveFileUrl,
   isDriveId,
@@ -11,7 +10,6 @@ import type { KbWatchSource } from '../../../shared/octotek/knowledge-watch'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { filePathArg, idArg, queryArg, scopeArg } from './knowledge-handler-args'
 
-const MAX_TRAIL = 40
 const INVALID: KbResult<never> = { ok: false, error: 'invalid_request' }
 
 const watch = () => import('../../octotek/knowledge/watch/desktop-knowledge-watch')
@@ -44,23 +42,8 @@ function watchSourceArg(value: unknown): KbWatchSource | null {
     return path ? { kind: 'folder', path } : null
   }
   const folderId = driveIdArg(value.folderId)
-  if (
-    value.kind !== 'drive' ||
-    !folderId ||
-    typeof value.account !== 'string' ||
-    !Array.isArray(value.trail) ||
-    value.trail.length > MAX_TRAIL
-  ) {
-    return null
-  }
-  const trail = value.trail.flatMap((step: unknown) => {
-    const id = isRecord(step) ? driveIdArg(step.id) : null
-    return id && isRecord(step) && typeof step.name === 'string'
-      ? [{ id, name: step.name.slice(0, KB_NAME_MAX_LENGTH) }]
-      : []
-  })
-  return trail.length === value.trail.length
-    ? { kind: 'drive', folderId, account: value.account, trail }
+  return value.kind === 'drive' && folderId && typeof value.account === 'string'
+    ? { kind: 'drive', folderId, account: value.account }
     : null
 }
 

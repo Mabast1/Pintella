@@ -18,7 +18,7 @@ import { ImportSourceError } from '../import-folder-source'
 import { knowledgeApi } from '../knowledge-client'
 import {
   DRIVE_ROOT_NAME,
-  driveFolderName,
+  driveFolderWay,
   readDriveFile,
   scanDriveFolder
 } from './watch-drive-source'
@@ -41,7 +41,12 @@ function watches(): KnowledgeWatchService {
     store: new WatchStore(join(app.getPath('userData'), WATCH_STATE_FOLDER)),
     userId: async () => (await currentAccount())?.userId ?? null,
     callsFor: (record) => (operation) =>
-      connect(record.scope, (connection) => operation(knowledgeApi(connection)), record.orgId),
+      connect(
+        record.scope,
+        (connection) => operation(knowledgeApi(connection)),
+        record.orgId,
+        record.userId
+      ),
     scan: (record, index) =>
       record.drive ? scanDriveFolder(record.drive, index) : scanWatchedFolder(record.path),
     read: (record, file) =>
@@ -56,7 +61,7 @@ export const watchedFolders = (): Promise<KbWatchedFolder[]> => watches().list()
 
 type Place = Pick<NewWatch, 'path' | 'name' | 'drive'>
 
-/** What a source is called and where it is; Drive is asked for the name, never the page. */
+/** What a source is called and where it is; Drive is asked for both, never the page. */
 async function placeOf(source: KbWatchSource): Promise<Place | null> {
   if (source.kind === 'folder') {
     const picked = resolve(source.path)
@@ -65,15 +70,15 @@ async function placeOf(source: KbWatchSource): Promise<Place | null> {
     const name = basename(path) || parse(path).root.replace(/[\\/:]+/g, '') || 'Folder'
     return { path, name: name.normalize('NFC') }
   }
-  const { folderId, account, trail } = source
-  const name = await driveFolderName({ folderId, account })
-  return name === null
-    ? null
-    : {
-        path: [DRIVE_ROOT_NAME, ...trail.map((step) => step.name), name].join(' / '),
-        name,
-        drive: { folderId, account, trail: trail.map((step) => step.id) }
-      }
+  const { folderId, account } = source
+  const way = await driveFolderWay({ folderId, account })
+  return (
+    way && {
+      path: [DRIVE_ROOT_NAME, ...way.map((step) => step.name)].join(' / '),
+      name: way.at(-1)!.name,
+      drive: { folderId, account, trail: way.slice(0, -1).map((step) => step.id) }
+    }
+  )
 }
 
 /** The account, organization and place of a new watched folder, or why it cannot be one. */
@@ -165,7 +170,8 @@ export const addWatch = (
     const target = await connect(
       scope,
       (connection) => knowledgeApi(connection).get(targetId),
-      ready.value.orgId
+      ready.value.orgId,
+      ready.value.userId
     )
     if (!target.ok) {
       return target

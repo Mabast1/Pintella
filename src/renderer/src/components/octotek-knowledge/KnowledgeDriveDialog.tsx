@@ -239,8 +239,7 @@ export function KnowledgeDriveDialog({
                   {
                     kind: 'drive',
                     folderId: picked.id,
-                    account: ready.account,
-                    trail: trail.slice(0, -1)
+                    account: ready.account
                   },
                   picked.name
                 )

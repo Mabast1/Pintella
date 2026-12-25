@@ -47,11 +47,9 @@ export class KnowledgeWatchService {
   private async readAll(): Promise<void> {
     this.records = await this.deps.store.readFolders()
     for (const record of this.records) {
-      const live = newLive()
-      live.state = record.ending ? 'ending' : record.paused ? 'paused' : 'pending'
       const index = await this.deps.store.readIndex(record.id).catch(() => null)
-      live.files = index ? countFiles(index) : 0
-      this.live.set(record.id, live)
+      const state = record.ending ? 'ending' : record.paused ? 'paused' : 'pending'
+      this.live.set(record.id, { ...newLive(), state, files: index ? countFiles(index) : 0 })
     }
   }
 
@@ -120,15 +118,24 @@ export class KnowledgeWatchService {
     return { ok: true, value: viewOf(record, live) }
   }
 
+  /** Only the person who added a folder can change it. */
+  private async own(id: string): Promise<{ record?: WatchRecord; live?: Live }> {
+    await this.load()
+    const userId = await this.deps.userId()
+    const record = this.records.find((other) => other.id === id && other.userId === userId)
+    return { record, live: record && this.live.get(id) }
+  }
+
   /**
    * Stops watching. Files from this computer stay in Knowledge. Files pulled from Google Drive leave
    * it, because Google does not let an app keep them after the connection ends.
    */
   async remove(id: string): Promise<void> {
-    await this.load()
-    const record = this.records.find((candidate) => candidate.id === id)
-    const live = this.live.get(id)
-    if (record?.drive && live && !(record.ending && live.stuck)) {
+    const { record, live } = await this.own(id)
+    if (!record) {
+      return
+    }
+    if (record.drive && live && !(record.ending && live.stuck)) {
       record.ending = true
       record.paused = false
       live.state = 'ending'
@@ -152,9 +159,7 @@ export class KnowledgeWatchService {
   }
 
   async setPaused(id: string, paused: boolean): Promise<void> {
-    await this.load()
-    const record = this.records.find((candidate) => candidate.id === id)
-    const live = this.live.get(id)
+    const { record, live } = await this.own(id)
     if (record && live && !record.ending) {
       record.paused = paused
       live.state = paused ? 'paused' : 'pending'
@@ -167,9 +172,7 @@ export class KnowledgeWatchService {
   }
 
   async checkNow(id: string, removal: WatchPassInput['removal'] = null): Promise<void> {
-    await this.load()
-    const live = this.live.get(id)
-    const record = this.records.find((candidate) => candidate.id === id)
+    const { record, live } = await this.own(id)
     if (live && record && !record.paused) {
       live.dueAt = 0
       live.retry = true
@@ -185,8 +188,8 @@ export class KnowledgeWatchService {
   runDue(): Promise<void> {
     this.working ??= (async () => {
       // `working` must be set before this ends, also when nothing is due.
-      await this.load()
       try {
+        await this.load()
         for (let next = this.nextDue(); next && !this.closed; next = this.nextDue()) {
           await this.check(next)
         }

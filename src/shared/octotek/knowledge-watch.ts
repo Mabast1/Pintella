@@ -27,10 +27,10 @@ export type KbWatchState =
 
 export type KbWatchProblem = { path: string; reason: string }
 
-/** What to keep current from. `trail` are the Drive folders above it, top first. */
+/** What to keep current from. */
 export type KbWatchSource =
   | { kind: 'folder'; path: string }
-  | { kind: 'drive'; folderId: string; account: string; trail: { id: string; name: string }[] }
+  | { kind: 'drive'; folderId: string; account: string }
 
 export type KbWatchedFolder = {
   id: string
