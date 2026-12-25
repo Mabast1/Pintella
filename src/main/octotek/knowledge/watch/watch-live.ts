@@ -16,7 +16,6 @@ export const newLive = (): Live => ({
   error: null,
   progress: null,
   removalCount: 0,
-  linkFiles: 0,
   problems: [],
   files: 0,
   dueAt: 0,

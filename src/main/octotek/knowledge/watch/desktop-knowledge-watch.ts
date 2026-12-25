@@ -11,7 +11,7 @@ import {
 } from '../../../../shared/octotek/knowledge-watch'
 import { currentAccount } from '../../workspaces/desktop-workspaces'
 import { connect, getKnowledgeStatus, type KnowledgeScope } from '../desktop-knowledge'
-import { planImport, planImportOf } from '../desktop-knowledge-imports'
+import { planImportOf } from '../desktop-knowledge-imports'
 import { ImportSourceError } from '../import-folder-source'
 import { knowledgeApi } from '../knowledge-client'
 import {
@@ -132,9 +132,7 @@ export const previewWatch = (
       ...problem,
       path: `${name}/${problem.path}`
     }))
-    const plan = drive
-      ? await planImportOf(scope, targetId, name, files, skipped)
-      : await planImport(scope, targetId, path, 'folder')
+    const plan = await planImportOf(scope, targetId, name, files, skipped)
     return plan.ok
       ? {
           ok: true,
@@ -142,7 +140,6 @@ export const previewWatch = (
             name,
             preview: plan.value,
             provider: drive ? 'google-drive' : kbWatchProvider(path),
-            linkFiles: scan.linkFiles,
             onlineOnly: scan.files.filter((file) => file.onlineOnly).length
           }
         }

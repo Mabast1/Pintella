@@ -14,6 +14,7 @@ import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccount
 import { useOrcaCloudSignedOut } from '@/components/bots/connectors/orca-cloud-signed-out'
 import { useBotDiscordRead } from '@/lib/bot-discord-state'
 import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
+import { BOTS_GOOGLE_SECTION_ID } from './bot-settings-section-ids'
 import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
 import { useGoogleHost } from '@/components/bots/google/google-connect-client'
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
@@ -377,7 +378,10 @@ function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.
       <ComputerBots computer={computer} />
       <LocalPairedServers />
       <ComputerConnectors computer={computer} />
-      <GoogleAccountSettings target={botHostTarget(computer.hostId)} />
+      <GoogleAccountSettings
+        target={botHostTarget(computer.hostId)}
+        sectionId={BOTS_GOOGLE_SECTION_ID}
+      />
       <ComposioKeySection computer={computer} />
     </BotHostGroup>
   )

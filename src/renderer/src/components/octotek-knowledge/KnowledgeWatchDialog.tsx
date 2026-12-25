@@ -49,13 +49,6 @@ function notes(shown: KbWatchPreview, matched: number, isDrive: boolean, t: Tran
           { files: kbCount(matched) }
         )
       : null,
-    shown.linkFiles > 0
-      ? t(
-          'octotek.knowledge.watch.linkFiles',
-          'Google Docs, Sheets and Slides are only links on a computer and are left out: {{files}}. To include them, pull the folder from Google Drive instead.',
-          { files: kbCount(shown.linkFiles) }
-        )
-      : null,
     shown.onlineOnly > 0
       ? t(
           'octotek.knowledge.watch.onlineOnly',

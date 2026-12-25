@@ -37429,7 +37429,6 @@
         "menuDrive": "Google Drive",
         "menuWatched": "Folders kept up to date",
         "matched": "Files already there under the same name are updated from now on: {{files}}",
-        "linkFiles": "Google Docs, Sheets and Slides are only links on a computer and are left out: {{files}}. To include them, pull the folder from Google Drive instead.",
         "onlineOnly": "Files that are online only are downloaded to this computer to be read: {{files}}",
         "howDrive": "New, changed and deleted files are carried over about every 30 minutes while this computer is on. Google Docs, Sheets and Slides arrive as Word, Excel and PowerPoint files. If you stop, the pulled files leave Knowledge.",
         "howFolder": "New, changed and deleted files are carried over about every 5 minutes while this computer is on. Nothing in the folder is ever changed.",
@@ -37453,7 +37452,8 @@
         "listEmpty": "None yet. Open a folder in Knowledge, then choose Import and pick a folder on this computer or in Google Drive.",
         "reason": {
           "removedThere": "Deleted in Knowledge, so it stays out",
-          "driveRefused": "Google did not let this file be copied"
+          "driveRefused": "Google did not let this file be copied",
+          "googleLink": "Google Docs, Sheets and Slides are only links on a computer. To include them, pull the folder from Google Drive instead."
         },
         "error": {
           "already": "This folder is already kept up to date.",
@@ -37480,7 +37480,8 @@
           "confirmRemoval_other": "{{shown}} files are gone from this folder. Nothing was removed from Knowledge yet.",
           "targetGone": "Its folder in Knowledge was deleted. Restore it from the Trash, or stop this folder.",
           "signedOut": "Sign in to the account that added this folder to continue.",
-          "ending": "Moving its files to the Trash"
+          "ending": "Moving its files to the Trash",
+          "folderAway": "The folder is not on this computer right now. Nothing was removed from Knowledge."
         },
         "review": "Review"
       }

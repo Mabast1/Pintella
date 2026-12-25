@@ -1,5 +1,6 @@
 import React from 'react'
 import { Button } from '@/components/ui/button'
+import { BOTS_GOOGLE_SECTION_ID } from '@/components/settings/bots/bot-settings-section-ids'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import type { KbDriveTrouble } from '../../../../shared/octotek/knowledge-drive'
@@ -8,7 +9,11 @@ import { kbWatchErrorText } from './knowledge-watch-labels'
 
 /** Google accounts are connected on the Bots page of Settings. */
 function openGoogleSettings(): void {
-  appStoreActions.openSettingsTarget({ pane: 'bots', repoId: null })
+  appStoreActions.openSettingsTarget({
+    pane: 'bots',
+    repoId: null,
+    sectionId: BOTS_GOOGLE_SECTION_ID
+  })
   appStoreActions.openSettingsPage()
 }
 

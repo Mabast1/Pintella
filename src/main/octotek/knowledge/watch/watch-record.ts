@@ -35,7 +35,6 @@ export type WatchFindings = {
   error: string | null
   progress: { done: number; total: number } | null
   removalCount: number
-  linkFiles: number
   problems: KbWatchProblem[]
   files: number
 }
@@ -89,7 +88,6 @@ export function viewOf(record: WatchRecord, live: WatchFindings): KbWatchedFolde
     files: live.files,
     progress: live.progress,
     removalCount: live.removalCount,
-    linkFiles: live.linkFiles,
     problemCount: live.problems.length,
     problems: live.problems.slice(0, KB_WATCH_MAX_PROBLEMS),
     lastCheckedAt: record.lastCheckedAt,

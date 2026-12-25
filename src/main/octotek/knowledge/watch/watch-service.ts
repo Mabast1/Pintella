@@ -274,7 +274,6 @@ export class KnowledgeWatchService {
         save: () => this.deps.store.writeIndex(record.id, index)
       })
       live.files = countFiles(index)
-      live.linkFiles = scan.linkFiles
       live.problems = [...scan.problems, ...result.problems]
       live.removalCount = result.held
       record.lastCheckedAt = this.now()

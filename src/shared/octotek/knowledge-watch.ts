@@ -54,8 +54,6 @@ export type KbWatchedFolder = {
   progress: { done: number; total: number } | null
   /** Files that went away and wait for the person's answer. */
   removalCount: number
-  /** Google Docs, Sheets and Slides: on a computer these are only links. */
-  linkFiles: number
   problemCount: number
   problems: KbWatchProblem[]
   lastCheckedAt: number | null
@@ -67,7 +65,6 @@ export type KbWatchPreview = {
   name: string
   preview: KbImportPreview
   provider: KbWatchProvider
-  linkFiles: number
   /** Files that are not stored on this computer yet; reading them downloads them. */
   onlineOnly: number
 }

@@ -88,8 +88,8 @@ describe('watched folders', () => {
     expect(await only()).toMatchObject({
       state: 'current',
       files: 2,
-      linkFiles: 1,
       problems: [
+        { path: 'Handbook.gdoc', reason: 'google_link' },
         { path: 'hosts.txt', reason: 'link' },
         { path: 'photo.png', reason: 'unsupported_type' }
       ]

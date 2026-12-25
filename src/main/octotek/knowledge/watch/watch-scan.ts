@@ -39,7 +39,6 @@ export type WatchScan = {
   present: Set<string>
   /** Folders that could not be opened; what they held is unknown, not gone. */
   unread: string[]
-  linkFiles: number
   problems: KbWatchProblem[]
 }
 
@@ -47,7 +46,6 @@ export const emptyWatchScan = (): WatchScan => ({
   files: [],
   present: new Set(),
   unread: [],
-  linkFiles: 0,
   problems: []
 })
 
@@ -114,7 +112,7 @@ export async function scanWatchedFolder(
           pending.push({ dir: file, path: childPath, depth: depth + 1 })
         }
       } else if (isGoogleLinkFile(name)) {
-        scan.linkFiles += 1
+        scan.problems.push({ path: childPath, reason: 'google_link' })
       } else if (kind === 'file') {
         const info = await lstat(file).catch(() => null)
         const reason = info ? leftOutReason(childPath, info.size) : 'unreadable'

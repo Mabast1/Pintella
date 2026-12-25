@@ -123,6 +123,12 @@ export function kbImportReasonText(reason: string, t: Translate): string {
   if (reason === 'removed_there') {
     return t('octotek.knowledge.watch.reason.removedThere', 'Deleted in Knowledge, so it stays out')
   }
+  if (reason === 'google_link') {
+    return t(
+      'octotek.knowledge.watch.reason.googleLink',
+      'Google Docs, Sheets and Slides are only links on a computer. To include them, pull the folder from Google Drive instead.'
+    )
+  }
   if (reason === 'drive_refused') {
     return t(
       'octotek.knowledge.watch.reason.driveRefused',

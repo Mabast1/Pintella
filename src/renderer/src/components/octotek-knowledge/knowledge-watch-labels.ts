@@ -97,10 +97,15 @@ export function kbWatchStateText(folder: KbWatchedFolder, t: Translate): string 
     case 'folder_missing':
       return folder.drive
         ? kbWatchErrorText('drive_folder_gone', t)
-        : t(
-            'octotek.knowledge.watch.state.folderMissing',
-            'The folder is not on this computer right now. Check that its sync app is running.'
-          )
+        : folder.provider === null
+          ? t(
+              'octotek.knowledge.watch.state.folderAway',
+              'The folder is not on this computer right now. Nothing was removed from Knowledge.'
+            )
+          : t(
+              'octotek.knowledge.watch.state.folderMissing',
+              'The folder is not on this computer right now. Check that its sync app is running.'
+            )
     case 'confirm_removal':
       return t(
         'octotek.knowledge.watch.state.confirmRemoval',

@@ -19,7 +19,7 @@ import { readDriveLiveSearch, saveDriveLiveSearch } from './knowledge-drive-pref
 import { kbWatchStateText } from './knowledge-watch-labels'
 
 const BUSY_POLL_MS = 2000
-const QUIET_POLL_MS = 30_000
+const QUIET_POLL_MS = 10_000
 
 type Open =
   | { kind: 'drive'; target: KbCrumb | null }

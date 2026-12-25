@@ -14,7 +14,6 @@ export const WATCH_PREVIEW: KbWatchPreview = {
   name: 'Policies 2026',
   preview: { ...IMPORT_PREVIEW, filesToUpload: 214, bytesToUpload: 88 * 1024 ** 2, parts: 1 },
   provider: 'google-drive',
-  linkFiles: 12,
   onlineOnly: 61
 }
 
@@ -34,10 +33,10 @@ const WATCHED: KbWatchedFolder = {
   files: 214,
   progress: null,
   removalCount: 0,
-  linkFiles: 0,
-  problemCount: 2,
+  problemCount: 3,
   problems: [
     { path: 'Front desk/Team photo.png', reason: 'unsupported_type' },
+    { path: 'Front desk/Opening hours.gdoc', reason: 'google_link' },
     { path: 'People/Contract.pdf', reason: 'drive_refused' }
   ],
   lastCheckedAt: Date.UTC(2026, 11, 24, 15, 5),
