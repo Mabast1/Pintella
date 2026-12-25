@@ -1,0 +1,30 @@
+{
+  "name": "@octotek/mcp-proof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Test service with made-up files that proves how Claude and ChatGPT can read organization knowledge over MCP. Not part of the product.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251101.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "^24.0.0",
+    "miniflare": "5.20261217.1",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.172.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
