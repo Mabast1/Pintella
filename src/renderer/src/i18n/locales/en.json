@@ -22650,6 +22650,11 @@
           "clear": "Clear",
           "selected_one": "{{count}} selected",
           "selected_other": "{{count}} selected"
+        },
+        "ArtifactSortMenu": {
+          "sort": "Sort",
+          "ascending": "Ascending",
+          "descending": "Descending"
         }
       },
       "native": {
@@ -37536,7 +37541,13 @@
           "folderAway": "The folder is not on this computer right now. Nothing was removed from Knowledge."
         },
         "review": "Review"
-      }
+      },
+      "files": "Files"
+    },
+    "itemLayout": {
+      "grid": "Grid view",
+      "list": "List view",
+      "label": "Layout"
     }
   },
   "orcaProfiles": {

@@ -1,0 +1,36 @@
+// Pintella: still pictures for the Artifacts grid. Every argument is checked here.
+import { app } from 'electron'
+import type { ArtifactPreviewPictureRequest } from '../../../shared/artifacts/artifact-preview-picture'
+import { artifactPreviewPicture } from '../../artifacts/artifact-preview-pictures'
+import type { Store } from '../../persistence/loading-store/store'
+import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
+
+const MAX_TEXT = 2048
+const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= MAX_TEXT
+
+function readRequest(value: unknown): ArtifactPreviewPictureRequest | null {
+  if (!value || typeof value !== 'object') {
+    return null
+  }
+  const { slug, updatedAt, shareUrl } = value as Record<string, unknown>
+  return isText(slug) && isText(updatedAt) && isText(shareUrl)
+    ? { slug, updatedAt, shareUrl }
+    : null
+}
+
+export function registerArtifactPreviewHandlers(
+  store: Pick<Store, 'getSettings'>,
+  ipc: IpcHandleRegistrar
+): void {
+  ipc.handle('artifacts:previewPicture', (_event, value: unknown) => {
+    const request = readRequest(value)
+    return request
+      ? artifactPreviewPicture(request, {
+          userDataPath: app.getPath('userData'),
+          proxy: () => store.getSettings(),
+          allowLoopback: !app.isPackaged
+        })
+      : null
+  })
+}

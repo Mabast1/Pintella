@@ -9,6 +9,7 @@ import {
   writeDurableSecureJsonFile
 } from '../../../shared/secure-storage/secure-file'
 import { clearArtifactCreateIntents } from '../../artifacts/artifact-create-intent-store'
+import { clearArtifactPreviewPictures } from '../../artifacts/artifact-preview-picture-cache'
 import { clearArtifactShareRecords } from '../../artifacts/artifact-share-record-store'
 import { getOrcaProfileDirectory } from '../profile-storage-paths'
 
@@ -110,6 +111,7 @@ export function completeArtifactCloudCleanupIfCommitted(
   }
   clearArtifactCreateIntents(profileId, userDataPath)
   clearArtifactShareRecords(profileId, userDataPath)
+  clearArtifactPreviewPictures(userDataPath)
   rmSync(cleanupMarkerPath(profileId, userDataPath), { force: true })
   bestEffortFsyncDirectorySync(getOrcaProfileDirectory(profileId, userDataPath))
 }

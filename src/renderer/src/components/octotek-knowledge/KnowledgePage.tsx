@@ -8,6 +8,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { KbStatus } from '../../../../shared/octotek/knowledge'
 import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
+import { readItemLayout } from '@/components/item-grid/use-item-layout'
 import { KnowledgeNotAvailable, KnowledgeSignedOut, KnowledgeSkeleton } from './KnowledgeStates'
 import { KnowledgeWorkspace, type KnowledgeWorkspaceStart } from './KnowledgeWorkspace'
 import { refreshKnowledgeStatus, useKnowledgeStatus } from './use-knowledge-status'
@@ -62,7 +63,7 @@ export default function KnowledgePage({
   const gate =
     status === null ? (
       signedIn ? (
-        <KnowledgeSkeleton />
+        <KnowledgeSkeleton layout={readItemLayout('knowledge')} />
       ) : (
         <KnowledgeSignedOut />
       )

@@ -50,6 +50,10 @@ import type {
 
 import type { OctotekSyncStatus } from '../../../shared/octotek/octotek-sync-status'
 import type { OctotekWorkspacesStatus } from '../../../shared/octotek/workspaces'
+import type {
+  ArtifactPreviewPicture,
+  ArtifactPreviewPictureRequest
+} from '../../../shared/artifacts/artifact-preview-picture'
 import type { OctotekKnowledgeApi } from '../../../shared/octotek/knowledge-bridge'
 
 export type OrcaProfileApi = {
@@ -101,6 +105,10 @@ export type OrcaProfileApi = {
   ) => () => void
   /** OctoTEK: the Knowledge page (the organization's files and the person's own library). */
   octotekKnowledge: OctotekKnowledgeApi
+  /** Pintella: one artifact's still picture for the Artifacts grid. */
+  artifactPreviewPicture: (
+    request: ArtifactPreviewPictureRequest
+  ) => Promise<ArtifactPreviewPicture>
   /** Pintella: a colleague's Meetings tab. */
   meetingsStatus: (botId: string) => Promise<ColleagueMeetingsStatus>
   meetingDetail: (meetingId: string) => Promise<MeetingsActionResult<MeetingDetail>>

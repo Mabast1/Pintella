@@ -1,24 +1,6 @@
 import React from 'react'
-import { MoreHorizontal } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { cn } from '@/lib/class-names'
 import {
   LIST_TABLE_ROW_CLASS,
@@ -27,50 +9,15 @@ import {
 } from '@/lib/list-interaction/list-table-layout'
 import type { KbItem } from '../../../../shared/octotek/knowledge'
 import { KnowledgeItemIcon } from './KnowledgeItemIcon'
-import {
-  kbItemActions,
-  type KbItemAction,
-  type KbItemActionHandler
-} from './knowledge-item-actions'
-import { kbKindLine, kbReadFailureText } from './knowledge-labels'
+import { KnowledgeItemContextMenu, KnowledgeItemMenuButton } from './KnowledgeItemMenus'
+import { KnowledgeStatusBadges } from './KnowledgeStatusBadges'
+import { kbItemActions, type KbItemActionHandler } from './knowledge-item-actions'
+import { kbItemDate, kbKindLine, kbReadFailureText } from './knowledge-labels'
+import { KNOWLEDGE_ROW_ATTRIBUTE } from './use-knowledge-item-focus'
 
 export const KNOWLEDGE_GRID_CLASS =
   'grid grid-cols-[minmax(0,1fr)_10rem_7rem_1.75rem] @max-[40rem]/rail-page:grid-cols-[minmax(0,1fr)_1.75rem]'
 export const KNOWLEDGE_HIDE_NARROW = '@max-[40rem]/rail-page:hidden'
-export const KNOWLEDGE_ROW_ATTRIBUTE = 'data-knowledge-row'
-
-const DATE: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
-
-function StatusBadges({
-  item,
-  personal
-}: {
-  item: KbItem
-  personal: boolean
-}): React.JSX.Element | null {
-  const t = useTranslate()
-  const status = item.file?.status
-  return (
-    <>
-      {/* Nothing in a person's own library is shared, so access badges would only confuse. */}
-      {personal ? null : item.access === 'shared' ? (
-        <Badge variant="compactOutline">{t('octotek.knowledge.badge.shared', 'Shared')}</Badge>
-      ) : item.access === 'restricted' && !item.open ? (
-        <Badge variant="compactOutline">
-          {t('octotek.knowledge.badge.restricted', 'Restricted')}
-        </Badge>
-      ) : null}
-      {status === 'uploading' || status === 'queued' || status === 'processing' ? (
-        <Badge variant="compactMuted">
-          <LoadingSpinner className="size-3" />
-          {status === 'uploading'
-            ? t('octotek.knowledge.badge.uploading', 'Uploading')
-            : t('octotek.knowledge.badge.reading', 'Reading')}
-        </Badge>
-      ) : null}
-    </>
-  )
-}
 
 export function KnowledgeItemRow({
   item,
@@ -94,8 +41,6 @@ export function KnowledgeItemRow({
   const actions = kbItemActions(item, { personal, trashed }, t)
   const primary = trashed ? null : item.kind === 'file' ? 'download' : 'open'
   const failed = item.file?.status === 'failed'
-  const when = new Date(item.trashedAt ?? item.updatedAt)
-  const run = (action: KbItemAction): void => onAction(action.id, item)
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.target !== event.currentTarget) {
@@ -143,7 +88,7 @@ export function KnowledgeItemRow({
                 <span className="truncate font-medium" title={item.name}>
                   {item.name}
                 </span>
-                <StatusBadges item={item} personal={personal} />
+                <KnowledgeStatusBadges item={item} personal={personal} />
               </div>
               {failed ? (
                 <p className="truncate text-xs text-destructive">
@@ -164,57 +109,19 @@ export function KnowledgeItemRow({
             role="gridcell"
             className={cn('truncate text-xs text-muted-foreground', KNOWLEDGE_HIDE_NARROW)}
           >
-            {Number.isNaN(when.getTime()) ? '' : uiDateTimeFormat(DATE, locale).format(when)}
+            {kbItemDate(item, locale)}
           </div>
           <div role="gridcell" className="flex justify-end">
-            {actions.length > 0 ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost-inset"
-                    size="icon-toolbar"
-                    tabIndex={tabStop ? 0 : -1}
-                    aria-label={t('octotek.knowledge.moreFor', 'More actions for {{name}}', {
-                      name: item.name
-                    })}
-                    onClick={(event) => event.stopPropagation()}
-                    onDoubleClick={(event) => event.stopPropagation()}
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                  {actions.map((action) => (
-                    <React.Fragment key={action.id}>
-                      {action.separatorBefore ? <DropdownMenuSeparator /> : null}
-                      <DropdownMenuItem
-                        variant={action.destructive ? 'destructive' : 'default'}
-                        onSelect={() => run(action)}
-                      >
-                        {action.label}
-                      </DropdownMenuItem>
-                    </React.Fragment>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
+            <KnowledgeItemMenuButton
+              item={item}
+              actions={actions}
+              tabStop={tabStop}
+              onAction={onAction}
+            />
           </div>
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent>
-        {actions.map((action) => (
-          <React.Fragment key={action.id}>
-            {action.separatorBefore ? <ContextMenuSeparator /> : null}
-            <ContextMenuItem
-              variant={action.destructive ? 'destructive' : 'default'}
-              onSelect={() => run(action)}
-            >
-              {action.label}
-            </ContextMenuItem>
-          </React.Fragment>
-        ))}
-      </ContextMenuContent>
+      <KnowledgeItemContextMenu item={item} actions={actions} onAction={onAction} />
     </ContextMenu>
   )
 }

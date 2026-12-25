@@ -3,14 +3,16 @@ import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { RailPage } from '@/components/rail-page/RailPage'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
+import { saveItemLayout, type ItemLayout } from '@/components/item-grid/use-item-layout'
 import { ArtifactCollection } from './ArtifactCollection'
+import { stubArtifactPictures } from './artifact-picture-fixture'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 
 function artifact(
   slug: string,
-  title: string,
+  fileName: string,
   type: 'text/html' | 'text/markdown',
   byteSize: number,
   updatedAgoMs: number,
@@ -22,8 +24,8 @@ function artifact(
     artifact: {
       version: 1,
       slug,
-      title,
-      originalFileName: null,
+      title: null,
+      originalFileName: fileName,
       sourceContentType: type,
       renderedContentType: 'text/html',
       createdAt: new Date(now - updatedAgoMs - DAY_MS).toISOString(),
@@ -36,23 +38,29 @@ function artifact(
 }
 
 const ARTIFACTS: readonly ArtifactListItem[] = [
-  artifact('a1', 'Sample roadmap draft', 'text/markdown', 4_812, 2 * HOUR_MS, 29 * DAY_MS),
-  artifact('a2', 'Example pricing page', 'text/html', 18_406, 5 * HOUR_MS, 4 * DAY_MS),
-  artifact('a3', 'Demo onboarding checklist', 'text/markdown', 2_190, 2 * DAY_MS, 25 * DAY_MS),
-  artifact('a4', 'Placeholder release notes', 'text/markdown', 7_604, 4 * DAY_MS, 6 * DAY_MS),
-  artifact('a5', 'Mock dashboard report', 'text/html', 96_120, 12 * DAY_MS, 18 * DAY_MS),
-  artifact('a6', 'Test agenda outline', 'text/markdown', 1_024, 40 * DAY_MS, -DAY_MS)
+  artifact('a1', 'product-roadmap_2027.md', 'text/markdown', 4_812, 2 * HOUR_MS, 29 * DAY_MS),
+  artifact('a2', 'pricing-page-v3.html', 'text/html', 18_406, 5 * HOUR_MS, 4 * DAY_MS),
+  artifact('a3', 'onboarding-checklist.md', 'text/markdown', 2_190, 2 * DAY_MS, 25 * DAY_MS),
+  artifact('a4', 'release-notes-1.4.2.md', 'text/markdown', 7_604, 4 * DAY_MS, 6 * DAY_MS),
+  artifact('a5', 'q4-sales_dashboard.html', 'text/html', 96_120, 12 * DAY_MS, 18 * DAY_MS),
+  artifact('a6', 'kickoff-agenda.md', 'text/markdown', 1_024, 40 * DAY_MS, -DAY_MS)
 ]
 
 const NO_SLUGS: ReadonlySet<string> = new Set()
 /** The rows a running fixture delete is working through. */
 const BUSY_SLUGS: ReadonlySet<string> = new Set(['a2', 'a3', 'a4'])
 
-function Scene({ deleteBusy = false }: { deleteBusy?: boolean }): React.JSX.Element {
+function Scene({
+  deleteBusy = false,
+  height = 460
+}: {
+  deleteBusy?: boolean
+  height?: number
+}): React.JSX.Element {
   const clearSelectionRef = useRef<(() => boolean) | null>(null)
   const filterButtonRef = useRef<HTMLButtonElement>(null)
   return (
-    <div style={{ height: 460 }} className="flex">
+    <div style={{ height }} className="flex">
       <RailPage as="main">
         <RailPageHeader title="Artifacts" count={ARTIFACTS.length} />
         <ArtifactCollection
@@ -73,6 +81,12 @@ function Scene({ deleteBusy = false }: { deleteBusy?: boolean }): React.JSX.Elem
       </RailPage>
     </div>
   )
+}
+
+/** The layout is kept in the browser, so each fixture sets its own. */
+const inLayout = (layout: ItemLayout) => (): void => {
+  saveItemLayout('artifacts', layout)
+  stubArtifactPictures()
 }
 
 const settle = (ms = 250): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
@@ -115,18 +129,24 @@ function rowCheckbox(frame: HTMLElement, index: number): HTMLElement | undefined
   return Array.from(frame.querySelectorAll<HTMLElement>('[data-slot="checkbox"]'))[index + 1]
 }
 
-export const wide = defineFixture({ width: 960, render: () => <Scene /> })
+export const wide = defineFixture({ width: 960, setup: inLayout('list'), render: () => <Scene /> })
 
-export const narrow = defineFixture({ width: 420, render: () => <Scene /> })
+export const narrow = defineFixture({
+  width: 420,
+  setup: inLayout('list'),
+  render: () => <Scene />
+})
 
 export const filterMenuOpen = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: (frame) => openFilterSubmenu(frame, 'Type')
 })
 
 export const filterChips = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: async (frame) => {
     await checkType(frame, 'Markdown')
@@ -140,6 +160,7 @@ export const filterChips = defineFixture({
 
 export const filterChipsNarrow = defineFixture({
   width: 420,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: async (frame) => {
     await checkType(frame, 'Markdown')
@@ -150,6 +171,7 @@ export const filterChipsNarrow = defineFixture({
 
 export const sortedByName = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: async (frame) => {
     Array.from(frame.querySelectorAll<HTMLButtonElement>('button'))
@@ -161,6 +183,7 @@ export const sortedByName = defineFixture({
 
 export const selection = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: async (frame) => {
     rowCheckbox(frame, 1)?.click()
@@ -172,6 +195,7 @@ export const selection = defineFixture({
 
 export const selectionNarrow = defineFixture({
   width: 420,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: async (frame) => {
     rowCheckbox(frame, 0)?.click()
@@ -184,6 +208,7 @@ export const selectionNarrow = defineFixture({
 /** A delete is running: the bar's Delete is dimmed (aria-disabled, keeps focus) until it settles. */
 export const selectionDeleteBusy = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene deleteBusy />,
   interact: async (frame) => {
     rowCheckbox(frame, 1)?.click()
@@ -196,6 +221,7 @@ export const selectionDeleteBusy = defineFixture({
 /** While a delete runs, a row's menu offers Delete disabled: one delete operation at a time. */
 export const rowMenuDeleteBusy = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene deleteBusy />,
   interact: async (frame) => {
     pointerDown(frame.querySelector('[aria-label="Artifact actions"]'))
@@ -206,6 +232,7 @@ export const rowMenuDeleteBusy = defineFixture({
 /** HTML that has expired: no sample matches, so the empty line and its Clear filters show. */
 export const emptyResult = defineFixture({
   width: 960,
+  setup: inLayout('list'),
   render: () => <Scene />,
   interact: async (frame) => {
     await openFilterSubmenu(frame, 'Expires')
@@ -215,6 +242,43 @@ export const emptyResult = defineFixture({
     await settle()
     await checkType(frame, 'HTML')
     closeMenus()
+    await settle()
+  }
+})
+
+export const grid = defineFixture({
+  width: 1180,
+  setup: inLayout('grid'),
+  render: () => <Scene height={640} />,
+  interact: () => settle()
+})
+
+export const gridNarrow = defineFixture({
+  width: 420,
+  setup: inLayout('grid'),
+  render: () => <Scene height={640} />,
+  interact: () => settle()
+})
+
+export const gridSelection = defineFixture({
+  width: 1180,
+  setup: inLayout('grid'),
+  render: () => <Scene height={640} />,
+  interact: async (frame) => {
+    const boxes = frame.querySelectorAll<HTMLElement>('[data-artifact-card] [data-slot="checkbox"]')
+    boxes[0]?.click()
+    await settle(50)
+    boxes[2]?.click()
+    await settle()
+  }
+})
+
+export const gridSortMenu = defineFixture({
+  width: 1180,
+  setup: inLayout('grid'),
+  render: () => <Scene height={640} />,
+  interact: async (frame) => {
+    pointerDown(frame.querySelector('[aria-label="Sort"]'))
     await settle()
   }
 })

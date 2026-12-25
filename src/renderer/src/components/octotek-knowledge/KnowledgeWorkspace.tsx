@@ -7,6 +7,7 @@ import {
   RailPageRefreshButton,
   RailPageSecondaryButton
 } from '@/components/rail-page/RailPageHeader'
+import { useItemLayout } from '@/components/item-grid/use-item-layout'
 import { RailPageBody } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOsFileDropOwner } from '@/lib/files/drop/use-os-file-drop-owner'
@@ -20,6 +21,7 @@ import {
 import type { KbLocalFile, KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { KnowledgeDialogs } from './KnowledgeDialogs'
 import { KnowledgeImportMenu } from './KnowledgeImportMenu'
+import { KnowledgeItemGrid } from './KnowledgeItemGrid'
 import { KnowledgeItemList } from './KnowledgeItemList'
 import { KnowledgeSearchResults } from './KnowledgeSearchResults'
 import {
@@ -84,6 +86,7 @@ export function KnowledgeWorkspace({
   const [text, setText] = useState(start?.query ?? '')
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<KbDialog | null>(null)
+  const [layout, setLayout] = useItemLayout('knowledge')
   const [usageKey, setUsageKey] = useState(0)
   const [dragging, setDragging] = useState<KbDropKind | null>(null)
   const dragDepth = useRef(0)
@@ -205,6 +208,7 @@ export function KnowledgeWorkspace({
   const listLabel = trashed ? t('octotek.knowledge.trash', 'Trash') : (current?.name ?? rootName)
   const trashNotice =
     trashed && kbHasFeature(status, 'trashExpires') ? <KnowledgeTrashNotice /> : null
+  const ItemView = layout === 'grid' ? KnowledgeItemGrid : KnowledgeItemList
   const body = searching ? (
     <KnowledgeSearchResults
       search={search}
@@ -214,7 +218,7 @@ export function KnowledgeWorkspace({
       onDownload={(result) => download(result.itemId, result.title)}
     />
   ) : folder.loading ? (
-    <KnowledgeSkeleton />
+    <KnowledgeSkeleton layout={layout} />
   ) : folder.error ? (
     <KnowledgeLoadError code={folder.error} onRetry={folder.reload} />
   ) : folder.items.length === 0 && folder.shared.length === 0 ? (
@@ -231,7 +235,7 @@ export function KnowledgeWorkspace({
   ) : (
     <>
       {trashNotice}
-      <KnowledgeItemList
+      <ItemView
         label={listLabel}
         items={folder.items}
         shared={folder.shared}
@@ -304,6 +308,8 @@ export function KnowledgeWorkspace({
         rootName={rootName}
         trail={trail}
         place={place}
+        layout={layout}
+        onLayout={setLayout}
         query={text}
         onQuery={setText}
         onNavigate={(index) => {

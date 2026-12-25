@@ -1,6 +1,8 @@
 import React from 'react'
 import { Ban, CloudOff, FolderOpen, LibraryBig, Lock, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ItemGridSkeleton } from '@/components/item-grid/ItemGridSkeleton'
+import type { ItemLayout } from '@/components/item-grid/use-item-layout'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { LIST_TABLE_HEADER_CLASS } from '@/lib/list-interaction/list-table-layout'
@@ -18,15 +20,9 @@ function SkeletonBar({ className }: { className?: string }): React.JSX.Element {
 
 const SKELETON_ROWS = ['w-40', 'w-56', 'w-32', 'w-48', 'w-36', 'w-52'] as const
 
-export function KnowledgeSkeleton(): React.JSX.Element {
-  const t = useTranslate()
+function SkeletonRows(): React.JSX.Element {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label={t('octotek.knowledge.loading', 'Loading Knowledge')}
-      className="min-h-0 flex-1 overflow-hidden"
-    >
+    <>
       <div className={cn(KNOWLEDGE_GRID_CLASS, LIST_TABLE_HEADER_CLASS)}>
         <SkeletonBar className="h-2.5 w-12" />
         <SkeletonBar className={cn('h-2.5 w-10', KNOWLEDGE_HIDE_NARROW)} />
@@ -52,6 +48,20 @@ export function KnowledgeSkeleton(): React.JSX.Element {
           </div>
         ))}
       </div>
+    </>
+  )
+}
+
+export function KnowledgeSkeleton({ layout }: { layout: ItemLayout }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={t('octotek.knowledge.loading', 'Loading Knowledge')}
+      className="min-h-0 flex-1 overflow-hidden"
+    >
+      {layout === 'grid' ? <ItemGridSkeleton /> : <SkeletonRows />}
     </div>
   )
 }

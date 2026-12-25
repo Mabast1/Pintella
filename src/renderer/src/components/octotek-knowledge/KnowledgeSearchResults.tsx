@@ -120,7 +120,7 @@ function KnowledgeMatches({
 }): React.JSX.Element {
   const t = useTranslate()
   if (search.loading) {
-    return <KnowledgeSkeleton />
+    return <KnowledgeSkeleton layout="list" />
   }
   if (search.error) {
     return <KnowledgeLoadError code={search.error} onRetry={onRetry} />
