@@ -76,6 +76,8 @@ export const KB_WATCH_MAX_PROBLEMS = 50
 export const KB_WATCH_ALREADY = 'watch_already'
 export const KB_WATCH_OVERLAPS = 'watch_overlaps'
 export const KB_WATCH_TOO_MANY = 'watch_too_many'
+/** Stopped, but what it brought is not known any more, so a person has to remove it. */
+export const KB_WATCH_LIST_LOST = 'watch_list_lost'
 
 /** What Google Drive for desktop writes in place of its own document types. */
 const GOOGLE_LINK_FILE =

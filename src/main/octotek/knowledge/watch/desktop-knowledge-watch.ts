@@ -1,4 +1,6 @@
 // OctoTEK: watched folders for the signed-in person, on this desktop.
+import { realpath } from 'node:fs'
+import { promisify } from 'node:util'
 import { basename, join, parse, resolve } from 'node:path'
 import { app } from 'electron'
 import type { KbResult } from '../../../../shared/octotek/knowledge'
@@ -28,6 +30,8 @@ import { KnowledgeWatchService } from './watch-service'
 import { emptyWatchIndex, WatchStore } from './watch-state'
 
 const WATCH_STATE_FOLDER = 'octotek-knowledge-watch'
+// Not the native variant: that one turns a Windows drive letter of a sync app into another path.
+const realPathOf = promisify(realpath)
 const fail = <T>(error: string): KbResult<T> => ({ ok: false, error })
 
 let service: KnowledgeWatchService | null = null
@@ -55,7 +59,9 @@ type Place = Pick<NewWatch, 'path' | 'name' | 'drive'>
 /** What a source is called and where it is; Drive is asked for the name, never the page. */
 async function placeOf(source: KbWatchSource): Promise<Place | null> {
   if (source.kind === 'folder') {
-    const path = resolve(source.path)
+    const picked = resolve(source.path)
+    // Two ways to one folder must not become two watched folders.
+    const path = await realPathOf(picked).catch(() => picked)
     const name = basename(path) || parse(path).root.replace(/[\\/:]+/g, '') || 'Folder'
     return { path, name: name.normalize('NFC') }
   }

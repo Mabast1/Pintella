@@ -47,11 +47,15 @@ export type WatchTarget = {
 export function watchTarget(
   record: Pick<WatchRecord, 'name' | 'targetId'>,
   index: WatchIndex,
-  calls: WatchCalls
+  calls: WatchCalls,
+  stopped: () => boolean
 ): WatchTarget {
   const listings = new Map<string, KbItem[]>()
 
   const call = async <T>(operation: Parameters<typeof calls<T>>[0]): Promise<KbResult<T>> => {
+    if (stopped()) {
+      throw new Stop('canceled')
+    }
     const answer = await calls(operation)
     if (!answer.ok && STOPS_CHECK.has(answer.error)) {
       throw new Stop(answer.error)
@@ -74,9 +78,8 @@ export function watchTarget(
 
   /** The folder in Knowledge for a folder on this computer, made or found on the way down. */
   const folderId = async (path: string): Promise<KbResult<string>> => {
-    const known = index.folders[path]
-    if (known) {
-      return { ok: true, value: known }
+    if (Object.hasOwn(index.folders, path)) {
+      return { ok: true, value: index.folders[path] }
     }
     const parent: KbResult<string> =
       path === '' ? { ok: true, value: record.targetId } : await folderId(folderOf(path))

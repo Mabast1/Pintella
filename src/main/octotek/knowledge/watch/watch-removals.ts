@@ -1,8 +1,8 @@
 // OctoTEK: the part of a check that takes files out of Knowledge because they are gone at the source.
 import type { WatchPassInput, WatchPassResult } from './watch-pass'
-import { isGone } from './watch-scan'
+import { isFileGone, isGone } from './watch-scan'
 import type { WatchedFileRecord } from './watch-state'
-import { Stop, type WatchCalls } from './watch-target'
+import type { WatchCalls } from './watch-target'
 
 /** A file must be missing from two checks this far apart, so a file being saved is not taken for gone. */
 export const GONE_FOR_MS = 60_000
@@ -17,14 +17,18 @@ export const holdsRemoval = (gone: number, held: number, anyFileLeft: boolean): 
 export async function takeRemovals(
   input: WatchPassInput,
   result: WatchPassResult,
-  goneFiles: readonly [string, WatchedFileRecord][],
+  /** Files that moved, but could not be moved in Knowledge yet. */
+  moving: ReadonlySet<string>,
   call: WatchCalls
 ): Promise<void> {
   const { index, scan } = input
   const now = input.now()
   const ready: [string, WatchedFileRecord][] = []
-  for (const [path, known] of goneFiles) {
-    if (known.itemId === null || known.leftOut === 'removed_there') {
+  for (const [path, known] of Object.entries(index.files)) {
+    if (moving.has(path) || !isFileGone(scan, path, known)) {
+      delete known.goneAt
+      delete known.asked
+    } else if (known.itemId === null || known.leftOut === 'removed_there') {
       delete index.files[path]
     } else if (input.ending) {
       ready.push([path, known])
@@ -37,20 +41,20 @@ export async function takeRemovals(
       result.again = true
     }
   }
+  // An answer covers the files the person was asked about, not those that went away since.
+  const answered = input.ending ? ready : input.removal ? ready.filter(([, k]) => k.asked) : []
+  const others = ready.filter((entry) => !answered.includes(entry))
   const held = Object.values(index.files).filter((known) => known.itemId !== null).length
-  if (input.removal === 'keep' && !input.ending) {
-    ready.forEach(([path]) => delete index.files[path])
-    return
+  const holds = holdsRemoval(others.length, held - answered.length, scan.files.length > 0)
+  if (holds) {
+    others.forEach(([, known]) => (known.asked = true))
+    result.held = others.length
   }
-  const asked = input.ending || input.removal === 'remove'
-  if (!asked && holdsRemoval(ready.length, held, scan.files.length > 0)) {
-    result.held = ready.length
-    return
+  const keeps = input.removal === 'keep' && !input.ending
+  if (keeps) {
+    answered.forEach(([path]) => delete index.files[path])
   }
-  for (const [path, known] of ready) {
-    if (input.stopped()) {
-      throw new Stop('canceled')
-    }
+  for (const [path, known] of [...(keeps ? [] : answered), ...(holds ? [] : others)]) {
     const trashed = await call((api) => api.trash(known.itemId!))
     if (trashed.ok || trashed.error === 'item_not_found') {
       delete index.files[path]
@@ -59,11 +63,15 @@ export async function takeRemovals(
       result.problems.push({ path, reason: trashed.error })
     }
   }
-  await tidyFolders(input, call)
+  await tidyFolders(input, result, call)
 }
 
 /** Folders that are gone here and empty in Knowledge, deepest first. */
-async function tidyFolders(input: WatchPassInput, call: WatchCalls): Promise<void> {
+async function tidyFolders(
+  input: WatchPassInput,
+  result: WatchPassResult,
+  call: WatchCalls
+): Promise<void> {
   const { index, scan } = input
   const paths = Object.keys(index.folders)
     .filter((path) => (path !== '' || input.ending) && isGone(scan, path))
@@ -74,9 +82,12 @@ async function tidyFolders(input: WatchPassInput, call: WatchCalls): Promise<voi
     }
     const id = index.folders[path]
     const inside = await call((api) => api.list({ parentId: id }))
-    if (inside.ok && inside.value.length === 0) {
-      await call((api) => api.trash(id))
+    const emptied =
+      inside.ok && inside.value.length === 0 ? await call((api) => api.trash(id)) : inside
+    if (emptied.ok || emptied.error === 'item_not_found') {
+      delete index.folders[path]
+    } else {
+      result.problems.push({ path: path || input.record.name, reason: emptied.error })
     }
-    delete index.folders[path]
   }
 }

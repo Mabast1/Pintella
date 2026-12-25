@@ -123,14 +123,16 @@ export async function scanDriveFolder(
     if (!root) {
       return null
     }
-    const totals = { files: 0, bytes: 0 }
+    const listed = { files: 0, bytes: 0 }
     const entries = await calls.tree(source.account, source.folderId, (page) => {
       page
         .filter((entry) => entry.mimeType !== DRIVE_FOLDER_MIME)
-        .forEach((entry) => countImportFile(totals, stampOf(entry).size, IMPORT_LIMITS))
+        .forEach(() => countImportFile(listed, 0, IMPORT_LIMITS))
     })
     const scan = emptyWatchScan()
     const folders = placeEntries(scan, source.folderId, entries)
+    const totals = { files: 0, bytes: 0 }
+    scan.files.forEach((file) => countImportFile(totals, file.size, IMPORT_LIMITS))
     await askAboutMissing(scan, source, index, entries, folders, calls)
     scan.files.sort(byPath)
     scan.problems.sort(byPath)
@@ -170,6 +172,7 @@ function placeEntries(
       const name = freeName(plain, taken, isFolder)
       const childPath = path ? `${path}/${name}` : name
       scan.present.add(childPath)
+      scan.sources.set(childPath, entry.id)
       if (isFolder) {
         if (folders.has(entry.id)) {
           continue
@@ -224,22 +227,41 @@ async function askAboutMissing(
   calls: DriveCalls
 ): Promise<void> {
   const listed = new Set(entries.map((entry) => entry.id))
-  const placed = new Set(scan.files.map((file) => file.sourceId))
+  const placed = new Set(scan.sources.values())
+  /** Whether a folder lies in the watched one; undefined when that could not be found out. */
+  const inside = new Map<string, boolean>([...folders].map((id) => [id, true]))
   let lookups = 0
-  for (const [path, known] of Object.entries(index.files)) {
-    if (scan.present.has(path) || !known.sourceId || placed.has(known.sourceId)) {
-      continue
-    }
-    if (listed.has(known.sourceId)) {
-      // In the folder, but the listing left out a folder on the way to it.
-      scan.present.add(path)
-      continue
-    }
+  const ask = async (id: string): Promise<DriveEntry | null | undefined> => {
     lookups += 1
-    const entry =
-      lookups > MAX_LOOKUPS ? undefined : await calls.entry(source.account, known.sourceId)
-    if (entry === undefined || (entry?.parentId && folders.has(entry.parentId))) {
-      scan.present.add(path)
+    return lookups > MAX_LOOKUPS ? undefined : calls.entry(source.account, id)
+  }
+  const isInside = async (folderId: string | undefined): Promise<boolean | undefined> => {
+    const way: string[] = []
+    let answer: boolean | undefined
+    for (let id = folderId; ;) {
+      // No parent, or one the person cannot open: not in a folder that they can.
+      answer = id === undefined || way.includes(id) ? false : inside.get(id)
+      if (id === undefined || answer !== undefined) {
+        break
+      }
+      way.push(id)
+      const folder = await ask(id)
+      if (folder === undefined) {
+        return undefined
+      }
+      id = folder?.parentId
+    }
+    way.forEach((id) => inside.set(id, answer === true))
+    return answer
+  }
+  for (const { sourceId } of Object.values(index.files)) {
+    if (!sourceId || placed.has(sourceId)) {
+      continue
+    }
+    // Listed but not placed: the listing left out a folder on the way to it.
+    const entry = listed.has(sourceId) ? undefined : await ask(sourceId)
+    if (entry === undefined || (entry && (await isInside(entry.parentId)) !== false)) {
+      scan.kept.add(sourceId)
     }
   }
 }

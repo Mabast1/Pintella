@@ -40,13 +40,19 @@ export type WatchScan = {
   /** Folders that could not be opened; what they held is unknown, not gone. */
   unread: string[]
   problems: KbWatchProblem[]
+  /** Which file or folder of its own id has a path now; empty where the source has no ids. */
+  sources: Map<string, string>
+  /** Ids of files that still exist although the source did not list them. */
+  kept: Set<string>
 }
 
 export const emptyWatchScan = (): WatchScan => ({
   files: [],
   present: new Set(),
   unread: [],
-  problems: []
+  problems: [],
+  sources: new Map(),
+  kept: new Set()
 })
 
 export const isIgnoredWatchName = (name: string): boolean =>
@@ -78,6 +84,10 @@ export async function scanWatchedFolder(
   limits: ImportLimits = IMPORT_LIMITS
 ): Promise<WatchScan | null> {
   const root = resolve(folder)
+  // Added by its real path: a link in its place now leads somewhere nobody picked.
+  if (!(await lstat(root).catch(() => null))?.isDirectory()) {
+    return null
+  }
   const scan = emptyWatchScan()
   const totals = { files: 0, bytes: 0 }
   const pending: { dir: string; path: string; depth: number }[] = [
@@ -137,5 +147,18 @@ export async function scanWatchedFolder(
 }
 
 /** True when the scan can vouch that nothing is at this path any more. */
+/** A file with an id of its own is gone when another file has its path, but not when it still exists. */
+export function isFileGone(
+  scan: WatchScan,
+  path: string,
+  { sourceId }: { sourceId?: string }
+): boolean {
+  if (!sourceId) {
+    return isGone(scan, path)
+  }
+  const now = scan.sources.get(path)
+  return !scan.kept.has(sourceId) && (now ? now !== sourceId : isGone(scan, path))
+}
+
 export const isGone = (scan: WatchScan, path: string): boolean =>
   !scan.present.has(path) && !scan.unread.some((folder) => path.startsWith(`${folder}/`))

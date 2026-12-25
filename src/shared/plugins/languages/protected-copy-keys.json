@@ -2228,6 +2228,7 @@
     "octotek.knowledge.watch.error.driveReconnect",
     "octotek.knowledge.watch.error.driveRefused",
     "octotek.knowledge.watch.error.fileWaiting",
+    "octotek.knowledge.watch.error.listLost",
     "octotek.knowledge.watch.error.overlaps",
     "octotek.knowledge.watch.error.tooMany",
     "octotek.knowledge.watch.files",

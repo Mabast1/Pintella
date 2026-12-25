@@ -5,10 +5,12 @@ import type { WatchFindings } from './watch-record'
 /** What a check found; the rest is about when to look next. */
 export type Live = WatchFindings & {
   dueAt: number
-  /** For the next check only: after a failure the question is asked again, with the new count. */
+  /** For the next check only, however it ends: after a failure the question is asked again. */
   removal: WatchPassInput['removal']
   retry: boolean
   running: boolean
+  /** Knowledge answered, but its files cannot be removed; stopping once more gives up on them. */
+  stuck: boolean
 }
 
 export const newLive = (): Live => ({
@@ -21,5 +23,6 @@ export const newLive = (): Live => ({
   dueAt: 0,
   removal: null,
   retry: true,
-  running: false
+  running: false,
+  stuck: false
 })

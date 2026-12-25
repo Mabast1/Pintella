@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -192,6 +192,84 @@ describe('a watched folder in Google Drive', () => {
     drive.delete('a')
     await check(3)
     expect(kb.tree()).toEqual(['Policies/', 'Policies/b.txt@1'])
+  })
+
+  it('keeps every file with its own bytes when names change hands', async () => {
+    put('a', 'a.txt')
+    put('b', 'b.txt', { modifiedTime: drive.get('a')!.modifiedTime })
+    put('c', 'c.txt')
+    await add()
+    await check()
+    const item = (id: string) => kb.rows.find((row) => row.id === id)!
+    const [a, b, c] = ['a.txt', 'b.txt', 'c.txt'].map((name) =>
+      kb.rows.find((r) => r.name === name)!
+    )
+    // A chain: every file keeps its item.
+    change('c', { title: 'd.txt' })
+    change('b', { title: 'c.txt' })
+    await check()
+    expect([item(a.id).name, item(b.id).name, item(c.id).name]).toEqual(['a.txt', 'c.txt', 'd.txt'])
+    expect(kb.tree()).toEqual([
+      'Policies/',
+      'Policies/a.txt@1',
+      'Policies/c.txt@1',
+      'Policies/d.txt@1'
+    ])
+    // One is deleted and another takes its name, with the same size and date.
+    const { sha } = b
+    drive.delete('a')
+    change('b', { title: 'a.txt' })
+    await check(3)
+    expect(kb.tree()).toEqual(['Policies/', 'Policies/a.txt@2', 'Policies/d.txt@1'])
+    expect(kb.rows.find((row) => row.name === 'a.txt' && !row.trashed)!.sha).toBe(sha)
+  })
+
+  it('does not take a file for gone when the listing lacks it and its folder', async () => {
+    put('outer', 'Outer', { mimeType: DRIVE_FOLDER_MIME })
+    put('inner', 'Inner', { mimeType: DRIVE_FOLDER_MIME, parentId: 'outer' })
+    put('deep', 'deep.txt', { parentId: 'inner' })
+    put('top', 'top.txt')
+    await add()
+    await check()
+    unlisted = new Set(['outer', 'inner', 'deep'])
+    await check(3)
+    expect(kb.tree()).toContain('Policies/Outer/Inner/deep.txt@1')
+    // Moved out of the watched folder: gone from it, though the file still exists.
+    put('else', 'Elsewhere', { mimeType: DRIVE_FOLDER_MIME, parentId: undefined })
+    change('inner', { parentId: 'else' })
+    unlisted.add('else')
+    await check(2)
+    expect(kb.tree().filter((path) => path.includes('deep'))).toEqual([])
+  })
+
+  it('keeps trying to take its files out after a stop that failed', async () => {
+    put('a', 'a.txt')
+    await add()
+    await check()
+    const { id } = await only()
+    kb.down = 'network_error'
+    await watch.remove(id)
+    await check()
+    await watch.remove(id)
+    await check()
+    expect(await only()).toMatchObject({ state: 'error', error: 'network_error' })
+    kb.down = null
+    await check()
+    expect(await watch.list()).toEqual([])
+    expect(kb.tree()).toEqual([])
+  })
+
+  it('says so when it is stopped without knowing what it brought', async () => {
+    put('a', 'a.txt')
+    await add()
+    await check()
+    const { id } = await only()
+    await writeFile(join(scratch, 'state', `${id}.json`), '{"fold')
+    await watch.remove(id)
+    await check()
+    expect(await only()).toMatchObject({ state: 'error', error: 'watch_list_lost' })
+    await watch.remove(id)
+    expect(await watch.list()).toEqual([])
   })
 
   it('removes nothing when the folder is not shared any more or Google does not answer', async () => {

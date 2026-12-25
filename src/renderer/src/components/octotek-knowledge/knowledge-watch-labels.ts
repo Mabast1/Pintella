@@ -8,6 +8,7 @@ export type KbWatchErrorCode =
   | 'watch_already'
   | 'watch_overlaps'
   | 'watch_too_many'
+  | 'watch_list_lost'
   | 'file_waiting'
   | 'drive_folder_gone'
   | 'drive_refused'
@@ -29,6 +30,11 @@ export function kbWatchErrorText(code: KbWatchErrorCode, t: Translate): string {
       return t(
         'octotek.knowledge.watch.error.tooMany',
         'This computer keeps 10 folders up to date, which is the most it can. Stop one first.'
+      )
+    case 'watch_list_lost':
+      return t(
+        'octotek.knowledge.watch.error.listLost',
+        'This computer lost the list of files it added. Move its folder in Knowledge to the Trash yourself, then stop it here once more.'
       )
     case 'file_waiting':
       return t(

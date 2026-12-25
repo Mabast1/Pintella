@@ -254,6 +254,90 @@ describe('watched folders', () => {
     expect(await watch.refusal({ path: folder }, 'other org', 'me')).toBeNull()
   })
 
+  it('removes only the files the person was asked about', async () => {
+    for (let at = 0; at < 24; at += 1) {
+      await put(`${at}.txt`, `text ${at}`)
+    }
+    await add()
+    await check()
+    for (let at = 0; at < 10; at += 1) {
+      await rm(join(folder, `${at}.txt`))
+    }
+    await check(2)
+    expect(await only()).toMatchObject({ state: 'confirm_removal', removalCount: 10 })
+    for (let at = 10; at < 24; at += 1) {
+      await rm(join(folder, `${at}.txt`))
+    }
+    clock += WATCH_EVERY_MS
+    const scanned = watch.checkNow((await only()).id, 'remove')
+    await scanned
+    await check(2)
+    expect(await only()).toMatchObject({ state: 'confirm_removal', removalCount: 14, files: 14 })
+  })
+
+  it('forgets an answer when the check it was for could not look', async () => {
+    await put('a.txt', 'one')
+    await add()
+    await check()
+    await rm(join(folder, 'a.txt'))
+    await check(2)
+    await watch.checkNow((await only()).id, 'remove')
+    user = 'someone else'
+    await check()
+    user = 'me'
+    await check()
+    expect(await only()).toMatchObject({ state: 'confirm_removal', removalCount: 1 })
+  })
+
+  it('sends and removes nothing when Knowledge refuses a move, and tries again', async () => {
+    await put('Old/plan.md', 'the plan')
+    await put('note.txt', 'note')
+    await add()
+    await check()
+    const top = kb.rows.find((row) => row.name === 'Policies')!
+    const inTheWay = kb.add(top.id, 'New', 'file', 'other bytes')
+    await rename(join(folder, 'Old'), join(folder, 'New'))
+    await check(3)
+    expect(kb.tree()).toContain('Policies/Old/plan.md@1')
+    expect((await only()).problems).toEqual([{ path: 'New/plan.md', reason: 'name_taken' }])
+    inTheWay.trashed = true
+    await check(2)
+    expect(kb.tree()).toEqual([
+      'Policies/',
+      'Policies/New/',
+      'Policies/New/plan.md@1',
+      'Policies/note.txt@1'
+    ])
+  })
+
+  it('does not follow a link that took the place of the folder', async () => {
+    await put('a.txt', 'one')
+    await add()
+    await check()
+    await rename(folder, `${folder}-away`)
+    await mkdir(join(scratch, 'elsewhere'))
+    await writeFile(join(scratch, 'elsewhere/secret.txt'), 'secret')
+    await symlink(join(scratch, 'elsewhere'), folder)
+    await check(3)
+    expect((await only()).state).toBe('folder_missing')
+    expect(kb.tree()).toEqual(['Policies/', 'Policies/a.txt@1'])
+  })
+
+  it('never replaces a list it could not read, and adds the same folder only once', async () => {
+    const [first, second] = await Promise.all([add(), add()])
+    expect([first.ok, second.ok]).toEqual([true, false])
+    const list = join(scratch, 'state/folders.json')
+    const text = await readFile(list, 'utf8')
+    watch.close()
+    await rm(list)
+    await mkdir(list)
+    watch = service()
+    await expect(add()).rejects.toThrow()
+    await rm(list, { recursive: true })
+    await writeFile(list, text)
+    expect(await watch.list()).toHaveLength(1)
+  })
+
   it('tries refused files again when the person asks', async () => {
     await put('a.txt', 'same')
     await put('b.txt', 'same')

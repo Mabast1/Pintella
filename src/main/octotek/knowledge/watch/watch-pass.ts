@@ -3,7 +3,8 @@
 import { createHash } from 'node:crypto'
 import { kbMimeForName } from '../../../../shared/octotek/knowledge'
 import type { KbWatchProblem } from '../../../../shared/octotek/knowledge-watch'
-import { isGone, type WatchedFile, type WatchScan } from './watch-scan'
+import { isFileGone, type WatchedFile, type WatchScan } from './watch-scan'
+import { type FailedMoves, isMovable, moveFile, takeKnownMoves } from './watch-moves'
 import { folderOf, nameOf, Stop, TARGET_GONE, watchTarget, type WatchCalls } from './watch-target'
 import { takeRemovals } from './watch-removals'
 import type { WatchRead } from './watch-file-reader'
@@ -50,50 +51,24 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
     again: false,
     problems: []
   }
-  const { call, childNamed, folderId, checkTarget, forgetListings } = watchTarget(
-    record,
-    index,
-    input.calls
+  const target = watchTarget(record, index, input.calls, input.stopped)
+  const { call, childNamed, folderId, checkTarget, forgetListings } = target
+  const failed: FailedMoves = { from: new Set(), to: new Set() }
+
+  /** A file without an id of its own is known again by its bytes. */
+  const goneFiles = Object.entries(index.files).filter(([path, known]) =>
+    isFileGone(scan, path, known)
   )
-
-  const goneFiles = Object.entries(index.files).filter(([path]) => isGone(scan, path))
-
-  /** A file that only changed its name or folder keeps its place in Knowledge and its history. */
-  const moveKnown = async (
-    { path, sourceId }: WatchedFile,
-    sha256: string
-  ): Promise<WatchedFileRecord | null> => {
-    const at = goneFiles.findIndex(
-      ([, known]) =>
-        (sourceId ? known.sourceId === sourceId : known.sha256 === sha256) &&
-        known.itemId !== null &&
-        !known.leftOut
-    )
+  const moveKnown = async (path: string, sha256: string): Promise<'moved' | 'failed' | null> => {
+    const at = goneFiles.findIndex(([, known]) => known.sha256 === sha256 && isMovable(known))
     if (at === -1) {
       return null
     }
-    const [oldPath, known] = goneFiles[at]
-    const itemId = known.itemId!
-    const parent = await folderId(folderOf(path))
-    if (!parent.ok) {
-      return null
-    }
-    if (folderOf(path) !== folderOf(oldPath)) {
-      const moved = await call((api) => api.move(itemId, parent.value))
-      if (!moved.ok) {
-        return null
-      }
-    }
-    if (nameOf(path) !== nameOf(oldPath)) {
-      const renamed = await call((api) => api.rename(itemId, nameOf(path)))
-      if (!renamed.ok) {
-        return null
-      }
-    }
-    goneFiles.splice(at, 1)
-    delete index.files[oldPath]
-    forgetListings()
-    return known
+    const [[oldPath, known]] = goneFiles.splice(at, 1)
+    return isMovable(known) &&
+      (await moveFile(input, result, target, failed, [oldPath, path], known))
+      ? 'moved'
+      : 'failed'
   }
 
   const send = async (
@@ -148,11 +123,16 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
   const takeChanges = async (): Promise<void> => {
     const todo = scan.files.filter((file) => {
       const known = index.files[file.path]
-      if (known) {
-        delete known.goneAt
+      if (failed.to.has(file.path) || failed.from.has(file.path)) {
+        return false
+      }
+      if (known?.sourceId && known.sourceId !== file.sourceId && scan.kept.has(known.sourceId)) {
+        // Two files want one path, because the listing was not complete. The next one settles it.
+        return false
       }
       return (
         !known ||
+        known.sourceId !== file.sourceId ||
         known.size !== file.size ||
         known.mtimeMs !== file.mtimeMs ||
         (input.retryLeftOut && known.leftOut !== undefined && known.leftOut !== 'removed_there')
@@ -164,6 +144,9 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
     for (const [done, file] of todo.entries()) {
       if (input.stopped()) {
         throw new Stop('canceled')
+      }
+      if (failed.from.has(file.path)) {
+        continue
       }
       input.onProgress({ done, total: todo.length })
       const read = await input.read(file)
@@ -200,15 +183,15 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
         index.files[file.path] = { itemId: known.itemId, ...stamp }
         continue
       }
-      const moved = known ? null : await moveKnown(file, sha256)
-      if (moved) {
-        result.changed += 1
+      const moved = known || file.sourceId ? null : await moveKnown(file.path, sha256)
+      if (moved === 'failed') {
+        continue
       }
       const kept: Pick<WatchedFileRecord, 'itemId' | 'leftOut'> =
-        moved?.sha256 === sha256
-          ? { itemId: moved.itemId }
-          : await send(file.path, moved ?? known, sha256, read.bytes)
-      index.files[file.path] = { ...kept, ...stamp }
+        moved === 'moved'
+          ? index.files[file.path]
+          : await send(file.path, known, sha256, read.bytes)
+      index.files[file.path] = { itemId: kept.itemId, leftOut: kept.leftOut, ...stamp }
       if ((done + 1) % SAVE_EVERY === 0) {
         await input.save()
       }
@@ -216,8 +199,9 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
   }
 
   try {
+    await takeKnownMoves(input, result, target, failed)
     await takeChanges()
-    await takeRemovals(input, result, goneFiles, call)
+    await takeRemovals(input, result, failed.from, call)
   } catch (error) {
     if (!(error instanceof Stop)) {
       throw error

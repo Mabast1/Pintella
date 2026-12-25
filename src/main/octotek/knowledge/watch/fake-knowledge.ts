@@ -150,7 +150,8 @@ export class FakeKnowledge {
         if (!row || !this.live(parentId)) {
           return no('item_not_found')
         }
-        if (this.child(parentId, row.name)) {
+        const other = this.child(parentId, row.name)
+        if (other && other !== row) {
           return no('name_taken')
         }
         this.log.push(`move ${row.name}`)

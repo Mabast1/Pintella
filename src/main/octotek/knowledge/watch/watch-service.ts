@@ -4,15 +4,14 @@
 import { randomUUID } from 'node:crypto'
 import type { KbResult } from '../../../../shared/octotek/knowledge'
 import {
-  KB_WATCH_MAX_FOLDERS,
-  KB_WATCH_TOO_MANY,
+  KB_WATCH_LIST_LOST,
   type KbWatchedFolder,
   type KbWatchState
 } from '../../../../shared/octotek/knowledge-watch'
 import { ImportSourceError } from '../import-folder-source'
 import { newLive, type Live } from './watch-live'
 import { runWatchPass, type WatchPassInput } from './watch-pass'
-import { countFiles, overlap, viewOf, type NewWatch, type WatchDeps } from './watch-record'
+import { countFiles, refusalOf, viewOf, type NewWatch, type WatchDeps } from './watch-record'
 import { emptyWatchScan } from './watch-scan'
 import { emptyWatchIndex, type WatchRecord } from './watch-state'
 
@@ -28,6 +27,7 @@ export class KnowledgeWatchService {
   private loaded: Promise<void> | null = null
   private timer: ReturnType<typeof setTimeout> | null = null
   private working: Promise<void> | null = null
+  private adding: Promise<unknown> = Promise.resolve()
   private closed = false
   private readonly now: () => number
 
@@ -36,28 +36,41 @@ export class KnowledgeWatchService {
   }
 
   load(): Promise<void> {
-    this.loaded ??= (async () => {
-      this.records = await this.deps.store.readFolders()
-      for (const record of this.records) {
-        const live = newLive()
-        live.state = record.ending ? 'ending' : record.paused ? 'paused' : 'pending'
-        live.files = countFiles(await this.deps.store.readIndex(record.id))
-        this.live.set(record.id, live)
-      }
-    })()
+    this.loaded ??= this.readAll().catch((error: unknown) => {
+      // Not kept, so a list that cannot be read now is never written over as an empty one.
+      this.loaded = null
+      throw error
+    })
     return this.loaded
   }
 
+  private async readAll(): Promise<void> {
+    this.records = await this.deps.store.readFolders()
+    for (const record of this.records) {
+      const live = newLive()
+      live.state = record.ending ? 'ending' : record.paused ? 'paused' : 'pending'
+      const index = await this.deps.store.readIndex(record.id).catch(() => null)
+      live.files = index ? countFiles(index) : 0
+      this.live.set(record.id, live)
+    }
+  }
+
   async start(): Promise<void> {
-    await this.load()
-    this.schedule()
+    try {
+      await this.load()
+      this.schedule()
+    } catch (error) {
+      console.warn('[octotek-knowledge] watched folders could not be read', error)
+      if (!this.closed) {
+        this.timer = setTimeout(() => void this.start(), WATCH_AGAIN_MS)
+        this.timer.unref?.()
+      }
+    }
   }
 
   close(): void {
     this.closed = true
-    if (this.timer) {
-      clearTimeout(this.timer)
-    }
+    clearTimeout(this.timer ?? undefined)
   }
 
   /** The folders of the signed-in person; another account's stay hidden and untouched. */
@@ -76,17 +89,17 @@ export class KnowledgeWatchService {
     userId: string
   ): Promise<string | null> {
     await this.load()
-    // The same file reaching Knowledge twice would be sent, moved and removed twice.
-    const refusals = this.records
-      .filter((record) => record.userId === userId && record.orgId === orgId)
-      .map((record) => overlap(record, place))
-    return (
-      refusals.find((refusal) => refusal !== null) ??
-      (this.records.length >= KB_WATCH_MAX_FOLDERS ? KB_WATCH_TOO_MANY : null)
-    )
+    return refusalOf(this.records, place, orgId, userId)
   }
 
-  async add(folder: NewWatch): Promise<KbResult<KbWatchedFolder>> {
+  /** One at a time, so two of them cannot both find the place free. */
+  add(folder: NewWatch): Promise<KbResult<KbWatchedFolder>> {
+    const added = this.adding.catch(() => {}).then(() => this.addNow(folder))
+    this.adding = added
+    return added
+  }
+
+  private async addNow(folder: NewWatch): Promise<KbResult<KbWatchedFolder>> {
     const refusal = await this.refusal(folder, folder.orgId, folder.userId)
     if (refusal) {
       return { ok: false, error: refusal }
@@ -115,7 +128,7 @@ export class KnowledgeWatchService {
     await this.load()
     const record = this.records.find((candidate) => candidate.id === id)
     const live = this.live.get(id)
-    if (record?.drive && live && !(record.ending && live.state === 'error')) {
+    if (record?.drive && live && !(record.ending && live.stuck)) {
       record.ending = true
       record.paused = false
       live.state = 'ending'
@@ -236,21 +249,29 @@ export class KnowledgeWatchService {
     live.running = true
     live.state = during
     live.dueAt = Infinity
+    live.stuck = false
+    const { removal } = live
+    live.removal = null
     try {
       if ((await this.deps.userId()) !== record.userId) {
         settle('signed_out')
         return
       }
-      const index = await this.deps.store.readIndex(record.id)
+      const saved = await this.deps.store.readIndex(record.id)
+      if (!saved && ending) {
+        live.stuck = true
+        settle('error', KB_WATCH_LIST_LOST)
+        return
+      }
+      const index = saved ?? emptyWatchIndex()
       const scan = ending ? emptyWatchScan() : await this.deps.scan(record, index)
       const scanMs = this.now() - startedAt
       if (!scan) {
         settle('folder_missing')
         return
       }
-      const { removal, retry } = live
+      const { retry } = live
       live.retry = false
-      live.removal = null
       const stopped = (): boolean =>
         this.closed ||
         record.paused ||
@@ -293,6 +314,7 @@ export class KnowledgeWatchService {
       } else if (result.error) {
         settle('error', result.error)
       } else if (ending) {
+        live.stuck = true
         settle('error', result.problems.at(-1)?.reason ?? 'server_error')
       } else {
         settle(

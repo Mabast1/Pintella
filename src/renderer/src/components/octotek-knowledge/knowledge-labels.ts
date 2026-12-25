@@ -252,6 +252,7 @@ export function kbErrorText(code: string, t: Translate): string {
     case 'watch_already':
     case 'watch_overlaps':
     case 'watch_too_many':
+    case 'watch_list_lost':
     case 'file_waiting':
     case 'drive_folder_gone':
     case 'drive_refused':

@@ -3,8 +3,10 @@
 import { isAbsolute, relative } from 'node:path'
 import {
   KB_WATCH_ALREADY,
+  KB_WATCH_MAX_FOLDERS,
   KB_WATCH_MAX_PROBLEMS,
   KB_WATCH_OVERLAPS,
+  KB_WATCH_TOO_MANY,
   kbWatchProvider,
   type KbWatchedFolder,
   type KbWatchProblem,
@@ -45,7 +47,7 @@ const contains = (outer: string, inner: string): boolean => {
 }
 
 /** Whether two places are the same folder, or one lies in the other. */
-export function overlap(
+function overlap(
   a: Pick<WatchRecord, 'path' | 'drive'>,
   b: Pick<WatchRecord, 'path' | 'drive'>
 ): string | null {
@@ -64,6 +66,22 @@ export function overlap(
     : contains(a.path, b.path) || contains(b.path, a.path)
       ? KB_WATCH_OVERLAPS
       : null
+}
+
+/** Why a folder cannot be watched, or null: a file reaching Knowledge twice is also removed twice. */
+export function refusalOf(
+  records: readonly WatchRecord[],
+  place: Pick<WatchRecord, 'path' | 'drive'>,
+  orgId: string,
+  userId: string
+): string | null {
+  const refusals = records
+    .filter((record) => record.userId === userId && record.orgId === orgId)
+    .map((record) => overlap(record, place))
+  return (
+    refusals.find((refusal) => refusal !== null) ??
+    (records.length >= KB_WATCH_MAX_FOLDERS ? KB_WATCH_TOO_MANY : null)
+  )
 }
 
 export function viewOf(record: WatchRecord, live: WatchFindings): KbWatchedFolder {

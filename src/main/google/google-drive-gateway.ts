@@ -204,6 +204,7 @@ export async function driveTree(
 ): Promise<DriveEntry[]> {
   // Google may repeat an entry on the next page.
   const entries = new Map<string, DriveEntry>()
+  const used = new Set<string>()
   let pageToken: string | undefined
   do {
     const found = await page(
@@ -219,8 +220,12 @@ export async function driveTree(
     const fresh = found.files.filter((file) => !entries.has(file.id) && !file.trashed)
     fresh.forEach((file) => entries.set(file.id, file))
     onPage(fresh)
-    // The same token twice would never end.
-    pageToken = found.nextPageToken === pageToken ? undefined : found.nextPageToken
+    pageToken = found.nextPageToken
+    if (pageToken && used.has(pageToken)) {
+      // Going around in circles: half a listing would look like deleted files.
+      throw new DriveGatewayError('server_error')
+    }
+    used.add(pageToken ?? '')
   } while (pageToken)
   return [...entries.values()]
 }

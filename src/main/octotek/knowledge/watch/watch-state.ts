@@ -44,7 +44,9 @@ const FileSchema = lazyZodSchema(() =>
     /** Why these bytes are not in Knowledge; tried again only when the file changes. */
     leftOut: z.string().optional(),
     /** When a check first found the file gone. */
-    goneAt: z.number().optional()
+    goneAt: z.number().optional(),
+    /** The person was asked about removing it, so an answer covers it. */
+    asked: z.boolean().optional()
   })
 )
 const IndexSchema = lazyZodSchema(() =>
@@ -83,34 +85,42 @@ export class WatchStore {
     return next
   }
 
-  async readFolders(): Promise<WatchRecord[]> {
+  /** Undefined for a file that is not there or holds no JSON; the broken one is set aside. */
+  private async read(path: string): Promise<unknown> {
+    let text: string
     try {
-      const raw: unknown = JSON.parse(await readFile(this.listPath(), 'utf8'))
-      return (Array.isArray(raw) ? raw : []).flatMap((entry) => {
-        const parsed = RecordSchema.safeParse(entry)
-        return parsed.success ? [parsed.data] : []
-      })
+      text = await readFile(path, 'utf8')
     } catch (error) {
-      if (!isFileMissing(error)) {
-        console.warn('[octotek-knowledge] watched folders could not be read', error)
+      if (isFileMissing(error)) {
+        return undefined
       }
-      return []
+      throw error
     }
+    try {
+      const value: unknown = JSON.parse(text)
+      return value
+    } catch (error) {
+      console.warn('[octotek-knowledge] a file about watched folders is damaged', error)
+      await rename(path, `${path}.damaged`)
+      return undefined
+    }
+  }
+
+  async readFolders(): Promise<WatchRecord[]> {
+    const raw = await this.read(this.listPath())
+    return (Array.isArray(raw) ? raw : []).flatMap((entry) => {
+      const parsed = RecordSchema.safeParse(entry)
+      return parsed.success ? [parsed.data] : []
+    })
   }
 
   writeFolders = (folders: readonly WatchRecord[]): Promise<void> =>
     this.write(this.listPath(), folders)
 
-  /** A lost index is safe: files are matched again by name, and nothing counts as gone. */
-  async readIndex(id: string): Promise<WatchIndex> {
-    try {
-      return IndexSchema.parse(JSON.parse(await readFile(this.indexPath(id), 'utf8')))
-    } catch (error) {
-      if (!isFileMissing(error)) {
-        console.warn('[octotek-knowledge] a watched folder starts over', error)
-      }
-      return emptyWatchIndex()
-    }
+  /** Null when it is lost. Files are then matched again by name, and nothing counts as gone. */
+  async readIndex(id: string): Promise<WatchIndex | null> {
+    const parsed = IndexSchema.safeParse(await this.read(this.indexPath(id)))
+    return parsed.success ? parsed.data : null
   }
 
   writeIndex = (id: string, index: WatchIndex): Promise<void> =>

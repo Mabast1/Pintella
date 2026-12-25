@@ -37465,7 +37465,8 @@
           "driveNotConnected": "The Google account for this folder is no longer connected. Connect it again, or stop this folder.",
           "driveReconnect": "Google ended the sign-in. Sign in to Google again to continue.",
           "driveGatewayOff": "The Google Drive MCP API is turned off in the Google project of this sign-in.",
-          "driveBlocked": "Your Google admin does not allow this. Ask them to allow the Drive MCP server."
+          "driveBlocked": "Your Google admin does not allow this. Ask them to allow the Drive MCP server.",
+          "listLost": "This computer lost the list of files it added. Move its folder in Knowledge to the Trash yourself, then stop it here once more."
         },
         "files_one": "{{shown}} file",
         "files_other": "{{shown}} files",
