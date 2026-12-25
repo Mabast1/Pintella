@@ -153,7 +153,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
       }
       try {
         await scratch.query(readFileSync(`${MIGRATIONS}${file}`, 'utf8'))
-        if (/^000[6789]/.test(file)) {
+        if (/^00(0[6-9]|[1-9]\d)/.test(file)) {
           // The migration says it is safe to run again; hold it to that.
           await scratch.query(readFileSync(`${MIGRATIONS}${file}`, 'utf8'))
         }
