@@ -112,7 +112,7 @@ export const CLIENT_UI_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: null,
-    handler: (_params, { runtime }) => ({ settings: runtime.getClientAgentLaunchSettings() })
+    handler: (_params, { runtime }) => ({ settings: runtime.clientSettings.getAgentLaunch() })
   }),
   defineMethod({
     name: 'settings.mutateAgentLaunch',
@@ -120,7 +120,7 @@ export const CLIENT_UI_METHODS = [
     share: 'not-shared',
     params: AgentLaunchSettingsMutation,
     handler: async (params, { runtime }) => ({
-      settings: await runtime.mutateClientAgentLaunchSettings(params)
+      settings: await runtime.clientSettings.mutateAgentLaunch(params)
     })
   }),
   defineMethod({
@@ -168,7 +168,7 @@ export const CLIENT_UI_METHODS = [
         assertTeamAllowsBots()
       }
       return {
-        settings: projectSettingsForCaller(await runtime.updateClientSettings(params), context),
+        settings: projectSettingsForCaller(await runtime.clientSettings.update(params), context),
         ...(botsBlockedByTeam() ? { botsBlockedByTeam: true } : {})
       }
     }
@@ -181,7 +181,7 @@ export const CLIENT_UI_METHODS = [
     // Keep command bodies (up to ~240 KB) out of unrelated settings reads over paired/relay links.
     handler: (_params, ctx) => ({
       terminalQuickCommands: projectTerminalQuickCommandsForClient(
-        ctx.runtime.getClientTerminalQuickCommands(),
+        ctx.runtime.clientSettings.getTerminalQuickCommands(),
         ctx
       )
     })
@@ -193,13 +193,13 @@ export const CLIENT_UI_METHODS = [
     params: TerminalQuickCommandsUpdate,
     handler: (params, ctx) => {
       assertTerminalQuickCommandMutationReadableForClient(
-        ctx.runtime.getClientTerminalQuickCommands(),
+        ctx.runtime.clientSettings.getTerminalQuickCommands(),
         params.mutation,
         ctx
       )
       return {
         terminalQuickCommands: projectTerminalQuickCommandsForClient(
-          ctx.runtime.updateClientTerminalQuickCommands(params.mutation),
+          ctx.runtime.clientSettings.updateTerminalQuickCommands(params.mutation),
           ctx
         )
       }
@@ -212,7 +212,7 @@ export const CLIENT_UI_METHODS = [
     params: PRBotAuthorOverrideUpdate,
     handler: (params, context) => ({
       settings: projectSettingsForCaller(
-        context.runtime.updateClientPRBotAuthorOverride(params),
+        context.runtime.clientSettings.updatePRBotAuthorOverride(params),
         context
       )
     })
@@ -227,7 +227,7 @@ export const CLIENT_UI_METHODS = [
       if (mutation.type === 'apply-picks' && mutation.sessionId && mutation.picks.length) {
         const bot = await keepSessionPicksOnBot(runtime.bots, mutation)
         if (!bot && mutation.agent === 'codex') {
-          runtime.updateClientNativeChatSessionOptions(mutation)
+          runtime.clientSettings.updateNativeChatSessionOptions(mutation)
         }
       }
       return { ok: true as const }
