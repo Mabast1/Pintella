@@ -1,15 +1,7 @@
 // Bot items as this host serves them: per-profile store, wire views and linked workers; startup sends any owed mail.
 import type { Bot } from '../../../shared/bot-types'
 import type { BotItem, BotItemEvent } from '../../../shared/bots/items/bot-items'
-import {
-  botItemsChangeScope,
-  type BotChangeScope,
-  type BotNeedsYouCounts
-} from '../../../shared/bots/bot-change-scope'
-import {
-  type BotWaitingActions,
-  withWaitingActions
-} from '../../../shared/bots/bot-waiting-actions'
+import { botItemsChangeScope, type BotChangeScope } from '../../../shared/bots/bot-change-scope'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
 import { botItemViewsFromRows, type BotItemViewDeps } from './bot-item-views'
@@ -22,11 +14,8 @@ import {
   type BotItemAutomations,
   type BotItemGitHubCache
 } from './bot-items-link-join'
-import {
-  readBotNeedsYouCounts,
-  type BotItemsRemote,
-  type BotNeedsYouCountOptions
-} from './bot-items-ops'
+import type { BotItemsRemote, BotNeedsYouCountOptions } from './bot-items-ops'
+import { readNeedsYouWithWaiting, type ReadWaitingActions } from './bot-needs-you-with-waiting'
 import type { ItemWaitEnded } from '../../../shared/automations/item-wait-events'
 import { eventViewOf } from './bot-items-rows'
 import type { BotItemMail, BotItemRecord, BotItemSource } from './bot-items-schema'
@@ -57,7 +46,7 @@ export type BotItemsHostDeps = {
   automationRunChat: (chatId: string) => boolean
   notify: (scope: BotChangeScope) => void
   /** Standing instructions' actions waiting for the owner, counted with the items. */
-  waitingActions?: () => BotWaitingActions
+  waitingActions?: ReadWaitingActions
   /** Stores a write's mail for its items' chat; true once nothing is owed. */
   sendMail: (mail: BotItemMail) => Promise<boolean>
 }
@@ -98,8 +87,8 @@ export class BotItemsHost {
     this.usageLimitWaits = new BotItemUsageLimitWaits({
       store: () => this.openedStore(),
       join: this.join,
-      sessionOf: (dispatchId) => {
-        const session = db()?.getDispatchContextById(dispatchId)?.assignee_orca_session_id
+      sessionOf: (id) => {
+        const session = db()?.dispatches.getDispatchContextById(id)?.assignee_orca_session_id
         return session ? deps.chatRoot(session) : null
       },
       root: deps.chatRoot,
@@ -292,9 +281,8 @@ export class BotItemsHost {
   /** Visible Needs you items for the owner or for a teammate on their shared bot. */
   async needsYouCounts(now: number, options: BotNeedsYouCountOptions = {}) {
     const bots = this.deps.bots()
-    const waiting = options.teammate ? undefined : this.deps.waitingActions?.()
-    const read = async (store: BotItemsRemote | null): Promise<BotNeedsYouCounts | null> =>
-      withWaitingActions(await readBotNeedsYouCounts(store, bots, now, options), waiting ?? {})
+    const read = (store: BotItemsRemote | null) =>
+      readNeedsYouWithWaiting(store, bots, now, options, this.deps.waitingActions)
     return bots.length ? this.existingStore().then(read).catch(warn) : read(null)
   }
 
