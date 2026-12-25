@@ -40,6 +40,16 @@ import {
   googleServiceLabel
 } from './google-copy'
 
+/** Whether this account pulls folders into Knowledge; false where the app has no Knowledge. */
+async function fillsKnowledge(email: string): Promise<boolean> {
+  try {
+    const folders = await window.api.orcaProfiles.octotekKnowledge.watchedFolders()
+    return folders.some((folder) => folder.drive?.account === email)
+  } catch {
+    return false
+  }
+}
+
 /**
  * One Google account in Settings › Google, styled like the GitHub accounts list: its services or its
  * first problem with that fix, Set as default, and a menu with Add a service and Remove.
@@ -111,6 +121,7 @@ export function GoogleAccountRow({
             email: nextDefault
           })
         : ''
+    const pulling = await fillsKnowledge(account.email)
     const confirmed = await confirm({
       title: t('bots.google.disconnect.title', 'Disconnect {{email}}?', {
         email: account.email
@@ -127,7 +138,13 @@ export function GoogleAccountRow({
                 'bots.google.disconnect.removeNote',
                 'Bots stop using this account here. Bot settings stay, so Connect Google turns it back on.'
               ),
-        promoted
+        promoted,
+        pulling
+          ? t(
+              'bots.google.disconnect.pulledNote',
+              'Files it pulled into Knowledge stay there until you stop their folder in Knowledge.'
+            )
+          : ''
       ]),
       confirmLabel: t('bots.google.disconnect.confirm', 'Disconnect'),
       confirmVariant: 'destructive'

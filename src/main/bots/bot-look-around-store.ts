@@ -15,7 +15,7 @@ import {
 } from '../../shared/bots/bot-insight'
 import { backgroundRunSessionIds, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 import { lookFailureIsQuiet, usageLimitNotedBefore } from './bot-look-around-failures'
-import { backgroundRunSlept } from './bot-background-run'
+import { backgroundRunSlept } from './automations/bot-background-run'
 
 export function lookAroundStoreFile(userDataPath: string): string {
   return join(userDataPath, 'bot-look-around.json')

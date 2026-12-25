@@ -14,7 +14,7 @@ import { SettingsGroup, SettingsGroupHeader } from '../section-layout/SettingsGr
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
 import { getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/workspace-cleanup-settings-search'
 import { useBotSettingsAccounts, useBotSettingsComputers } from './bot-settings-computers'
-import { BotAccountGroup, BotComputerGroup } from './BotSettingsGroups'
+import { BotAccountGroup, BotComputerGroup, LocalGoogleAccounts } from './BotSettingsGroups'
 
 /** The bots switch and this computer's bot settings, then each Orca account and each computer with bots. */
 export function BotsSettingsPane({
@@ -123,7 +123,10 @@ export function BotsSettingsPane({
         ? computers.map((computer) => (
             <BotComputerGroup key={computer.hostId} computer={computer} />
           ))
-        : null}
+        : computers
+            .filter((computer) => computer.local)
+            // Knowledge pulls from Google Drive with this sign-in, also when there are no bots.
+            .map((computer) => <LocalGoogleAccounts key={computer.hostId} computer={computer} />)}
     </div>
   )
 }

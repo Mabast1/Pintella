@@ -15,7 +15,11 @@ import type {
   AutomationLaunch
 } from '../automations/launch/automation-launch'
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
-import { awakeClock, type BackgroundRunPower, stopUntilIdle } from './bot-background-run'
+import {
+  awakeClock,
+  type BackgroundRunPower,
+  stopUntilIdle
+} from './automations/bot-background-run'
 import type { BotRunCompletion } from './bot-run-results'
 import type { BotRunSend, BotTurnEnd, BotTurnWatch } from './bot-run-turn-watch'
 import type { StandingInstructionRecords } from './standing-instruction-records'

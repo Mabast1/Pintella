@@ -15,7 +15,7 @@ import {
   noteReviewed
 } from './bot-always-on-run'
 import type { BotTurnEnd } from './bot-run-turn-watch'
-import type { LookUsageLimit } from './bot-background-run-history'
+import type { LookUsageLimit } from './automations/bot-background-run-history'
 import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
 import {
   beginRun,
@@ -39,7 +39,7 @@ import {
   startWithinLimit,
   turnFailed,
   watchBackgroundRun
-} from './bot-background-run'
+} from './automations/bot-background-run'
 import { UnsettledBotSessions } from './bot-unsettled-sessions'
 
 /** A look still going after this long awake is stopped on its host and recorded as stopped. */

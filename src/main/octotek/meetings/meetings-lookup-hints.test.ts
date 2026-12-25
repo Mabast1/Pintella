@@ -4,7 +4,7 @@ vi.mock('../../bots/bot-automation-sessions', () => ({
   botTurns: {},
   runtimeBotAutomationSessions: vi.fn()
 }))
-vi.mock('../../bots/bot-background-run', () => ({ withLimit: vi.fn() }))
+vi.mock('../../bots/automations/bot-background-run', () => ({ withLimit: vi.fn() }))
 vi.mock('../../bots/bot-chat-session', () => ({ requireStructuredHost: vi.fn() }))
 vi.mock('../../bots/bot-run-turn-watch', () => ({ watchBotTurnEnds: vi.fn() }))
 vi.mock('../../startup/main-process-state', () => ({ mainProcessState: { core: {} } }))

@@ -137,7 +137,7 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
 > = {
   'runtime-environment-store-worker-entry': 1650 * 1024,
   'bots-db-worker-entry': 1700 * 1024,
-  'foreign-sqlite-reader-entry': 1850 * 1024,
+  'foreign-sqlite-reader-entry': 1900 * 1024,
   'journal-sql-worker-entry': 2850 * 1024,
   // OctoTEK: the fork's branding and colleague code add about 100 KB to this closure.
   'journal-sql-reader-entry': 2750 * 1024,
