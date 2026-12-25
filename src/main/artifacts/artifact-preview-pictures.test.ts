@@ -1,8 +1,19 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 
-vi.mock('./artifact-preview-capture', () => ({ captureArtifactPage: vi.fn() }))
+const { captureArtifactPage } = vi.hoisted(() => ({
+  captureArtifactPage: vi.fn<(url: string) => Promise<Buffer | null>>()
+}))
+vi.mock('./artifact-preview-capture', () => ({ captureArtifactPage }))
 
-import { artifactPreviewUrl } from './artifact-preview-pictures'
+import { clearArtifactPreviewPictures } from './artifact-preview-picture-cache'
+import {
+  artifactPreviewPicture,
+  artifactPreviewUrl,
+  cancelArtifactPreviewPicture
+} from './artifact-preview-pictures'
 
 it.each([
   ['https://share.octotek.io/a/abc', false, 'https://share.octotek.io/a/abc'],
@@ -16,4 +27,49 @@ it.each([
   ['http://127.0.0.1:8787/a/abc', true, 'http://127.0.0.1:8787/a/abc']
 ])('opens only the artifact own share page: %s (loopback %s)', (shareUrl, loopback, expected) => {
   expect(artifactPreviewUrl({ slug: 'abc', shareUrl }, loopback)).toBe(expected)
+})
+
+it('skips cards that left the view, and tries again after a sign-out cut a page short', async () => {
+  const userDataPath = await mkdtemp(join(tmpdir(), 'artifact-pictures-'))
+  const pages = new Map<string, (picture: Buffer | null) => void>()
+  captureArtifactPage.mockImplementation(
+    (url) => new Promise((resolve) => pages.set(url.split('/').at(-1) ?? '', resolve))
+  )
+  const request = (slug: string) => ({
+    slug,
+    updatedAt: '1',
+    shareUrl: `https://share.octotek.io/a/${slug}`
+  })
+  const ask = (slug: string) =>
+    artifactPreviewPicture(request(slug), {
+      userDataPath,
+      proxy: () => ({ httpProxyUrl: '', httpProxyBypassRules: '' }),
+      allowLoopback: false
+    })
+  try {
+    const first = [ask('a'), ask('b')]
+    await vi.waitFor(() => expect([...pages.keys()]).toEqual(['a', 'b']))
+    const passed = ask('passed')
+    const returned = ask('returned')
+    cancelArtifactPreviewPicture(request('passed'))
+    cancelArtifactPreviewPicture(request('returned'))
+    const returnedAgain = ask('returned')
+
+    pages.get('a')?.(Buffer.from('a'))
+    await vi.waitFor(() => expect([...pages.keys()]).toEqual(['a', 'b', 'returned']))
+    expect(await passed).toBeNull()
+    pages.get('returned')?.(Buffer.from('r'))
+    expect(await returned).toBe(await returnedAgain)
+
+    await clearArtifactPreviewPictures(userDataPath)
+    pages.get('b')?.(null)
+    await Promise.all(first)
+    pages.clear()
+    const afterSignIn = ask('b')
+    await vi.waitFor(() => expect([...pages.keys()]).toEqual(['b']))
+    pages.get('b')?.(Buffer.from('b'))
+    expect(await afterSignIn).toBe('data:image/jpeg;base64,Yg==')
+  } finally {
+    await rm(userDataPath, { recursive: true, force: true })
+  }
 })

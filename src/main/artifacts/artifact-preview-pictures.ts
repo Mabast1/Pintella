@@ -37,7 +37,9 @@ export function artifactPreviewUrl(
 type Options = { userDataPath: string; proxy: () => NetworkProxySettings; allowLoopback: boolean }
 
 const failedAt = new Map<string, number>()
-const running = new Map<string, Promise<ArtifactPreviewPicture>>()
+/** `wanted` counts the cards still in view; at zero a page waiting its turn is not opened. */
+type Run = { wanted: number; picture: Promise<ArtifactPreviewPicture> }
+const running = new Map<string, Run>()
 const waiting: (() => void)[] = []
 let active = 0
 
@@ -60,12 +62,17 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+const pictureKey = ({ slug, updatedAt }: ArtifactPreviewPictureRequest): string =>
+  `${slug}\n${updatedAt}`
+
 const dataUrl = (picture: Buffer): string => `data:image/jpeg;base64,${picture.toString('base64')}`
 
 async function makePicture(
   request: ArtifactPreviewPictureRequest,
   key: string,
-  { userDataPath, proxy, allowLoopback }: Options
+  { userDataPath, proxy, allowLoopback }: Options,
+  startedIn: number,
+  isWanted: () => boolean
 ): Promise<ArtifactPreviewPicture> {
   const kept = await readArtifactPreviewPicture(userDataPath, request.slug, request.updatedAt)
   if (kept) {
@@ -75,13 +82,18 @@ async function makePicture(
   if (!url || Date.now() - (failedAt.get(key) ?? 0) < RETRY_AFTER_MS) {
     return null
   }
-  const startedIn = artifactPreviewGeneration()
-  const picture = await inTurn(async () =>
-    // Signed out while waiting: the page no longer belongs to the account on screen.
-    startedIn === artifactPreviewGeneration() ? captureArtifactPage(url, proxy()) : null
-  ).catch(() => null)
+  // Signed out: the page no longer belongs to the account on screen.
+  const isCurrent = (): boolean => startedIn === artifactPreviewGeneration()
+  let opened = false
+  const picture = await inTurn(async () => {
+    opened = isCurrent() && isWanted()
+    return opened ? captureArtifactPage(url, proxy()) : null
+  }).catch(() => null)
   if (!picture) {
-    failedAt.set(key, Date.now())
+    // A page that was never opened, or was cut short by a sign-out, has not failed.
+    if (opened && isCurrent()) {
+      failedAt.set(key, Date.now())
+    }
     return null
   }
   failedAt.delete(key)
@@ -93,12 +105,26 @@ export function artifactPreviewPicture(
   request: ArtifactPreviewPictureRequest,
   options: Options
 ): Promise<ArtifactPreviewPicture> {
-  const key = `${request.slug}\n${request.updatedAt}`
-  const existing = running.get(key)
+  const key = pictureKey(request)
+  const startedIn = artifactPreviewGeneration()
+  const runKey = `${startedIn}\n${key}`
+  const existing = running.get(runKey)
   if (existing) {
-    return existing
+    existing.wanted += 1
+    return existing.picture
   }
-  const picture = makePicture(request, key, options).finally(() => running.delete(key))
-  running.set(key, picture)
-  return picture
+  const run: Run = { wanted: 1, picture: Promise.resolve(null) }
+  running.set(runKey, run)
+  run.picture = makePicture(request, key, options, startedIn, () => run.wanted > 0).finally(() =>
+    running.delete(runKey)
+  )
+  return run.picture
+}
+
+/** A card that asked has left the view. */
+export function cancelArtifactPreviewPicture(request: ArtifactPreviewPictureRequest): void {
+  const run = running.get(`${artifactPreviewGeneration()}\n${pictureKey(request)}`)
+  if (run) {
+    run.wanted = Math.max(0, run.wanted - 1)
+  }
 }

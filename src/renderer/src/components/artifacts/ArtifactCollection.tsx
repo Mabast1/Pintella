@@ -166,7 +166,10 @@ export function ArtifactCollection({
                 deleteDisabled={deleteBusy}
                 onSelectAll={
                   layout === 'grid' && selection.headerState !== true
-                    ? selection.toggleAllVisible
+                    ? () => {
+                        selection.toggleAllVisible()
+                        restoreFocus()
+                      }
                     : undefined
                 }
                 onDelete={() => deleteAndRestoreFocus(checkedItems)}

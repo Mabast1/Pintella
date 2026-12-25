@@ -109,6 +109,8 @@ export type OrcaProfileApi = {
   artifactPreviewPicture: (
     request: ArtifactPreviewPictureRequest
   ) => Promise<ArtifactPreviewPicture>
+  /** The card left the view: its page is not opened if it is still waiting its turn. */
+  cancelArtifactPreviewPicture: (request: ArtifactPreviewPictureRequest) => Promise<void>
   /** Pintella: a colleague's Meetings tab. */
   meetingsStatus: (botId: string) => Promise<ColleagueMeetingsStatus>
   meetingDetail: (meetingId: string) => Promise<MeetingsActionResult<MeetingDetail>>

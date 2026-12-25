@@ -87,6 +87,8 @@ export const orcaProfilesApi = {
   ...octotekWorkspacesBridge,
   octotekKnowledge: octotekKnowledgeBridge,
   artifactPreviewPicture: (request) => ipcRenderer.invoke('artifacts:previewPicture', request),
+  cancelArtifactPreviewPicture: (request) =>
+    ipcRenderer.invoke('artifacts:cancelPreviewPicture', request),
   meetingsStatus: (botId) => ipcRenderer.invoke('octotekMeetings:status', botId),
   meetingDetail: (meetingId) => ipcRenderer.invoke('octotekMeetings:detail', meetingId),
   joinMeeting: (input) => ipcRenderer.invoke('octotekMeetings:join', input),

@@ -68,4 +68,5 @@ export function stubArtifactPictures(): void {
     'artifactPreviewPicture',
     async ({ slug }: { slug: string }) => PICTURES[slug] ?? null
   )
+  Reflect.set(window.api.orcaProfiles, 'cancelArtifactPreviewPicture', async () => {})
 }

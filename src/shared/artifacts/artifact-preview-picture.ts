@@ -1,4 +1,7 @@
-export const ARTIFACT_PREVIEW_IPC_CHANNELS = ['artifacts:previewPicture'] as const
+export const ARTIFACT_PREVIEW_IPC_CHANNELS = [
+  'artifacts:previewPicture',
+  'artifacts:cancelPreviewPicture'
+] as const
 
 /** One artifact's still picture for a grid card; a new `updatedAt` means a new picture. */
 export type ArtifactPreviewPictureRequest = {

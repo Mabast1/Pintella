@@ -90,6 +90,7 @@ export function createWebOrcaProfilesApi(): Partial<PreloadApi> {
       octotekKnowledge: webOctotekKnowledgeApi,
       // The browser fallback has no hidden window to draw a page in; cards show the drawn document.
       artifactPreviewPicture: async () => null,
+      cancelArtifactPreviewPicture: async () => {},
       // Meetings run in the desktop app only.
       meetingsStatus: async () => ({ available: false, reason: MEETINGS_OFF }),
       meetingDetail: async () => ({ ok: false, error: MEETINGS_OFF }),

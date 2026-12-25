@@ -1,7 +1,10 @@
 // Pintella: still pictures for the Artifacts grid. Every argument is checked here.
 import { app } from 'electron'
 import type { ArtifactPreviewPictureRequest } from '../../../shared/artifacts/artifact-preview-picture'
-import { artifactPreviewPicture } from '../../artifacts/artifact-preview-pictures'
+import {
+  artifactPreviewPicture,
+  cancelArtifactPreviewPicture
+} from '../../artifacts/artifact-preview-pictures'
 import type { Store } from '../../persistence/loading-store/store'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 
@@ -38,5 +41,11 @@ export function registerArtifactPreviewHandlers(
           allowLoopback: !app.isPackaged
         })
       : null
+  })
+  ipc.handle('artifacts:cancelPreviewPicture', (_event, value: unknown) => {
+    const request = readRequest(value)
+    if (request) {
+      cancelArtifactPreviewPicture(request)
+    }
   })
 }

@@ -17,18 +17,36 @@ export function useArtifactPreviewPicture(
     if (!card || expired) {
       return
     }
-    let current = true
+    const request = { slug, updatedAt, shareUrl }
+    // The latest ask still waiting for an answer; cleared once answered or canceled.
+    let asking: symbol | null = null
+    const cancel = (): void => {
+      if (asking) {
+        asking = null
+        void window.api.orcaProfiles.cancelArtifactPreviewPicture(request).catch(() => {})
+      }
+    }
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) {
+        if (!entries.at(-1)?.isIntersecting) {
+          cancel()
           return
         }
-        observer.disconnect()
+        if (asking) {
+          return
+        }
+        const ask = Symbol('ask')
+        asking = ask
         void window.api.orcaProfiles
-          .artifactPreviewPicture({ slug, updatedAt, shareUrl })
+          .artifactPreviewPicture(request)
           .catch(() => null)
           .then((picture) => {
-            if (current) {
+            if (asking !== ask) {
+              return
+            }
+            asking = null
+            if (picture) {
+              observer.disconnect()
               setLoaded({ key, picture })
             }
           })
@@ -37,7 +55,7 @@ export function useArtifactPreviewPicture(
     )
     observer.observe(card)
     return () => {
-      current = false
+      cancel()
       observer.disconnect()
     }
   }, [card, expired, key, shareUrl, slug, updatedAt])
