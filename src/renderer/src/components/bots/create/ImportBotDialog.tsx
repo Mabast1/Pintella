@@ -56,12 +56,14 @@ export function ImportBotDialog({
   dismissRef,
   open,
   onOpenChange,
-  onCreated
+  onCreated,
+  onOpened
 }: {
   dismissRef?: BotDialogDismissRef
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated?: (bot: Bot) => void
+  onOpened?: (bot: Bot) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const hostChoice = useBotCreateHost(open)
@@ -211,10 +213,11 @@ export function ImportBotDialog({
           importFrom
         }).then(picture.saveUpload)
       )
+      onCreated?.(bot)
       const opened = await openCreatedBot(bot)
       close()
       if (opened) {
-        onCreated?.(bot)
+        onOpened?.(bot)
       }
     } catch (error) {
       if (!nameField.report(error)) {
