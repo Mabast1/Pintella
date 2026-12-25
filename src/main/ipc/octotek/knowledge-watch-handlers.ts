@@ -1,12 +1,8 @@
 // OctoTEK: IPC for watched folders and the live Google Drive search of the Knowledge page.
 import { shell } from 'electron'
-import type { KbResult } from '../../../shared/octotek/knowledge'
-import {
-  isDriveFileUrl,
-  isDriveId,
-  type KbDriveFolderQuery
-} from '../../../shared/octotek/knowledge-drive'
-import type { KbWatchSource } from '../../../shared/octotek/knowledge-watch'
+import type { KbResult } from '#shared/octotek/knowledge'
+import { isDriveFileUrl, isDriveId, type KbDriveFolderQuery } from '#shared/octotek/knowledge-drive'
+import type { KbWatchSource } from '#shared/octotek/knowledge-watch'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { filePathArg, idArg, queryArg, scopeArg } from './knowledge-handler-args'
 

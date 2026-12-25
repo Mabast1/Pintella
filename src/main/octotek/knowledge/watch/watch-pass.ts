@@ -1,8 +1,8 @@
 // OctoTEK: one check of a watched folder: what is new or changed goes to Knowledge, what moved is
 // moved, and what is gone goes to the Trash, unless so much is gone at once that a person must say so.
 import { createHash } from 'node:crypto'
-import { kbMimeForName } from '../../../../shared/octotek/knowledge'
-import type { KbWatchProblem } from '../../../../shared/octotek/knowledge-watch'
+import { kbMimeForName } from '#shared/octotek/knowledge'
+import type { KbWatchProblem } from '#shared/octotek/knowledge-watch'
 import { isFileGone, type WatchedFile, type WatchScan } from './watch-scan'
 import { type FailedMoves, isMovable, moveFile, takeKnownMoves } from './watch-moves'
 import { folderOf, nameOf, Stop, TARGET_GONE, watchTarget, type WatchCalls } from './watch-target'
@@ -11,11 +11,13 @@ import type { WatchRead } from './watch-file-reader'
 import type { WatchedFileRecord, WatchIndex, WatchRecord } from './watch-state'
 
 export type WatchPassInput = {
-  record: Pick<WatchRecord, 'name' | 'targetId'>
+  record: Pick<WatchRecord, 'name' | 'targetId' | 'drive'>
   index: WatchIndex
   scan: WatchScan
   calls: WatchCalls
   read: (file: WatchedFile) => Promise<WatchRead>
+  /** Whether another watched folder brought this item in: two of them would undo each other. */
+  heldElsewhere: (itemId: string) => Promise<boolean>
   /** The person's answer to a held removal; null when there was none. */
   removal: 'remove' | 'keep' | null
   /** The watch ends and takes everything it brought with it. */
@@ -40,7 +42,9 @@ export type WatchPassResult = {
   problems: KbWatchProblem[]
 }
 
-const SAVE_EVERY = 25
+/** What was sent and not saved is forgotten in a crash, so only a long list is saved less often. */
+const saveEvery = (index: WatchIndex): number => (Object.keys(index.files).length > 1000 ? 25 : 1)
+
 export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResult> {
   const { index, scan, record } = input
   const result: WatchPassResult = {
@@ -94,6 +98,9 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
           return { itemId: null, leftOut: there.error }
         }
         if (there.value && there.value.kind !== 'file') {
+          return { itemId: null, leftOut: 'name_taken' }
+        }
+        if (there.value && (await input.heldElsewhere(there.value.id))) {
           return { itemId: null, leftOut: 'name_taken' }
         }
         itemId = there.value?.id ?? null
@@ -192,7 +199,7 @@ export async function runWatchPass(input: WatchPassInput): Promise<WatchPassResu
           ? index.files[file.path]
           : await send(file.path, known, sha256, read.bytes)
       index.files[file.path] = { itemId: kept.itemId, leftOut: kept.leftOut, ...stamp }
-      if ((done + 1) % SAVE_EVERY === 0) {
+      if ((done + 1) % saveEvery(index) === 0) {
         await input.save()
       }
     }

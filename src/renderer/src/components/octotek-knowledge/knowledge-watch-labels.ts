@@ -1,6 +1,6 @@
 // OctoTEK: plain words for folders that are kept up to date.
 import type { Translate } from '@/i18n/use-translate'
-import type { KbWatchedFolder } from '../../../../shared/octotek/knowledge-watch'
+import type { KbWatchedFolder } from '#shared/octotek/knowledge-watch'
 import { kbErrorText } from './knowledge-labels'
 import { kbCount, kbImportWhen } from './knowledge-import-numbers'
 

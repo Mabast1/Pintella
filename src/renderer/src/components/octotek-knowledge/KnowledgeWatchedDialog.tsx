@@ -11,10 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  kbWatchNeedsPerson,
-  type KbWatchedFolder
-} from '../../../../shared/octotek/knowledge-watch'
+import { kbWatchNeedsPerson, type KbWatchedFolder } from '#shared/octotek/knowledge-watch'
 import { kbImportReasonText } from './knowledge-import-labels'
 import { kbCount } from './knowledge-import-numbers'
 import { kbWatchStateText } from './knowledge-watch-labels'
@@ -99,7 +96,7 @@ function Watched({
               {folder.drive
                 ? t(
                     'octotek.knowledge.watch.stopDrive',
-                    'Stop pulling this folder? Its files in Knowledge move to the Trash, because Google does not allow keeping them. Nothing changes in Google Drive.'
+                    'Stop pulling this folder? Its files in Knowledge move to the Trash. Nothing changes in Google Drive.'
                   )
                 : t(
                     'octotek.knowledge.watch.stopFolder',

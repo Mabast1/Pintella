@@ -1,5 +1,5 @@
 // A small stand-in for the knowledge service, with the rules watched folders depend on.
-import type { KbItem, KbResult } from '../../../../shared/octotek/knowledge'
+import type { KbItem, KbResult } from '#shared/octotek/knowledge'
 import type { WatchCalls } from './watch-target'
 
 type Row = {

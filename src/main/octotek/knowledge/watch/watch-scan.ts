@@ -2,12 +2,12 @@
 // because files that are gone are taken out of Knowledge.
 import { lstat, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { KB_MAX_FILE_BYTES, kbMimeForName } from '../../../../shared/octotek/knowledge'
+import { KB_MAX_FILE_BYTES, kbMimeForName } from '#shared/octotek/knowledge'
 import {
   KB_IMPORT_NAME_MAX_LENGTH,
   KB_IMPORT_PATH_MAX_LENGTH
-} from '../../../../shared/octotek/knowledge-imports'
-import { isGoogleLinkFile, type KbWatchProblem } from '../../../../shared/octotek/knowledge-watch'
+} from '#shared/octotek/knowledge-imports'
+import { isGoogleLinkFile, type KbWatchProblem } from '#shared/octotek/knowledge-watch'
 import {
   countImportFile,
   entryKind,

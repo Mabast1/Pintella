@@ -1,5 +1,5 @@
 // OctoTEK: the Knowledge side of one check: calls that may end it, and the folders it fills there.
-import type { KbItem, KbResult } from '../../../../shared/octotek/knowledge'
+import type { KbItem, KbResult } from '#shared/octotek/knowledge'
 import type { KnowledgeApi } from '../knowledge-client'
 import type { WatchIndex, WatchRecord } from './watch-state'
 

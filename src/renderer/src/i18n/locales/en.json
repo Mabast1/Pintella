@@ -32882,7 +32882,8 @@
         "remove": "Remove from this computer",
         "revoke": "Remove and revoke at Google",
         "promotes": "{{email}} becomes the default.",
-        "removeOneNote": "Bots stop using this account here."
+        "removeOneNote": "Bots stop using this account here.",
+        "pulledNote": "Files it pulled into Knowledge stay there until you stop their folder in Knowledge."
       },
       "reconnect": "Reconnect",
       "thisComputer": "this computer",
@@ -37439,7 +37440,7 @@
         "leftOut_one": "{{shown}} file left out",
         "leftOut_other": "{{shown}} files left out",
         "into": "Into \"{{folder}}\"",
-        "stopDrive": "Stop pulling this folder? Its files in Knowledge move to the Trash, because Google does not allow keeping them. Nothing changes in Google Drive.",
+        "stopDrive": "Stop pulling this folder? Its files in Knowledge move to the Trash. Nothing changes in Google Drive.",
         "stopFolder": "Stop updating this folder? Its files stay in Knowledge as they are now.",
         "stop": "Stop",
         "goOn": "Go on",

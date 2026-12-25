@@ -1,10 +1,6 @@
 // Invented folders kept up to date, and Google Drive answers, for the Knowledge fixtures.
-import type {
-  KbDriveAnswer,
-  KbDriveFile,
-  KbDriveFolders
-} from '../../../../shared/octotek/knowledge-drive'
-import type { KbWatchedFolder, KbWatchPreview } from '../../../../shared/octotek/knowledge-watch'
+import type { KbDriveAnswer, KbDriveFile, KbDriveFolders } from '#shared/octotek/knowledge-drive'
+import type { KbWatchedFolder, KbWatchPreview } from '#shared/octotek/knowledge-watch'
 import { OPERATIONS, uuid } from './knowledge-fixture-data'
 import { IMPORT_PREVIEW } from './knowledge-import-fixture-data'
 

@@ -3,14 +3,14 @@ import { realpath } from 'node:fs'
 import { promisify } from 'node:util'
 import { basename, join, parse, resolve } from 'node:path'
 import { app } from 'electron'
-import type { KbResult } from '../../../../shared/octotek/knowledge'
-import type { KbImportEntry } from '../../../../shared/octotek/knowledge-imports'
+import type { KbResult } from '#shared/octotek/knowledge'
+import type { KbImportEntry } from '#shared/octotek/knowledge-imports'
 import {
   kbWatchProvider,
   type KbWatchedFolder,
   type KbWatchPreview,
   type KbWatchSource
-} from '../../../../shared/octotek/knowledge-watch'
+} from '#shared/octotek/knowledge-watch'
 import { currentAccount } from '../../workspaces/desktop-workspaces'
 import { connect, getKnowledgeStatus, type KnowledgeScope } from '../desktop-knowledge'
 import { planImportOf } from '../desktop-knowledge-imports'

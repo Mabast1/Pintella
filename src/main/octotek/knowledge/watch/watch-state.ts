@@ -3,8 +3,8 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { isFileMissing } from '../../../../shared/errors/errno-code'
-import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
+import { isFileMissing } from '#shared/errors/errno-code'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 
 const RecordSchema = lazyZodSchema(() =>
   z.object({
@@ -46,7 +46,9 @@ const FileSchema = lazyZodSchema(() =>
     /** When a check first found the file gone. */
     goneAt: z.number().optional(),
     /** The person was asked about removing it, so an answer covers it. */
-    asked: z.boolean().optional()
+    asked: z.boolean().optional(),
+    /** Gone from Drive, and the person kept it; it still leaves Knowledge when the watch ends. */
+    kept: z.boolean().optional()
   })
 )
 const IndexSchema = lazyZodSchema(() =>
@@ -125,6 +127,17 @@ export class WatchStore {
 
   writeIndex = (id: string, index: WatchIndex): Promise<void> =>
     this.write(this.indexPath(id), index)
+
+  /** Whether one of these watched folders brought an item in. */
+  async holds(ids: readonly string[], itemId: string): Promise<boolean> {
+    for (const id of ids) {
+      const files = Object.values((await this.readIndex(id))?.files ?? {})
+      if (files.some((file) => file.itemId === itemId)) {
+        return true
+      }
+    }
+    return false
+  }
 
   removeIndex = (id: string): Promise<void> => rm(this.indexPath(id), { force: true })
 }

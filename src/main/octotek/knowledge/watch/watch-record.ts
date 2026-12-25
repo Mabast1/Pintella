@@ -11,7 +11,7 @@ import {
   type KbWatchedFolder,
   type KbWatchProblem,
   type KbWatchState
-} from '../../../../shared/octotek/knowledge-watch'
+} from '#shared/octotek/knowledge-watch'
 import type { WatchRead } from './watch-file-reader'
 import type { WatchCalls } from './watch-target'
 import type { WatchedFile, WatchScan } from './watch-scan'

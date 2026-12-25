@@ -11,14 +11,14 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { kbServerError } from '../../../../shared/octotek/knowledge'
-import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
-import type { KbImportPreview } from '../../../../shared/octotek/knowledge-imports'
+import { kbServerError } from '#shared/octotek/knowledge'
+import type { KbScope } from '#shared/octotek/knowledge-bridge'
+import type { KbImportPreview } from '#shared/octotek/knowledge-imports'
 import type {
   KbWatchedFolder,
   KbWatchPreview,
   KbWatchSource
-} from '../../../../shared/octotek/knowledge-watch'
+} from '#shared/octotek/knowledge-watch'
 import { KnowledgePlanFacts } from './KnowledgePlanFacts'
 import { kb, type KbCrumb } from './knowledge-client'
 import { kbCount } from './knowledge-import-numbers'

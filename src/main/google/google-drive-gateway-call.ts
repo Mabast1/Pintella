@@ -3,9 +3,9 @@
 // apps that cannot show Google's approval questions; it leaves out what would need one, such as
 // files owned by another company.
 import { z } from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import type { KbDriveTrouble } from '../../shared/octotek/knowledge-drive'
-import { GOOGLE_SERVICE_INFO } from '../../shared/google/google-scopes'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import type { KbDriveTrouble } from '#shared/octotek/knowledge-drive'
+import { GOOGLE_SERVICE_INFO } from '#shared/google/google-scopes'
 import {
   defaultGoogleTokenDeps,
   googleAccessToken,

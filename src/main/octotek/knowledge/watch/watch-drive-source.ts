@@ -1,7 +1,7 @@
 // OctoTEK: a watched folder in Google Drive, read through Google's gateway as the person. It answers
 // the same questions as a folder on this computer, so both are kept current by the same check.
 import { extname } from 'node:path'
-import { KB_MAX_FILE_BYTES, kbMimeForName } from '../../../../shared/octotek/knowledge'
+import { KB_MAX_FILE_BYTES, kbMimeForName } from '#shared/octotek/knowledge'
 import {
   downloadDriveFile,
   DRIVE_FOLDER_MIME,

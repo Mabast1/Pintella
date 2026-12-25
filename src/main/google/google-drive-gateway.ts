@@ -1,7 +1,7 @@
 // OctoTEK: what Knowledge asks Google Drive: a live search, the folders to pick from, everything
 // under one folder, and a file's bytes. Search answers are never written to disk or kept.
 import { z } from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   driveFolderIdOfLink,
   isDriveFileUrl,
@@ -10,7 +10,7 @@ import {
   type KbDriveFolderQuery,
   type KbDriveFolders,
   type KbDriveTrouble
-} from '../../shared/octotek/knowledge-drive'
+} from '#shared/octotek/knowledge-drive'
 import type { GoogleTokenDeps } from './google-account-tokens'
 import {
   callDrive,

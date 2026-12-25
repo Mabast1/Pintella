@@ -2,12 +2,12 @@
 // Folders in Google Drive are checked less often, because every look costs requests.
 // Sync apps and network drives do not report changes reliably, so folders are looked through instead.
 import { randomUUID } from 'node:crypto'
-import type { KbResult } from '../../../../shared/octotek/knowledge'
+import type { KbResult } from '#shared/octotek/knowledge'
 import {
   KB_WATCH_LIST_LOST,
   type KbWatchedFolder,
   type KbWatchState
-} from '../../../../shared/octotek/knowledge-watch'
+} from '#shared/octotek/knowledge-watch'
 import { ImportSourceError } from '../import-folder-source'
 import { newLive, type Live } from './watch-live'
 import { runWatchPass, type WatchPassInput } from './watch-pass'
@@ -128,7 +128,7 @@ export class KnowledgeWatchService {
 
   /**
    * Stops watching. Files from this computer stay in Knowledge. Files pulled from Google Drive leave
-   * it, because Google does not let an app keep them after the connection ends.
+   * it: Google's rules on copies that outlive the connection are strict.
    */
   async remove(id: string): Promise<void> {
     const { record, live } = await this.own(id)
@@ -280,12 +280,14 @@ export class KnowledgeWatchService {
         record.paused ||
         (record.ending === true) !== ending ||
         !this.records.some((other) => other.id === record.id)
+      const others = this.records.filter((other) => other !== record).map(({ id }) => id)
       const result = await runWatchPass({
         record,
         index,
         scan,
         calls: this.deps.callsFor(record),
         read: (file) => this.deps.read(record, file),
+        heldElsewhere: (itemId) => this.deps.store.holds(others, itemId),
         removal,
         ending,
         retryLeftOut: retry,
@@ -332,7 +334,5 @@ export class KnowledgeWatchService {
     }
   }
 
-  private saveRecords(): Promise<void> {
-    return this.deps.store.writeFolders(this.records)
-  }
+  private saveRecords = (): Promise<void> => this.deps.store.writeFolders(this.records)
 }

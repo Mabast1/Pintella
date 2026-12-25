@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { BOTS_GOOGLE_SECTION_ID } from '@/components/settings/bots/bot-settings-section-ids'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
-import type { KbDriveTrouble } from '../../../../shared/octotek/knowledge-drive'
+import type { KbDriveTrouble } from '#shared/octotek/knowledge-drive'
 import { kb } from './knowledge-client'
 import { kbWatchErrorText } from './knowledge-watch-labels'
 

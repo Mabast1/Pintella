@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -161,6 +161,68 @@ describe('a watched folder in Google Drive', () => {
     await check()
     expect(downloads).toEqual(['b:export'])
     expect(kb.tree()).toContain('Policies/b.txt.docx@2')
+  })
+
+  it('still takes out files a person kept when the folder is stopped', async () => {
+    put('a', 'a.txt')
+    await add()
+    await check()
+    drive.delete('a')
+    await check(2)
+    const { id } = await only()
+    await watch.checkNow(id, 'keep')
+    await check(3)
+    expect(kb.tree()).toEqual(['Policies/', 'Policies/a.txt@1'])
+    expect((await only()).state).toBe('current')
+    await watch.remove(id)
+    await check()
+    expect(kb.tree()).toEqual([])
+  })
+
+  it('takes out what it sent also after the app ended in the middle of a check', async () => {
+    put('a', 'a.txt')
+    put('b', 'b.txt')
+    await add()
+    const { id } = await only()
+    const index = join(scratch, 'state', `${id}.json`)
+    let atCrash = ''
+    const { download } = calls
+    calls.download = async (...args) => {
+      atCrash = await readFile(index, 'utf8')
+      return download(...args)
+    }
+    await check()
+    calls.download = download
+    await writeFile(index, atCrash)
+    kb.rows.find((row) => row.name === 'b.txt')!.trashed = true
+    await watch.remove(id)
+    await check()
+    expect(kb.tree()).toEqual([])
+  })
+
+  it('leaves a file alone that another watched folder brought in', async () => {
+    put('a', 'a.txt')
+    await add()
+    await check()
+    put('other', 'Policies', { mimeType: DRIVE_FOLDER_MIME, parentId: 'elsewhere' })
+    await watch.add({
+      path: 'Google Drive / Other / Policies',
+      name: 'Policies',
+      drive: { folderId: 'other', account: 'ava@harbor.test', trail: ['elsewhere'] },
+      scope: 'organization',
+      orgId: 'org',
+      orgName: 'Harbor',
+      userId: 'me',
+      targetId: 'target',
+      targetName: 'Operations'
+    })
+    put('a2', 'a.txt', { parentId: 'other', text: 'from the other' })
+    await check()
+    const second = (await watch.list())[1]
+    expect(second).toMatchObject({ files: 0, problems: [{ path: 'a.txt', reason: 'name_taken' }] })
+    await watch.remove(second.id)
+    await check()
+    expect(kb.tree()).toEqual(['Policies/', 'Policies/a.txt@1'])
   })
 
   it('keeps the history of a file that was renamed, moved and edited', async () => {

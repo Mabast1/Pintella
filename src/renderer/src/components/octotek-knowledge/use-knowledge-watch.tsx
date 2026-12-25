@@ -5,13 +5,14 @@ import { AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
+import type { KbScope } from '#shared/octotek/knowledge-bridge'
 import {
   kbWatchNeedsPerson,
   type KbWatchedFolder,
   type KbWatchSource
-} from '../../../../shared/octotek/knowledge-watch'
+} from '#shared/octotek/knowledge-watch'
 import { KnowledgeDriveDialog } from './KnowledgeDriveDialog'
 import { KnowledgeWatchDialog } from './KnowledgeWatchDialog'
 import { KnowledgeWatchedDialog } from './KnowledgeWatchedDialog'
@@ -50,7 +51,9 @@ export function useKnowledgeWatch(options: {
   const t = useTranslate()
   const [folders, setFolders] = useState<KbWatchedFolder[]>([])
   const [open, setOpen] = useState<Open | null>(null)
-  const [driveLiveSearch, setDriveLiveSearch] = useState(readDriveLiveSearch)
+  const userId = useAppStoreKey('orcaProfileAuthStatus', (auth) => auth?.cloud?.userId ?? '')
+  const [chosen, setChosen] = useState<{ userId: string; on: boolean } | null>(null)
+  const driveLiveSearch = chosen?.userId === userId ? chosen.on : readDriveLiveSearch(userId)
   const changed = useRef(onChanged)
   const seen = useRef<string | null>(null)
   useEffect(() => {
@@ -106,7 +109,10 @@ export function useKnowledgeWatch(options: {
         })
     }, []),
     openDrive: useCallback((target) => setOpen({ kind: 'drive', target }), []),
-    openList: useCallback(() => setOpen({ kind: 'list' }), []),
+    openList: useCallback(() => {
+      setOpen({ kind: 'list' })
+      void refresh()
+    }, [refresh]),
     driveLiveSearch: enabled && driveLiveSearch,
     row:
       waiting.length === 0 ? null : (
@@ -130,8 +136,8 @@ export function useKnowledgeWatch(options: {
           target={open.target}
           liveSearch={driveLiveSearch}
           onLiveSearch={(on) => {
-            setDriveLiveSearch(on)
-            saveDriveLiveSearch(on)
+            setChosen({ userId, on })
+            saveDriveLiveSearch(userId, on)
           }}
           onPick={(source, name) =>
             open.target && setOpen({ kind: 'add', source, name, target: open.target })

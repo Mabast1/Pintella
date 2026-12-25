@@ -40,7 +40,7 @@ type Canned = {
 export function stub({ status, rows, listError, overrides }: Canned): () => void {
   return () => {
     // Kept in the browser, so one fixture would change the next.
-    saveDriveLiveSearch(false)
+    saveDriveLiveSearch('usr_1', false)
     const answer = (parentId: string | null, trashed: boolean): KbItem[] =>
       rows ? rows(parentId, trashed) : parentId === null ? DEPARTMENTS : OPERATIONS_ROWS
     const api: OctotekKnowledgeApi = {

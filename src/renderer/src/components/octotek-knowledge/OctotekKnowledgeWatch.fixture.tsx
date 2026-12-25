@@ -1,5 +1,5 @@
 import React from 'react'
-import { defineFixture } from '../../component-fixtures/component-fixture'
+import { defineFixture } from '@/component-fixtures/component-fixture'
 import KnowledgePage from './KnowledgePage'
 import { KnowledgeDriveDialog } from './KnowledgeDriveDialog'
 import { KnowledgeWatchDialog } from './KnowledgeWatchDialog'
@@ -113,7 +113,7 @@ export const searchWithDrive = defineFixture({
   width: 1180,
   setup: () => {
     stub({ status: ORG_STATUS, overrides: { driveSearch: () => ok(DRIVE_ANSWER) } })()
-    saveDriveLiveSearch(true)
+    saveDriveLiveSearch('usr_1', true)
   },
   interact: () => new Promise((resolve) => setTimeout(resolve, 1300)),
   render: () => <Page query="sterilization" />

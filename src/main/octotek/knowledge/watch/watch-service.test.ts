@@ -359,9 +359,11 @@ describe('watched folders', () => {
 describe('holdsRemoval', () => {
   it('asks when everything or a large share is gone', () => {
     expect(holdsRemoval(1, 1, false)).toBe(true)
-    expect(holdsRemoval(9, 12, true)).toBe(false)
+    expect(holdsRemoval(9, 20, true)).toBe(false)
     expect(holdsRemoval(30, 100, true)).toBe(true)
     expect(holdsRemoval(20, 100, true)).toBe(false)
+    expect(holdsRemoval(6, 8, true)).toBe(true)
+    expect(holdsRemoval(2, 3, true)).toBe(false)
     expect(holdsRemoval(0, 0, false)).toBe(false)
   })
 })
