@@ -60,6 +60,54 @@ export const narrow = defineFixture({
   )
 })
 
+export const gridFolder = defineFixture({
+  width: 1180,
+  store: SIGNED_IN,
+  setup: stub({ status: ORG_STATUS, layout: 'grid' }),
+  interact: settle,
+  render: () => (
+    <Frame>
+      <KnowledgePage start={IN_OPERATIONS} />
+    </Frame>
+  )
+})
+
+export const gridTop = defineFixture({
+  width: 1180,
+  store: SIGNED_IN,
+  setup: stub({ status: ORG_STATUS, layout: 'grid' }),
+  interact: settle,
+  render: () => (
+    <Frame>
+      <KnowledgePage />
+    </Frame>
+  )
+})
+
+export const gridNarrow = defineFixture({
+  width: 560,
+  store: SIGNED_IN,
+  setup: stub({ status: ORG_STATUS, layout: 'grid' }),
+  interact: settle,
+  render: () => (
+    <Frame>
+      <KnowledgePage start={IN_OPERATIONS} />
+    </Frame>
+  )
+})
+
+export const gridLoading = defineFixture({
+  width: 1180,
+  store: SIGNED_IN,
+  setup: stub({ status: ORG_STATUS, layout: 'grid', overrides: { list: () => never() } }),
+  interact: settle,
+  render: () => (
+    <Frame>
+      <KnowledgePage />
+    </Frame>
+  )
+})
+
 export const rowMenu = defineFixture({
   width: 1180,
   store: SIGNED_IN,

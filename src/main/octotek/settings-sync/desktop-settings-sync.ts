@@ -117,7 +117,7 @@ export function startOctotekSettingsSync(store: Store): void {
       // Only edits made in Settings count; startup and side-effect writes never reach the account.
       // First-run setup picks on a new computer never beat the account's look.
       const stopSettings = onUserSettingsSet((updates) => {
-        if (store.getOnboarding().closedAt !== null) {
+        if (store.parts.preferences.getOnboarding().closedAt !== null) {
           listener(updates)
         }
       })

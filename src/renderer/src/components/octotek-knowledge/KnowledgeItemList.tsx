@@ -1,15 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { LIST_TABLE_HEADER_CLASS } from '@/lib/list-interaction/list-table-layout'
 import type { KbItem } from '../../../../shared/octotek/knowledge'
-import {
-  KNOWLEDGE_GRID_CLASS,
-  KNOWLEDGE_HIDE_NARROW,
-  KNOWLEDGE_ROW_ATTRIBUTE,
-  KnowledgeItemRow
-} from './KnowledgeItemRow'
+import { KNOWLEDGE_GRID_CLASS, KNOWLEDGE_HIDE_NARROW, KnowledgeItemRow } from './KnowledgeItemRow'
 import type { KbItemActionHandler } from './knowledge-item-actions'
+import { useKnowledgeItemFocus } from './use-knowledge-item-focus'
 
 function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
@@ -43,51 +39,8 @@ export function KnowledgeItemList({
   onAction: KbItemActionHandler
 }): React.JSX.Element {
   const t = useTranslate()
-  const gridRef = useRef<HTMLDivElement>(null)
-  const [focusedId, setFocusedId] = useState<string | null>(null)
-  const ordered = [...shared, ...items]
-  const tabStopId =
-    (focusedId && ordered.some((item) => item.id === focusedId) ? focusedId : null) ??
-    highlightId ??
-    ordered[0]?.id ??
-    null
-
-  useEffect(() => {
-    if (!highlightId) {
-      return
-    }
-    const row = gridRef.current?.querySelector<HTMLElement>(
-      `[${KNOWLEDGE_ROW_ATTRIBUTE}="${CSS.escape(highlightId)}"]`
-    )
-    row?.scrollIntoView({ block: 'nearest' })
-    row?.focus({ preventScroll: true })
-  }, [highlightId])
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    const target = event.target
-    if (!(target instanceof HTMLElement) || !target.hasAttribute(KNOWLEDGE_ROW_ATTRIBUTE)) {
-      return
-    }
-    const rows = Array.from(
-      gridRef.current?.querySelectorAll<HTMLElement>(`[${KNOWLEDGE_ROW_ATTRIBUTE}]`) ?? []
-    )
-    const index = rows.indexOf(target)
-    const next =
-      event.key === 'ArrowDown'
-        ? Math.min(index + 1, rows.length - 1)
-        : event.key === 'ArrowUp'
-          ? Math.max(index - 1, 0)
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? rows.length - 1
-              : null
-    if (next === null || index === -1) {
-      return
-    }
-    event.preventDefault()
-    rows[next]?.focus()
-  }
+  const count = shared.length + items.length
+  const { tabStopId, gridProps } = useKnowledgeItemFocus(shared, items, highlightId)
 
   const row = (item: KbItem, last: boolean): React.JSX.Element => (
     <KnowledgeItemRow
@@ -104,21 +57,11 @@ export function KnowledgeItemList({
 
   return (
     <div
-      ref={gridRef}
+      {...gridProps}
       role="grid"
       aria-label={label}
-      aria-rowcount={ordered.length}
+      aria-rowcount={count}
       className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
-      onKeyDown={onKeyDown}
-      onFocus={(event) => {
-        const id =
-          event.target instanceof HTMLElement
-            ? event.target.getAttribute(KNOWLEDGE_ROW_ATTRIBUTE)
-            : null
-        if (id) {
-          setFocusedId(id)
-        }
-      }}
     >
       <div role="row" className={cn(KNOWLEDGE_GRID_CLASS, LIST_TABLE_HEADER_CLASS)}>
         <span role="columnheader">{t('octotek.knowledge.column.name', 'Name')}</span>

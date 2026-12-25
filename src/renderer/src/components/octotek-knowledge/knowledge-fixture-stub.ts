@@ -1,6 +1,7 @@
 // Canned answers of the main process for the Knowledge fixtures.
 import type { KbItem, KbStatus } from '../../../../shared/octotek/knowledge'
 import type { OctotekKnowledgeApi } from '../../../../shared/octotek/knowledge-bridge'
+import { saveItemLayout, type ItemLayout } from '../item-grid/use-item-layout'
 import { crumbOf } from './knowledge-client'
 import {
   ACCESS,
@@ -34,13 +35,15 @@ type Canned = {
   status: KbStatus
   rows?: (parentId: string | null, trashed: boolean) => KbItem[]
   listError?: string
+  layout?: ItemLayout
   overrides?: Partial<OctotekKnowledgeApi>
 }
 
-export function stub({ status, rows, listError, overrides }: Canned): () => void {
+export function stub({ status, rows, listError, layout = 'list', overrides }: Canned): () => void {
   return () => {
     // Kept in the browser, so one fixture would change the next.
     saveDriveLiveSearch('usr_1', false)
+    saveItemLayout('knowledge', layout)
     const answer = (parentId: string | null, trashed: boolean): KbItem[] =>
       rows ? rows(parentId, trashed) : parentId === null ? DEPARTMENTS : OPERATIONS_ROWS
     const api: OctotekKnowledgeApi = {

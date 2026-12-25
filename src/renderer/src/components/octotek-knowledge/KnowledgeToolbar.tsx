@@ -3,6 +3,8 @@ import { ChevronRight, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { ItemLayoutSwitch } from '@/components/item-grid/ItemLayoutSwitch'
+import type { ItemLayout } from '@/components/item-grid/use-item-layout'
 import { RailPageSearch } from '@/components/rail-page/RailPageSearch'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { useTranslate } from '@/i18n/use-translate'
@@ -18,6 +20,8 @@ export function KnowledgeToolbar({
   rootName,
   trail,
   place,
+  layout,
+  onLayout,
   query,
   onQuery,
   onNavigate,
@@ -26,6 +30,8 @@ export function KnowledgeToolbar({
   rootName: string
   trail: readonly KbCrumb[]
   place: 'browse' | 'trash' | 'search'
+  layout: ItemLayout
+  onLayout: (layout: ItemLayout) => void
   query: string
   onQuery: (text: string) => void
   /** Goes to a step of the path; -1 is the top level. */
@@ -82,6 +88,8 @@ export function KnowledgeToolbar({
       }
       end={
         <>
+          {/* Search results are passages of text, which only read well as a list. */}
+          {place === 'search' ? null : <ItemLayoutSwitch layout={layout} onChange={onLayout} />}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

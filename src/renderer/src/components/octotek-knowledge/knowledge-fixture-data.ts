@@ -111,7 +111,7 @@ export const SHARED_WITH_ME: KbItem[] = [
 ]
 
 export const OPERATIONS_ROWS: KbItem[] = [
-  item(1, 'Vendor contracts', { access: 'restricted' }),
+  item(1, 'Vendor contracts', { access: 'restricted', open: false }),
   item(2, 'Opening and closing checklists', { access: 'shared' }),
   file(3, 'Employee handbook 2026.pdf', 2_480_000),
   file(4, 'Sterilization protocol.docx', 412_000, 'processing'),

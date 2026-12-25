@@ -6,9 +6,24 @@
   --octotek-ivory: #f6ede6;
   --octotek-charcoal: #2a2530;
   --octotek-selection: color-mix(in srgb, var(--octotek-pink) 26%, transparent);
+  /* Drawn documents on grid cards: the sheet of paper and one accent per file type. */
+  --octotek-doc-paper: #ffffff;
+  --octotek-doc-text: #9a93a3;
+  --octotek-doc-pdf: #e5675f;
+  --octotek-doc-word: #5b8def;
+  --octotek-doc-sheet: #4fa97a;
+  --octotek-doc-slides: #e58a4e;
+  --octotek-doc-web: #8b7be8;
 }
 
 .dark {
+  --octotek-doc-paper: color-mix(in srgb, var(--foreground) 9%, var(--card));
+  --octotek-doc-text: #857e90;
+  --octotek-doc-pdf: #d2645d;
+  --octotek-doc-word: #5a84d6;
+  --octotek-doc-sheet: #4a9a70;
+  --octotek-doc-slides: #cf7d48;
+  --octotek-doc-web: #7f71d0;
   --octotek-selection: color-mix(in srgb, var(--octotek-pink) 38%, transparent);
 }
 

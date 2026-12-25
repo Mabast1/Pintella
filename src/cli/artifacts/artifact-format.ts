@@ -1,4 +1,5 @@
 import type { ArtifactListItem, ArtifactListPage } from '../../shared/artifacts/artifacts'
+import { artifactDisplayName, artifactFileName } from '../../shared/artifacts/artifact-name'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
 
 export function formatArtifactList(artifacts: readonly ArtifactListItem[]): string {
@@ -7,8 +8,9 @@ export function formatArtifactList(artifacts: readonly ArtifactListItem[]): stri
   }
   return artifacts
     .map(({ artifact, shareUrl }) => {
-      const name = artifact.title || artifact.originalFileName || artifact.slug
-      return `${name}\n  id: ${artifact.slug}\n  updated: ${artifact.updatedAt}\n  url: ${shareUrl}`
+      const fileName = artifactFileName(artifact)
+      const file = fileName ? `\n  file: ${fileName}` : ''
+      return `${artifactDisplayName(artifact)}\n  id: ${artifact.slug}${file}\n  updated: ${artifact.updatedAt}\n  url: ${shareUrl}`
     })
     .join('\n\n')
 }

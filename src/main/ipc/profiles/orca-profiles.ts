@@ -20,6 +20,7 @@ import {
 } from '../../orca-profiles/cloud-auth/profile-cloud-sign-in-progress'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import type { RegisterOrcaProfileHandlersOptions } from './orca-profile-action-handlers'
+import { ARTIFACT_PREVIEW_IPC_CHANNELS } from '../../../shared/artifacts/artifact-preview-picture'
 import { OCTOTEK_SYNC_IPC_CHANNELS } from '../../../shared/octotek/octotek-sync-status'
 import { OCTOTEK_WORKSPACES_IPC_CHANNELS } from '../../../shared/octotek/workspaces'
 import { OCTOTEK_KNOWLEDGE_IPC_CHANNELS } from '../../../shared/octotek/knowledge-bridge'
@@ -96,6 +97,12 @@ export function registerOrcaProfileHandlers(
   registerLazyIpcHandleGroup(OCTOTEK_KNOWLEDGE_IPC_CHANNELS, async (ipc) => {
     const { registerOctotekKnowledgeHandlers } = await import('../octotek/knowledge-handlers')
     registerOctotekKnowledgeHandlers(ipc)
+  })
+
+  // Pintella: still pictures for the Artifacts grid.
+  registerLazyIpcHandleGroup(ARTIFACT_PREVIEW_IPC_CHANNELS, async (ipc) => {
+    const { registerArtifactPreviewHandlers } = await import('../octotek/artifact-preview-handlers')
+    registerArtifactPreviewHandlers(store, ipc)
   })
 
   // Pintella: a colleague's Meetings tab (calls it joins, live transcript, notes).

@@ -1,35 +1,11 @@
-import { Fragment, useState } from 'react'
-import {
-  Copy,
-  ExternalLink,
-  File,
-  FileText,
-  Image as ImageIcon,
-  Loader2,
-  MoreHorizontal,
-  Trash2
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { File, FileText, Image as ImageIcon } from 'lucide-react'
 import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
+import { artifactFileName } from '../../../../shared/artifacts/artifact-name'
 import { formatBytesOneDecimal } from '../../../../shared/text/format-bytes'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import { translate } from '@/i18n/i18n'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isPortaledRowMenuClick } from '@/lib/list-interaction/list-row-interaction'
 import { getSelectionIntent } from '@/lib/list-interaction/list-multi-selection'
@@ -39,7 +15,11 @@ import {
   formatArtifactExpiryCompact,
   formatArtifactUpdatedCompact
 } from './artifact-display-labels'
-import { copyArtifactLink, openArtifactInBrowser } from './artifact-link-actions'
+import {
+  ArtifactActionsButton,
+  ArtifactContextMenuContent,
+  artifactRowActions
+} from './ArtifactRowMenus'
 import {
   ARTIFACTS_TABLE_GRID_CLASS,
   ARTIFACTS_TABLE_WIDE_ONLY_CLASS
@@ -49,47 +29,6 @@ import {
   LIST_TABLE_ROW_DIVIDER_CLASS,
   LIST_TABLE_ROW_SELECTED_CLASS
 } from '@/lib/list-interaction/list-table-layout'
-
-type ArtifactRowAction = {
-  key: string
-  label: string
-  icon: LucideIcon
-  onSelect: () => void
-  /** Rendered after a separator, styled as destructive. */
-  destructive?: boolean
-  disabled?: boolean
-}
-
-// Why: the row dropdown and the row context menu must offer the same actions; one source keeps them from drifting.
-function artifactRowActions(
-  item: ArtifactListItem,
-  deleteDisabled: boolean,
-  deleteArtifact: (item: ArtifactListItem) => void,
-  t: Translate = translate
-): readonly ArtifactRowAction[] {
-  return [
-    {
-      key: 'copy',
-      label: t('auto.components.artifacts.copyLink', 'Copy link'),
-      icon: Copy,
-      onSelect: () => void copyArtifactLink(item.shareUrl)
-    },
-    {
-      key: 'open',
-      label: t('auto.components.artifacts.openInBrowser', 'Open in browser'),
-      icon: ExternalLink,
-      onSelect: () => openArtifactInBrowser(item.shareUrl)
-    },
-    {
-      key: 'delete',
-      label: t('auto.components.artifacts.ArtifactsPage.deleteArtifact', 'Delete artifact'),
-      icon: Trash2,
-      onSelect: () => deleteArtifact(item),
-      destructive: true,
-      disabled: deleteDisabled
-    }
-  ]
-}
 
 export function ArtifactListRow({
   item,
@@ -121,6 +60,7 @@ export function ArtifactListRow({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const name = artifactName(item)
+  const fileName = artifactFileName(item.artifact)
   const typeLabel = artifactTypeLabel(item, t)
   const contentType = item.artifact.sourceContentType
   const TypeIcon =
@@ -221,14 +161,20 @@ export function ArtifactListRow({
                 />
               </span>
             </span>
+            {/* Full width before the file name gets any, less the icon and gaps (2rem). */}
             {/* The keyboard path to open the row: Enter/Space click it and the click reaches the row. */}
             <button
               type="button"
-              className="min-w-0 scroll-mt-12 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="max-w-[calc(100%-2rem)] shrink-0 scroll-mt-12 truncate rounded-sm text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               title={name}
             >
               {name}
             </button>
+            {fileName ? (
+              <span className="min-w-0 truncate text-xs text-muted-foreground" title={fileName}>
+                {fileName}
+              </span>
+            ) : null}
           </div>
           <span
             className={cn(
@@ -260,57 +206,14 @@ export function ArtifactListRow({
           >
             {expiryLabel}
           </span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost-muted"
-                size="icon-toolbar"
-                className="scroll-mt-12 justify-self-end"
-                aria-label={t('auto.components.artifacts.actions', 'Artifact actions')}
-                aria-busy={deleting || undefined}
-                onClick={(event) => event.stopPropagation()}
-              >
-                {deleting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <MoreHorizontal className="size-4" />
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {rowActions.map(({ key, label, icon: Icon, onSelect, destructive, disabled }) => (
-                <Fragment key={key}>
-                  {destructive ? <DropdownMenuSeparator /> : null}
-                  <DropdownMenuItem
-                    variant={destructive ? 'destructive' : 'default'}
-                    disabled={disabled}
-                    onSelect={onSelect}
-                  >
-                    <Icon className="size-3.5" />
-                    {label}
-                  </DropdownMenuItem>
-                </Fragment>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ArtifactActionsButton
+            actions={rowActions}
+            deleting={deleting}
+            className="justify-self-end"
+          />
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-48">
-        {rowActions.map(({ key, label, icon: Icon, onSelect, destructive, disabled }) => (
-          <Fragment key={key}>
-            {destructive ? <ContextMenuSeparator /> : null}
-            <ContextMenuItem
-              variant={destructive ? 'destructive' : 'default'}
-              disabled={disabled}
-              onSelect={onSelect}
-            >
-              <Icon className="size-3.5" />
-              {label}
-            </ContextMenuItem>
-          </Fragment>
-        ))}
-      </ContextMenuContent>
+      <ArtifactContextMenuContent actions={rowActions} />
     </ContextMenu>
   )
 }

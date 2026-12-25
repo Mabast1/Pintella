@@ -26,6 +26,7 @@ import {
   refreshArtifactShareRecordExpiration,
   removeArtifactShareRecords
 } from './artifact-share-record-store'
+import { removeArtifactPreviewPicture } from './artifact-preview-picture-cache'
 import { artifactRequest, artifactWriteBody } from './artifact-cloud-request'
 import { ArtifactPublisher } from './artifact-publisher'
 import { OrcaCloudRequestError } from '../orca-profiles/cloud-auth/profile-cloud-client'
@@ -184,6 +185,7 @@ export class ArtifactCloudService {
             { sourceKey: request.sourceKey, slug: record.slug },
             auth.assertCurrent
           )
+          await removeArtifactPreviewPicture(this.userDataPath, record.slug)
         })
       })
     )
@@ -201,6 +203,7 @@ export class ArtifactCloudService {
           { slug: id },
           auth.assertCurrent
         )
+        await removeArtifactPreviewPicture(this.userDataPath, id)
       })
     )
   }

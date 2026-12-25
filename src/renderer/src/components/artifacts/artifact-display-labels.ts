@@ -1,10 +1,11 @@
 import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
+import { artifactDisplayName } from '../../../../shared/artifacts/artifact-name'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { formatUiRelativeTime, formatUiRelativeTimeFromDate } from '@/i18n/relative-time-format'
 
 export function artifactName(item: ArtifactListItem): string {
-  return item.artifact.title || item.artifact.originalFileName || item.artifact.slug
+  return artifactDisplayName(item.artifact)
 }
 
 export function formatArtifactUpdatedAt(
@@ -27,6 +28,11 @@ export function formatArtifactUpdatedCompact(
     t('auto.components.artifacts.updatedRecently', 'recently'),
     intlLocale
   )
+}
+
+/** Milliseconds until the link expires; NaN for an unreadable date. */
+export function artifactRemainingMs(expiresAt: string): number {
+  return Date.parse(expiresAt) - Date.now()
 }
 
 /** Phrased from the stored timestamp alone — never a claim about server-side state. */

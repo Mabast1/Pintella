@@ -7,12 +7,15 @@ export function ArtifactListSelectionBar({
   ref,
   count,
   deleteDisabled,
+  onSelectAll,
   onDelete,
   onClear
 }: {
   ref?: React.Ref<HTMLDivElement>
   count: number
   deleteDisabled: boolean
+  /** The grid has no header checkbox, so Select all sits here; omit it when all are checked. */
+  onSelectAll?: () => void
   onDelete: () => void
   onClear: () => void
 }): React.JSX.Element {
@@ -25,6 +28,11 @@ export function ArtifactListSelectionBar({
           defaultValue_one: '{{count}} selected'
         })}
       </span>
+      {onSelectAll ? (
+        <Button type="button" variant="ghost-muted" size="toolbar" onClick={onSelectAll}>
+          {t('auto.components.artifacts.ArtifactListTableHeader.selectAll', 'Select all')}
+        </Button>
+      ) : null}
       {/* Why aria-disabled, not disabled: the pressed Delete keeps focus while its batch runs. */}
       <Button
         type="button"

@@ -15,11 +15,15 @@ import {
   type ArtifactListFilter,
   type ArtifactListSort
 } from './artifact-list-view'
+import { ItemLayoutSwitch } from '@/components/item-grid/ItemLayoutSwitch'
+import { useItemLayout } from '@/components/item-grid/use-item-layout'
+import { ArtifactCardGrid } from './ArtifactCardGrid'
 import { ArtifactLiveRegion } from './ArtifactLiveRegion'
 import { ArtifactListFilterMenu, ArtifactListFilterPills } from './ArtifactListFilterMenu'
 import { ArtifactListRows } from './ArtifactListRows'
 import { ArtifactListSelectionBar } from './ArtifactListSelectionBar'
 import { ArtifactListTableHeader } from './ArtifactListTableHeader'
+import { ArtifactSortMenu } from './ArtifactSortMenu'
 import { ArtifactListSearchField } from './ArtifactListSearchField'
 import { useArtifactListSelection } from './use-artifact-list-selection'
 import { RailPageBody, RailPageNotice, RailPageScroll } from '@/components/rail-page/RailPage'
@@ -79,6 +83,7 @@ export function ArtifactCollection({
   const setFilter = (next: ArtifactListFilter): void =>
     setFilterState({ filter: next, nowMs: Date.now() })
   const [sort, setSort] = useState<ArtifactListSort>(DEFAULT_ARTIFACT_LIST_SORT)
+  const [layout, setLayout] = useItemLayout('artifacts')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const selectionBarRef = useRef<HTMLDivElement>(null)
   const filterPillsRef = useRef<HTMLDivElement>(null)
@@ -132,6 +137,17 @@ export function ArtifactCollection({
     }
   }, [clearSelection, clearSelectionRef, restoreFocus, selecting])
 
+  const itemProps = {
+    artifacts: matches,
+    deletingSlugs,
+    deleteDisabled: deleteBusy,
+    selectedSlug,
+    checkedSlugs: selection.checkedSlugs,
+    selectArtifact,
+    toggleChecked: selection.toggle,
+    deleteArtifact: (item: ArtifactListItem) => deleteAndRestoreFocus([item])
+  }
+
   return (
     <>
       <RailPageToolbar
@@ -148,6 +164,14 @@ export function ArtifactCollection({
                 ref={selectionBarRef}
                 count={checkedItems.length}
                 deleteDisabled={deleteBusy}
+                onSelectAll={
+                  layout === 'grid' && selection.headerState !== true
+                    ? () => {
+                        selection.toggleAllVisible()
+                        restoreFocus()
+                      }
+                    : undefined
+                }
                 onDelete={() => deleteAndRestoreFocus(checkedItems)}
                 onClear={() => {
                   const focusedInBar = focusWithin(selectionBarRef.current)
@@ -161,14 +185,18 @@ export function ArtifactCollection({
           </div>
         }
         end={
-          <RailPageSearch inputRef={searchInputRef} hasValue={query !== ''} focusTarget="page">
-            <ArtifactListSearchField
-              inputRef={searchInputRef}
-              query={query}
-              onQueryChange={onQueryChange}
-              onClear={() => onQueryChange('')}
-            />
-          </RailPageSearch>
+          <>
+            {layout === 'grid' ? <ArtifactSortMenu sort={sort} onSort={setSort} /> : null}
+            <ItemLayoutSwitch layout={layout} onChange={setLayout} />
+            <RailPageSearch inputRef={searchInputRef} hasValue={query !== ''} focusTarget="page">
+              <ArtifactListSearchField
+                inputRef={searchInputRef}
+                query={query}
+                onQueryChange={onQueryChange}
+                onClear={() => onQueryChange('')}
+              />
+            </RailPageSearch>
+          </>
         }
       />
       {/* Mounted before any row is checked so the first count is announced, not just inserted. */}
@@ -210,28 +238,23 @@ export function ArtifactCollection({
           ref={setScrollElement}
           className="group/artifact-table scrollbar-sleek min-h-0 flex-1 overflow-auto"
         >
-          <ArtifactListTableHeader
-            sort={sort}
-            onSort={(field) => setSort(nextArtifactListSort(sort, field))}
-            selectAllState={selection.headerState}
-            canSelectAll={matches.length > 0}
-            selecting={selecting}
-            onToggleAll={selection.toggleAllVisible}
-          />
+          {layout === 'list' ? (
+            <ArtifactListTableHeader
+              sort={sort}
+              onSort={(field) => setSort(nextArtifactListSort(sort, field))}
+              selectAllState={selection.headerState}
+              canSelectAll={matches.length > 0}
+              selecting={selecting}
+              onToggleAll={selection.toggleAllVisible}
+            />
+          ) : null}
           {/* Avoid w-fit row bands: they extend hover/selection washes to scroll width beyond the viewport. */}
           {matches.length > 0 ? (
-            <ArtifactListRows
-              artifacts={matches}
-              deletingSlugs={deletingSlugs}
-              deleteDisabled={deleteBusy}
-              selectedSlug={selectedSlug}
-              checkedSlugs={selection.checkedSlugs}
-              scrollElement={scrollElement}
-              hasMore={hasMore}
-              selectArtifact={selectArtifact}
-              toggleChecked={selection.toggle}
-              deleteArtifact={(item) => deleteAndRestoreFocus([item])}
-            />
+            layout === 'grid' ? (
+              <ArtifactCardGrid {...itemProps} />
+            ) : (
+              <ArtifactListRows {...itemProps} scrollElement={scrollElement} hasMore={hasMore} />
+            )
           ) : (
             <div className="flex flex-col items-center gap-1 px-3 py-6 text-sm text-muted-foreground">
               <p>

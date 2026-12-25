@@ -1,6 +1,8 @@
 import { cn } from '@/lib/class-names'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { useTranslate } from '@/i18n/use-translate'
+import { ItemGridSkeleton } from '@/components/item-grid/ItemGridSkeleton'
+import { readItemLayout } from '@/components/item-grid/use-item-layout'
 import { ARTIFACTS_TABLE_GRID_CLASS } from './artifacts-table-layout'
 import { LIST_TABLE_HEADER_CLASS } from '@/lib/list-interaction/list-table-layout'
 
@@ -29,34 +31,38 @@ export function ArtifactsPageSkeleton(): React.JSX.Element {
     >
       {/* The toolbar band's shape, so the list doesn't jump when the search arrives. */}
       <RailPageToolbar end={<SkeletonBar className="h-7 w-51 shrink-0 rounded-md" />} />
-      <div className="min-h-0 flex-1 overflow-hidden">
-        <div className={cn(ARTIFACTS_TABLE_GRID_CLASS, LIST_TABLE_HEADER_CLASS)}>
-          <SkeletonBar className="h-2.5 w-12" />
-          <SkeletonBar className="h-2.5 w-10" />
-          <SkeletonBar className="h-2.5 w-8" />
-          <SkeletonBar className="h-2.5 w-14" />
-          <SkeletonBar className="h-2.5 w-14" />
-          <span />
+      {readItemLayout('artifacts') === 'grid' ? (
+        <ItemGridSkeleton />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <div className={cn(ARTIFACTS_TABLE_GRID_CLASS, LIST_TABLE_HEADER_CLASS)}>
+            <SkeletonBar className="h-2.5 w-12" />
+            <SkeletonBar className="h-2.5 w-10" />
+            <SkeletonBar className="h-2.5 w-8" />
+            <SkeletonBar className="h-2.5 w-14" />
+            <SkeletonBar className="h-2.5 w-14" />
+            <span />
+          </div>
+          <div className="divide-y divide-border/50">
+            {TABLE_ROW_SKELETONS.map((row) => (
+              <div
+                key={row.id}
+                className={cn(
+                  ARTIFACTS_TABLE_GRID_CLASS,
+                  'min-h-11 items-center gap-3 px-(--rail-page-gutter) py-3'
+                )}
+              >
+                <SkeletonBar className={cn('h-3.5', row.name)} />
+                <SkeletonBar className={cn('h-3.5', row.type)} />
+                <SkeletonBar className={cn('h-3.5', row.size)} />
+                <SkeletonBar className={cn('h-3.5', row.updated)} />
+                <SkeletonBar className={cn('h-3.5', row.expires)} />
+                <SkeletonBar className="size-6 rounded-md" />
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="divide-y divide-border/50">
-          {TABLE_ROW_SKELETONS.map((row) => (
-            <div
-              key={row.id}
-              className={cn(
-                ARTIFACTS_TABLE_GRID_CLASS,
-                'min-h-11 items-center gap-3 px-(--rail-page-gutter) py-3'
-              )}
-            >
-              <SkeletonBar className={cn('h-3.5', row.name)} />
-              <SkeletonBar className={cn('h-3.5', row.type)} />
-              <SkeletonBar className={cn('h-3.5', row.size)} />
-              <SkeletonBar className={cn('h-3.5', row.updated)} />
-              <SkeletonBar className={cn('h-3.5', row.expires)} />
-              <SkeletonBar className="size-6 rounded-md" />
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   )
 }

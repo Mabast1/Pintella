@@ -9,7 +9,7 @@ import {
 import { LIST_TABLE_HEADER_CLASS } from '@/lib/list-interaction/list-table-layout'
 import type { ArtifactListSort, ArtifactListSortField } from './artifact-list-view'
 
-const COLUMNS: readonly {
+export const ARTIFACT_LIST_COLUMNS: readonly {
   field: ArtifactListSortField
   key: string
   fallback: string
@@ -67,7 +67,7 @@ export function ArtifactListTableHeader({
     <div
       className={cn('group/list-table-header', ARTIFACTS_TABLE_GRID_CLASS, LIST_TABLE_HEADER_CLASS)}
     >
-      {COLUMNS.map((column, index) => {
+      {ARTIFACT_LIST_COLUMNS.map((column, index) => {
         const sortHeader = (
           <RailPageSortHeader
             field={column.field}

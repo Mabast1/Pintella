@@ -75,7 +75,7 @@ function hostReads(runtime: OrcaRuntimeService): KnowledgeCallerReads {
       )?.actsFor,
     worker: (handle, paneKey) => {
       const db = runtime.getExistingOrchestrationDb()
-      const own = db?.getActiveDispatchForIdentity(handle, paneKey ?? undefined)
+      const own = db?.dispatchLookup.getActiveDispatchForIdentity(handle, paneKey ?? undefined)
       if (!db || !own) {
         return null
       }
