@@ -51,7 +51,8 @@ export function useArtifactPreviewPicture(
             }
           })
       },
-      { rootMargin: NEAR_VIEW_MARGIN }
+      // Not rootMargin: the list scrolls inside the page, and rootMargin stops at its edge.
+      { scrollMargin: NEAR_VIEW_MARGIN }
     )
     observer.observe(card)
     return () => {
