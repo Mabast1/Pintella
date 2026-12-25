@@ -51,6 +51,7 @@ export async function startWorld() {
           serviceBindings: { KNOWLEDGE: { name: 'octotek-knowledge', entrypoint: 'Outside' } },
           ratelimits: {
             VISITORS: { namespace_id: '1', simple: { limit: 100_000, period: 60 } },
+            SIGN_INS: { namespace_id: '3', simple: { limit: 20, period: 60 } },
             CALLS: { namespace_id: '2', simple: { limit: 60, period: 60 } }
           },
           bindings: { PORTAL_URL: stack.publicUrl, OUTSIDE_ACCESS: 'on' },
@@ -89,7 +90,11 @@ export async function startWorld() {
     if (!request.url.startsWith(`${MCP}/`)) {
       return fetch(request)
     }
-    const body = request.method === 'GET' ? undefined : await request.arrayBuffer()
+    // Each request comes from another address, unless a test is about that.
+    if (!request.headers.has('CF-Connecting-IP')) {
+      request.headers.set('CF-Connecting-IP', `10.${[...randomBytes(3)].join('.')}`)
+    }
+    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer()
     return service.dispatchFetch(request.url, {
       method: request.method,
       headers: Object.fromEntries(request.headers),

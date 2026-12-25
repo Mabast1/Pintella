@@ -5,15 +5,24 @@ import {
 } from '@cloudflare/workers-oauth-provider'
 import { appOf } from './apps'
 import type { Env } from './env'
+import { logFailure } from './log'
 
 export const SCOPE = 'knowledge:read'
 /** The database ends a connection after 90 days at the latest; a ticket never outlives it. */
 const TOTAL_SECONDS = 90 * 86_400
+/** A registration nobody signs in with goes sooner. The first ticket extends it to the total. */
+const UNUSED_REGISTRATION_SECONDS = 7 * 86_400
+const MOST_RETURN_ADDRESSES = 10
 const SLUG = '[a-z0-9][a-z0-9-]{1,38}[a-z0-9]'
 const RESOURCE_PATH = new RegExp(`^/o/(${SLUG})/mcp$`)
-const OWNER = new RegExp(`^(${SLUG})\\.[0-9a-f-]{36}$`)
+const TICKET = new RegExp(`^((${SLUG})\\.[0-9a-f-]{36}:[\\w-]{16}):[\\w-]{32}$`)
 
-export type Props = { connection: string; orgId: string }
+export type Props = {
+  connection: string
+  orgId: string
+  /** Set for one request at a time, never kept in a ticket. */
+  suspended?: boolean
+}
 
 export const resourceOf = (origin: string, slug: string) => `${origin}/o/${slug}/mcp`
 
@@ -28,15 +37,54 @@ export function slugOfResource(origin: string, resource: string | null | undefin
 
 /** Tickets and codes start with their owner, so a ticket itself says which address it is for. */
 export const ownerOf = (slug: string, userId: string) => `${slug}.${userId}`
-export function slugOfTicket(ticket: string | null): string | null {
-  return OWNER.exec(ticket?.split(':')[0] ?? '')?.[1] ?? null
+export function ticketOf(ticket: string | null | undefined) {
+  const [, grant, slug] = TICKET.exec(ticket ?? '') ?? []
+  return grant ? { grant, slug } : null
+}
+
+/** The code or ticket in what an app sends to get, renew or give back a ticket. */
+export function ticketIn(body: string): string | null {
+  const form = new URLSearchParams(body)
+  return form.get('code') ?? form.get('refresh_token') ?? form.get('token')
+}
+
+const tryLater = (description: string) =>
+  new OAuthError('temporarily_unavailable', {
+    description,
+    statusCode: 503,
+    headers: { 'Retry-After': '60' }
+  })
+
+/** Only the clear answer that a connection ended ends it. Anything unexpected is temporary. */
+export async function stateOf(env: Env, props: Props): Promise<'live' | 'suspended' | 'ended'> {
+  let problem: unknown
+  try {
+    const checked = await env.KNOWLEDGE.check(props.connection, props.orgId)
+    if (checked.ok) {
+      return 'live'
+    }
+    if (checked.error === 'connection_ended') {
+      return 'ended'
+    }
+    if (checked.error === 'org_suspended') {
+      return 'suspended'
+    }
+    problem = checked.error
+  } catch (error) {
+    problem = error
+  }
+  logFailure('check', problem)
+  throw tryLater('Knowledge is not available right now. Try again in a minute.')
 }
 
 /** A renewed ticket needs a live connection too, so a disconnect cannot be waited out. */
 async function checkConnection(options: TokenExchangeCallbackOptions<Env>): Promise<void> {
-  const { connection, orgId } = options.props as Props
-  const checked = await options.env.KNOWLEDGE.check(connection, orgId)
-  if (!checked.ok) {
+  const state = await stateOf(options.env, options.props as Props)
+  if (state === 'suspended') {
+    throw tryLater('This organization is suspended for now. The app stays connected.')
+  }
+  if (state === 'ended') {
+    // This code makes the library delete the sign-in for good.
     throw new OAuthError('invalid_grant', {
       description: 'This connection has ended. Connect again.'
     })
@@ -58,18 +106,23 @@ export function authorizationServer(origin: string, slug: string): OAuthAuthoriz
     scopesSupported: [SCOPE],
     accessTokenTTL: 15 * 60,
     refreshTokenTTL: TOTAL_SECONDS,
+    // Apps register before any organization is named; a ticket names one.
+    clientRegistrationTTL: slug === NO_ONE ? UNUSED_REGISTRATION_SECONDS : TOTAL_SECONDS,
     // Older apps that register themselves get no further than an approved return address.
     clientRegistrationCallback: ({ clientMetadata }) => {
       const uris = clientMetadata.redirect_uris
       const fine =
         Array.isArray(uris) &&
         uris.length > 0 &&
+        uris.length <= MOST_RETURN_ADDRESSES &&
         uris.every((uri) => appOf('registered', String(uri)))
       return fine
         ? undefined
         : {
             code: 'invalid_redirect_uri',
-            description: 'This app is not approved for Pintella Knowledge.'
+            // The standard allows plain ASCII only, so no product name with its sign.
+            description:
+              'Only Claude, ChatGPT and apps on your own computer can connect, with up to 10 return addresses.'
           }
     },
     tokenExchangeCallback: checkConnection
@@ -86,16 +139,25 @@ export async function protocol(
   ctx: ExecutionContext,
   origin: string
 ): Promise<Response> {
-  let slug: string | null = null
-  if (request.method === 'POST' && new URL(request.url).pathname === '/oauth/token') {
-    const form = new URLSearchParams(await request.clone().text())
-    slug = slugOfTicket(form.get('code') ?? form.get('refresh_token') ?? form.get('token'))
-  }
-  const response = await authorizationServer(origin, slug ?? NO_ONE).fetch(request, env, ctx)
-  if (!new URL(request.url).pathname.startsWith('/.well-known/') || !response.ok) {
+  const { pathname } = new URL(request.url)
+  const ticket =
+    request.method === 'POST' && pathname === '/oauth/token'
+      ? ticketOf(ticketIn(await request.clone().text()))
+      : null
+  const response = await authorizationServer(origin, ticket?.slug ?? NO_ONE).fetch(
+    request,
+    env,
+    ctx
+  )
+  const discovery = request.method === 'GET' && pathname.startsWith('/.well-known/')
+  if (!response.ok || !(discovery || response.status === 201)) {
     return response
   }
   // The list of addresses is optional, and it would hold the stand-in instead of the real ones.
   const { protected_resources: _, ...details } = await response.json<Record<string, unknown>>()
+  // A new app that gets a secret is told how long it lasts once the app is in use.
+  if (details.client_secret_expires_at) {
+    details.client_secret_expires_at = Math.floor(Date.now() / 1000) + TOTAL_SECONDS
+  }
   return new Response(JSON.stringify(details), response)
 }
