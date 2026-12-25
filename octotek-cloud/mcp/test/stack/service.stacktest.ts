@@ -109,15 +109,17 @@ describe('while it is off', () => {
       expect(sent.status).toBe(302)
       expect(new URL(sent.location!).pathname).toMatch(/^\/connect\/[0-9a-f-]{36}$/)
       const page = await browser.signIn(ben.email, new URL(sent.location!).pathname)
-      expect([page.status, heading(page.text)]).toEqual([404, 'This sign-in is no longer valid'])
+      expect([page.status, heading(page.text)]).toEqual([404, 'This sign-in is not available'])
       pages.push(page.text)
     }
-    expect(pages[0]).toBe(pages[1])
+    // Apart from the id of the sign-in itself.
+    const plain = pages.map((text) => text.replace(/\/connect\/[0-9a-f-]{36}/g, ''))
+    expect(plain[0]).toBe(plain[1])
     const kept = await world.db.query('select 1 from octotek_kb_private.outside_sign_ins')
     expect(kept.rows).toEqual([])
   })
 
-  it('lets an owner ask, and staff switch it on', async () => {
+  it('lets an owner ask, staff allow it, and the owner switch it on', async () => {
     const owner = new Browser(world)
     await owner.signIn(ava.email)
     const page = await owner.open('/company/acme/ai-access')
@@ -126,7 +128,10 @@ describe('while it is off', () => {
     await owner.open('/company/acme/ai-access/request', { note: 'We use Claude' })
     expect((await owner.open('/company/acme/ai-access')).text).toContain('Requested')
     await world.staffSwitch(acme, true)
+    expect((await owner.open('/company/acme/ai-access')).text).not.toContain(MCP)
+    await owner.open('/company/acme/ai-access/on', {})
     await world.staffSwitch(birch, true)
+    await world.rpc(zoe, 'octotek_kb_outside_update', { p_org: birch, p_on: true })
     expect((await owner.open('/company/acme/ai-access')).text).toContain(`${MCP}/o/acme/mcp`)
   })
 })
@@ -320,7 +325,7 @@ describe('what stays closed', () => {
   it('kept-out departments, at once and even for the owner', async () => {
     const { app, browser } = await connect(world, 'claude', ava.email)
     expect((await app.call('fetch', { id: priceList })).isError).toBeFalsy()
-    const settings = { on: '1', local: '', keptOut: pricing }
+    const settings = { keptOut: pricing }
     await browser.open('/company/acme/ai-access/settings', settings)
     expect((await app.call('fetch', { id: priceList })).isError).toBe(true)
     const found = await app.call('search', { query: 'brand package costs' })
@@ -339,7 +344,9 @@ describe('what stays closed', () => {
 
   it('guests, strangers and fake apps', async () => {
     await expect(connect(world, 'claude', gil.email)).rejects.toThrow('You cannot connect this app')
-    await expect(connect(world, 'claude', zoe.email)).rejects.toThrow('You cannot connect this app')
+    await expect(connect(world, 'claude', zoe.email)).rejects.toThrow(
+      'This sign-in is not available'
+    )
     await expect(connect(world, 'fake', ben.email)).rejects.toThrow('This app is not approved')
     await expect(connect(world, 'fakeReturningToClaude', ben.email)).rejects.toThrow(
       'This app is not approved'
@@ -355,7 +362,11 @@ describe('what stays closed', () => {
     )
     const owner = new Browser(world)
     await owner.signIn(ava.email)
-    await owner.open('/company/acme/ai-access/settings', { on: '1', local: '1', keptOut: pricing })
+    await owner.open('/company/acme/ai-access/settings', {
+      local: '1',
+      wasKeptOut: pricing,
+      keptOut: pricing
+    })
     const { app, consent } = await connect(world, 'claudeCode', ben.email)
     expect(heading(consent)).toContain('an app on this computer')
     expect(consent).toContain('cannot check that')
@@ -430,6 +441,38 @@ describe('ending access', () => {
     await connect(world, 'chatgpt', ben.email)
   })
 
+  it('someone an owner disconnected cannot connect again until the owner allows it', async () => {
+    const max = await world.person('max@acme.test')
+    await world.join(ava, acme, max, 'member')
+    const { app } = await connect(world, 'claude', max.email)
+    const owner = new Browser(world)
+    await owner.signIn(ava.email)
+    const { connections } = (await world.rpc(ava, 'octotek_kb_outside_get', { p_org: acme })) as any
+    const { id } = connections.find((one: any) => one.email === max.email)
+    await owner.open('/company/acme/ai-access/disconnect', { connection: id })
+    expect((await list(app.saved!.access_token)).status).toBe(401)
+    await expect(connect(world, 'claude', max.email)).rejects.toThrow('You cannot connect this app')
+    await expect(connect(world, 'chatgpt', max.email)).rejects.toThrow(
+      'You cannot connect this app'
+    )
+    await owner.open('/company/acme/ai-access/unblock', { person: max.id })
+    await connect(world, 'claude', max.email)
+  })
+
+  it('a suspended organization pauses its apps, and they carry on afterwards', async () => {
+    const { app } = await connect(world, 'claude', ben.email)
+    const status = (value: string) =>
+      world.db.query('update public.octotek_orgs set status = $2 where id = $1', [acme, value])
+    await status('suspended')
+    try {
+      expect((await app.call('search', { query: 'vacation' })).isError).toBe(true)
+      expect((await renew(app)).status).toBe(503)
+    } finally {
+      await status('active')
+    }
+    expect((await renew(app)).status).toBe(200)
+  })
+
   it('leaving the organization ends it', async () => {
     const kim = await world.person('kim@acme.test')
     await world.join(ava, acme, kim, 'member')
@@ -459,10 +502,11 @@ describe('ending access', () => {
     expect([renewal.status, ((await renewal.json()) as any).error]).toEqual([400, 'invalid_grant'])
     expect((await list(there.saved!.access_token, 'birch')).status).toBe(200)
     await expect(connect(world, 'claude', ben.email)).rejects.toThrow(
-      'This sign-in is no longer valid'
+      'This sign-in is not available'
     )
 
     await world.staffSwitch(acme, true)
+    await world.rpc(ava, 'octotek_kb_outside_update', { p_org: acme, p_on: true })
     expect((await list(here.saved!.access_token)).status).toBe(401)
     await connect(world, 'claude', ben.email)
   })
@@ -486,6 +530,6 @@ describe('limits and records', () => {
     await owner.signIn(ava.email)
     const page = await owner.open('/company/acme/audit')
     expect(page.text).toContain('connected Claude to Knowledge')
-    expect(page.text).toContain('switched off outside AI apps')
+    expect(page.text).toContain('stopped outside AI apps')
   })
 })

@@ -2,13 +2,17 @@
 
 Lets people connect Claude, ChatGPT or an app on their computer to read their organization's
 Knowledge. Pintella™ itself does not use it: colleagues read Knowledge directly. It is **off for
-every organization** until OctoTEK staff switch it on, which owners and admins can ask for.
+every organization** until OctoTEK staff allow it, which owners and admins can ask for, and an
+owner or admin then switches it on.
 
 ## How it fits together
 
-- **Two switches.** Staff switch it on per organization in the admin portal. Owners and admins can
-  then switch it off, keep departments out, allow apps on a computer, and end any connection
-  under AI access in the organization console. Switching off ends every connection for good.
+- **Two switches.** Staff allow it per organization in the admin portal. That alone opens nothing:
+  an owner or admin chooses which departments stay out and switches it on, under AI access in the
+  organization console. Either side can switch it off, which ends every connection for good.
+- **A disconnect lasts.** When an owner or admin disconnects someone, all of that person's apps stop
+  and they cannot connect one again until an owner or admin allows it. Your own disconnect blocks
+  nothing, and an admin cannot shut out an owner.
 - **One address per organization:** `/o/<organization>/mcp`. A ticket for one is refused at every
   other. An address never says whether the organization exists or has this on: signing in starts the
   same way for every well-formed address, and nothing is stored when it leads nowhere. Only the
@@ -59,7 +63,7 @@ Nothing about outside apps shows in the portal until step 5.
 3. Run `npx wrangler deploy` here. It creates the store for tickets (`OAUTH_KV`).
 4. Add this worker's own domain in Cloudflare (Settings > Domains & Routes).
 5. In the login service, set `OCTOTEK_MCP_URL` to that address and deploy it.
-6. Switch it on for a test organization, and connect a real Claude and a real ChatGPT account
+6. Allow it for a test organization, switch it on there, and connect a real Claude and a real ChatGPT account
    before any customer gets it.
 
 To go back: set `OUTSIDE_ACCESS` to `off`, or take `OCTOTEK_MCP_URL` away to hide the screens.

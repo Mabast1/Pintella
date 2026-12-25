@@ -754,6 +754,10 @@ begin
   if p_user = a.id and a.rank < octotek_private.role_rank('owner') then
     perform octotek_private.fail('forbidden');
   end if;
+  if not exists (select 1 from public.octotek_org_members m
+                  where m.org_id = p_org and m.user_id = p_user and m.status = 'active') then
+    perform octotek_private.fail('member_not_found');
+  end if;
   delete from octotek_kb_private.outside_blocked b where b.org_id = p_org and b.user_id = p_user;
   if found then
     perform octotek_private.audit(p_org, a, 'kb.outside_unblocked', 'user', p_user::text,

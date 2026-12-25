@@ -213,7 +213,8 @@ describe('knowledge functions across organizations', () => {
       octotek_kb_outside_get: { p_org },
       octotek_kb_outside_ask: { p_org },
       octotek_kb_outside_update: { p_org, p_on: true, p_local: true },
-      octotek_kb_outside_disconnect: { p_org, p_connection: b.importId }
+      octotek_kb_outside_disconnect: { p_org, p_connection: b.importId },
+      octotek_kb_outside_unblock: { p_org, p_user: b.importId }
     }
   }
 
@@ -253,6 +254,7 @@ describe('knowledge functions across organizations', () => {
           'version_not_found',
           'import_not_found',
           'connection_not_found',
+          'member_not_found',
           'outside_off'
         ],
         `${name}: ${result}`
