@@ -51,6 +51,7 @@ npm run typecheck
 npm test
 # The real login, knowledge and MCP services with a real database, driven by the official MCP
 # client. Needs `npm install` in ../login and ../knowledge, and Postgres with pgvector 0.8+.
+# Anywhere but Linux x64 also PostgREST: see ../login/scripts/local-stack/README.md.
 npm run test:stack
 ```
 

@@ -531,6 +531,23 @@ describe('ending', () => {
     await update(admin, org.id, { on: true })
   })
 
+  it('does not take a yes from someone who is being disconnected', async () => {
+    const person = await join(org, 'member')
+    const signIn = await start(org.id)
+    let said: Promise<string> | undefined
+    await as('service', async (query) => {
+      await query('reset role')
+      await query('select 1 from public.octotek_orgs where id = $1 for update', [org.id])
+      await query(
+        'insert into octotek_kb_private.outside_blocked (org_id, user_id) values ($1, $2)',
+        [org.id, person.id]
+      )
+      said = outcome(approve(person, signIn, 'code'))
+      await new Promise((done) => setTimeout(done, 300))
+    })
+    expect(await said).toBe('outside_blocked')
+  })
+
   it('starts sign-ins and clears old ones while it is being switched off', async () => {
     for (let round = 0; round < 6; round++) {
       await as('service', async (query) => {

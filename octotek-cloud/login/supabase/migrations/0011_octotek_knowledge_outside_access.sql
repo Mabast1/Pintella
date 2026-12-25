@@ -835,6 +835,10 @@ begin
   if p_code_hash is null or p_code_hash !~ '^[0-9a-f]{64}$' then
     perform octotek_private.fail('invalid_request');
   end if;
+  -- The organization first, as everywhere: a disconnect under way counts before this yes does.
+  perform 1 from public.octotek_orgs o
+    where o.id = (select x.org_id from octotek_kb_private.outside_sign_ins x where x.id = p_sign_in)
+    for key share;
   select * into r from octotek_kb_private.outside_sign_ins x
    where x.id = p_sign_in and x.approved_by is null and x.created_at > now() - interval '10 minutes'
    for update;
@@ -1028,7 +1032,9 @@ begin
     into v_passages, v_last
     from (select * from public.octotek_kb_chunks x
            where x.org_id = p_org and x.item_id = p_item and x.live and x.chunk_index >= v_from
-             -- Again, in case it was moved into a kept-out department since the check above.
+             -- Again, in case it was restricted or moved since the check above.
+             and x.access_list_id = any (
+               array(select octotek_kb_private.lists_for(a.id, p_org, 1)))
              and p_item <> all ((select octotek_kb_private.outside_hidden(p_org))::uuid[])
            order by x.chunk_index limit v_limit) c;
   perform octotek_kb_private.log_retrieval(p_org, a.id, 'mcp', 'read', array[p_item]);
