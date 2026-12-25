@@ -22,6 +22,7 @@ export const config: LoginConfig = {
   shareUrl: '',
   oauthProviders: ['github'],
   orgsEnabled: false,
+  mcpUrl: '',
   inviteFrom: 'Pintella <login@example.test>'
 }
 

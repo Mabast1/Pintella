@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createHandler } from '../src/handler'
 import { sha256Hex } from '../src/crypto'
 import type { AdminStore, AuditEntry, MfaProvider } from '../src/admin-supabase'
-import type { InviteMailer } from '../src/orgs/types'
+import type { InviteMailer, StaffOutsideState } from '../src/orgs/types'
 import { UpstreamError, type AuthProvider, type SupabaseSession } from '../src/types'
 import { config, memoryArtifacts, memoryStore } from './fakes'
 import { createOrgFakes } from './orgs-fakes'
@@ -13,7 +13,9 @@ const STAFF = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'boss@octotek
 const jwt = (claims: Record<string, unknown>) =>
   `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.sig`
 
-function setup(options: { enabled?: boolean; withStore?: boolean; mailer?: boolean } = {}) {
+function setup(
+  options: { enabled?: boolean; withStore?: boolean; mailer?: boolean; mcpUrl?: string } = {}
+) {
   const fakes = createOrgFakes()
   let serial = 0
   let onStaffList = true
@@ -99,8 +101,19 @@ function setup(options: { enabled?: boolean; withStore?: boolean; mailer?: boole
       mailed.push({ to: message.to, link: message.link })
     }
   }
+  const outside: StaffOutsideState = {
+    staffOn: false,
+    orgOn: false,
+    changedAt: null,
+    changedBy: null,
+    requestedAt: new Date(fakes.now()).toISOString(),
+    requestedBy: 'owner@acme.test',
+    requestNote: '<b>For sales</b>',
+    connections: 0
+  }
+  const switched: Array<[string, string, boolean | null]> = []
   const handle = createHandler({
-    config: { ...config, orgsEnabled: options.enabled ?? true },
+    config: { ...config, orgsEnabled: options.enabled ?? true, mcpUrl: options.mcpUrl ?? '' },
     auth,
     store: memoryStore(),
     artifacts: memoryArtifacts(),
@@ -108,7 +121,21 @@ function setup(options: { enabled?: boolean; withStore?: boolean; mailer?: boole
     orgs:
       options.withStore === false
         ? undefined
-        : { store: fakes.store, staff: fakes.staff, mailer: options.mailer ? mailer : undefined },
+        : {
+            store: fakes.store,
+            staff: fakes.staff,
+            mailer: options.mailer ? mailer : undefined,
+            staffOutside: {
+              get: async () => outside,
+              requests: async () => [
+                { ...outside, orgId: 'org-1', orgName: 'Acme', requestedAt: outside.requestedAt! }
+              ],
+              async set(staff, orgId, on) {
+                switched.push([staff.email, orgId, on])
+                return Object.assign(outside, { staffOn: on ?? outside.staffOn, requestedAt: null })
+              }
+            }
+          },
     now: fakes.now
   })
   const jar = new Map<string, string>()
@@ -159,6 +186,7 @@ function setup(options: { enabled?: boolean; withStore?: boolean; mailer?: boole
     signInStaff,
     organization,
     audits,
+    switched,
     mailed,
     jar,
     setOnStaffList: (on: boolean) => {
@@ -176,6 +204,42 @@ const NEW_COMPANY = {
   billing_email: '',
   notes: 'Invoice ref 42'
 }
+
+describe('staff organizations: outside AI apps', () => {
+  it('shows who asked, allows it, and stops it again', async () => {
+    const t = setup({ mcpUrl: 'https://mcp.example.test' })
+    const { org } = t.organization()
+    await t.signInStaff()
+    const base = `/companies/${org.id}`
+    const text = async (path: string) => (await t.send(path)).text()
+    expect(await text('/companies')).toContain('owner@acme.test')
+    const asked = await text(base)
+    expect(asked).toContain('Allow access')
+    expect(asked).toContain('value="close"')
+    expect(asked).toContain('&lt;b&gt;For sales')
+    await t.send(`${base}/outside`, { form: { on: '1' }, origin: 'https://evil.example' })
+    expect(t.switched).toEqual([])
+    await t.send(`${base}/outside`, { form: { on: '1' } })
+    // Allowed is not on yet: the page says whose turn it is.
+    expect(await text(base)).toContain('An owner or admin switches it on')
+    await t.send(`${base}/outside`, { form: { on: 'close' } })
+    await t.send(`${base}/outside`, { form: { on: '0' } })
+    expect(t.switched).toEqual([
+      [STAFF.email, org.id, true],
+      [STAFF.email, org.id, null],
+      [STAFF.email, org.id, false]
+    ])
+  })
+
+  it('is not there until the MCP service has an address', async () => {
+    const t = setup()
+    const { org } = t.organization()
+    await t.signInStaff()
+    expect(await (await t.send(`/companies/${org.id}`)).text()).not.toContain('Outside AI apps')
+    await t.send(`/companies/${org.id}/outside`, { form: { on: '1' } })
+    expect(t.switched).toEqual([])
+  })
+})
 
 describe('staff organizations: access', () => {
   it('needs a signed-in staff member with the authenticator step for every page and form', async () => {

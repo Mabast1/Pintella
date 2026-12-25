@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Lets people connect Claude, ChatGPT or an app on their computer to their organization's
+  // Knowledge. It is public, so it holds no database key: everything goes through KNOWLEDGE.
+  "name": "octotek-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // The strict fetch flag keeps app metadata lookups away from private addresses.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Answers only on its own domain, added in Cloudflare when it goes live (see README).
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": {
+    // Where people sign in and say yes.
+    "PORTAL_URL": "https://portal.octotek.io",
+    // "off" stops every outside app at once, for all organizations.
+    "OUTSIDE_ACCESS": "on"
+  },
+  // Sign-in tickets only, never documents. No id: wrangler creates the store on the first deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // The knowledge service must be deployed first: a binding needs its target to exist.
+  "services": [{ "binding": "KNOWLEDGE", "service": "octotek-knowledge", "entrypoint": "Outside" }],
+  // On top of the limits per person in the database.
+  "ratelimits": [
+    // Per connection for a request with a real ticket, otherwise per address.
+    { "name": "VISITORS", "namespace_id": "4101", "simple": { "limit": 600, "period": 60 } },
+    // Per address, for registering an app and starting a sign-in.
+    { "name": "SIGN_INS", "namespace_id": "4103", "simple": { "limit": 20, "period": 60 } },
+    // Per connection, before a search costs anything.
+    { "name": "CALLS", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

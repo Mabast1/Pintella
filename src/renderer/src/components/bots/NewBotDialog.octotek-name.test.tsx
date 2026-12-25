@@ -11,7 +11,7 @@ vi.mock('@/lib/bot-catalog', () => ({
   openBotHomeTab: async () => true,
   useHostBots: () => [{ name: 'Byte' }]
 }))
-vi.mock('./use-bot-agent-choices', () => ({
+vi.mock('./settings-view/use-bot-agent-choices', () => ({
   useNewBotAgentMenu: () => ({ model: { state: 'loading' }, choices: ['codex'] })
 }))
 

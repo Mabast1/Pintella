@@ -1,6 +1,8 @@
+import { WorkerEntrypoint } from 'cloudflare:workers'
 import { createApi } from './api'
 import { hashEmbedder, voyageEmbedder, workersAiEmbedder, type Embedder } from './embed'
 import { processNext, sweep, type IngestDeps } from './ingest'
+import { createOutsideApi, type OutsideApi } from './outside'
 import { memoryBlobs, r2Blobs, type Blobs } from './storage'
 import { createDatabase } from './supabase'
 
@@ -68,6 +70,34 @@ function depsFor(env: Env): Deps {
     }),
     blobs: env.FILES ? r2Blobs(env.FILES) : localBlobs,
     embedder: chooseEmbedder(env)
+  }
+}
+
+/**
+ * For the public MCP service only, which binds to this entrypoint by name. It is not reachable
+ * over HTTP, and the login service's binding does not include it.
+ */
+export class Outside extends WorkerEntrypoint<Env> implements OutsideApi {
+  private get api(): OutsideApi {
+    return createOutsideApi(depsFor(this.env))
+  }
+  org(slug: string) {
+    return this.api.org(slug)
+  }
+  start(orgId: string, app: string, clientName: string, returnHost: string) {
+    return this.api.start(orgId, app, clientName, returnHost)
+  }
+  finish(signIn: string, codeHash: string) {
+    return this.api.finish(signIn, codeHash)
+  }
+  check(connection: string, orgId: string) {
+    return this.api.check(connection, orgId)
+  }
+  search(connection: string, orgId: string, query: string, limit: number) {
+    return this.api.search(connection, orgId, query, limit)
+  }
+  read(connection: string, orgId: string, item: string, from: number, limit: number) {
+    return this.api.read(connection, orgId, item, from, limit)
   }
 }
 

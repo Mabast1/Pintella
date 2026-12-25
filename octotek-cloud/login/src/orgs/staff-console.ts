@@ -28,7 +28,8 @@ import {
   type PlanSummary,
   type StaffActor,
   type StaffOrgDetail,
-  type StaffOrgStore
+  type StaffOrgStore,
+  type StaffOutsideStore
 } from './types'
 import {
   isUuid,
@@ -43,6 +44,8 @@ export type StaffConsoleDeps = {
   config: LoginConfig
   store: StaffOrgStore
   mailer?: InviteMailer
+  /** The switch for outside AI apps; not shown when missing. */
+  outside?: StaffOutsideStore
   now: () => number
   /** The portal's own responders, so these pages carry the same security headers. */
   page: (status: number, body: string, cookies?: string[]) => Response
@@ -78,7 +81,11 @@ const FLASH: Record<string, string> = {
   member: 'Member updated.',
   suspended: 'Organization suspended.',
   active: 'Organization reactivated.',
-  scheduled_deletion: 'Organization scheduled for deletion.'
+  scheduled_deletion: 'Organization scheduled for deletion.',
+  outside_on:
+    'Outside AI apps are allowed for this organization. An owner or admin can switch them on now.',
+  outside_off: 'Outside AI apps are off for this organization.',
+  outside_closed: 'The request for outside AI apps is closed.'
 }
 
 type Once = {
@@ -122,7 +129,7 @@ function parseNotes(text: string): string | null {
 const teamPlans = (plans: PlanSummary[]) => plans.filter((plan) => plan.kind === 'team')
 
 export function createStaffConsole(deps: StaffConsoleDeps) {
-  const { config, store, mailer, now, page, redirect } = deps
+  const { config, store, mailer, outside, now, page, redirect } = deps
   const sealKey = `staff-invite:${config.codeSecret}`
   const viewerOf = (req: StaffRequest): Viewer => ({ email: req.staff.email, organizations: true })
 
@@ -211,7 +218,10 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
       1,
       Math.min(10_000, Number.parseInt(req.url.searchParams.get('page') ?? '1', 10) || 1)
     )
-    const result = await store.list(search, PAGE_SIZE, (pageNumber - 1) * PAGE_SIZE)
+    const [result, requests] = await Promise.all([
+      store.list(search, PAGE_SIZE, (pageNumber - 1) * PAGE_SIZE),
+      outside && !search && pageNumber === 1 ? outside.requests() : []
+    ])
     await req.audit(search ? 'search_companies' : 'view_companies', search || undefined)
     return page(
       200,
@@ -222,6 +232,7 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
         pageSize: PAGE_SIZE,
         total: result.total,
         orgs: result.orgs,
+        requests,
         now: now()
       }),
       req.cookies
@@ -335,7 +346,11 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     orgId: string,
     problem?: { status: number; error: string }
   ): Promise<Response> {
-    const [org, plans] = await Promise.all([store.get(orgId), store.plans()])
+    const [org, plans, outsideState] = await Promise.all([
+      store.get(orgId),
+      store.plans(),
+      outside ? outside.get(orgId) : null
+    ])
     if (!org) return missing(req)
     const cookies = [...req.cookies]
     let invite: InviteNotice | undefined
@@ -362,7 +377,8 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
         now: now(),
         flash: problem ? undefined : FLASH[req.url.searchParams.get('done') ?? ''],
         error: problem?.error,
-        invite
+        invite,
+        outside: outsideState
       }),
       cookies
     )
@@ -531,6 +547,22 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
     )
   }
 
+  async function setOutside(
+    req: StaffRequest,
+    orgId: string,
+    switches: StaffOutsideStore
+  ): Promise<Response> {
+    const value = (await readForm(req.request)).get('on')
+    if (value === 'close') {
+      return change(req, orgId, 'outside_closed', () => switches.set(req.staff, orgId, null))
+    }
+    if (value !== '1' && value !== '0') return invalid(req, orgId, STAFF_ERRORS.invalid_request)
+    const on = value === '1'
+    return change(req, orgId, on ? 'outside_on' : 'outside_off', () =>
+      switches.set(req.staff, orgId, on)
+    )
+  }
+
   async function handle(req: StaffRequest): Promise<Response> {
     const get = req.request.method !== 'POST'
     if (req.path === '/companies') return get ? list(req) : create(req)
@@ -554,6 +586,8 @@ export function createStaffConsole(deps: StaffConsoleDeps) {
         return invite(req, orgId, true)
       case 'members/invite':
         return invite(req, orgId, false)
+      case 'outside':
+        return outside ? setOutside(req, orgId, outside) : missing(req)
     }
     if (rest.length === 3 && rest[0] === 'members' && isUuid(rest[1])) {
       if (rest[2] === 'role') return memberRole(req, orgId, rest[1])

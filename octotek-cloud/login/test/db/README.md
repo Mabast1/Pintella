@@ -56,6 +56,7 @@ Postgres 15 or newer.
 | `kb-groups.dbtest.ts`       | Groups (0008): who may manage them, limits, and that a group on a knowledge folder gives exactly its access, only in its own organization, only while someone is in it and active |
 | `kb-imports.dbtest.ts`      | Imports (0008): the plan and the run agree, merging and skipping, access inherited from the target, one audit row, counters, cross-organization ids                               |
 | `kb-housekeeping.dbtest.ts` | Housekeeping (0009): organizations take turns, an outage is not a try, Trash is deleted after 30 days and never early                                                             |
+| `kb-outside.dbtest.ts`      | Outside AI apps (0011): off until staff switch it on, one person's access, kept-out departments, limits, and every way a connection ends for good                                 |
 | `hardening.dbtest.ts`       | Limits on growth, oversized input, anonymous sign-ins, what plain members may read, races, recovery after a login is deleted                                                      |
 
 `data-api.ts` stands in for PostgREST in the two store tests: it runs each call in a transaction

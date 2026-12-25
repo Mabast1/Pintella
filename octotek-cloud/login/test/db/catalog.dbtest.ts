@@ -73,7 +73,7 @@ describe('catalog gates', () => {
 
   it('makes every function security definer with a fixed, empty search_path', async () => {
     const functions = await orgFunctions()
-    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(34)
+    expect(functions.filter((fn) => fn.schema === 'public')).toHaveLength(37)
     for (const fn of functions) {
       expect(fn.config ?? [], fn.signature).toContain('search_path=""')
       // The trigger function and the pure helpers need no elevated rights.

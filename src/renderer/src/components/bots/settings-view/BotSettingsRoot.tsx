@@ -27,9 +27,12 @@ import { useBotPermissionRowValue } from '../../settings/bots/BotGeneralSettings
 import { unlistedModelLabel } from '../../../../../shared/agent-session/options/model-catalog/model-id-label'
 import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
 import { reviewsProject } from '../../../../../shared/bots/bot-always-on'
-import { botLookAround, lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
+import {
+  botLookAround,
+  lookAroundSupported
+} from '../../../../../shared/bots/look-around/bot-look-around'
 import { BotAlwaysOnRow } from './BotAlwaysOnRow'
-import { botTidyUp } from '../../../../../shared/bots/bot-tidy-up'
+import { botTidyUp } from '../../../../../shared/bots/soul-memory/bot-tidy-up'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { BotHome } from '../../settings/bots/bot-home-files'
@@ -41,7 +44,7 @@ import {
   useBotOwnSkills
 } from '../../settings/bots/use-bot-skill-projects'
 import { useBotPictureSetting } from '../../settings/bots/use-bot-picture-setting'
-import { BotNameInlineEdit } from '../BotNameInlineEdit'
+import { BotNameInlineEdit } from './BotNameInlineEdit'
 import { BotRoleInlineEdit } from '../BotRoleBadge'
 import { BotPictureButton } from '../avatars/BotPictureButton'
 import { ACCOUNT_CONNECTORS, useBotConnectorState } from '../connectors/bot-connectors'
@@ -52,7 +55,7 @@ import {
   memoryValue,
   tidyUpValue,
   whoCanAskValue
-} from '../bot-settings-row-states'
+} from './bot-settings-row-states'
 import { useBotTools } from '../tools/bot-tool-checks'
 import { useDeleteBot } from '../use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { assertLookAroundMayCall } from '../runtime/rpc/look-around-rpc-guard'
-import { BotLookAroundStore } from './bot-look-around-store'
+import { BotLookAroundStore } from './look-around/bot-look-around-store'
 import { StandingInstructionSessions } from './standing-instruction-sessions'
 
 let dir: string

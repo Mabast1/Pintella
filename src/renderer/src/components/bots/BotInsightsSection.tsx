@@ -5,10 +5,10 @@ import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import type { Bot } from '../../../../shared/bot-types'
 import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
 import { insightList, type InsightKind } from '../../../../shared/bots/bot-insight'
-import type { BotUpNext, Suggestion } from '../../../../shared/bots/bot-look-around'
-import { BotPanelSection } from './BotPanelSection'
-import { UpNextRow } from './BotUpNextSection'
-import { useBotPanelFold } from './use-bot-panel-fold'
+import type { BotUpNext, Suggestion } from '../../../../shared/bots/look-around/bot-look-around'
+import { BotPanelSection } from './panel/BotPanelSection'
+import { UpNextRow } from './automations/BotUpNextSection'
+import { useBotPanelFold } from './panel/use-bot-panel-fold'
 
 export type Insight = Suggestion & { kind: InsightKind }
 

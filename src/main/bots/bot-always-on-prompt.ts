@@ -2,12 +2,12 @@
 // owner's field, prove what it claims, and list a few insights, reading only.
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
-import { SUGGESTION_LIMITS } from '../../shared/bots/bot-look-around'
+import { SUGGESTION_LIMITS } from '../../shared/bots/look-around/bot-look-around'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
-import { BOT_ORCA_CLI } from './bot-orca-cli-command'
+import { BOT_ORCA_CLI } from './turns/bot-orca-cli-command'
 import type { ReviewHistory } from './bot-insight-rating'
-import type { LookHistoryEntry } from './bot-look-around-state'
+import type { LookHistoryEntry } from './look-around/bot-look-around-state'
 
 /** How every review's prompt opens; a review is known by it. */
 export const ALWAYS_ON_PROMPT_OPENING = 'Always on review: think alongside your owner'

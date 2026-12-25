@@ -15,7 +15,7 @@ import {
 } from '../../../../shared/branding/octotek-bot-role'
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
 import { useBotHome } from '../settings/bots/use-bot-home-file'
-import { useBotSoulDescription } from './bot-soul-description'
+import { useBotSoulDescription } from './settings-view/bot-soul-description'
 import { BotRoleColorPicker } from './BotRoleColorPicker'
 
 export type BotRole = { label: string; color: BotRoleColor }

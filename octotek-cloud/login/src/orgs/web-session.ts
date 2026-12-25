@@ -1,6 +1,7 @@
-// Cookie and redirect helpers for the organization console (/company, /join).
+// Cookie and redirect helpers for the organization console (/company, /join, /connect).
 import { seal, unseal } from '../crypto'
 import { isInviteSecret } from './invite-links'
+import { isUuid } from './validate'
 
 // Lax, not Strict: the emailed sign-in link and invite links arrive from a mail client.
 // Every POST also checks Origin, so Lax does not open the forms to other sites.
@@ -38,13 +39,21 @@ export function openJson<T>(request: Request, name: string, secret: string): T |
 
 const JOIN_PATH = /^\/join\/([^/]+)$/
 
+const CONNECT_PATH = /^\/connect\/([^/]+)$/
+
+/** The id in a /connect/<id> path (an outside AI app waiting for a yes), or null. */
+export function connectIdOf(path: string | null): string | null {
+  const id = path ? CONNECT_PATH.exec(path)?.[1] : undefined
+  return isUuid(id) ? id : null
+}
+
 /** The invite secret of a /join/<secret> path, or null. */
 export function joinSecretOf(path: string | null): string | null {
   const secret = path ? JOIN_PATH.exec(path)?.[1] : undefined
   return isInviteSecret(secret) ? secret : null
 }
 
-/** Where sign-in may return to: a path of this site under /company or /join, or null. */
+/** Where sign-in may return to: a path of this site under /company, /join or /connect, or null. */
 export function safeNext(value: string | null | undefined): string | null {
   if (!value || value.length > 300 || !value.startsWith('/') || value.startsWith('//')) return null
   if (/[\\\u0000-\u0020\u007f]/.test(value)) return null
@@ -57,5 +66,5 @@ export function safeNext(value: string | null | undefined): string | null {
   if (url.origin !== 'https://next.invalid' || url.hash) return null
   const path = url.pathname
   if (path === '/company' || path.startsWith('/company/')) return `${path}${url.search}`
-  return joinSecretOf(path) && !url.search ? path : null
+  return (joinSecretOf(path) || connectIdOf(path)) && !url.search ? path : null
 }

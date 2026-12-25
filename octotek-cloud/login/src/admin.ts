@@ -21,7 +21,7 @@ import {
 } from './admin-pages'
 import type { AdminStore, MfaProvider, StaffMember } from './admin-supabase'
 import { createStaffConsole, isCompanyPath } from './orgs/staff-console'
-import type { InviteMailer, StaffOrgStore } from './orgs/types'
+import type { InviteMailer, StaffOrgStore, StaffOutsideStore } from './orgs/types'
 import {
   isResourceId,
   MAX_UPLOAD_BYTES,
@@ -41,7 +41,7 @@ export type AdminDeps = {
   /** Resources section (R2 bucket); off when missing. */
   resources?: ResourceFiles
   /** Organizations section; off when missing. */
-  orgs?: { staff: StaffOrgStore; mailer?: InviteMailer }
+  orgs?: { staff: StaffOrgStore; mailer?: InviteMailer; outside?: StaffOutsideStore }
   now: () => number
 }
 
@@ -168,6 +168,7 @@ export function createAdminHandler(deps: AdminDeps) {
         config,
         store: deps.orgs.staff,
         mailer: deps.orgs.mailer,
+        outside: config.mcpUrl ? deps.orgs.outside : undefined,
         now,
         page,
         redirect

@@ -8,7 +8,11 @@ import { soulDescription } from '../../../shared/bot-soul'
 import { meetingCharacterLook, meetingColor } from '../../../shared/octotek/meeting-character-look'
 import { botRoleLabel } from '../../../shared/branding/octotek-bot-role'
 import type { AnswersMode, InvitePolicy, SpeakingMode } from '../../../shared/octotek/meetings'
-import { botHomeFolder, botsRootFolder, localBotHomeFilesystem } from '../../bots/bot-home'
+import {
+  botHomeFolder,
+  botsRootFolder,
+  localBotHomeFilesystem
+} from '../../bots/workspaces/bot-home'
 import { mainProcessState as state } from '../../startup/main-process-state'
 import { MeetingsRequestError } from './meetings-client'
 import {

@@ -1,7 +1,7 @@
 // How heavy an Always on review is: a small change gets a quick check on a lighter model, and a
 // full review on the bot's own model runs when a change is large, looks important, or is asked for.
 import type { Bot } from '../bot-types'
-import { BotLaunchSchema, optionsModelOffers, type BotLaunch } from './bot-launch'
+import { BotLaunchSchema, optionsModelOffers, type BotLaunch } from './chats/bot-launch'
 
 /** A change at most this large gets a quick check. */
 export const QUICK_CHECK_LIMITS = { files: 5, lines: 150 } as const

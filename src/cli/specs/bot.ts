@@ -4,7 +4,7 @@ import { BOT_ALWAYS_ON_SPECS } from './bot-always-on'
 import { BOT_REPLY_COMMAND_SPEC } from './bot-reply'
 import { BOT_CHATS_CLOSE_COMMAND_SPEC } from './bot-chats-close'
 
-const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
+const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<folder>.']
 
 export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {

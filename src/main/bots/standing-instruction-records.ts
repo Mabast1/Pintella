@@ -4,7 +4,11 @@ import type { BotChangeScope } from '../../shared/bots/bot-change-scope'
 import type { BotWaiting, BotWaitingActions } from '../../shared/bots/bot-waiting-actions'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
-import { BotLookAroundStore, lookAroundFileIo, lookAroundStoreFile } from './bot-look-around-store'
+import {
+  BotLookAroundStore,
+  lookAroundFileIo,
+  lookAroundStoreFile
+} from './look-around/bot-look-around-store'
 import { StandingInstructionLog, standingInstructionLogFile } from './standing-instruction-log'
 import {
   StandingInstructionProposals,

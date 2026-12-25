@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../bots/bot-automation-sessions', () => ({
+vi.mock('../../bots/runs/bot-automation-sessions', () => ({
   botTurns: {},
   runtimeBotAutomationSessions: vi.fn()
 }))
@@ -9,11 +9,11 @@ vi.mock('../../bots/bot-chat-session', () => ({ requireStructuredHost: vi.fn() }
 vi.mock('../../bots/bot-run-turn-watch', () => ({ watchBotTurnEnds: vi.fn() }))
 vi.mock('../../startup/main-process-state', () => ({ mainProcessState: { core: {} } }))
 vi.mock('./meetings-session', () => ({ localBot: vi.fn() }))
-vi.mock('../../bots/bot-home', () => ({
+vi.mock('../../bots/workspaces/bot-home', () => ({
   botHomeFolder: vi.fn(),
   botsRootFolder: vi.fn()
 }))
-vi.mock('../../bots/bot-tools-snapshot', () => ({
+vi.mock('../../bots/tools/bot-tools-snapshot', () => ({
   readRawBotToolsSnapshot: vi.fn()
 }))
 

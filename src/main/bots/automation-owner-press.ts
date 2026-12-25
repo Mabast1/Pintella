@@ -1,8 +1,8 @@
 // What a colleague sets going to run again and again starts only once its owner switches it on.
-import { lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { lookAroundSupported } from '../../shared/bots/look-around/bot-look-around'
 import type { AutomationOnce } from '../../shared/automation-once'
 import type { BotController } from './bot-controller'
-import { botOfSession } from './bot-session-tabs'
+import { botOfSession } from './chats/bot-session-tabs'
 
 const STANDING_FIRST = [
   'Nothing was saved yet: this would keep running on its own.',

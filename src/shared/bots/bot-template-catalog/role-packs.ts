@@ -1,5 +1,5 @@
 // Pintella role packs: ready-made colleagues for each work role (see src/shared/work-mode/work-roles.ts).
-import type { BotTemplate, BotTemplateCategory } from '../bot-templates'
+import type { BotTemplate, BotTemplateCategory } from '../create/bot-templates'
 import { BOT_TEMPLATES_BUILDING_HVAC } from './building-hvac'
 import { BOT_TEMPLATES_DESIGN } from './design'
 import { BOT_TEMPLATES_FINANCE } from './finance'

@@ -2,7 +2,11 @@
 // around, off unless its owner turns it on; absent means off, so existing bots never change.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { botLookAround, lookAroundSupported, type BotLookAround } from './bot-look-around'
+import {
+  botLookAround,
+  lookAroundSupported,
+  type BotLookAround
+} from './look-around/bot-look-around'
 
 export const ALWAYS_ON_DAYS = ['weekdays', 'every-day'] as const
 export type AlwaysOnDays = (typeof ALWAYS_ON_DAYS)[number]

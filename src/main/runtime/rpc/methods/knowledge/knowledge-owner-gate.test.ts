@@ -1,7 +1,7 @@
 // Security boundary: a colleague reads knowledge with its owner's access, so only a call that works
 // for the owner passes. Whom it works for is read from the host's records; anything else is refused.
 import { describe, expect, it, vi } from 'vitest'
-import type { BotRequestAsker } from '../../../../../shared/bots/bot-acts-for'
+import type { BotRequestAsker } from '../../../../../shared/bots/access/bot-acts-for'
 
 // The journal-backed turn reader is faked through `reads`; its module is never loaded here.
 vi.mock('../orchestration/messaging/bot-recipient', () => ({

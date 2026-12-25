@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Bot } from '../../../shared/bot-types'
 import { isUploadAvatar } from '../../../shared/bot-avatar'
-import { BOT_OWN_SKILLS_FOLDER } from '../../../shared/bots/bot-package'
+import { BOT_OWN_SKILLS_FOLDER } from '../../../shared/bots/sharing/bot-package'
 import type {
   BotCreateParams,
   BotDeleteParams,

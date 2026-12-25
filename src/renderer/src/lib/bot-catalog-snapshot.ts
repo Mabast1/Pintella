@@ -2,8 +2,8 @@
 import type { BotWaitingActions } from '../../../shared/bots/bot-waiting-actions'
 import { askSet, publishAttention } from './bot-catalog-attention'
 import type { Bot } from '../../../shared/bot-types'
-import { botHasSyncedConnector } from '../../../shared/bots/bot-synced-connector'
-import type { BotListWait, BotListWaits } from '../../../shared/bots/bot-list-waits'
+import { botHasSyncedConnector } from '../../../shared/bots/connectors/bot-synced-connector'
+import type { BotListWait, BotListWaits } from '../../../shared/bots/automations/bot-list-waits'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId

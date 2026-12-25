@@ -20,8 +20,8 @@ import { reviewsProject } from '../../../../shared/bots/bot-always-on'
 import { insightList } from '../../../../shared/bots/bot-insight'
 import { InsightsBrief } from './BotInsightsBrief'
 import { isInsight } from './BotInsightsSection'
-import { UpNextRow } from './BotUpNextSection'
-import { useBotActivity } from './use-bot-activity'
+import { UpNextRow } from './automations/BotUpNextSection'
+import { useBotActivity } from './work/use-bot-activity'
 
 function BotFeedRows({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()

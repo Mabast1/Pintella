@@ -16,10 +16,10 @@ import {
   lookAroundSupported,
   LOOK_AROUND_EVERY_LABELS,
   type BotLookAround
-} from '../../../../shared/bots/bot-look-around'
+} from '../../../../shared/bots/look-around/bot-look-around'
 import type { Bot } from '../../../../shared/bot-types'
 import { alwaysOnActive } from '../../../../shared/bots/bot-always-on'
-import { resolve, suggest } from '../../../bots/bot-look-around-state'
+import { resolve, suggest } from '../../../bots/look-around/bot-look-around-state'
 import {
   closeInsight,
   INSIGHT_REFUSALS,
@@ -27,10 +27,10 @@ import {
   withAlwaysOn
 } from '../../../bots/bot-always-on-state'
 import { containsSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
-import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/bot-look-around-seen'
-import { botOfSession } from '../../../bots/bot-session-tabs'
-import { runtimeLookAroundRunner } from '../../../bots/bot-look-around-runtime'
-import { noteInChat } from '../../../bots/bot-chat-status-line'
+import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/look-around/bot-look-around-seen'
+import { botOfSession } from '../../../bots/chats/bot-session-tabs'
+import { runtimeLookAroundRunner } from '../../../bots/look-around/bot-look-around-runtime'
+import { noteInChat } from '../../../bots/chats/bot-chat-status-line'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */

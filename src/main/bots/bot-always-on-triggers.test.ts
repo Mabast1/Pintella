@@ -8,7 +8,7 @@ import {
   CHANGE_REVIEW_GAP_MS,
   type TriggerBot
 } from './bot-always-on-triggers'
-import { EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
+import { EMPTY_BOT_LOOK, type BotLookState } from './look-around/bot-look-around-state'
 
 // A Tuesday at 10 AM, inside the default hours.
 const NOW = new Date(2026, 11, 22, 10, 0).getTime()
