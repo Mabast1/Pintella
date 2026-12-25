@@ -3558,6 +3558,16 @@
       "usage": {
         "documentsShown_one": "{{shown}} document",
         "documentsShown_other": "{{shown}} documents"
+      },
+      "watch": {
+        "files_one": "{{shown}} file",
+        "files_other": "{{shown}} files",
+        "leftOut_one": "{{shown}} file left out",
+        "leftOut_other": "{{shown}} files left out",
+        "state": {
+          "confirmRemoval_one": "{{shown}} file is gone from this folder. Nothing was removed from Knowledge yet.",
+          "confirmRemoval_other": "{{shown}} files are gone from this folder. Nothing was removed from Knowledge yet."
+        }
       }
     }
   },

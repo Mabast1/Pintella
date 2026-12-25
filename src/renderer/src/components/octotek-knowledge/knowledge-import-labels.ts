@@ -120,6 +120,15 @@ function reasonText(reason: KbImportReason, t: Translate): string {
 
 /** Why a file of an import was skipped or failed; never the code itself. */
 export function kbImportReasonText(reason: string, t: Translate): string {
+  if (reason === 'removed_there') {
+    return t('octotek.knowledge.watch.reason.removedThere', 'Deleted in Knowledge, so it stays out')
+  }
+  if (reason === 'drive_refused') {
+    return t(
+      'octotek.knowledge.watch.reason.driveRefused',
+      'Google did not let this file be copied'
+    )
+  }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a code this build does not know gets the general sentence below.
   const known = reasonText(reason as KbImportReason, t) as string | undefined
   return known ?? t('octotek.knowledge.import.reason.other', 'Could not be imported')

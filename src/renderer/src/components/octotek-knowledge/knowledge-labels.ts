@@ -1,4 +1,5 @@
 // OctoTEK: plain words for everything the knowledge service says in codes.
+import { kbWatchErrorText } from './knowledge-watch-labels'
 import type { Translate } from '@/i18n/use-translate'
 import {
   kbFileExtension,
@@ -248,6 +249,17 @@ export function kbErrorText(code: string, t: Translate): string {
         'octotek.knowledge.error.consoleNotOpened',
         'The Organization console could not be opened. Try again, or ask an owner or admin.'
       )
+    case 'watch_already':
+    case 'watch_overlaps':
+    case 'watch_too_many':
+    case 'file_waiting':
+    case 'drive_folder_gone':
+    case 'drive_refused':
+    case 'drive_not_connected':
+    case 'drive_reconnect':
+    case 'drive_gateway_off':
+    case 'drive_blocked':
+      return kbWatchErrorText(code, t)
     case 'invalid_request':
       return t(
         'octotek.knowledge.error.invalid',

@@ -21,6 +21,7 @@ import {
   IMPORT_REPORT,
   RECENT_IMPORTS
 } from './knowledge-import-fixture-data'
+import { WATCH_PREVIEW, WATCHED_FOLDERS } from './knowledge-watch-fixture-data'
 
 export const ok = <T>(value: T): Promise<{ ok: true; value: T }> =>
   Promise.resolve({ ok: true, value })
@@ -86,6 +87,15 @@ export function stub({ status, rows, listError, overrides }: Canned): () => void
       importDismiss: async () => {},
       imports: () => ok(RECENT_IMPORTS),
       importReport: () => ok(IMPORT_REPORT),
+      watchPreview: () => ok(WATCH_PREVIEW),
+      watchAdd: () => ok(WATCHED_FOLDERS[0]),
+      watchedFolders: async () => [],
+      watchPause: async () => {},
+      watchCheck: async () => {},
+      watchRemove: async () => {},
+      driveSearch: () => ok({ state: 'not_connected' }),
+      driveFolders: () => ok({ state: 'not_connected' }),
+      openDriveFile: async () => true,
       ...overrides
     }
     Reflect.set(window.api.orcaProfiles, 'octotekKnowledge', api)
