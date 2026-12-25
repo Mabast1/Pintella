@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALWAYS_ON_DEFAULTS, ALWAYS_ON_LIMITS } from '../../shared/bots/bot-always-on'
 import { noteReviewed, reviewSaid, reviewSlot } from './bot-always-on-run'
-import { beginRun, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
+import { beginRun, EMPTY_BOT_LOOK, type BotLookState } from './look-around/bot-look-around-state'
 
 // A Tuesday at 10 AM, inside the default hours.
 const NOW = new Date(2026, 11, 22, 10, 0).getTime()

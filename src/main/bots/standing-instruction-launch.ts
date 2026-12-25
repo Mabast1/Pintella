@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { Bot } from '../../shared/bot-types'
-import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
-import { lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { OWNER_ACTS_FOR } from '../../shared/bots/access/bot-acts-for'
+import { lookAroundSupported } from '../../shared/bots/look-around/bot-look-around'
 import { STANDING_LIMITS, type StandingInstruction } from '../../shared/bots/standing-instruction'
 import type { StandingResult } from '../../shared/bots/standing-instruction-log-entry'
 import { errorMessage } from '../../shared/errors/error-message'
@@ -20,7 +20,7 @@ import {
   type BackgroundRunPower,
   stopUntilIdle
 } from './automations/bot-background-run'
-import type { BotRunCompletion } from './bot-run-results'
+import type { BotRunCompletion } from './runs/bot-run-results'
 import type { BotRunSend, BotTurnEnd, BotTurnWatch } from './bot-run-turn-watch'
 import type { StandingInstructionRecords } from './standing-instruction-records'
 import {

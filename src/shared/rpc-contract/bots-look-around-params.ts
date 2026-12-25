@@ -4,10 +4,10 @@ import {
   LOOK_AROUND_EVERY_CHOICES,
   LOOK_AROUND_FOCUS_MAX_LENGTH,
   SUGGESTION_LIMITS
-} from '../bots/bot-look-around'
+} from '../bots/look-around/bot-look-around'
 import { ALWAYS_ON_LIMITS } from '../bots/bot-always-on'
 import { INSIGHT_CONFIDENCE, INSIGHT_DISMISS_REASONS, INSIGHT_KINDS } from '../bots/bot-insight'
-import { OFFER_SOURCES } from '../bots/bot-connector-offer'
+import { OFFER_SOURCES } from '../bots/connectors/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)

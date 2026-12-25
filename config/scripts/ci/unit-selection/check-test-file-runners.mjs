@@ -101,7 +101,8 @@ const NON_UNIT_TEST_RUNNERS = [
     'octotek-cloud/login',
     'octotek-cloud/connector',
     'octotek-cloud/meetings',
-    'octotek-cloud/knowledge'
+    'octotek-cloud/knowledge',
+    'octotek-cloud/mcp'
   ].map((dir) => ({
     name: `${dir} (npm test there)`,
     manual: true,
@@ -121,6 +122,13 @@ const NON_UNIT_TEST_RUNNERS = [
     manual: true,
     include: ['octotek-cloud/login/test/stack/**/*.stacktest.ts'],
     sources: ['octotek-cloud/login/test/stack/vitest.config.ts'],
+    mirrors: ["'test/stack/**/*.stacktest.ts'"]
+  },
+  {
+    name: 'octotek-cloud/mcp full stack (npm run test:stack there, needs Postgres)',
+    manual: true,
+    include: ['octotek-cloud/mcp/test/stack/**/*.stacktest.ts'],
+    sources: ['octotek-cloud/mcp/test/stack/vitest.config.ts'],
     mirrors: ["'test/stack/**/*.stacktest.ts'"]
   }
 ]

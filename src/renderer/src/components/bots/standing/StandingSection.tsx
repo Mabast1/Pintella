@@ -12,9 +12,9 @@ import type {
   StandingListView
 } from '../../../../../shared/bots/standing-instruction-view'
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
-import { BotPanelSection } from '../BotPanelSection'
+import { BotPanelSection } from '../panel/BotPanelSection'
 import { botToolErrorMessage } from '../tools/bot-tools-client'
-import { useBotPanelFold } from '../use-bot-panel-fold'
+import { useBotPanelFold } from '../panel/use-bot-panel-fold'
 import {
   chooseStanding,
   removeStanding,

@@ -1,6 +1,6 @@
 // Which picture a colleague's call-tile character layer was made from, so a stale layer is never used.
 import type { Bot } from '../bot-types'
-import { botSlackIconLook } from '../bots/bot-slack-icon'
+import { botSlackIconLook } from '../bots/connectors/bot-slack-icon'
 import { botRoleColor } from '../branding/octotek-bot-role'
 
 const ROLE_HEX: Record<string, string> = {

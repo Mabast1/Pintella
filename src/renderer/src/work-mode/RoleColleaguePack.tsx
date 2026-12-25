@@ -9,8 +9,8 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BotTemplateMascot } from '@/components/bots/templates/BotTemplateMascot'
 import { openBotTemplates } from '@/components/bots/templates/bot-templates-open'
 import { botTemplateCategoryLabel } from '@/components/bots/templates/bot-template-labels'
-import { botTemplateWord } from '../../../shared/bots/bot-template-text'
-import type { BotTemplate } from '../../../shared/bots/bot-templates'
+import { botTemplateWord } from '../../../shared/bots/create/bot-template-text'
+import type { BotTemplate } from '../../../shared/bots/create/bot-templates'
 import {
   workRolePackCategory,
   workRolePackTemplates

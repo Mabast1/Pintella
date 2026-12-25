@@ -12,16 +12,22 @@ import { useBots } from '@/lib/bot-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { NewBotDialog } from '../create/NewBotDialog'
 import { openBotShareLink } from '../sharing/bot-share-receive-open'
-import { templateProposal } from '../../../../../shared/bots/bot-proposal'
-import type { BotTemplate, BotTemplateCategory } from '../../../../../shared/bots/bot-templates'
+import { templateProposal } from '../../../../../shared/bots/create/bot-proposal'
+import type {
+  BotTemplate,
+  BotTemplateCategory
+} from '../../../../../shared/bots/create/bot-templates'
 import {
   botTemplateCategoryOrder,
   botTemplateGroups,
   botTemplateMatch,
   type BotTemplateMatch
-} from '../../../../../shared/bots/bot-template-view'
+} from '../../../../../shared/bots/create/bot-template-view'
 import { workRolePackCategory } from '../../../../../shared/work-mode/work-role-packs'
-import { botTemplateBotName, botTemplateText } from '../../../../../shared/bots/bot-template-text'
+import {
+  botTemplateBotName,
+  botTemplateText
+} from '../../../../../shared/bots/create/bot-template-text'
 import { BotTemplateDetail } from './BotTemplateDetail'
 import { BotTemplateRow } from './BotTemplateRow'
 import { botTemplateCategoryLabel } from './bot-template-labels'

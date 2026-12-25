@@ -8,7 +8,9 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = false
 preview_urls = false
 
-# Settings live in Cloudflare (Settings > Variables and Secrets), not here: see README.
+# Settings live in Cloudflare (Settings > Variables and Secrets), not here: see README. Without
+# this, a deploy would delete the plain ones there, such as SUPABASE_URL and OCTOTEK_MCP_URL.
+keep_vars = true
 
 # Portal resources (videos and files for clients). Create once: npx wrangler r2 bucket create octotek-resources
 [[r2_buckets]]

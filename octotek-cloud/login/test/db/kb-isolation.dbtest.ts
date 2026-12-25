@@ -209,7 +209,12 @@ describe('knowledge functions across organizations', () => {
       octotek_kb_import_begin: importArgs(p_org, b.sub.id, [{ path: 'planted.txt', bytes: 10 }]),
       octotek_kb_import_get: { p_org, p_import: b.importId },
       octotek_kb_import_list: { p_org },
-      octotek_kb_import_finish: { p_org, p_import: b.importId, p_canceled: true }
+      octotek_kb_import_finish: { p_org, p_import: b.importId, p_canceled: true },
+      octotek_kb_outside_get: { p_org },
+      octotek_kb_outside_ask: { p_org },
+      octotek_kb_outside_update: { p_org, p_on: true, p_local: true },
+      octotek_kb_outside_disconnect: { p_org, p_connection: b.importId },
+      octotek_kb_outside_unblock: { p_org, p_user: b.importId }
     }
   }
 
@@ -217,6 +222,8 @@ describe('knowledge functions across organizations', () => {
     const granted = (await kbFunctions())
       .filter((fn) => fn.schema === 'public' && fn.authenticated)
       .map((fn) => fn.name)
+      // These two name a sign-in, not an organization: see kb-outside.dbtest.ts.
+      .filter((name) => !/_outside_(sign_in|approve)$/.test(name))
       .sort()
     expect(granted).toEqual(Object.keys(aimedAtB()).sort())
   })
@@ -242,7 +249,14 @@ describe('knowledge functions across organizations', () => {
       }
       const result = await outcome(rpc(a.organization.owner, name, { ...args, p_org }))
       expect(
-        ['item_not_found', 'version_not_found', 'import_not_found'],
+        [
+          'item_not_found',
+          'version_not_found',
+          'import_not_found',
+          'connection_not_found',
+          'member_not_found',
+          'outside_off'
+        ],
         `${name}: ${result}`
       ).toContain(result)
     }

@@ -1,4 +1,4 @@
-import type { BotTemplate } from '../bot-templates'
+import type { BotTemplate } from '../create/bot-templates'
 
 // Building and HVAC engineering colleagues (the Helix Earth pilot pack).
 const PROJECT_FILE_APPS = ['one_drive', 'share_point', 'notion'] as const

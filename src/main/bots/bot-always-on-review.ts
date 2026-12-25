@@ -8,10 +8,10 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { projectChanges } from './bot-always-on-changes'
 import { alwaysOnPrompt } from './bot-always-on-prompt'
 import { BotAlwaysOnTriggers } from './bot-always-on-triggers'
-import type { BotLookAroundRunnerDeps } from './bot-look-around-runner-deps'
+import type { BotLookAroundRunnerDeps } from './look-around/bot-look-around-runner-deps'
 import { systemBackgroundRunPower } from './automations/bot-background-run-power'
-import { botHomeFolder } from './bot-home'
-import { botProjectLocalFolders } from './bot-project-session-context'
+import { botHomeFolder } from './workspaces/bot-home'
+import { botProjectLocalFolders } from './workspaces/bot-project-session-context'
 import { allowReviewReads } from './bot-review-reads'
 
 type Folders = (bot: Pick<Bot, 'projectId'>) => { name: string; path: string }[]

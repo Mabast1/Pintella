@@ -3,7 +3,7 @@
 import { alwaysOnWithinHours, botAlwaysOn } from '../../shared/bots/bot-always-on'
 import type { Bot } from '../../shared/bot-types'
 import { reviewBudgetSpent } from './bot-always-on-state'
-import type { BotLookState } from './bot-look-around-state'
+import type { BotLookState } from './look-around/bot-look-around-state'
 
 /** The parts of a bot a change trigger reads. */
 export type TriggerBot = Pick<Bot, 'id' | 'projectId' | 'alwaysOn'>

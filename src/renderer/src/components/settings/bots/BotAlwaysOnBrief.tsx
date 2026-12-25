@@ -2,7 +2,7 @@
 // read by every bot on the project, and the bot's own expert brief, which the owner can edit.
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { useBotActivity } from '@/components/bots/use-bot-activity'
+import { useBotActivity } from '@/components/bots/work/use-bot-activity'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'

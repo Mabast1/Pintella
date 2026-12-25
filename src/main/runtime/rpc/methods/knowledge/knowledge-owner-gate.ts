@@ -2,12 +2,12 @@
 // working for that owner. Whom a call works for comes from the host's own records (the caller the
 // dispatch verified, the chat's acting-for record, the running turn), never from what the call says.
 import type { Bot } from '../../../../../shared/bot-types'
-import { actsForOwner, type BotRequestAsker } from '../../../../../shared/bots/bot-acts-for'
+import { actsForOwner, type BotRequestAsker } from '../../../../../shared/bots/access/bot-acts-for'
 import { isOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import { botOfToken, type BotTokenCaller } from '../../../../bots/access/bot-of-caller'
 import { readBotConversationActsFor } from '../../../../bots/access/bot-conversation-acts-for'
 import { turnActsForOwner, type BotActingTurn } from '../../../../bots/access/bot-request-asker'
-import { botOfSession } from '../../../../bots/bot-session-tabs'
+import { botOfSession } from '../../../../bots/chats/bot-session-tabs'
 import { sessionCallerOf } from '../../../orchestration/addressing/orchestration-caller-identity'
 import { orchestrationDbClassLoading } from '../../../orchestration/db/orchestration-db-class'
 import { canonicalOrcaSessionId } from '../../../orchestration/addressing/session-lineage/canonical-orca-session-id'

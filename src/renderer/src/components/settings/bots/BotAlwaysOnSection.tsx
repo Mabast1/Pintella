@@ -1,7 +1,7 @@
 // Always on in a bot's settings: the switch, the days and hours reviews may run, and Review now.
-import { useBotActivity } from '@/components/bots/use-bot-activity'
+import { useBotActivity } from '@/components/bots/work/use-bot-activity'
 import { setAlwaysOn } from '@/components/bots/bot-always-on-actions'
-import { lookNow } from '@/components/bots/bot-up-next-actions'
+import { lookNow } from '@/components/bots/automations/bot-up-next-actions'
 import { formatAutomationDateTime } from '@/components/automations/automation-page-parts'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,7 +23,7 @@ import {
   type BotAlwaysOn
 } from '../../../../../shared/bots/bot-always-on'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
-import { lookAroundSupported } from '../../../../../shared/bots/bot-look-around'
+import { lookAroundSupported } from '../../../../../shared/bots/look-around/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 import { ExpertBriefEditor, ProjectIntentEditor } from './BotAlwaysOnBrief'

@@ -18,7 +18,14 @@ import type { ResourceFiles } from './resources'
 import { ORGS_FLAG, createOrgApi } from './orgs/api'
 import { GROUPS_FLAG } from './orgs/groups-api'
 import { COMPANY_CALLBACK_FLAG, createCompanyConsole } from './orgs/company-console'
-import type { GroupStore, InviteMailer, OrgStore, StaffOrgStore } from './orgs/types'
+import type {
+  GroupStore,
+  InviteMailer,
+  OrgStore,
+  OutsideStore,
+  StaffOrgStore,
+  StaffOutsideStore
+} from './orgs/types'
 import {
   UpstreamError,
   type AuthProvider,
@@ -38,7 +45,15 @@ export type HandlerDeps = {
   /** Super admin portal (/admin) and device check-ins; off when missing. */
   admin?: { mfa: MfaProvider; store: AdminStore; resources?: ResourceFiles }
   /** Organizations, seats and invites; also needs config.orgsEnabled. */
-  orgs?: { store: OrgStore; staff?: StaffOrgStore; mailer?: InviteMailer; groups?: GroupStore }
+  orgs?: {
+    store: OrgStore
+    staff?: StaffOrgStore
+    mailer?: InviteMailer
+    groups?: GroupStore
+    /** Outside AI apps; only used while config.mcpUrl is set. */
+    outside?: OutsideStore
+    staffOutside?: StaffOutsideStore
+  }
   /** The knowledge service (/v1/knowledge), which checks each caller's token itself; off when missing. */
   knowledge?: (request: Request) => Promise<Response>
   now?: () => number
@@ -216,7 +231,11 @@ export function createHandler(
         resources: deps.admin.resources,
         orgs:
           config.orgsEnabled && deps.orgs?.staff
-            ? { staff: deps.orgs.staff, mailer: deps.orgs.mailer }
+            ? {
+                staff: deps.orgs.staff,
+                mailer: deps.orgs.mailer,
+                outside: deps.orgs.staffOutside
+              }
             : undefined,
         now
       })
@@ -522,6 +541,7 @@ export function createHandler(
           staff: deps.orgs.staff,
           mailer: deps.orgs.mailer,
           groups: deps.orgs.groups,
+          outside: deps.orgs.outside,
           now
         })
       : null
@@ -751,7 +771,7 @@ export function createHandler(
       if (artifactResponse) {
         return artifactResponse
       }
-      // Seam: the organization console (/company, /join) is consulted here, before the JSON API.
+      // Seam: the organization console (/company, /join, /connect) is consulted here, before the JSON API.
       const companyResponse = organization ? await organization.handle(request, url, path) : null
       if (companyResponse) {
         return companyResponse
