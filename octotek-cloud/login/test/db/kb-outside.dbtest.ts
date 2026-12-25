@@ -451,6 +451,19 @@ describe('ending', () => {
     await update(admin, org.id, { local: false })
   })
 
+  it('still blocks when the app connected again after the page was opened', async () => {
+    const person = await join(org, 'member')
+    const shown = await connect(person, org.id)
+    const again = await connect(person, org.id)
+    expect(await outcome(end(person, shown))).toBe('connection_not_found')
+    const after = await end(admin, shown)
+    expect(after.blockedPeople).toMatchObject([{ userId: person.id }])
+    expect(await check(again)).toBe('connection_ended')
+    // Ended for good, so an old page cannot undo a later yes.
+    await allow(admin, person)
+    expect(await outcome(end(admin, again))).toBe('connection_not_found')
+  })
+
   it('does not block yourself or an owner, and an admin cannot lift their own block', async () => {
     const mine = await connect(admin, org.id)
     const owners = await connect(org.owner, org.id)
@@ -494,6 +507,42 @@ describe('ending', () => {
       await update(admin, org.id, { on: true })
     }
     expect(ended).toBe(12)
+  })
+
+  it('lets the organization be changed while an app has requests waiting', async () => {
+    const mine = await connect(member, org.id)
+    const waiting: Promise<string>[] = []
+    await as('service', async (query) => {
+      await query('reset role')
+      await query('select octotek_kb_private.outside_turn($1, $2)', [org.id, member.id])
+      for (let i = 0; i < 3; i++) waiting.push(outcome(find(mine, 'zebra', 3)))
+      await new Promise((done) => setTimeout(done, 300))
+      // Without a limit, a failure here would hold everything up for good.
+      const late = new Promise((done) => setTimeout(done, 3000, 'too late'))
+      expect(await Promise.race([outcome(update(admin, org.id, { on: false })), late])).toBe('ok')
+    })
+    expect(await Promise.all(waiting)).toEqual(Array(3).fill('connection_ended'))
+    await update(admin, org.id, { on: true })
+  })
+
+  it('starts sign-ins and clears old ones while it is being switched off', async () => {
+    for (let round = 0; round < 6; round++) {
+      await as('service', async (query) => {
+        await query('reset role')
+        await query(
+          `insert into octotek_kb_private.outside_sign_ins (org_id, app, client_name, return_host, created_at)
+           select $1, 'claude', 'Old', 'claude.ai', now() - interval '2 days' from generate_series(1, 20)`,
+          [org.id]
+        )
+      })
+      const all = await Promise.all([
+        ...[1, 2, 3, 4].map(() => outcome(start(org.id))),
+        outcome(update(admin, org.id, { on: false }))
+      ])
+      expect(all.filter((one) => one !== 'ok' && one !== 'outside_off')).toEqual([])
+      expect(all.at(-1)).toBe('ok')
+      await update(admin, org.id, { on: true })
+    }
   })
 
   it('waits for a search that is under way instead of failing', async () => {

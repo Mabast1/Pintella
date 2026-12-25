@@ -64,6 +64,12 @@ const startAgain = () =>
     'This sign-in is no longer valid',
     'It was already used, took longer than 10 minutes, or began in another browser. Start again from the AI app.'
   )
+const unknownApp = () =>
+  message(
+    400,
+    'This app has to be added again',
+    'It was set up too long ago without being connected. Remove the connector in the AI app and add it again.'
+  )
 const notApproved = () =>
   message(
     403,
@@ -90,6 +96,9 @@ async function authorize(request: Request, env: Env, url: URL): Promise<Response
   const org = await env.KNOWLEDGE.org(slug)
   const server = authorizationServer(url.origin, slug)
   const oauth = server.getOAuthApi(env)
+  if (!query('client_id').includes('://') && !(await oauth.lookupClient(query('client_id')))) {
+    return unknownApp()
+  }
   let asked: AuthRequest
   try {
     asked = await oauth.parseAuthRequest(request)
@@ -113,7 +122,11 @@ async function authorize(request: Request, env: Env, url: URL): Promise<Response
   ).beginUpstream(asked, { data })
   // Kept in this browser alone, so an answer given in another one leads nowhere.
   headers.append('Set-Cookie', cookie(cookieName(signIn), state, SIGN_IN_SECONDS))
-  const refused = encodeURIComponent(authorizationErrorRedirect(asked, 'access_denied'))
+  // Only these two of an address's characters mean something in a cookie. Escaping them all could
+  // make a long address too big for one.
+  const refused = authorizationErrorRedirect(asked, 'access_denied')
+    .replaceAll(';', '%3B')
+    .replaceAll(',', '%2C')
   headers.append('Set-Cookie', cookie(refusedName(signIn), refused, SIGN_IN_SECONDS))
   return redirect(new URL(`/connect/${signIn}`, env.PORTAL_URL).href, headers)
 }
@@ -146,10 +159,7 @@ async function connected(request: Request, env: Env, url: URL): Promise<Response
   if (url.searchParams.has('denied')) {
     const refused = readCookie(request, refusedName(signIn))
     return refused
-      ? redirect(
-          decodeURIComponent(refused),
-          new Headers(forget.map((value) => ['Set-Cookie', value]))
-        )
+      ? redirect(refused, new Headers(forget.map((value) => ['Set-Cookie', value])))
       : startAgain()
   }
   const back = new URL(url)

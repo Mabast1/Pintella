@@ -237,6 +237,13 @@ begin
 end;
 $$;
 
+create or replace function octotek_kb_private.outside_turn(p_org uuid, p_user uuid) returns void
+language sql
+set search_path = ''
+as $$
+  select pg_advisory_xact_lock(hashtextextended('octotek_kb.outside:' || p_org || p_user, 0))
+$$;
+
 -- Starts a read for a connection: from here on this transaction is the person who connected
 -- it, so every rule below applies to them as it does in Pintella.
 create or replace function octotek_kb_private.outside_begin(p_connection uuid, p_org uuid)
@@ -248,6 +255,11 @@ as $$
 declare
   c octotek_kb_private.outside_connections;
 begin
+  -- One at a time per person (log_retrieval counts on it too). Waiting here holds nothing, so a
+  -- busy app does not keep the organization from being changed.
+  perform octotek_kb_private.outside_turn(p_org, (
+    select x.user_id from octotek_kb_private.outside_connections x
+     where x.id = p_connection and x.org_id = p_org));
   -- Every change to an organization locks it first and its connections after. The same order
   -- here, or switching off would collide with the searches it is meant to stop.
   perform 1 from public.octotek_orgs o where o.id = p_org for key share;
@@ -314,7 +326,7 @@ begin
   end if;
   -- One at a time per person, so several apps at once cannot count past the limits.
   if v_connection is not null then
-    perform pg_advisory_xact_lock(hashtextextended('octotek_kb.outside:' || p_org || p_user, 0));
+    perform octotek_kb_private.outside_turn(p_org, p_user);
   end if;
   select count(*) into v_recent
     from (select 1 from public.octotek_kb_retrievals r
@@ -716,15 +728,20 @@ declare
   c octotek_kb_private.outside_connections;
   v_blocks boolean;
 begin
-  update octotek_kb_private.outside_connections x
-     set ended_at = now(), end_reason = 'disconnected'
-   where x.id = p_connection and x.org_id = p_org and x.ended_at is null
-     and (a.rank >= 2 or x.user_id = a.id)
-  returning * into c;
+  select * into c from octotek_kb_private.outside_connections x
+   where x.id = p_connection and x.org_id = p_org and (a.rank >= 2 or x.user_id = a.id);
   if c.id is null then
     perform octotek_private.fail('connection_not_found');
   end if;
   v_blocks := octotek_kb_private.outside_blocks(p_org, c.user_id, a);
+  -- The app may have connected again since the page was opened, which replaced the connection
+  -- shown there. Ending someone's access is about the person, so it still counts.
+  if c.ended_at is not null and not (v_blocks and c.end_reason = 'replaced') then
+    perform octotek_private.fail('connection_not_found');
+  end if;
+  update octotek_kb_private.outside_connections x
+     set ended_at = now(), end_reason = 'disconnected'
+   where x.id = c.id and x.ended_at is null;
   if v_blocks then
     insert into octotek_kb_private.outside_blocked (org_id, user_id, blocked_by)
       values (p_org, c.user_id, a.email)
@@ -867,10 +884,14 @@ begin
      or p_return_host is null or char_length(p_return_host) > 255 then
     perform octotek_private.fail('invalid_request');
   end if;
+  -- The organization first, as everywhere. Old rows that something else is ending are left to it.
+  perform 1 from public.octotek_orgs o where o.id = p_org for key share;
   if not octotek_kb_private.outside_on(p_org) then
     perform octotek_private.fail('outside_off');
   end if;
-  delete from octotek_kb_private.outside_sign_ins x where x.created_at < now() - interval '1 day';
+  delete from octotek_kb_private.outside_sign_ins x where x.id in (
+    select y.id from octotek_kb_private.outside_sign_ins y
+     where y.created_at < now() - interval '1 day' for update skip locked);
   insert into octotek_kb_private.outside_sign_ins (org_id, app, client_name, return_host)
     values (p_org, p_app, coalesce(v_name, 'Unnamed app'), p_return_host)
     returning id into v_id;

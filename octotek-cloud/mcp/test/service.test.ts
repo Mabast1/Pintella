@@ -87,6 +87,25 @@ describe('starting a sign-in', () => {
     }
   })
 
+  it('takes a no back to the app with a long state', async () => {
+    const service = startService()
+    const state = `a;b, "c" ${'{"x":1}'.repeat(140)}`
+    const sent = await service.authorize({ state })
+    const sizes = sent.headers.getSetCookie().map((cookie) => cookie.length)
+    expect(Math.max(...sizes)).toBeLessThan(4096)
+    const back = new URL((await service.comeBack(sent, 'denied=1')).headers.get('Location')!)
+    expect(back.origin + back.pathname).toBe(CLAUDE_BACK)
+    expect(back.searchParams.get('error')).toBe('access_denied')
+    expect(back.searchParams.get('state')).toBe(state)
+  })
+
+  it('says what to do when a registration was never used and is gone', async () => {
+    const service = startService()
+    const response = await service.authorize({ client_id: 'forgotten', redirect_uri: LOCAL })
+    expect(response.status).toBe(400)
+    expect(await title(response)).toBe('This app has to be added again')
+  })
+
   it('lasts 10 minutes, like the saved request', async () => {
     const service = startService()
     const cookies = (await service.authorize()).headers.getSetCookie()

@@ -858,7 +858,9 @@ export function createCompanyConsole(deps: CompanyDeps) {
     } catch (error) {
       if (!(error instanceof OrgError)) throw error
       // Anything else is a refusal the page explains.
-      return error.code === 'sign_in_not_found' ? unavailable(who, id) : redirect(`/connect/${id}`)
+      return error.code === 'sign_in_not_found' || error.code === 'org_not_found'
+        ? unavailable(who, id)
+        : redirect(`/connect/${id}`)
     }
     back.searchParams.set('code', code)
     return page(200, handBackPage(back.toString(), true))

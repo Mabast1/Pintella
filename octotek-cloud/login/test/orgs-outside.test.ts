@@ -327,6 +327,14 @@ describe('saying yes to an app', () => {
     const refused = await send(`/connect/${SIGN_IN}`, allow)
     expect([refused.status, refused.location]).toEqual([303, `/connect/${SIGN_IN}`])
     expect((await send('/connect/33333333-3333-4333-8333-333333333333')).status).toBe(404)
+    // A stranger learns no more by answering than by looking.
+    const answers = []
+    for (const code of ['org_not_found', 'sign_in_not_found'] as const) {
+      t.refuse(code)
+      answers.push(await send(`/connect/${SIGN_IN}`, allow))
+    }
+    expect(answers[0].status).toBe(404)
+    expect(answers[0]).toEqual(answers[1])
   })
 })
 
