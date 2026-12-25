@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import { rmSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -7,6 +6,7 @@ const MAX_PICTURES = 300
 
 // Bumped when the account's artifacts leave this computer, so a picture still being taken is not kept.
 let generation = 0
+let clearing: Promise<void> = Promise.resolve()
 
 const cacheDirectory = (userDataPath: string): string => join(userDataPath, 'artifact-previews')
 const digest = (value: string): string =>
@@ -21,6 +21,7 @@ export async function readArtifactPreviewPicture(
   slug: string,
   updatedAt: string
 ): Promise<Buffer | null> {
+  await clearing
   try {
     return await readFile(join(cacheDirectory(userDataPath), fileName(slug, updatedAt)))
   } catch {
@@ -49,6 +50,7 @@ export async function saveArtifactPreviewPicture(
   picture: Buffer,
   startedIn: number
 ): Promise<void> {
+  await clearing
   await removeArtifactPreviewPicture(userDataPath, slug)
   if (startedIn !== generation) {
     return
@@ -57,7 +59,7 @@ export async function saveArtifactPreviewPicture(
   await mkdir(directory, { recursive: true, mode: 0o700 })
   await writeFile(join(directory, fileName(slug, updatedAt)), picture, { mode: 0o600 })
   if (startedIn !== generation) {
-    clearArtifactPreviewPictures(userDataPath)
+    await clearArtifactPreviewPictures(userDataPath)
     return
   }
   await dropOldest(directory)
@@ -86,11 +88,11 @@ async function dropOldest(directory: string): Promise<void> {
 }
 
 /** Signing out or switching accounts leaves no pictures of the old account's artifacts behind. */
-export function clearArtifactPreviewPictures(userDataPath: string): void {
+export function clearArtifactPreviewPictures(userDataPath: string): Promise<void> {
   generation += 1
-  try {
-    rmSync(cacheDirectory(userDataPath), { recursive: true, force: true })
-  } catch {
+  clearing = clearing.then(() =>
     // Only a cache: a locked file must not stop a sign-out.
-  }
+    rm(cacheDirectory(userDataPath), { recursive: true, force: true }).catch(() => {})
+  )
+  return clearing
 }

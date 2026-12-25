@@ -34,7 +34,7 @@ export function ItemLayoutSwitch({
           {/* A span, so the tooltip's own data-state never replaces the pressed one. */}
           <TooltipTrigger asChild>
             <span className="flex">
-              <ToggleGroupItem value={value} aria-label={label} className="h-6 px-1.5">
+              <ToggleGroupItem value={value} aria-label={label}>
                 <Icon className="size-3.5" />
               </ToggleGroupItem>
             </span>

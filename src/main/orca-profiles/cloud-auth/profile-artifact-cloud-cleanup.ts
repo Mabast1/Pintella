@@ -111,7 +111,7 @@ export function completeArtifactCloudCleanupIfCommitted(
   }
   clearArtifactCreateIntents(profileId, userDataPath)
   clearArtifactShareRecords(profileId, userDataPath)
-  clearArtifactPreviewPictures(userDataPath)
+  void clearArtifactPreviewPictures(userDataPath)
   rmSync(cleanupMarkerPath(profileId, userDataPath), { force: true })
   bestEffortFsyncDirectorySync(getOrcaProfileDirectory(profileId, userDataPath))
 }

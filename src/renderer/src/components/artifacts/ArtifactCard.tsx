@@ -113,12 +113,11 @@ export function ArtifactCard({
               />
             ) : null}
             {remainingMs <= EXPIRES_SOON_MS ? (
-              <Badge
-                variant="compactMuted"
-                className="absolute right-2 bottom-2 border border-border/70 bg-card text-card-foreground"
-              >
-                {formatArtifactExpiry(expiresAt, t, intlLocale)}
-              </Badge>
+              <span className="absolute right-2 bottom-2 flex rounded-full bg-card">
+                <Badge variant="compactOutline">
+                  {formatArtifactExpiry(expiresAt, t, intlLocale)}
+                </Badge>
+              </span>
             ) : null}
             <span
               className={cn(
