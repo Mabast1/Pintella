@@ -26,6 +26,48 @@ const DEBOUNCE_MS = 400
 
 type Step = { id: string; name: string }
 
+/** Folders found or inside the open one; picking one opens it. */
+function FolderList({
+  folders,
+  byName,
+  onOpen
+}: {
+  folders: readonly KbDriveFolder[]
+  /** True for a search, where the owner tells folders of one name apart. */
+  byName: boolean
+  onOpen: (folder: KbDriveFolder) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return folders.length === 0 ? (
+    <p className="px-3 py-6 text-center text-[13px] text-muted-foreground">
+      {byName
+        ? t('octotek.knowledge.drive.noneFound', 'No folder found.')
+        : t('octotek.knowledge.drive.noneInside', 'No folders in here.')}
+    </p>
+  ) : (
+    <ul className="py-1">
+      {folders.map((folder) => (
+        <li key={folder.id}>
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] outline-none hover:bg-accent focus-visible:bg-accent"
+            onClick={() => onOpen(folder)}
+          >
+            <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+            {byName && folder.owner ? (
+              <span className="max-w-36 truncate text-xs text-muted-foreground">
+                {folder.owner}
+              </span>
+            ) : null}
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** Google Drive for Knowledge: pull a folder and keep it current, search it live, or both. */
 export function KnowledgeDriveDialog({
   target,
@@ -161,37 +203,7 @@ export function KnowledgeDriveDialog({
               )}
               <div className="scrollbar-sleek h-52 overflow-y-auto rounded-md border border-border">
                 {ready ? (
-                  ready.folders.length === 0 ? (
-                    <p className="px-3 py-6 text-center text-[13px] text-muted-foreground">
-                      {words
-                        ? t('octotek.knowledge.drive.noneFound', 'No folder found.')
-                        : t('octotek.knowledge.drive.noneInside', 'No folders in here.')}
-                    </p>
-                  ) : (
-                    <ul className="py-1">
-                      {ready.folders.map((folder) => (
-                        <li key={folder.id}>
-                          <button
-                            type="button"
-                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] outline-none hover:bg-accent focus-visible:bg-accent"
-                            onClick={() => open(folder)}
-                          >
-                            <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                            <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-                            {words && folder.owner ? (
-                              <span className="max-w-36 truncate text-xs text-muted-foreground">
-                                {folder.owner}
-                              </span>
-                            ) : null}
-                            <ChevronRight
-                              className="size-3.5 shrink-0 text-muted-foreground"
-                              aria-hidden
-                            />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )
+                  <FolderList folders={ready.folders} byName={words !== ''} onOpen={open} />
                 ) : answer ? null : (
                   <div className="flex h-full items-center justify-center" role="status">
                     <LoadingSpinner className="size-4" />

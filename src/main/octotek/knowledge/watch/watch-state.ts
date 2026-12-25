@@ -3,6 +3,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { isFileMissing } from '../../../../shared/errors/errno-code'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 
 const RecordSchema = lazyZodSchema(() =>
@@ -60,9 +61,6 @@ export type WatchIndex = z.infer<typeof IndexSchema>
 
 export const emptyWatchIndex = (): WatchIndex => ({ folders: {}, files: {} })
 
-const isMissing = (error: unknown): boolean =>
-  error instanceof Error && 'code' in error && error.code === 'ENOENT'
-
 export class WatchStore {
   constructor(private readonly dir: string) {}
 
@@ -93,7 +91,7 @@ export class WatchStore {
         return parsed.success ? [parsed.data] : []
       })
     } catch (error) {
-      if (!isMissing(error)) {
+      if (!isFileMissing(error)) {
         console.warn('[octotek-knowledge] watched folders could not be read', error)
       }
       return []
@@ -108,7 +106,7 @@ export class WatchStore {
     try {
       return IndexSchema.parse(JSON.parse(await readFile(this.indexPath(id), 'utf8')))
     } catch (error) {
-      if (!isMissing(error)) {
+      if (!isFileMissing(error)) {
         console.warn('[octotek-knowledge] a watched folder starts over', error)
       }
       return emptyWatchIndex()

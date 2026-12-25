@@ -1,5 +1,9 @@
 // Invented folders kept up to date, and Google Drive answers, for the Knowledge fixtures.
-import type { KbDriveAnswer, KbDriveFolders } from '../../../../shared/octotek/knowledge-drive'
+import type {
+  KbDriveAnswer,
+  KbDriveFile,
+  KbDriveFolders
+} from '../../../../shared/octotek/knowledge-drive'
 import type { KbWatchedFolder, KbWatchPreview } from '../../../../shared/octotek/knowledge-watch'
 import { OPERATIONS, uuid } from './knowledge-fixture-data'
 import { IMPORT_PREVIEW } from './knowledge-import-fixture-data'
@@ -78,28 +82,26 @@ export const DRIVE_FOLDERS: KbDriveFolders = {
   }))
 }
 
+const driveFile = (id: string, title: string, snippet: string, owner: string): KbDriveFile => ({
+  id,
+  title,
+  mimeType: 'application/pdf',
+  snippet,
+  owner,
+  modifiedTime: '2026-12-20T10:12:00Z',
+  url: `https://drive.google.com/file/d/${id}/view`
+})
+
 export const DRIVE_ANSWER: KbDriveAnswer = {
   state: 'ready',
   account: ACCOUNT,
   files: [
-    {
-      id: 'one',
-      title: 'Sterilization checklist (draft)',
-      mimeType: 'application/vnd.google-apps.document',
-      snippet:
-        'Run the spore test every Monday before the first patient. Write the result in the log and sign it.',
-      owner: 'ana@example.com',
-      modifiedTime: '2026-12-20T10:12:00Z',
-      url: 'https://docs.google.com/document/d/one/edit'
-    },
-    {
-      id: 'two',
-      title: 'Autoclave service 2026.pdf',
-      mimeType: 'application/pdf',
-      snippet: 'Next service due in March.',
-      owner: ACCOUNT,
-      modifiedTime: '2026-11-02T09:00:00Z',
-      url: 'https://drive.google.com/file/d/two/view'
-    }
+    driveFile(
+      'one',
+      'Sterilization checklist (draft)',
+      'Run the spore test every Monday before the first patient. Write the result in the log.',
+      'ana@example.com'
+    ),
+    driveFile('two', 'Autoclave service 2026.pdf', 'Next service due in March.', ACCOUNT)
   ]
 }

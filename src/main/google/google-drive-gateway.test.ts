@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const account = vi.hoisted(() => ({
-  status: 'connected' as 'connected' | 'reconnect',
+  status: 'connected',
   renewed: 0
 }))
 vi.mock('./google-account-tokens', () => ({
@@ -43,7 +43,7 @@ function search(...answers: { status?: number; body: unknown }[]) {
   }
   return searchDriveLive(
     "Bob's plan \\ 2027",
-    { deps: { http, now: Date.now } as never },
+    { deps: { http, now: Date.now } },
     async () => 'ava@harbor.test'
   )
 }
