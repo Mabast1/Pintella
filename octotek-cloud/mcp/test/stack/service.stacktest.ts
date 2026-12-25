@@ -525,6 +525,32 @@ describe('limits and records', () => {
     expect(answers.at(-1)!.isError).toBe(true)
   })
 
+  it('answers many searches sent at the same moment', async () => {
+    const kim = await world.person('kim@acme.test')
+    await world.join(ava, acme, kim, 'member')
+    const { app } = await connect(world, 'claude', kim.email)
+    const search = (id: number) =>
+      raw('/o/acme/mcp', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${app.saved!.access_token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream'
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id,
+          method: 'tools/call',
+          params: { name: 'search', arguments: { query: 'vacation days' } }
+        })
+      })
+    const answers = await Promise.all(Array.from({ length: 20 }, (_, id) => search(id)))
+    expect(answers.map((answer) => answer.status)).toEqual(answers.map(() => 200))
+    for (const answer of answers) {
+      expect(await answer.text()).toContain('time-off.md')
+    }
+  })
+
   it('leaves a readable trail for the owner', async () => {
     const owner = new Browser(world)
     await owner.signIn(ava.email)
