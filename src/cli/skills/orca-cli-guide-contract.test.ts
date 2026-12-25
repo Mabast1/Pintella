@@ -81,6 +81,7 @@ describe('orca-cli guide contract', () => {
       'bots',
       'browser',
       'links',
+      'meetings',
       'messages',
       'plugins',
       'search',

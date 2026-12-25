@@ -10,6 +10,7 @@ CI runs everything on every push, and this machine is shared with other agents. 
 - While iterating, run only what you touched: `pnpm test <file> --maxWorkers=2`, `pnpm tc:node|tc:web|tc:cli`, `oxlint`/`oxfmt` on your files. Never run the full suite or tests for code you didn't change. That's CI's job ([details](.github/CONTRIBUTING.md#targeting-local-tests)).
 - If a check fails, fix the cause before re-running. If it fails twice, stop and report.
 - **Never run raw `tsc`** (`tsc`, `npx tsc`, `node_modules/.bin/tsc`, `pnpm exec tsc`). Use `pnpm tc:node|tc:web|tc:cli` (or `node config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=...` when avoiding `pnpm`), which runs incremental `bun check`.
+- **Never run raw `vitest`** (`npx vitest`, `node_modules/.bin/vitest`, `node node_modules/vitest/vitest.mjs`, `pnpm exec vitest`): it silently runs on Node. Use `pnpm test <file>` (or `node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts <file>` when avoiding `pnpm`), which uses the pinned Bun and the transform cache.
 
 # Architecture
 
@@ -18,6 +19,18 @@ CI runs everything on every push, and this machine is shared with other agents. 
 # Repo Rules
 
 - **Tests are the exception.** Prove a change by running it (app via CDP screenshot, CLI, script), not by committing a test. Commit one only for logic where a silent regression is costly: parsers/codecs/round-trips, security boundaries (escaping, path traversal, auth, crypto), persistence/migrations/data loss, concurrency or state-machine invariants, cross-platform paths. It must call real code with minimal mocks, hardcode its expectations, and fail if the fix is reverted; prefer one invariant over many examples. Never test UI behavior ("button does X"), wiring/IPC glue, mock calls, copy, constants, or timing. Critical user flows belong in the golden E2E journeys (`tests/e2e/golden-journeys`), not unit tests. Delete low-value tests you touch instead of updating them. Perf contracts: `*.performance.test.*` only ([rules](./docs/agents-md-refs/test-antipatterns.md#perf-contracts)); more in [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
+
+# Every feature ships with CLI commands
+
+Agents must be able to do what people do in the app. A change that adds or changes something a person can do is finished only when the same PR has:
+
+1. `orca` commands for it: spec in `src/cli/specs`, handler in `src/cli/<area>`, RPC method in `src/main/runtime/rpc/methods`. Reuse the main-process function the UI calls.
+2. The agent guide updated: a page in `src/cli/skills/guides`, then `pnpm generate:bundled-skill-guides`.
+3. `--json` output, refusals written as plain sentences, and other people's text printed as quoted content (`src/shared/quoted-text-fence.ts`).
+
+Commands that use the signed-in owner's account check that the caller works for that owner. Add the RPC group to `src/shared/rpc-contract/owner-only-rpc.ts` and gate it as `meetings.*` does (`src/main/runtime/rpc/methods/meetings/meetings-method-support.ts`).
+
+Never give agents a command for these; they stay with people in the app: switching organizations, managing access, members or billing, and permanent deletion. If a feature needs no command (pure looks or layout), say why in the PR.
 
 # Renderer store
 
