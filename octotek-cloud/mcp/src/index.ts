@@ -1,10 +1,13 @@
 import {
   AuthorizationError,
   authorizationErrorRedirect,
-  CimdFetchError
+  CimdFetchError,
+  type AuthRequest
 } from '@cloudflare/workers-oauth-provider'
+import type { KbErrorCode } from '../../knowledge/src/errors'
 import { appOf } from './apps'
 import type { Env } from './env'
+import { payerOf, visitorOf, withinSize } from './limits'
 import { mcpServer } from './mcp'
 import {
   authorizationServer,
@@ -19,13 +22,19 @@ import {
 import { message } from './pages'
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
-/** As long as the database lets a person finish. */
-const SIGN_IN_SECONDS = 15 * 60
+/** As long as the library keeps the saved request. */
+const SIGN_IN_SECONDS = 10 * 60
 
 /** What this service remembers while the person is in the portal. */
 type Pending = { signIn: string; orgId: string; slug: string }
 
 const cookieName = (signIn: string) => `__Host-pintella-connect-${signIn}`
+/** Where a no goes. It stays in the browser, so it works alike when nothing was stored. */
+const refusedName = (signIn: string) => `__Host-pintella-refused-${signIn}`
+const cookie = (name: string, value: string, seconds: number) =>
+  `${name}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`
+/** Stands in for the store when a sign-in leads nowhere. */
+const FORGETFUL = { put: async () => undefined } as unknown as KVNamespace
 
 function readCookie(request: Request, name: string): string | null {
   for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
@@ -53,49 +62,77 @@ const startAgain = () =>
   message(
     400,
     'This sign-in is no longer valid',
-    'It was already used, took longer than 15 minutes, or began in another browser. Start again from the AI app.'
+    'It was already used, took longer than 10 minutes, or began in another browser. Start again from the AI app.'
   )
-const notAvailable = () =>
+const notApproved = () =>
   message(
-    404,
-    'Not available',
-    'Outside AI apps are not switched on at this address. Copy the address again from AI access in the Pintella™ console, or ask an owner of your organization.'
+    403,
+    'This app is not approved',
+    'Only Claude, ChatGPT and apps on your own computer can connect. This one sends access somewhere else.'
   )
 
-/** An app wants to connect: check the app and the address, then hand the person to the portal. */
+/**
+ * An app wants to connect: check the app and the address, then hand the person to the portal. An
+ * organization that is unknown or off gets the same answer as any other, and nothing is stored: the
+ * portal then says that the sign-in is not valid.
+ */
 async function authorize(request: Request, env: Env, url: URL): Promise<Response> {
   const slug = slugOfResource(url.origin, url.searchParams.get('resource'))
   if (!slug) {
     return message(400, 'Unknown address', 'The app did not say which organization it is for.')
   }
-  const oauth = authorizationServer(url.origin, slug).getOAuthApi(env)
-  const asked = await oauth.parseAuthRequest(request)
-  const app = appOf(asked.clientId, asked.redirectUri)
+  // Before the library reads the request, because it sends errors to the return address.
+  const query = (name: string) => url.searchParams.get(name) ?? ''
+  const app = appOf(query('client_id'), query('redirect_uri'))
   if (!app) {
-    return message(
-      403,
-      'This app is not approved',
-      'Only Claude, ChatGPT and apps on your own computer can connect. This one sends access somewhere else.'
-    )
+    return notApproved()
   }
   const org = await env.KNOWLEDGE.org(slug)
-  if (!org.ok || !org.value) {
-    return notAvailable()
+  const server = authorizationServer(url.origin, slug)
+  const oauth = server.getOAuthApi(env)
+  let asked: AuthRequest
+  try {
+    asked = await oauth.parseAuthRequest(request)
+  } catch (error) {
+    if (error instanceof AuthorizationError && error.redirectTo) {
+      return redirect(error.redirectTo)
+    }
+    throw error
+  }
+  if (appOf(asked.clientId, asked.redirectUri) !== app) {
+    return notApproved()
   }
   const { clientName, redirectHost } = await oauth.describeConsent(asked)
-  const started = await env.KNOWLEDGE.start(org.value.id, app, clientName ?? '', redirectHost)
-  if (!started.ok) {
-    return notAvailable()
-  }
-  const signIn = started.value.id
-  const data: Pending = { signIn, orgId: org.value.id, slug }
-  const { state, headers } = await oauth.beginUpstream(asked, { data })
+  // Asked for a made-up organization too, which is refused, so both take the same steps.
+  const orgId = (org.ok && org.value?.id) || crypto.randomUUID()
+  const started = await env.KNOWLEDGE.start(orgId, app, clientName ?? '', redirectHost)
+  const signIn = started.ok ? started.value.id : crypto.randomUUID()
+  const data: Pending = { signIn, orgId, slug }
+  const { state, headers } = await (
+    started.ok ? oauth : server.getOAuthApi({ ...env, OAUTH_KV: FORGETFUL })
+  ).beginUpstream(asked, { data })
   // Kept in this browser alone, so an answer given in another one leads nowhere.
-  headers.append(
-    'Set-Cookie',
-    `${cookieName(signIn)}=${state}; Path=/; Max-Age=${SIGN_IN_SECONDS}; Secure; HttpOnly; SameSite=Lax`
-  )
+  headers.append('Set-Cookie', cookie(cookieName(signIn), state, SIGN_IN_SECONDS))
+  const refused = encodeURIComponent(authorizationErrorRedirect(asked, 'access_denied'))
+  headers.append('Set-Cookie', cookie(refusedName(signIn), refused, SIGN_IN_SECONDS))
   return redirect(new URL(`/connect/${signIn}`, env.PORTAL_URL).href, headers)
+}
+
+const REFUSED: Partial<Record<KbErrorCode, () => Response>> = {
+  limit_reached: () =>
+    message(409, 'Too many apps', 'Disconnect one under AI access first, then start again.'),
+  outside_blocked: () =>
+    message(
+      403,
+      'Your access was ended',
+      'An owner or admin of the organization has ended your access with AI apps. You can ask them to allow it again.'
+    ),
+  org_suspended: () =>
+    message(
+      503,
+      'Organization suspended',
+      'This organization is suspended for now. Start again from the AI app when that ends.'
+    )
 }
 
 /** The person is back from the portal with their answer. */
@@ -104,6 +141,16 @@ async function connected(request: Request, env: Env, url: URL): Promise<Response
   const state = UUID.test(signIn) ? readCookie(request, cookieName(signIn)) : null
   if (!state) {
     return startAgain()
+  }
+  const forget = [cookieName(signIn), refusedName(signIn)].map((name) => cookie(name, '', 0))
+  if (url.searchParams.has('denied')) {
+    const refused = readCookie(request, refusedName(signIn))
+    return refused
+      ? redirect(
+          decodeURIComponent(refused),
+          new Headers(forget.map((value) => ['Set-Cookie', value]))
+        )
+      : startAgain()
   }
   const back = new URL(url)
   back.search = new URLSearchParams({ state }).toString()
@@ -118,19 +165,11 @@ async function connected(request: Request, env: Env, url: URL): Promise<Response
   if (data.signIn !== signIn) {
     return startAgain()
   }
-  headers.append(
-    'Set-Cookie',
-    `${cookieName(signIn)}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`
-  )
-  if (url.searchParams.has('denied')) {
-    return redirect(authorizationErrorRedirect(asked, 'access_denied'), headers)
-  }
+  forget.forEach((value) => headers.append('Set-Cookie', value))
   const code = url.searchParams.get('code') ?? ''
   const made = await env.KNOWLEDGE.finish(signIn, await sha256Hex(code))
   if (!made.ok) {
-    return made.error === 'limit_reached'
-      ? message(409, 'Too many apps', 'Disconnect one under AI access first, then start again.')
-      : startAgain()
+    return REFUSED[made.error]?.() ?? startAgain()
   }
   const props: Props = { connection: made.value.connectionId, orgId: made.value.orgId }
   const { redirectTo } = await authorizationServer(url.origin, data.slug)
@@ -150,7 +189,7 @@ async function page(work: () => Promise<Response>): Promise<Response> {
     return await work()
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return error.redirectTo ? redirect(error.redirectTo) : startAgain()
+      return startAgain()
     }
     if (error instanceof CimdFetchError) {
       return message(400, 'The app could not be checked', 'Start again from the AI app.')
@@ -158,6 +197,13 @@ async function page(work: () => Promise<Response>): Promise<Response> {
     throw error
   }
 }
+
+const tooMany = () =>
+  new Response('Too many requests', { status: 429, headers: { 'Retry-After': '60' } })
+
+/** What fills the store or makes the library fetch something, so it has a smaller allowance. */
+const startsSignIn = ({ method }: Request, path: string) =>
+  (method === 'POST' && path === '/oauth/register') || (method === 'GET' && path === '/authorize')
 
 const openedInBrowser = (request: Request) =>
   request.method === 'GET' &&
@@ -190,23 +236,32 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 }
 
 export default {
-  async fetch(request, env, ctx): Promise<Response> {
+  async fetch(received, env, ctx): Promise<Response> {
     if ((env.OUTSIDE_ACCESS ?? '').trim().toLowerCase() === 'off') {
       return message(503, 'Switched off', 'Outside AI apps are switched off for now.')
     }
-    const visitor = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-    if (!(await env.VISITORS.limit({ key: visitor })).success) {
-      return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '60' } })
-    }
+    const { pathname } = new URL(received.url)
     try {
+      const request = await withinSize(received)
+      if (!request) {
+        return Response.json(
+          { error: 'invalid_request', error_description: 'The request is too large' },
+          { status: 413, headers: { 'Cache-Control': 'no-store' } }
+        )
+      }
+      if (!(await env.VISITORS.limit({ key: await payerOf(request, env) })).success) {
+        return tooMany()
+      }
+      if (
+        startsSignIn(request, pathname) &&
+        !(await env.SIGN_INS.limit({ key: visitorOf(request) })).success
+      ) {
+        return tooMany()
+      }
       return await route(request, env, ctx)
     } catch (error) {
       // The path only: a query can hold a code.
-      console.error(
-        'mcp',
-        new URL(request.url).pathname,
-        error instanceof Error ? error.message : ''
-      )
+      console.error('mcp', pathname, error instanceof Error ? error.message : '')
       return new Response('Something went wrong. Try again in a minute.', { status: 500 })
     }
   }

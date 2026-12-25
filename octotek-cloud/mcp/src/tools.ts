@@ -1,11 +1,13 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod'
 import type { OutsideApi } from '../../knowledge/src/outside'
+import { logFailure } from './log'
 
 export type ToolContext = {
   knowledge: OutsideApi
   connection: string
   orgId: string
+  suspended?: boolean
   /** Where a person opens the part of a file an answer came from. */
   link(item: string, passage: number): string
   /** Whether this connection may make another request now. */
@@ -44,6 +46,9 @@ const REFUSALS: Record<string, string> = {
   item_not_found: 'There is no document with that id, or this person cannot see it.',
   rate_limited: 'Too many requests. Wait a minute and try again.',
   daily_limit: 'This person has reached the daily limit for outside AI apps. Try again tomorrow.',
+  org_suspended:
+    'This organization is suspended for now, so its Knowledge cannot be read. The app stays connected and works again when the suspension ends.',
+  search_unavailable: 'Knowledge is not available right now. Try again in a minute.',
   connection_ended: 'This connection has ended. The person can connect again.'
 }
 
@@ -55,7 +60,11 @@ function answer<T extends Record<string, unknown>>(value: T) {
 }
 
 function refuse(error: string) {
-  const text = REFUSALS[error] ?? 'Knowledge is not available right now.'
+  const known = Object.hasOwn(REFUSALS, error)
+  if (!known) {
+    logFailure('tool', error)
+  }
+  const text = REFUSALS[known ? error : 'search_unavailable']
   return { content: [{ type: 'text' as const, text }], isError: true }
 }
 
@@ -66,6 +75,20 @@ const startFor = (passage: number) => (passage < PART - LEAD ? 0 : passage - LEA
 /** `search` and `fetch` are the names and shapes ChatGPT's company knowledge expects. */
 export function buildServer(ctx: ToolContext): McpServer {
   const { knowledge, connection, orgId } = ctx
+  /** Whatever breaks inside, an app gets a plain sentence. */
+  const plainly =
+    <A, R>(work: (args: A) => Promise<R>) =>
+    async (args: A) => {
+      if (ctx.suspended) {
+        return refuse('org_suspended')
+      }
+      try {
+        return await work(args)
+      } catch (error) {
+        logFailure('tool', error)
+        return refuse('search_unavailable')
+      }
+    }
   const server = new McpServer(
     { name: 'pintella-knowledge', title: 'Pintella™ Knowledge', version: '1.0.0' },
     {
@@ -84,7 +107,7 @@ export function buildServer(ctx: ToolContext): McpServer {
       outputSchema: z.object({ results: z.array(RESULT) }),
       annotations: READ_ONLY
     },
-    async ({ query }) => {
+    plainly(async ({ query }: { query: string }) => {
       if (!(await ctx.allowed())) {
         return refuse('rate_limited')
       }
@@ -104,7 +127,7 @@ export function buildServer(ctx: ToolContext): McpServer {
           changed: hit.updatedAt
         }))
       })
-    }
+    })
   )
 
   server.registerTool(
@@ -124,7 +147,7 @@ export function buildServer(ctx: ToolContext): McpServer {
       }),
       annotations: READ_ONLY
     },
-    async ({ id }) => {
+    plainly(async ({ id }: { id: string }) => {
       const [, item, from = '0'] = ID.exec(id) ?? []
       if (!item) {
         return refuse('item_not_found')
@@ -156,7 +179,7 @@ export function buildServer(ctx: ToolContext): McpServer {
           ...(next === null ? {} : { next: idOf(item, next) })
         }
       })
-    }
+    })
   )
   return server
 }

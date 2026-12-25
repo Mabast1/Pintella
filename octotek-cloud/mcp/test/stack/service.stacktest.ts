@@ -100,16 +100,21 @@ const renew = (app: App, name: 'claude' | 'chatgpt' = 'claude') =>
   })
 
 describe('while it is off', () => {
-  it('sends nobody to sign in, and says the same for an organization that does not exist', async () => {
+  it('lets nobody sign in, and says the same for an organization that does not exist', async () => {
     const pages = []
     for (const slug of ['acme', 'nobody']) {
       const app = new App(world.send, 'claude', `${MCP}/o/${slug}/mcp`)
-      const page = await new Browser(world).open(await app.start())
-      expect(page.status).toBe(404)
+      const browser = new Browser(world)
+      const sent = await browser.open(await app.start())
+      expect(sent.status).toBe(302)
+      expect(new URL(sent.location!).pathname).toMatch(/^\/connect\/[0-9a-f-]{36}$/)
+      const page = await browser.signIn(ben.email, new URL(sent.location!).pathname)
+      expect([page.status, heading(page.text)]).toEqual([404, 'This sign-in is no longer valid'])
       pages.push(page.text)
     }
     expect(pages[0]).toBe(pages[1])
-    expect(heading(pages[0])).toBe('Not available')
+    const kept = await world.db.query('select 1 from octotek_kb_private.outside_sign_ins')
+    expect(kept.rows).toEqual([])
   })
 
   it('lets an owner ask, and staff switch it on', async () => {
@@ -150,6 +155,84 @@ describe('finding the way in', () => {
   it('explains itself to a person who opens the address in a browser', async () => {
     const page = await new Browser(world).open(`${MCP}/o/acme/mcp`)
     expect([page.status, heading(page.text)]).toEqual([200, 'This address is for AI apps'])
+  })
+})
+
+describe('what strangers can send', () => {
+  const ask = (changes: Record<string, string> = {}) =>
+    `/authorize?${new URLSearchParams({
+      response_type: 'code',
+      client_id: APPS.claude.id,
+      redirect_uri: APPS.claude.back,
+      state: 'state-1',
+      code_challenge: 'c'.repeat(43),
+      code_challenge_method: 'S256',
+      resource: `${MCP}/o/acme/mcp`,
+      ...changes
+    })}`
+
+  it('never makes this service send someone to an address that is not approved', async () => {
+    for (const client_id of [APPS.fake.id, 'made-up']) {
+      const response = await raw(
+        ask({ client_id, redirect_uri: APPS.fake.back, response_type: 'nonsense' })
+      )
+      expect([response.status, response.headers.get('Location')]).toEqual([403, null])
+    }
+  })
+
+  it('cannot tell an organization that is on from one that does not exist', async () => {
+    const shape = async (slug: string, answer?: string) => {
+      const sent = await raw(ask({ resource: `${MCP}/o/${slug}/mcp` }))
+      const id = new URL(sent.headers.get('Location')!).pathname.split('/').pop()
+      const cookies = sent.headers.getSetCookie()
+      const response = answer
+        ? await raw(`/connected?request=${id}&${answer}`, {
+            headers: { Cookie: cookies.map((line) => line.split(';')[0]).join('; ') }
+          })
+        : sent
+      const plain = (text: string | null) =>
+        text?.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/, 'uuid')
+      return {
+        status: response.status,
+        location: plain(response.headers.get('Location')),
+        // Names, lengths and settings; the values are random.
+        cookies: response.headers.getSetCookie().map((line) => {
+          const [, name, value, rest] = /^([^=]+)=([^;]*)(.*)$/.exec(line)!
+          return [plain(name)!.replace(/-[0-9a-f]{16}$/, '-hash'), value.length, rest]
+        })
+      }
+    }
+    expect((await shape('acme')).status).toBe(302)
+    for (const answer of [undefined, 'denied=1', 'code=guess']) {
+      expect(await shape('nobody', answer)).toEqual(await shape('acme', answer))
+    }
+  })
+
+  it('may not register much, or often', async () => {
+    const register = (body: object, from: string) =>
+      raw('/oauth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': from },
+        body: JSON.stringify(body)
+      })
+    const back = 'http://127.0.0.1/callback'
+    const status = async (body: object, from = '192.0.2.1') => (await register(body, from)).status
+    expect(await status({ redirect_uris: [back], client_name: 'x'.repeat(8192) })).toBe(413)
+    expect(await status({ redirect_uris: Array(11).fill(back) })).toBe(400)
+    const statuses = []
+    for (let n = 0; n < 21; n += 1) {
+      statuses.push(await status({ redirect_uris: [back] }, `2001:db8:1:2::${n}`))
+    }
+    expect(statuses.slice(0, 20).every((each) => each === 201)).toBe(true)
+    expect(statuses.at(-1)).toBe(429)
+    const long = new URLSearchParams({ refresh_token: 'x'.repeat(16 * 1024) })
+    expect((await raw('/oauth/token', { method: 'POST', body: long })).status).toBe(413)
+  })
+
+  it('discovery answers HEAD and OPTIONS too', async () => {
+    const status = async (method: string) =>
+      (await raw('/.well-known/oauth-authorization-server', { method })).status
+    expect([await status('HEAD'), await status('OPTIONS')]).toEqual([200, 204])
   })
 })
 
@@ -375,7 +458,9 @@ describe('ending access', () => {
     const renewal = await renew(here)
     expect([renewal.status, ((await renewal.json()) as any).error]).toEqual([400, 'invalid_grant'])
     expect((await list(there.saved!.access_token, 'birch')).status).toBe(200)
-    await expect(connect(world, 'claude', ben.email)).rejects.toThrow('Not available')
+    await expect(connect(world, 'claude', ben.email)).rejects.toThrow(
+      'This sign-in is no longer valid'
+    )
 
     await world.staffSwitch(acme, true)
     expect((await list(here.saved!.access_token)).status).toBe(401)

@@ -7,6 +7,7 @@ export type Env = {
   /** The knowledge service's `Outside` entrypoint. */
   KNOWLEDGE: OutsideApi
   VISITORS: Limiter
+  SIGN_INS: Limiter
   CALLS: Limiter
   PORTAL_URL: string
   OUTSIDE_ACCESS?: string

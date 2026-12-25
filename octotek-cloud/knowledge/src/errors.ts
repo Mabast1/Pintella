@@ -12,6 +12,7 @@ export const KB_ERROR_STATUS = {
   forbidden: 403,
   org_suspended: 403,
   outside_off: 403,
+  outside_blocked: 403,
   app_not_allowed: 403,
   connection_ended: 403,
   personal_org: 409,
