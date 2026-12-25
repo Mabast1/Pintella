@@ -1,13 +1,12 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 import { NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS } from './appearance/native-chat-appearance-style'
-
-/** Every transcript draws its rows here: composer-wide, and the region Find in chat searches. */
 import { NativeChatReactionsScope } from './messages/reactions/NativeChatReactionsScope'
 import { NativeChatBotFindUnfoldedContext } from './viewport/find/native-chat-find-query'
 
 const NO_REACTIONS = { turns: null, botChat: false, working: false }
 
+/** Every transcript draws its rows here: composer-wide, and the region Find in chat searches. */
 export function NativeChatTranscriptColumn({
   ref,
   className,
