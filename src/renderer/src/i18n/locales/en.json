@@ -25833,6 +25833,17 @@
         "phaseTitle": "Phase {{index}}",
         "phasePosition": "Phase {{position}}/{{phases}}",
         "notListed": "{{count}} more not listed"
+      },
+      "knowledgeSources": {
+        "private": "Private library",
+        "passage": "Passage",
+        "notNamed": "A search found this document. The answer does not name it.",
+        "open": "Open {{name}}",
+        "more": "+{{count}} more",
+        "page": "page {{pages}}",
+        "pages": "pages {{pages}}",
+        "sources": "Sources",
+        "found": "Found in Knowledge"
       }
     },
     "tab": {
@@ -37270,7 +37281,8 @@
         "open": "Open",
         "move": "Move",
         "share": "Share",
-        "trash": "Move to trash"
+        "trash": "Move to trash",
+        "preview": "Preview"
       },
       "toast": {
         "moved": "Moved \"{{name}}\"",
@@ -37624,7 +37636,58 @@
         },
         "review": "Review"
       },
-      "files": "Files"
+      "files": "Files",
+      "preview": {
+        "slides": {
+          "pictureMissing": "This picture can’t be shown here",
+          "media": "Plays in the original file",
+          "chartNamed": "Chart: {{title}}. Download the file to see it.",
+          "chart": "Chart. Download the file to see it.",
+          "object": "Download the file to see this part.",
+          "number": "Slide {{number}} of {{total}}",
+          "broken": "This slide can’t be shown here. Download the file to see it.",
+          "hidden": "Hidden in the slide show",
+          "notes": "Speaker notes"
+        },
+        "sheets": {
+          "rowsCut": "Only the first {{limit}} rows are shown. Download the file to see the rest.",
+          "columnsCut": "Only the first {{limit}} columns are shown. Download the file to see the rest.",
+          "hiddenRows": "Rows hidden in the file aren’t shown.",
+          "hiddenColumns": "Columns hidden in the file aren’t shown.",
+          "drawings": "Charts and pictures on this sheet aren’t shown.",
+          "chartSheets": "Sheets that are only a chart aren’t shown.",
+          "table": "Table",
+          "empty": "This sheet has no cells to show.",
+          "tabs": "Sheets",
+          "hidden": "(hidden)"
+        },
+        "showInFolder": "Show in folder",
+        "webPage": "Web page",
+        "opening": "Opening the document",
+        "cannotShow": "This document can’t be shown",
+        "noViewer": "No preview for this type of file",
+        "noViewerBody": "Download it to open it in another app.",
+        "changed": "This document changed after the answer was written, so the cited part may read differently now.",
+        "beingRead": "Still being read. Search and colleagues can’t find it yet.",
+        "notSearchable": "{{reason}}. Search and colleagues can’t find it.",
+        "match": "Match",
+        "usedHere": "Used in the answer",
+        "unmarked": "the exact words could not be marked",
+        "passageCount": "{{number}} of {{total}}",
+        "previousPassage": "Previous passage",
+        "nextPassage": "Next passage",
+        "close": "Close preview",
+        "gone": "This document isn’t available",
+        "goneBody": "It may have been deleted, or it is no longer shared with you.",
+        "page": "Page {{number}} of {{total}}",
+        "find": "Find in document",
+        "fitWidth": "Fit to width",
+        "zoomOut": "Zoom out",
+        "zoomIn": "Zoom in",
+        "textCut": "Only the beginning is shown. Download the file to see the rest.",
+        "document": "Document"
+      },
+      "showNamedInFolder": "Show {{name}} in its folder"
     },
     "itemLayout": {
       "grid": "Grid view",

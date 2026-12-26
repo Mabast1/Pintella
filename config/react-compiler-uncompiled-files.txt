@@ -14,6 +14,7 @@ src/renderer/src/components/editor/markdown-preview/viewport/use-markdown-previe
 src/renderer/src/components/github-item-dialog/inspect-pull-request/pr-files-combined-diff-body.tsx
 src/renderer/src/components/native-chat/tools/runs/NativeChatToolRunMembers.tsx
 src/renderer/src/components/native-chat/tools/runs/use-native-chat-tool-run-window.ts
+src/renderer/src/components/octotek-knowledge/preview/sheets/SheetGrid.tsx
 src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerVirtualRows.tsx
 src/renderer/src/components/right-sidebar/file-explorer/tree/FileExplorerFilesTreePane.tsx
 src/renderer/src/components/sidebar/worktree-list/viewport/VirtualizedWorktreeViewport.tsx

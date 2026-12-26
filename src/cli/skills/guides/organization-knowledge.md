@@ -50,7 +50,11 @@ ORCA knowledge list                    # departments, then what was shared with 
 ORCA knowledge list <folderId>         # folders and files in a folder
 ORCA knowledge get <itemId>            # one item: path, access, whether it has been read yet
 ORCA knowledge download <itemId> --out ./copy.pdf
+ORCA knowledge sources                 # the documents this chat has used so far
+ORCA knowledge open <itemId> --passage <n>   # show the document to your owner in the app
 ```
+
+`open` shows the document beside your owner's work, at that passage. Use it only when your owner asks to see a document, not after every answer.
 
 Add `--private` to use your owner's own private library instead of the organization's. Add `--json` when you parse the output; passage text is then in `quotedDocumentText` and the line to cite in `source`.
 
@@ -59,6 +63,8 @@ Add `--private` to use your owner's own private library instead of the organizat
 End each fact you take from a document with its source line: the file, the page when there is one, and the heading. Example:
 
 > Part-time staff get 12 weeks of parental leave after one year of service (HR / Policies / Leave policy.pdf, page 4, "Parental leave").
+
+The app also shows the documents behind your answer under it, on its own. A document counts as a source when you read it with `read` or `download`, or name it in the answer; one that a search only listed does not. So still write the file and the page next to each fact: that is what ties the fact to its place, and it picks the page the app opens. Do not add a list of sources at the end; it would say the same thing twice.
 
 Never cite a document you did not read in this conversation, and never invent a page or heading.
 
@@ -106,6 +112,7 @@ Sharing, restricting, managing groups, moving to the trash and deleting are not 
 - `knowledge_owner_only`: you are answering someone other than your owner (a person in a chat app, an outside event such as a webhook, a teammate). The knowledge base is read with your owner's access, and that person may not be allowed to see those documents, so nothing was read. Do not try another way to reach the documents. Answer without them and say you cannot look that up in this conversation; your owner can ask you directly.
 - `not_signed_in`, `not_available`: knowledge cannot be used on this computer right now. Tell your owner; do not retry in a loop.
 - `forbidden`, `item_not_found`: your owner cannot see that item. Do not look for another route to it.
+- `no_window`: the app has no window open to show a document in. Give the source line instead.
 - `not_ready`: the file is still being read. Try again shortly.
 - `rate_limited`, `search_unavailable`: wait a minute, then try once more.
 - `imports_not_available`: the knowledge service does not take imports yet. Upload single files, or tell your owner.

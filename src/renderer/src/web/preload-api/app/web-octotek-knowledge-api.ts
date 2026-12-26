@@ -35,6 +35,8 @@ export const webOctotekKnowledgeApi: OctotekKnowledgeApi = {
   chooseFiles: async () => [],
   upload: refuse,
   download: refuse,
+  preview: refuse,
+  passage: refuse,
   groups: refuse,
   openGroupsConsole: async () => false,
   chooseImportSource: async () => null,
@@ -55,5 +57,6 @@ export const webOctotekKnowledgeApi: OctotekKnowledgeApi = {
   watchRemove: async () => {},
   driveSearch: refuse,
   driveFolders: refuse,
+  onOpenPreview: () => () => {},
   openDriveFile: async () => false
 }

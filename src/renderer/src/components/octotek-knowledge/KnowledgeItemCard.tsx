@@ -47,7 +47,7 @@ function artworkKind(name: string): DocumentArtworkKind {
   }
 }
 
-/** What a card does is what a list row does: folders open on click, files download on double-click or Enter. */
+/** What a card does is what a list row does: a click or Enter opens a folder, and shows a file. */
 function CardShell({
   item,
   personal,
@@ -63,7 +63,7 @@ function CardShell({
 }): React.JSX.Element {
   const t = useTranslate()
   const actions = kbItemActions(item, { personal, trashed }, t)
-  const primary = trashed ? null : item.kind === 'file' ? 'download' : 'open'
+  const primary = trashed ? null : item.kind === 'file' ? 'preview' : 'open'
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild disabled={actions.length === 0}>
@@ -74,12 +74,11 @@ function CardShell({
           aria-selected={highlighted || undefined}
           className={cn(
             ITEM_CARD_CLASS,
-            primary === 'open' ? 'cursor-pointer' : 'cursor-default',
+            primary ? 'cursor-pointer' : 'cursor-default',
             highlighted && ITEM_CARD_SELECTED_CLASS,
             className
           )}
-          onClick={primary === 'open' ? () => onAction('open', item) : undefined}
-          onDoubleClick={primary === 'download' ? () => onAction('download', item) : undefined}
+          onClick={primary ? () => onAction(primary, item) : undefined}
           onKeyDown={(event) => {
             if (event.target === event.currentTarget && event.key === 'Enter' && primary) {
               event.preventDefault()

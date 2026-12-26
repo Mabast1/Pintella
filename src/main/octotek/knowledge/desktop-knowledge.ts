@@ -12,6 +12,7 @@ import {
   type KbStatus,
   type KbUploadResult
 } from '../../../shared/octotek/knowledge'
+import type { KbPreview } from '../../../shared/octotek/knowledge-bridge'
 import { isActiveCloudFlagOff } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { currentAccount, getActiveOctotekWorkspace } from '../workspaces/desktop-workspaces'
@@ -128,9 +129,10 @@ export async function connect<T>(
 /** Runs knowledge calls as the signed-in person; every refusal is a code in the result. */
 export function withKnowledge<T>(
   scope: KnowledgeScope,
-  operation: (api: KnowledgeApi) => Promise<KbResult<T>>
+  operation: (api: KnowledgeApi) => Promise<KbResult<T>>,
+  pinnedOrgId?: string
 ): Promise<KbResult<T>> {
-  return connect(scope, (connection) => operation(knowledgeApi(connection)))
+  return connect(scope, (connection) => operation(knowledgeApi(connection)), pinnedOrgId)
 }
 
 export function listKnowledgePeople(): Promise<KbResult<KbPerson[]>> {
@@ -173,9 +175,10 @@ export async function uploadKnowledgeFile(
 export async function saveKnowledgeFile(
   scope: KnowledgeScope,
   itemId: string,
-  destinationPath: string
+  destinationPath: string,
+  pinnedOrgId?: string
 ): Promise<KbResult<{ path: string; bytes: number }>> {
-  const content = await withKnowledge(scope, (api) => api.download(itemId))
+  const content = await withKnowledge(scope, (api) => api.download(itemId), pinnedOrgId)
   if (!content.ok) {
     return content
   }
@@ -185,4 +188,53 @@ export async function saveKnowledgeFile(
     return fail('file_unreadable')
   }
   return { ok: true, value: { path: destinationPath, bytes: content.value.byteLength } }
+}
+
+/** A document to show in the app; the service checks the person's access on both calls. */
+export function previewKnowledgeFile(
+  scope: KnowledgeScope,
+  itemId: string,
+  pinnedOrgId?: string
+): Promise<KbResult<KbPreview>> {
+  return withKnowledge(
+    scope,
+    async (api) => {
+      const found = await api.get(itemId)
+      if (!found.ok) {
+        return found
+      }
+      const item = found.value
+      if (item.kind !== 'file' || item.status !== 'active') {
+        return fail('item_not_found')
+      }
+      const content = await api.download(itemId)
+      return {
+        ok: true,
+        value: content.ok
+          ? { item, bytes: content.value, refused: null }
+          : { item, bytes: null, refused: content.error }
+      }
+    },
+    pinnedOrgId
+  )
+}
+
+export function readKnowledgePassage(
+  scope: KnowledgeScope,
+  itemId: string,
+  chunkIndex: number,
+  pinnedOrgId?: string
+): Promise<KbResult<string>> {
+  return withKnowledge(
+    scope,
+    async (api) => {
+      const section = await api.read(itemId, chunkIndex, 0, 0, 'app')
+      if (!section.ok) {
+        return section
+      }
+      const passage = section.value.passages.find((each) => each.chunkIndex === chunkIndex)
+      return passage ? { ok: true, value: passage.content } : fail('item_not_found')
+    },
+    pinnedOrgId
+  )
 }

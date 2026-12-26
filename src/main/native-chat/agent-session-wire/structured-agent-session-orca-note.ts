@@ -26,17 +26,19 @@ import type { StructuredAgentSessionHost } from './host/structured-agent-session
 import { structuredAgentSessionConversationFence } from './host/structured-agent-session-provider-child'
 import type { HostUsageLimitCut } from './recovery/structured-agent-session-usage-limit-chain'
 
-/** Writing the same id again revises the note in place. */
+/** Writing the same id again revises the note in place. `turnItemId` keeps it with that turn's rows,
+ *  above a message that waited meanwhile. */
 export async function writeStructuredAgentSessionOrcaNote(
   host: Pick<StructuredAgentSessionHost, 'deps' | 'conversation'>,
   sessionId: string,
   clientMessageId: string,
-  body: AgentJournalPlainStatusItem
+  body: AgentJournalPlainStatusItem,
+  turnItemId?: string
 ): Promise<void> {
   const { journal } = await host.conversation(sessionId)
   await journal.appendItem({ provider: 'orca', clientMessageId }, body, {
     fence: structuredAgentSessionConversationFence(host.deps.store, sessionId),
-    turnScope: AGENT_JOURNAL_THREAD_SCOPE
+    turnScope: turnItemId ? { kind: 'turn', turnItemId } : AGENT_JOURNAL_THREAD_SCOPE
   })
 }
 

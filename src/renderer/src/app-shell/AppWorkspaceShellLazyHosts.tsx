@@ -19,6 +19,7 @@ import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
+import { KnowledgePreviewMount } from '@/components/octotek-knowledge/preview/KnowledgePreviewMount'
 import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
 import { DiscordSetupMount } from '@/components/bots/discord/DiscordSetupMount'
 import { TelegramSetupMount } from '@/components/bots/telegram/TelegramSetupMount'
@@ -301,6 +302,7 @@ export const BotDialogMounts = memo(function BotDialogMounts(): React.JSX.Elemen
       <DiscordSetupMount />
       <TelegramSetupMount />
       <GitHubInstallMountGate />
+      <KnowledgePreviewMount />
     </>
   )
 })

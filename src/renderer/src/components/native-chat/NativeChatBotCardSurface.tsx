@@ -11,6 +11,7 @@ import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
 import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
+import { NativeChatKnowledgeSources } from './NativeChatKnowledgeSources'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
 import { NativeChatToolAddedCard } from './NativeChatToolAddedCard'
 import { NativeChatSentSessionRequest } from './messages/events/NativeChatSentSessionRequest'
@@ -58,7 +59,8 @@ const DESKTOP_BOT_CARDS: {
   ),
   createOffer: (offer, { messageId, fallback }) => (
     <NativeChatBotCreateOfferCard offer={offer} messageId={messageId} fallback={fallback} />
-  )
+  ),
+  knowledgeSources: (note) => <NativeChatKnowledgeSources note={note} />
 }
 
 function drawCard<K extends NativeChatBlockBotCardKind>(

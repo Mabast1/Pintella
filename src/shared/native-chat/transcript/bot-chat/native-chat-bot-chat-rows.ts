@@ -32,7 +32,8 @@ export const NATIVE_CHAT_BOT_CARD_ROW_KIND: Record<NativeChatBotCardKind, 'updat
   composioSetup: 'kept',
   standingInstruction: 'kept',
   createOffer: 'kept',
-  webhook: 'kept'
+  webhook: 'kept',
+  knowledgeSources: 'kept'
 }
 
 function byItem(entries: readonly BotItemNoteEntry[]): BotItemNoteEntry[][] {

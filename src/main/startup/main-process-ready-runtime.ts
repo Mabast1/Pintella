@@ -150,6 +150,7 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   // OctoTEK: the CLI's knowledge commands read through this desktop's sign-in, loaded on first use.
   installKnowledgeForRpc(async () => ({
     ...(await import('../octotek/knowledge/desktop-knowledge')),
+    ...(await import('../octotek/knowledge/knowledge-preview-window')),
     imports: await import('../octotek/knowledge/desktop-knowledge-imports')
   }))
   // Pintella: the CLI's meeting and demo commands go through the same sign-in.

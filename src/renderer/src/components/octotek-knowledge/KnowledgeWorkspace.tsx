@@ -34,11 +34,13 @@ import { KnowledgeToolbar } from './KnowledgeToolbar'
 import { kbDropKind, type KbDropKind } from './knowledge-drop-hint'
 import { KnowledgeUploadPanel } from './KnowledgeUploadPanel'
 import { KnowledgeUsageLine } from './KnowledgeUsageLine'
-import { crumbOf, kb, kbTrailTo, type KbCrumb } from './knowledge-client'
-import { canEdit, kbErrorText } from './knowledge-labels'
+import { crumbOf, kb, type KbCrumb } from './knowledge-client'
+import { canEdit } from './knowledge-labels'
+import { openKnowledgePreview, requestKnowledgeReveal } from './preview/knowledge-preview-state'
 import { useKnowledgeActions, type KbDialog } from './use-knowledge-actions'
 import { useKnowledgeFolder } from './use-knowledge-folder'
 import { useKnowledgeImports } from './use-knowledge-imports'
+import { useKnowledgeReveal } from './use-knowledge-reveal'
 import { useKnowledgeSearch } from './use-knowledge-search'
 import { useKnowledgeUploads } from './use-knowledge-uploads'
 import { useKnowledgeWatch } from './use-knowledge-watch'
@@ -68,13 +70,16 @@ export function KnowledgeWorkspace({
   scope,
   status,
   scopeSwitch,
-  start
+  start,
+  reveal = null
 }: {
   scope: KbScope
   status: KbStatus
   scopeSwitch: React.ReactNode
   /** Where to open; fixtures use it to show a folder, the trash or a search. */
   start?: KnowledgeWorkspaceStart
+  /** A file to show in its folder. */
+  reveal?: string | null
 }): React.JSX.Element {
   const t = useTranslate()
   const personal = status.personal
@@ -140,21 +145,21 @@ export function KnowledgeWorkspace({
     }
   }
 
-  const openResult = (result: KbSearchResult): void => {
-    void kb()
-      .get(scope, result.itemId)
-      .then(async (found) => {
-        if (!found.ok) {
-          toast.error(kbErrorText(found.error, t))
-          return
-        }
-        const steps = await kbTrailTo(scope, found.value)
-        setText('')
-        setTrashed(false)
-        setTrail(steps)
-        setHighlightId(found.value.id)
-      })
-  }
+  useKnowledgeReveal(scope, reveal, (steps, itemId) => {
+    setText('')
+    setTrashed(false)
+    setTrail(steps)
+    setHighlightId(itemId)
+  })
+  const openResult = (result: KbSearchResult): void =>
+    openKnowledgePreview({
+      scope,
+      orgId: null,
+      itemId: result.itemId,
+      title: result.title,
+      path: result.path,
+      passages: [result]
+    })
 
   const dropRef = useRef<HTMLElement | null>(null)
   const attachDrop = useOsFileDropOwner(dropRef, {
@@ -215,6 +220,7 @@ export function KnowledgeWorkspace({
       withDrive={watch.driveLiveSearch}
       onRetry={search.retry}
       onOpen={openResult}
+      onReveal={({ itemId }) => requestKnowledgeReveal({ scope, itemId })}
       onDownload={(result) => download(result.itemId, result.title)}
     />
   ) : folder.loading ? (

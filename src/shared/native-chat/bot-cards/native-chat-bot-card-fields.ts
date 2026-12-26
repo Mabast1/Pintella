@@ -6,6 +6,7 @@ import type { BotRequestCard } from '../../bots/requests/bot-request-card'
 import type { GoogleSetupCardRef } from '../../google/google-setup-card'
 import type { ComposioSetupCardRef } from '../../composio/composio-setup-card'
 import type { StandingCardRef } from '../../bots/standing-instruction-proposal'
+import type { KnowledgeSourcesNote } from '../../octotek/knowledge-sources'
 import type { AgentJournalToolAddedItem } from '../../agent-journal-orca-card-items'
 import type { SentSessionRequest } from '../transcript/events/sent-session-request'
 
@@ -29,6 +30,8 @@ export type NativeChatBotCardFieldValues = {
   standingInstruction: StandingCardRef
   /** A bot's proposal for a new bot; read with `botCreateOfferOf`. */
   botCreateOffer: BotCreateOffer
+  /** The Knowledge documents a reply came from, in any chat; read with `knowledgeSourcesNoteOf`. */
+  knowledgeSources: KnowledgeSourcesNote
 }
 
 /** Clients read these only through `nativeChatBotCardOf`, so a new field needs a kind (and a phone

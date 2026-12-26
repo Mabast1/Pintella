@@ -22,6 +22,7 @@ import { MobileBotToolAddedCard } from './MobileBotToolAddedCard'
 import { MobileBotWebhookCard } from './MobileBotWebhookCard'
 import { MobileComposioSetupCard } from './MobileComposioSetupCard'
 import { MobileGoogleSetupCard } from './MobileGoogleSetupCard'
+import { MobileKnowledgeSourcesRow } from './MobileKnowledgeSourcesRow'
 import { MobileStandingInstructionCard } from './MobileStandingInstructionCard'
 
 export type MobileBotCardContext = {
@@ -73,6 +74,9 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
       fallback={fallback}
       fontScale={fontScale}
     />
+  ),
+  knowledgeSources: (note, { cardId, fontScale }) => (
+    <MobileKnowledgeSourcesRow note={note} cardId={cardId} fontScale={fontScale} />
   ),
   toolAdded: (added, { timestamp, fontScale }) => (
     <MobileBotToolAddedCard added={added} timestamp={timestamp} fontScale={fontScale} />

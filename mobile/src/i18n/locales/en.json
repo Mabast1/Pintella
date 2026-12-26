@@ -2261,6 +2261,12 @@
         "all": "All",
         "count_one": "{{count}} run",
         "count_other": "{{count}} runs"
+      },
+      "knowledgeSources": {
+        "page": "page {{pages}}",
+        "pages": "pages {{pages}}",
+        "sources": "Sources",
+        "found": "Found in Knowledge"
       }
     },
     "hostOfflineBanner": {
@@ -5230,6 +5236,9 @@
         "leftOutTitle": "Left out",
         "alreadyTitle": "Already here",
         "staysTitle": "Stays in {{app}}"
+      },
+      "knowledge": {
+        "namedAndMore": "{{name}} +{{count}} more"
       }
     },
     "eventRow": {

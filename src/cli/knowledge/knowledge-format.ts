@@ -13,7 +13,11 @@ import { inlineUntrusted, untrustedContent } from '../../shared/quoted-text-fenc
 import {
   KNOWLEDGE_DESTINATION_EXISTS,
   KNOWLEDGE_HOST_FILES_ONLY,
-  KNOWLEDGE_OWNER_ONLY
+  KNOWLEDGE_NO_CHAT,
+  KNOWLEDGE_NO_WINDOW,
+  KNOWLEDGE_NOT_A_FILE,
+  KNOWLEDGE_OWNER_ONLY,
+  KNOWLEDGE_PASSAGE_NOT_FOUND
 } from '../../shared/rpc-contract/knowledge/knowledge-rpc'
 import { formatFileSize } from '../../shared/text/format-bytes'
 
@@ -27,6 +31,12 @@ const REFUSALS: Record<string, string> = {
     'Uploads and downloads use files on the computer the app runs on. Run this command on that computer.',
   [KNOWLEDGE_DESTINATION_EXISTS]:
     'A file is already at that path. Nothing was saved. Choose another path.',
+  [KNOWLEDGE_NO_CHAT]:
+    'This lists the documents a chat used, so it only works from inside a chat of the app.',
+  [KNOWLEDGE_NO_WINDOW]: `No ${PRODUCT_DISPLAY_NAME} window is open on this computer to show the document in. Open the app, then try again.`,
+  [KNOWLEDGE_NOT_A_FILE]: 'That id is a folder. Only a file can be opened.',
+  [KNOWLEDGE_PASSAGE_NOT_FOUND]:
+    'That document has no passage with that number. Find it with `knowledge search` or `knowledge read`.',
   not_signed_in: `Nobody is signed in. Sign in to ${PRODUCT_DISPLAY_NAME} on this computer, then try again.`,
   not_available: 'Organization knowledge is not available here.',
   no_organization: 'You are not working in an organization. Use --private for your own library.',

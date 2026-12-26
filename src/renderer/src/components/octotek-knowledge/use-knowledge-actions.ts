@@ -11,6 +11,7 @@ import type {
 import { kb } from './knowledge-client'
 import type { KbItemActionHandler, KbItemActionId } from './knowledge-item-actions'
 import { kbErrorText } from './knowledge-labels'
+import { openKnowledgePreview } from './preview/knowledge-preview-state'
 
 /** A question or form that an action opens before it runs. */
 export type KbDialog =
@@ -49,6 +50,15 @@ export function useKnowledgeActions(options: {
       switch (action) {
         case 'open':
           openFolder(item)
+          return
+        case 'preview':
+          openKnowledgePreview({
+            scope,
+            orgId: item.orgId,
+            itemId: item.id,
+            title: item.name,
+            inFolder: true
+          })
           return
         case 'download':
           download(item.id, item.name)
