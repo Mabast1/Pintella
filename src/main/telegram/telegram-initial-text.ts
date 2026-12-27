@@ -1,12 +1,12 @@
 // Non-blocking, one-time profile text for a bot one-tap setup just created; fills only empty fields.
 import { errorMessage } from '#shared/errors/error-message'
+import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import { redactTelegramTokenFromText } from './telegram-api-types'
 import type { TelegramBotApiClient } from './telegram-bot-api'
 
 const INITIAL_TEXT_TIMEOUT_MS = 10_000
-// Same words as Orca's Slack apps.
-const ABOUT = 'An Orca bot'
-const DESCRIPTION = 'An Orca bot. It works on its owner’s computer and answers here.'
+const ABOUT = `A ${PRODUCT_DISPLAY_NAME} colleague`
+const DESCRIPTION = `A ${PRODUCT_DISPLAY_NAME} colleague. It works on its owner’s computer and answers here.`
 
 export async function applyInitialTelegramText(api: TelegramBotApiClient): Promise<void> {
   const signal = AbortSignal.timeout(INITIAL_TEXT_TIMEOUT_MS)
