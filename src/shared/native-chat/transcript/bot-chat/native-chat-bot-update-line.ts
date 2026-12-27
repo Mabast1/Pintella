@@ -75,6 +75,7 @@ function cardMark(kind: NativeChatBotCardKind): NativeChatBotUpdateMark {
     case 'importPlan':
     case 'knowledgeSources':
     case 'standingInstruction':
+    case 'sentFiles':
     case 'webhook':
       return 'item'
   }

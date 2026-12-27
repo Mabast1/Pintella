@@ -35,7 +35,7 @@ describe('assertLookAroundMayCall', () => {
 
   it('refuses a tidy-up run every call', () => {
     expect(() => call('connector.postOwner', TIDY, { callerSessionId: CHAT })).toThrow(
-      'A tidy-up only replies: everything it needs is in its prompt.'
+      'This run only replies: everything it needs is in its prompt.'
     )
   })
 
