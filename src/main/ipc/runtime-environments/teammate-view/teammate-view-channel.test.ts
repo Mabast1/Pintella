@@ -61,6 +61,7 @@ const windowByContents = vi.hoisted(
 )
 vi.mock('electron', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  app: { isPackaged: false },
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
       handlers.set(channel, handler),
