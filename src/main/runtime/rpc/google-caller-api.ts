@@ -16,7 +16,7 @@ import {
 } from '../../../shared/google/google-bot-accounts'
 import type { Bot } from '../../../shared/bot-types'
 import { InvalidArgumentError, type RpcContext } from './core'
-import { readBotWriteTurn } from './methods/bot-write-turn'
+import { readBotWriteTurn } from './methods/bots/access/write-turn'
 
 type GoogleCaller = { botToken?: string; callerSessionId?: string }
 

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { makeTestBot } from './bot.test-fixture'
+import { makeTestBot } from './core/bot.test-fixture'
 import type { AutomationRunEvent } from '../../shared/automation-event-triggers'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'

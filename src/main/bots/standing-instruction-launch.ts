@@ -21,7 +21,7 @@ import {
   stopUntilIdle
 } from './automations/bot-background-run'
 import type { BotRunCompletion } from './runs/bot-run-results'
-import type { BotRunSend, BotTurnEnd, BotTurnWatch } from './bot-run-turn-watch'
+import type { BotRunSend, BotTurnEnd, BotTurnWatch } from './runs/bot-run-turn-watch'
 import type { StandingInstructionRecords } from './standing-instruction-records'
 import {
   runStandingInstruction,

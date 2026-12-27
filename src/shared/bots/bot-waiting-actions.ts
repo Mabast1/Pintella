@@ -1,6 +1,6 @@
 // What standing instructions hold for their owner, by bot, as a host counts it: actions that wait for
 // an OK, and news not seen yet.
-import type { BotNeedsYouCounts } from './bot-change-scope'
+import type { BotNeedsYouCounts } from './core/bot-change-scope'
 
 /** `count` is everything, `news` how much of it only needs seeing, `at` the newest (the host's clock). */
 export type BotWaiting = { count: number; news?: number; at: number }

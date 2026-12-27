@@ -51,6 +51,7 @@ export const KNOWLEDGE_SOURCE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.sources',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeCallerParams,
     handler: (params, context) =>
       forOwner(params, context, async () => {
@@ -69,6 +70,7 @@ export const KNOWLEDGE_SOURCE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.open',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeOpenParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => {

@@ -10,7 +10,7 @@ import {
   applyPdfScalePreference,
   stepPdfScalePreference,
   type PdfScalePreference
-} from '@/components/editor/pdf/pdf-scale-preference'
+} from '@/lib/editor/view-state/pdf-scale-preference'
 import { createPdfViewerSession } from '@/components/editor/pdf/pdf-viewer-session'
 import PdfFind from '@/components/editor/pdf/PdfFind'
 import { usePdfViewerFindShortcut } from '@/components/editor/pdf/use-pdf-viewer-find-shortcut'

@@ -14,7 +14,7 @@ import {
   runOctotekWorkspacesAction,
   useOctotekWorkspaces
 } from '@/components/octotek-workspaces/use-octotek-workspaces'
-import { SettingsSubsectionHeader } from '../../form-controls/SettingsFormControls'
+import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import {
   hasOctotekTeamWorkspace,
   octotekWorkspaceConsolePath,
@@ -147,56 +147,57 @@ export function OctotekWorkspaceSection(): React.JSX.Element | null {
   )
 
   return (
-    <div className="space-y-3 border-t border-border/60 pt-5">
-      <SettingsSubsectionHeader
-        title={title}
-        description={t(
-          'settings.octotekWorkspaces.description',
-          'Switching only chooses where you are working: Personal or an organization. Your settings, colleagues and projects stay with your account.'
-        )}
-        action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy || status.loading}
-            onClick={() => void run((api) => api.octotekWorkspacesRefresh())}
-          >
-            <RefreshCw className={status.loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
-            {t('settings.octotekWorkspaces.refresh', 'Refresh')}
-          </Button>
-        }
-      />
-      <div
-        role="radiogroup"
-        aria-label={title}
-        className="divide-y divide-border/60 rounded-md border border-border/60"
-      >
-        {status.workspaces.map((workspace) => (
-          <WorkspaceRow
-            key={workspace.id}
-            workspace={workspace}
-            active={workspace.id === status.activeWorkspaceId}
-            busy={busy}
-            onSelect={() => void run((api) => api.octotekWorkspacesSelect(workspace.id))}
-          />
-        ))}
-      </div>
-      {hasOctotekTeamWorkspace(status) ? null : (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'settings.octotekWorkspaces.onlyPersonal',
-            'Organizations appear here once one invites you.'
-          )}
-        </p>
+    <SettingsGroup
+      title={title}
+      description={t(
+        'settings.octotekWorkspaces.description',
+        'Switching only chooses where you are working: Personal or an organization. Your settings, colleagues and projects stay with your account.'
       )}
-      {notices.length > 0 ? (
-        <ul className="space-y-1 text-xs text-muted-foreground">
-          {notices.map((line) => (
-            <li key={line}>{line}</li>
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || status.loading}
+          onClick={() => void run((api) => api.octotekWorkspacesRefresh())}
+        >
+          <RefreshCw className={status.loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
+          {t('settings.octotekWorkspaces.refresh', 'Refresh')}
+        </Button>
+      }
+    >
+      <div className="space-y-3 py-4">
+        <div
+          role="radiogroup"
+          aria-label={title}
+          className="divide-y divide-border/60 rounded-md border border-border/60"
+        >
+          {status.workspaces.map((workspace) => (
+            <WorkspaceRow
+              key={workspace.id}
+              workspace={workspace}
+              active={workspace.id === status.activeWorkspaceId}
+              busy={busy}
+              onSelect={() => void run((api) => api.octotekWorkspacesSelect(workspace.id))}
+            />
           ))}
-        </ul>
-      ) : null}
-    </div>
+        </div>
+        {hasOctotekTeamWorkspace(status) ? null : (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'settings.octotekWorkspaces.onlyPersonal',
+              'Organizations appear here once one invites you.'
+            )}
+          </p>
+        )}
+        {notices.length > 0 ? (
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            {notices.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </SettingsGroup>
   )
 }

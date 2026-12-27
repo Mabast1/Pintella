@@ -28,6 +28,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.status',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeCallerParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => ({
@@ -38,6 +39,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.search',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeSearchParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -53,6 +55,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.read',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeReadParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -77,6 +80,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeListParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -86,6 +90,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.sharedWithMe',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeCallerParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -95,6 +100,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeItemParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -104,6 +110,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.mkdir',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeMkdirParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -113,6 +120,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.upload',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeUploadParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => {
@@ -130,6 +138,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.download',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeDownloadParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => {

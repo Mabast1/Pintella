@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { BotChangeScope } from '../../shared/bots/bot-change-scope'
+import type { BotChangeScope } from '../../shared/bots/core/bot-change-scope'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 
 let dir: string

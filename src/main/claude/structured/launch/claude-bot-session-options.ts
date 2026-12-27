@@ -11,7 +11,10 @@ import {
   type ClaudeReadOnlyOptions,
   claudeReadOnlyOptions
 } from '../../claude-structured-read-only-options'
+import type { StructuredAgentLaunchBasis } from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
+import { claudeLookAroundSuggestServer } from './claude-look-around-suggest-server'
 import type { ClaudeLaunchFlags } from './claude-structured-launch-flags'
+import { claudeManagedMcpPresent } from '../../configuration/claude-managed-settings-file'
 
 /** Claude's own schedulers: they would run on what no owner confirmed, one of them in the cloud. */
 const NATIVE_SCHEDULERS = ['CronCreate', 'ScheduleWakeup', 'RemoteTrigger']
@@ -23,10 +26,12 @@ export async function claudeBotSessionOptions(
   basis: {
     instructions(linkedSkills?: string | null): Promise<string | null>
     readOnly?: ReadOnlySessionMode | null
+    suggest?: StructuredAgentLaunchBasis['suggest']
   },
   linked: LinkedSkills,
   tools: SessionMcpTools,
-  { refused, mcpServersDelivery }: Pick<ClaudeLaunchFlags, 'refused' | 'mcpServersDelivery'>
+  { refused, mcpServersDelivery }: Pick<ClaudeLaunchFlags, 'refused' | 'mcpServersDelivery'>,
+  managedMcpPresent: () => Promise<boolean> = claudeManagedMcpPresent
 ): Promise<
   Pick<ClaudeAgentSdkOptions, 'systemPrompt' | 'mcpServers' | 'mcpServersDelivery'> &
     ClaudeReadOnlyOptions
@@ -47,9 +52,16 @@ export async function claudeBotSessionOptions(
       ? { systemPrompt: { type: 'preset', preset: 'claude_code', append: instructions } }
       : {}),
     ...(tools.botId === null ? {} : { disallowedTools: [...NATIVE_SCHEDULERS] }),
-    ...(basis.readOnly ? claudeReadOnlyOptions(basis.readOnly) : {}),
+    ...(basis.readOnly
+      ? claudeReadOnlyOptions(basis.readOnly, {
+          // Only reply-only runs ask for strict MCP, so only they need the check.
+          managedMcp: basis.readOnly === 'reply-only' && (await managedMcpPresent())
+        })
+      : {}),
     ...(tools.servers.length > 0 && !toolsOff
       ? { mcpServers: await claudeServerConfigs(tools.servers), mcpServersDelivery }
-      : {})
+      : {}),
+    // Sent over the session's pipe, never as --mcp-config, so managed settings can't refuse the flag.
+    ...(basis.suggest ? { mcpServers: await claudeLookAroundSuggestServer(basis.suggest) } : {})
   }
 }

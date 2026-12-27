@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { makeTestBot } from '../bot.test-fixture'
+import { makeTestBot } from '../core/bot.test-fixture'
 import { type ConnectorCloud, stepInConnector } from './connector-target'
 
 const bot = makeTestBot({ id: 'bot-1', name: 'Mia' })

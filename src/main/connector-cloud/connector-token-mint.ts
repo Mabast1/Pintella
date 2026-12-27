@@ -18,6 +18,7 @@ import {
   requestConnector,
   SIGNED_OUT,
   UNREADABLE_ANSWER,
+  unreachedAnswer,
   type ConnectorResult
 } from './connector-cloud-request'
 import {
@@ -222,8 +223,8 @@ export function desktopConnectorTokenMint(
       return refreshedNow && sessionMayLiftRefusal(answer) && !answer.ok
         ? { ...answer, sessionRefused: true }
         : answer
-    } catch {
-      return UNREADABLE_ANSWER
+    } catch (error) {
+      return unreachedAnswer(error)
     }
   }
 }

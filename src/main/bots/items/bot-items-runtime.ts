@@ -1,14 +1,14 @@
 // Bot items as this host serves them: per-profile store, wire views and linked workers; startup sends any owed mail.
 import type { Bot } from '../../../shared/bot-types'
 import type { BotItem, BotItemEvent } from '../../../shared/bots/items/bot-items'
-import { botItemsChangeScope, type BotChangeScope } from '../../../shared/bots/bot-change-scope'
+import { botItemsChangeScope, type BotChangeScope } from '../../../shared/bots/core/bot-change-scope'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
-import { botItemViewsFromRows, type BotItemViewDeps } from './bot-item-views'
+import { botItemViewsFromRows, ownerShowBotItem, type BotItemViewDeps } from './bot-item-views'
 import { BotItemWorkerLinks } from './bot-item-worker-links'
 import { trackDispatchLinks, type TrackedBotItems } from './bot-item-dispatch-link-refs'
 import { dispatchStarter, dispatchStarterBotId } from './bot-item-dispatch-facts'
-import { botItemsFileExists, botItemsStoreFile } from '../bot-items-input'
+import { botItemsFileExists, botItemsStoreFile } from './bot-items-input'
 import {
   BotItemLinkJoin,
   type BotItemAutomations,
@@ -316,6 +316,9 @@ export class BotItemsHost {
     return { item: view!, events: events.map(eventViewOf) }
   }
 
+  ownerShow = (query: Parameters<BotItemsRemote['ownerShowRows']>[0]) =>
+    ownerShowBotItem(this.viewDeps(), this.store(), query)
+
   private viewDeps(): BotItemViewDeps {
     return {
       join: this.join,
@@ -326,10 +329,6 @@ export class BotItemsHost {
 
   async events(uid: string, afterId: number, limit: number): Promise<BotItemEvent[]> {
     return (await this.store().events(uid, afterId, limit)).map(eventViewOf)
-  }
-  /** The newest `limit` events before `beforeId` (0: the newest of all), oldest first. */
-  async eventsBefore(uid: string, beforeId: number, limit: number): Promise<BotItemEvent[]> {
-    return (await this.store().eventsBefore(uid, beforeId, limit)).map(eventViewOf)
   }
   /** A write to any Dispatch's rows (the database's notice), or a paired server's verdict on one. */
   workersWritten(dispatchIds: readonly string[] = [], deleted = false): void {

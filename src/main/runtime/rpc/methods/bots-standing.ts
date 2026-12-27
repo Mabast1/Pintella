@@ -75,6 +75,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.list',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingList,
     handler: ({ botId, callerSessionId }, context) => {
       if (isPersonRpcCaller(context) && botId) {
@@ -89,6 +90,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.tools',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: StandingTools,
     handler: ({ callerSessionId, ...query }, context) =>
       answered(async () => ({
@@ -103,6 +105,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.propose',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: StandingPropose,
     handler: ({ callerSessionId, draft, changes }, context) =>
       answered(async () => {
@@ -150,6 +153,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.proposal',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingProposalRef,
     handler: async ({ id }, context): Promise<{ view: StandingProposalView | null }> => {
       personOnly(context)
@@ -181,6 +185,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.confirm',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingConfirm,
     handler: ({ id, steps, keys }, context) =>
       answered(async () => {
@@ -193,6 +198,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.decline',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingProposalRef,
     handler: ({ id }, context) =>
       answered(() => {
@@ -205,6 +211,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.choose',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingChoose,
     handler: ({ id, steps }, context) =>
       answered(async () => {
@@ -217,6 +224,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.setEnabled',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingSetEnabled,
     handler: ({ id, enabled, callerSessionId }, context) =>
       answered(async () => {
@@ -235,6 +243,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.setAllPaused',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingSetAllPaused,
     handler: ({ paused }, context) =>
       answered(async () => {
@@ -247,6 +256,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.remove',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingInstructionRef,
     handler: ({ id }, context) =>
       answered(async () => {
@@ -259,6 +269,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.tryNow',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingInstructionRef,
     handler: ({ id }, context) =>
       answered(async () => {
@@ -271,6 +282,7 @@ export const BOT_STANDING_METHODS = [
     name: 'bots.standing.answer',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: StandingAnswer,
     handler: async ({ key, answer, edited }, context) => {
       personOnly(context)

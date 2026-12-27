@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { claudeProviderHandle } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
-import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
+import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
 import { resolveClaudeLaunchPartFixture } from './claude-structured-launch-part.test-fixture'
@@ -82,4 +82,19 @@ it("takes Claude's own schedulers away from a colleague only", async () => {
     'RemoteTrigger'
   ])
   expect(await options(null)).not.toHaveProperty('disallowedTools')
+})
+
+it('denies every MCP tool when a managed-mcp.json rules out strict MCP for a tidy-up', async () => {
+  const options = await claudeBotSessionOptions(
+    { instructions: async () => null, readOnly: 'reply-only' },
+    NO_LINKED_SKILLS,
+    SessionMcpTools.none,
+    { refused: { envToDelete: [], mcpConfig: false }, mcpServersDelivery: 'initialize' },
+    async () => true
+  )
+  expect(options.strictMcpConfig).toBeUndefined()
+  expect(options.tools).toEqual([])
+  expect(options.disallowedTools).toEqual(
+    expect.arrayContaining(['mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool'])
+  )
 })

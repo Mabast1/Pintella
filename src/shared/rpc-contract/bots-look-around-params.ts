@@ -12,10 +12,9 @@ import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
 
-/** `orca bot suggest`, from a look-around run: the host knows the run by its chat. */
-export const BotSuggest = lazyZodSchema(() =>
+/** One next step a look-around run suggests. */
+export const BotSuggestion = lazyZodSchema(() =>
   z.object({
-    callerSessionId: requiredString('Run this from a look-around run.'),
     title: text(SUGGESTION_LIMITS.title, 'Missing title'),
     why: text(SUGGESTION_LIMITS.why, 'Missing why'),
     ask: text(SUGGESTION_LIMITS.ask, 'Missing ask'),
@@ -51,6 +50,11 @@ export const BotBriefSet = lazyZodSchema(() =>
     callerSessionId: requiredString('Run this from an Always on review.'),
     text: text(ALWAYS_ON_LIMITS.brief, 'Missing text')
   })
+)
+
+/** `orca bot suggest`, from a look-around run: the host knows the run by its chat. */
+export const BotSuggest = lazyZodSchema(() =>
+  BotSuggestion.extend({ callerSessionId: requiredString('Run this from a look-around run.') })
 )
 
 /** Start or Dismiss one Up next suggestion. */

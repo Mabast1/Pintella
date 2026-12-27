@@ -64,8 +64,6 @@ import { buildSettingsNavigationMetadata } from './build-settings-navigation-met
 import { getWorkModePolicy } from '../../../../../shared/work-mode/work-mode-policy'
 import { withoutGitSettingsSectionsUnless } from '@/work-mode/work-mode-settings-sections'
 
-export { buildSettingsNavigationMetadata }
-
 const NO_SETTINGS_NAV_SECTIONS: SettingsNavSection[] = []
 
 /** `pickedHost`: Settings' own host picker, which can show MCP servers on a host the default isn't.
