@@ -30,6 +30,7 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['question'],
     notes: [
       'Each result has a source line to cite, and an item id and passage number for `knowledge read`.',
+      'Cite next to the fact. Do not add a list of sources at the end: the app shows them under the answer.',
       QUOTED_NOTE,
       OWNER_NOTE,
       PRIVATE_NOTE

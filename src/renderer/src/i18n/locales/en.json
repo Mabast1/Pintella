@@ -25847,7 +25847,8 @@
         "slide": "slide {{pages}}",
         "slides": "slides {{pages}}",
         "sheet": "sheet {{pages}}",
-        "sheets": "sheets {{pages}}"
+        "sheets": "sheets {{pages}}",
+        "passageCount": "{{count}} passages used"
       }
     },
     "tab": {

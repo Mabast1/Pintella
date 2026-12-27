@@ -55,6 +55,7 @@ const LONG = [
       ['Termination for convenience and the notice periods that apply to each party', 12, 14],
       ['Fees after termination', 21],
       [null, 22],
+      ['Schedule B', 30],
       ['Schedule B', 30]
     ]
   ),

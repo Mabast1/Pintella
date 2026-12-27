@@ -5910,7 +5910,7 @@ const ORGANIZATION_KNOWLEDGE_MARKDOWN = [
   "",
   "> Part-time staff get 12 weeks of parental leave after one year of service (HR / Policies / Leave policy.pdf, page 4, \"Parental leave\").",
   "",
-  "The app also shows the documents behind your answer under it, on its own. A document counts as a source when you read it with `read` or `download`, or name it in the answer; one that a search only listed does not. So still write the file and the page next to each fact: that is what ties the fact to its place, and it picks the page the app opens. Do not add a list of sources at the end; it would say the same thing twice.",
+  "The app also shows the documents behind your answer under it, on its own. A document counts as a source when you read it with `read` or `download`, or name it in the answer; one that a search only listed does not. So still write the file and the page next to each fact: that is what ties the fact to its place, and it picks the page the app opens. When a whole paragraph or list comes from the same place, write its source once, at the end of that paragraph or list. Do not add a list of sources at the end; it would say the same thing twice.",
   "",
   "Never cite a document you did not read in this conversation, and never invent a page or heading.",
   "",

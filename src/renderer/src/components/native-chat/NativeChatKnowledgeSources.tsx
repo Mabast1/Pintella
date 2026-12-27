@@ -30,9 +30,18 @@ function SourceDetails({
       : []),
     ...document.path
   ].join(' / ')
-  const places = document.passages.filter(
-    ({ heading, pageFrom }) => heading !== null || pageFrom !== null
-  )
+  // Passages under one heading and page would read as the same line again.
+  const places = [
+    ...new Map(
+      document.passages
+        .filter(({ heading, pageFrom }) => heading !== null || pageFrom !== null)
+        .map((passage) => [
+          JSON.stringify([passage.heading, passage.pageFrom, passage.pageTo]),
+          passage
+        ])
+    ).values()
+  ]
+  const count = document.passages.length
   return (
     <div className="native-chat-appearance flex flex-col gap-2 text-xs leading-4">
       <div>
@@ -52,6 +61,13 @@ function SourceDetails({
             </li>
           ))}
         </ul>
+      ) : null}
+      {count > 1 && count > places.length ? (
+        <p className="text-muted-foreground">
+          {t('components.native-chat.knowledgeSources.passageCount', '{{count}} passages used', {
+            count
+          })}
+        </p>
       ) : null}
       {cited ? null : (
         <p className="text-muted-foreground">
