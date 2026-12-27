@@ -24,6 +24,18 @@ export const scopeArg = (value: unknown): KbScope | null =>
 export const idArg = (value: unknown): string | null =>
   typeof value === 'string' && UUID.test(value) ? value : null
 
+/** One organization to read from; `null` is the one being worked in. */
+export function orgArg(value: unknown): { orgId: string | undefined } | null {
+  if (value === null || value === undefined) {
+    return { orgId: undefined }
+  }
+  const orgId = idArg(value)
+  return orgId ? { orgId } : null
+}
+
+export const chunkIndexArg = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+
 /** A folder to look in or create under; `null` is the top level. */
 export function parentArg(value: unknown): { parentId: string | null } | null {
   if (value === null || value === undefined) {

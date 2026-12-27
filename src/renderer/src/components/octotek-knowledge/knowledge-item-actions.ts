@@ -5,6 +5,7 @@ import { canEdit, canManage } from './knowledge-labels'
 
 export type KbItemActionId =
   | 'open'
+  | 'preview'
   | 'download'
   | 'uploadVersion'
   | 'rename'
@@ -49,6 +50,7 @@ export function kbItemActions(
   }
   const actions: KbItemAction[] = []
   if (item.kind === 'file') {
+    actions.push({ id: 'preview', label: t('octotek.knowledge.action.preview', 'Preview') })
     actions.push({ id: 'download', label: t('octotek.knowledge.action.download', 'Download') })
     if (edit) {
       actions.push({

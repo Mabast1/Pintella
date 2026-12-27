@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -14,7 +14,7 @@ import type {
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
 import { BotPanelSection } from '../panel/BotPanelSection'
 import { botToolErrorMessage } from '../tools/bot-tools-client'
-import { useBotPanelFold } from '../panel/use-bot-panel-fold'
+import { useBotPanelFold } from '../../../lib/bots/panel/use-bot-panel-fold'
 import {
   chooseStanding,
   removeStanding,

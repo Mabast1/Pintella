@@ -11,6 +11,7 @@ import type { KbScope } from '../../../../shared/octotek/knowledge-bridge'
 import { readItemLayout } from '@/components/item-grid/use-item-layout'
 import { KnowledgeNotAvailable, KnowledgeSignedOut, KnowledgeSkeleton } from './KnowledgeStates'
 import { KnowledgeWorkspace, type KnowledgeWorkspaceStart } from './KnowledgeWorkspace'
+import { useKnowledgeRevealRequest } from './preview/knowledge-preview-state'
 import { refreshKnowledgeStatus, useKnowledgeStatus } from './use-knowledge-status'
 
 /** Esc leaves the page, unless a field, menu or dialog has a use for it first. */
@@ -55,6 +56,10 @@ export default function KnowledgePage({
   const status = useKnowledgeStatus()
   const signedIn = useAppStoreKey('orcaProfileAuthStatus', (auth) => auth?.state === 'connected')
   const [scope, setScope] = useState<KbScope>(startScope)
+  const reveal = useKnowledgeRevealRequest()
+  if (reveal && reveal.scope !== scope) {
+    setScope(reveal.scope)
+  }
   const pageId = useId()
   useEscapeClosesPage()
 
@@ -125,6 +130,7 @@ export default function KnowledgePage({
         status={shown}
         scopeSwitch={scopeSwitch}
         start={start}
+        reveal={reveal?.itemId ?? null}
       />
     </RailPage>
   )

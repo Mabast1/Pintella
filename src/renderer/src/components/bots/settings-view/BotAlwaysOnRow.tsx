@@ -7,7 +7,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { botAlwaysOn } from '../../../../../shared/bots/bot-always-on'
 import { lookAroundSupported } from '../../../../../shared/bots/look-around/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
-import type { BotSettingsPage } from './bot-settings-place'
+import type { BotSettingsPage } from '../../../lib/bots/settings/bot-settings-place'
 import { SettingsInsetRow } from './BotSettingsRows'
 
 export function BotAlwaysOnRow({

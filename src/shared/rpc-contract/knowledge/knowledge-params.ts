@@ -36,6 +36,10 @@ export const KnowledgeListParams = lazyZodSchema(() =>
 
 export const KnowledgeItemParams = lazyZodSchema(() => z.object({ ...caller(), itemId: itemId() }))
 
+export const KnowledgeOpenParams = lazyZodSchema(() =>
+  z.object({ ...caller(), itemId: itemId(), chunkIndex: z.number().int().min(0).optional() })
+)
+
 export const KnowledgeMkdirParams = lazyZodSchema(() =>
   z.object({ ...caller(), parentId: itemId(), name: z.string().trim().min(1).max(255) })
 )

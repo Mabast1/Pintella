@@ -12,6 +12,7 @@ import {
 import { getCustomAppIconPath, getCustomAppIconRevision, hasCustomAppIcon } from './custom-app-icon'
 import { fitAppIconToPlatformShape } from './platform-app-icon-shape'
 import { APP_ICON_PATHS, MAC_DOCK_ICON_PATHS } from './app-icon-paths'
+import { toError } from '#shared/errors/to-error'
 
 type ExecFile = (
   file: string,
@@ -122,10 +123,6 @@ type BoundedMacDockIconCommandOptions = {
   onError: (error: Error) => void
   options?: ExecFileOptions
   timeoutWarning: string
-}
-
-function toError(value: unknown): Error {
-  return value instanceof Error ? value : new Error(String(value))
 }
 
 function isMacDockIconChildProcess(value: unknown): value is MacDockIconChildProcess {

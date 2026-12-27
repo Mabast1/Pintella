@@ -26,6 +26,7 @@ import { botRequestCardOf } from '../../bots/requests/bot-request-card'
 import { googleSetupCardOf } from '../../google/google-setup-card'
 import { composioSetupCardOf } from '../../composio/composio-setup-card'
 import { standingCardOf } from '../../bots/standing-instruction-proposal'
+import { knowledgeSourcesNoteOf } from '../../octotek/knowledge-sources'
 import type { NativeChatTextBlock } from '../../native-chat/native-chat-types'
 import { SentSessionRequestSchema } from '../../native-chat/transcript/events/sent-session-request'
 import {
@@ -73,6 +74,7 @@ export function structuredAgentSessionStatusBlock(
   const googleSetup = googleSetupCardOf(body)
   const composioSetup = composioSetupCardOf(body)
   const standingInstruction = standingCardOf(body)
+  const knowledgeSources = knowledgeSourcesNoteOf(body)
   const presentation =
     body.presentation ??
     (modelFallback ? AGENT_SESSION_TURN_NOTICE_PRESENTATION : undefined) ??
@@ -106,6 +108,7 @@ export function structuredAgentSessionStatusBlock(
     ...(googleSetup ? { googleSetup } : {}),
     ...(composioSetup ? { composioSetup } : {}),
     ...(standingInstruction ? { standingInstruction } : {}),
+    ...(knowledgeSources ? { knowledgeSources } : {}),
     ...(body.forkedFrom
       ? {
           forkedFrom: {

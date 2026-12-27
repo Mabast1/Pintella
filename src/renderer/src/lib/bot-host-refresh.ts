@@ -11,7 +11,7 @@ import {
   doesBotNoticeAffectCatalog,
   readNumbers,
   type BotNeedsYouCounts
-} from '../../../shared/bots/bot-change-scope'
+} from '../../../shared/bots/core/bot-change-scope'
 import {
   createPairedHostReadLimiter,
   PAIRED_READS_AT_ONCE

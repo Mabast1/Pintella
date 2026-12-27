@@ -8,7 +8,7 @@ import type { AutomationService } from '../../automations/automation-service'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { botTurns, runtimeBotAutomationSessions } from '../runs/bot-automation-sessions'
 import { systemBackgroundRunPower } from '../automations/bot-background-run-power'
-import { requireStructuredHost } from '../bot-chat-session'
+import { requireStructuredHost } from '../chats/bot-chat-session'
 import { noteInChat, writeInChat } from '../chats/bot-chat-status-line'
 import { lookAroundOffNoteBody } from '../../../shared/bots/look-around/bot-look-around-off-note'
 import {
@@ -20,8 +20,8 @@ import { alwaysOnActive } from '../../../shared/bots/bot-always-on'
 import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
+import { watchBotTurnEnds } from '../runs/bot-run-turn-watch'
 import { reconcileStandingInstructionsOnce } from '../standing-instruction-reconcile'
-import { watchBotTurnEnds } from '../bot-run-turn-watch'
 import { alwaysOnChangeTick, alwaysOnReview } from '../bot-always-on-review'
 
 const runners = new WeakMap<object, BotLookAroundRunner>()
@@ -153,7 +153,7 @@ export function bindLookAroundToAutomations(
         .catch((error: unknown) => console.warn('[bots] look-around tick failed', error))
     }
     if (tidyUpLoaded || hasEnabledBots()) {
-      void import('../bot-memory-tidy-up-runtime')
+      void import('../soul-memory/bot-memory-tidy-up-runtime')
         .then(({ runtimeTidyUpRunner }) => {
           tidyUpLoaded = true
           return runtimeTidyUpRunner(runtime).tick()

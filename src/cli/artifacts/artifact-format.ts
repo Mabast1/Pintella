@@ -1,4 +1,4 @@
-import type { ArtifactListItem, ArtifactListPage } from '../../shared/artifacts/artifacts'
+import type { ArtifactListItem, ArtifactListPage } from '#shared/artifacts/artifacts'
 import { artifactDisplayName, artifactFileName } from '../../shared/artifacts/artifact-name'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
 

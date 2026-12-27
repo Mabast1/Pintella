@@ -1,22 +1,32 @@
 import { basename, dirname, join } from 'node:path'
 import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
 import { CLI_PRODUCT_ALIAS, cliProductAliasFor } from '../../../shared/branding/product-brand'
-import { CliPathRegistration } from '../command-paths/cli-path-registration'
+import type { CliAppImage } from '../appimage/cli-appimage'
 import { buildMacPrivilegedSymlinkTransaction } from './cli-command-filesystem-transaction'
+import type { CliCommandInspection } from './cli-command-inspection'
+import type { CliInstallEnvironment } from './cli-install-environment'
+import type { CliSymlinkRegistration } from './cli-symlink-registration'
 
 /**
  * OctoTEK: registers `octotek` beside the `orca` command, as a second link to the same launcher.
  * Additive only: nothing here changes or removes `orca`, and an alias failure never fails `orca`.
  * Windows ships `octotek.cmd` beside `orca.exe`, so its PATH entry already covers the alias.
  */
-export abstract class CliProductAlias extends CliPathRegistration {
-  protected productAliasPath(commandPath: string | null): string | null {
-    const aliasName = cliProductAliasFor(this.commandName)
+export class CliProductAlias {
+  constructor(
+    private readonly environment: CliInstallEnvironment,
+    private readonly appImage: Pick<CliAppImage, 'isInUse'>,
+    private readonly inspection: Pick<CliCommandInspection, 'inspectSymlink'>,
+    private readonly symlinkCommand: CliSymlinkRegistration
+  ) {}
+
+  private productAliasPath(commandPath: string | null): string | null {
+    const aliasName = cliProductAliasFor(this.environment.commandName)
     if (
       !aliasName ||
       !commandPath ||
-      this.commandPathOverride ||
-      (this.platform !== 'darwin' && this.platform !== 'linux') ||
+      this.environment.commandPathOverride ||
+      (this.environment.platform !== 'darwin' && this.environment.platform !== 'linux') ||
       basename(commandPath) === aliasName
     ) {
       return null
@@ -25,7 +35,7 @@ export abstract class CliProductAlias extends CliPathRegistration {
   }
 
   // Rides along in the admin prompt `orca` already needs, so registering never asks twice.
-  protected override async privilegedCompanionCommand(
+  async privilegedCompanionCommand(
     action: 'install' | 'remove',
     commandPath: string,
     launcherPath: string
@@ -35,7 +45,7 @@ export abstract class CliProductAlias extends CliPathRegistration {
       return null
     }
     try {
-      const inspected = await this.inspectStableSymlink(aliasPath, launcherPath)
+      const inspected = await this.symlinkCommand.inspectStableSymlink(aliasPath, launcherPath)
       const state = inspected.status.state
       const nothingToDo = action === 'install' ? state === 'installed' : state === 'not_installed'
       if (state === 'conflict' || nothingToDo) {
@@ -54,19 +64,19 @@ export abstract class CliProductAlias extends CliPathRegistration {
   }
 
   /** Names a missing `octotek` link beside a registered `orca`; the `orca` state itself is unchanged. */
-  protected async withProductAliasStatus(status: CliInstallStatus): Promise<CliInstallStatus> {
+  async withStatus(status: CliInstallStatus): Promise<CliInstallStatus> {
     const aliasPath = this.productAliasPath(status.commandPath)
     if (
       !aliasPath ||
       status.state !== 'installed' ||
       status.installMethod !== 'symlink' ||
       !status.launcherPath ||
-      this.isLinuxAppImage()
+      this.appImage.isInUse
     ) {
       return status
     }
     try {
-      const alias = await this.inspectSymlink(aliasPath, status.launcherPath)
+      const alias = await this.inspection.inspectSymlink(aliasPath, status.launcherPath)
       // A user's own `octotek` is theirs: never flag it, never replace it.
       if (alias.state === 'installed' || alias.state === 'conflict') {
         return status
@@ -78,33 +88,33 @@ export abstract class CliProductAlias extends CliPathRegistration {
     return { ...status, missingAliasPath: aliasPath }
   }
 
-  protected async installProductAlias(status: CliInstallStatus): Promise<void> {
+  async install(status: CliInstallStatus): Promise<void> {
     const aliasPath = this.productAliasPath(status.commandPath)
     if (!aliasPath || !status.launcherPath || status.installMethod !== 'symlink') {
       return
     }
     try {
-      const alias = await this.inspectSymlink(aliasPath, status.launcherPath)
+      const alias = await this.inspection.inspectSymlink(aliasPath, status.launcherPath)
       if (alias.state === 'installed' || alias.state === 'conflict') {
         return
       }
-      await this.installSymlink(alias)
+      await this.symlinkCommand.install(alias)
     } catch (error) {
       warnAlias(aliasPath, error)
     }
   }
 
-  protected async removeProductAlias(status: CliInstallStatus): Promise<void> {
+  async remove(status: CliInstallStatus): Promise<void> {
     const aliasPath = this.productAliasPath(status.commandPath)
     if (!aliasPath || !status.launcherPath || status.installMethod !== 'symlink') {
       return
     }
     try {
-      const alias = await this.inspectSymlink(aliasPath, status.launcherPath)
+      const alias = await this.inspection.inspectSymlink(aliasPath, status.launcherPath)
       if (alias.state === 'not_installed' || alias.state === 'conflict') {
         return
       }
-      await this.removeSymlink(aliasPath)
+      await this.symlinkCommand.remove(aliasPath)
     } catch (error) {
       warnAlias(aliasPath, error)
     }

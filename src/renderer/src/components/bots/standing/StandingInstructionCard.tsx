@@ -21,7 +21,7 @@ import type {
   StandingProposalView
 } from '../../../../../shared/bots/standing-instruction-proposal'
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
-import { botAgentLabel } from '../bot-presentation'
+import { botAgentLabel } from '../core/bot-presentation'
 import { botToolErrorMessage } from '../tools/bot-tools-client'
 import { useBotHostLabel } from '../hosts/use-bot-host-label'
 import { WebhookCopyUrlButton } from '../webhooks/WebhookCopyUrlButton'

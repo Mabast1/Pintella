@@ -39,7 +39,7 @@ export function KnowledgeItemRow({
   const t = useTranslate()
   const locale = useIntlLocale()
   const actions = kbItemActions(item, { personal, trashed }, t)
-  const primary = trashed ? null : item.kind === 'file' ? 'download' : 'open'
+  const primary = trashed ? null : item.kind === 'file' ? 'preview' : 'open'
   const failed = item.file?.status === 'failed'
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -65,20 +65,11 @@ export function KnowledgeItemRow({
             KNOWLEDGE_GRID_CLASS,
             LIST_TABLE_ROW_CLASS,
             'py-2 focus-visible:ring-inset motion-reduce:transition-none',
-            item.kind === 'file' && 'cursor-default',
+            !primary && 'cursor-default',
             !last && LIST_TABLE_ROW_DIVIDER_CLASS,
             highlighted && LIST_TABLE_ROW_SELECTED_CLASS
           )}
-          onClick={() => {
-            if (primary === 'open') {
-              onAction('open', item)
-            }
-          }}
-          onDoubleClick={() => {
-            if (primary === 'download') {
-              onAction('download', item)
-            }
-          }}
+          onClick={primary ? () => onAction(primary, item) : undefined}
           onKeyDown={onKeyDown}
         >
           <div role="gridcell" className="flex min-w-0 items-center gap-2.5">

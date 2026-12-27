@@ -27,9 +27,11 @@ import {
 } from './knowledge-format'
 import { ask, localPath, print } from './knowledge-cli-calls'
 import { KNOWLEDGE_IMPORT_HANDLERS } from './knowledge-import'
+import { KNOWLEDGE_SOURCE_HANDLERS } from './knowledge-sources'
 
 export const KNOWLEDGE_HANDLERS: Record<string, CommandHandler> = {
   ...KNOWLEDGE_IMPORT_HANDLERS,
+  ...KNOWLEDGE_SOURCE_HANDLERS,
   'knowledge status': async (ctx) => {
     print(ctx, await ask<KbStatus>(ctx, 'knowledge.status'), formatKnowledgeStatus)
   },

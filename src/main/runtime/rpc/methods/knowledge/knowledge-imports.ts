@@ -20,6 +20,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.importPlan',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeImportPlanParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => {
@@ -32,6 +33,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.importStart',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeImportStartParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) =>
@@ -44,6 +46,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.importJob',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeImportJobParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge) =>
@@ -53,6 +56,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.importJobReport',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeImportJobParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge) =>
@@ -62,6 +66,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.importCancel',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeImportJobParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge) => {
@@ -72,6 +77,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.imports',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeCallerParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) => knowledge.imports.listImports(scope))
@@ -79,6 +85,7 @@ export const KNOWLEDGE_IMPORT_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.importStatus',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeImportStatusParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>

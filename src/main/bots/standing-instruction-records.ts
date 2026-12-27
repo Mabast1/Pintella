@@ -1,6 +1,6 @@
 // What this host keeps about standing instructions, made with the runtime: a session's launch asks
 // it for its rules long before any instruction runs.
-import type { BotChangeScope } from '../../shared/bots/bot-change-scope'
+import type { BotChangeScope } from '../../shared/bots/core/bot-change-scope'
 import type { BotWaiting, BotWaitingActions } from '../../shared/bots/bot-waiting-actions'
 import type { StandingLogEntry } from '../../shared/bots/standing-instruction-log-entry'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'

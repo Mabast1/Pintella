@@ -30,6 +30,7 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['question'],
     notes: [
       'Each result has a source line to cite, and an item id and passage number for `knowledge read`.',
+      'Cite next to the fact. Do not add a list of sources at the end: the app shows them under the answer.',
       QUOTED_NOTE,
       OWNER_NOTE,
       PRIVATE_NOTE
@@ -112,6 +113,32 @@ export const KNOWLEDGE_COMMAND_SPECS: CommandSpec[] = [
     ...SCOPE,
     positionalArgs: ['item'],
     notes: ['Never writes over a file that is already there.', OWNER_NOTE]
+  },
+  {
+    path: ['knowledge', 'sources'],
+    summary: 'List the documents this chat has used',
+    usage: 'orca knowledge sources [--json]',
+    allowedFlags: [...GLOBAL_FLAGS],
+    notes: [
+      'Works only from inside a chat. The sources of each answer also appear under it on their own.',
+      'Each document is marked as a source of an answer, opened in this turn, or only found by a search.',
+      OWNER_NOTE
+    ]
+  },
+  {
+    path: ['knowledge', 'open'],
+    summary: 'Show a document to the person in the app, at a passage',
+    usage: 'orca knowledge open <itemId> [--passage <n>] [--private] [--json]',
+    allowedFlags: [...SCOPE_FLAGS, 'passage', 'item'],
+    ...SCOPE,
+    positionalArgs: ['item'],
+    notes: [
+      'Only when the owner asked to see the document. It opens in the app window used last, without bringing that window forward.',
+      '--passage is the passage number a search result gave.',
+      ID_NOTE,
+      OWNER_NOTE
+    ],
+    examples: ['orca knowledge open 7b1c0e4a-2d3f-4a5b-8c6d-9e0f1a2b3c4d --passage 12']
   },
   {
     path: ['knowledge', 'import'],

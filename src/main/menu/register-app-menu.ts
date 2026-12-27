@@ -28,7 +28,7 @@ export type AppearanceMenuState = {
   simpleMode?: boolean
 }
 
-export type AppearanceMenuKey = keyof AppearanceMenuState
+export type AppearanceMenuKey = Exclude<keyof AppearanceMenuState, 'simpleMode'>
 
 export function getNextDefaultOnAppearanceSettingValue(current: boolean | undefined): boolean {
   return !(current !== false)

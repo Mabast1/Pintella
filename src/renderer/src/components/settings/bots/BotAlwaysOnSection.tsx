@@ -22,7 +22,7 @@ import {
   type AlwaysOnDays,
   type BotAlwaysOn
 } from '../../../../../shared/bots/bot-always-on'
-import { botAgentLabel } from '@/components/bots/bot-presentation'
+import { botAgentLabel } from '@/components/bots/core/bot-presentation'
 import { lookAroundSupported } from '../../../../../shared/bots/look-around/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'

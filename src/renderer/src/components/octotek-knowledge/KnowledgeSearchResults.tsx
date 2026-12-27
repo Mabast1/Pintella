@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Download, SearchX } from 'lucide-react'
+import { Download, FolderOpen, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -13,13 +13,47 @@ import type { KbSearchState } from './use-knowledge-search'
 // About three lines of passage; shorter ones need no "Show more".
 const LONG_PASSAGE = 260
 
+function ResultButton({
+  label,
+  hint,
+  onClick,
+  children
+}: {
+  label: string
+  hint: string
+  onClick: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-toolbar"
+          className="-ms-2 shrink-0"
+          aria-label={label}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {hint}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 function Result({
   result,
   onOpen,
+  onReveal,
   onDownload
 }: {
   result: KbSearchResult
   onOpen: (result: KbSearchResult) => void
+  onReveal: (result: KbSearchResult) => void
   onDownload: (result: KbSearchResult) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -67,25 +101,22 @@ function Result({
           </Button>
         ) : null}
       </div>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-toolbar"
-            className="shrink-0"
-            aria-label={t('octotek.knowledge.downloadNamed', 'Download {{name}}', {
-              name: result.title
-            })}
-            onClick={() => onDownload(result)}
-          >
-            <Download className="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={4}>
-          {t('octotek.knowledge.action.download', 'Download')}
-        </TooltipContent>
-      </Tooltip>
+      <ResultButton
+        label={t('octotek.knowledge.showNamedInFolder', 'Show {{name}} in its folder', {
+          name: result.title
+        })}
+        hint={t('octotek.knowledge.preview.showInFolder', 'Show in folder')}
+        onClick={() => onReveal(result)}
+      >
+        <FolderOpen className="size-4" />
+      </ResultButton>
+      <ResultButton
+        label={t('octotek.knowledge.downloadNamed', 'Download {{name}}', { name: result.title })}
+        hint={t('octotek.knowledge.action.download', 'Download')}
+        onClick={() => onDownload(result)}
+      >
+        <Download className="size-4" />
+      </ResultButton>
     </li>
   )
 }
@@ -111,11 +142,13 @@ function KnowledgeMatches({
   search,
   onRetry,
   onOpen,
+  onReveal,
   onDownload
 }: {
   search: KbSearchState
   onRetry: () => void
   onOpen: (result: KbSearchResult) => void
+  onReveal: (result: KbSearchResult) => void
   onDownload: (result: KbSearchResult) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -155,7 +188,13 @@ function KnowledgeMatches({
       </p>
       <ul aria-label={t('octotek.knowledge.search.resultsLabel', 'Search results')}>
         {results.map((result) => (
-          <Result key={result.chunkId} result={result} onOpen={onOpen} onDownload={onDownload} />
+          <Result
+            key={result.chunkId}
+            result={result}
+            onOpen={onOpen}
+            onReveal={onReveal}
+            onDownload={onDownload}
+          />
         ))}
       </ul>
     </div>

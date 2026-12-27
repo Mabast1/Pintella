@@ -1,5 +1,5 @@
 import type { Bot } from '../../../shared/bot-types'
-import type { BotNeedsYouCounts } from '../../../shared/bots/bot-change-scope'
+import type { BotNeedsYouCounts } from '../../../shared/bots/core/bot-change-scope'
 import {
   type BotWaitingActions,
   withWaitingActions

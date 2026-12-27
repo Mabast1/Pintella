@@ -81,6 +81,8 @@ export function stub({ status, rows, listError, layout = 'list', overrides }: Ca
       chooseFiles: async () => [],
       upload: refuse('forbidden'),
       download: refuse('canceled'),
+      preview: refuse('item_not_found'),
+      passage: refuse('item_not_found'),
       groups: () => ok(GROUPS),
       openGroupsConsole: async () => true,
       chooseImportSource: async () => null,
@@ -101,6 +103,7 @@ export function stub({ status, rows, listError, layout = 'list', overrides }: Ca
       watchRemove: async () => {},
       driveSearch: () => ok({ state: 'not_connected' }),
       driveFolders: () => ok({ state: 'not_connected' }),
+      onOpenPreview: () => () => {},
       openDriveFile: async () => true,
       ...overrides
     }

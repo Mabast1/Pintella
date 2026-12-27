@@ -14,21 +14,11 @@ import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import {
   WindowTitleStatusCoordinator,
   classifyAgentPayloadTitleStatus,
-  formatWindowTitleWithStatus,
-  shouldInvalidateWindowBaseTitles,
-  type WindowTitleStatusLevel,
-  type WindowTitleStatusPorts
+  shouldInvalidateWindowBaseTitles
 } from './window-title-status-coordinator'
 import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 
-export {
-  WindowTitleStatusCoordinator,
-  classifyAgentPayloadTitleStatus,
-  formatWindowTitleWithStatus,
-  shouldInvalidateWindowBaseTitles,
-  type WindowTitleStatusLevel,
-  type WindowTitleStatusPorts
-}
+export { WindowTitleStatusCoordinator }
 
 let activeCoordinator: WindowTitleStatusCoordinator | null = null
 

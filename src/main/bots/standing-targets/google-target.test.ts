@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { makeTestBot } from '../bot.test-fixture'
+import { makeTestBot } from '../core/bot.test-fixture'
 import type { StandingStep } from '../../../shared/bots/standing-instruction'
 import { type GoogleApi, GoogleToolError } from '../../google/google-api-client'
 import { googleRefusedOutright, stepInGoogle } from './google-target'

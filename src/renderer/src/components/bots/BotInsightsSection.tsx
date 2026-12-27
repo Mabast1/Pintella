@@ -8,7 +8,7 @@ import { insightList, type InsightKind } from '../../../../shared/bots/bot-insig
 import type { BotUpNext, Suggestion } from '../../../../shared/bots/look-around/bot-look-around'
 import { BotPanelSection } from './panel/BotPanelSection'
 import { UpNextRow } from './automations/BotUpNextSection'
-import { useBotPanelFold } from './panel/use-bot-panel-fold'
+import { useBotPanelFold } from '../../lib/bots/panel/use-bot-panel-fold'
 
 export type Insight = Suggestion & { kind: InsightKind }
 

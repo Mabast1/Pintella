@@ -1,7 +1,7 @@
 // What a colleague sets going to run again and again starts only once its owner switches it on.
 import { lookAroundSupported } from '../../shared/bots/look-around/bot-look-around'
 import type { AutomationOnce } from '../../shared/automation-once'
-import type { BotController } from './bot-controller'
+import type { BotController } from './core/bot-controller'
 import { botOfSession } from './chats/bot-session-tabs'
 
 const STANDING_FIRST = [

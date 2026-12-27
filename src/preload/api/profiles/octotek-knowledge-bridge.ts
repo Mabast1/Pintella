@@ -1,5 +1,6 @@
-import { ipcRenderer } from 'electron'
+import { ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { OctotekKnowledgeApi } from '../../../shared/octotek/knowledge-bridge'
+import type { KbSourceDocument } from '../../../shared/octotek/knowledge-sources'
 
 const call =
   (channel: string) =>
@@ -29,6 +30,8 @@ export const octotekKnowledgeBridge: OctotekKnowledgeApi = {
   chooseFiles: call('chooseFiles'),
   upload: call('upload'),
   download: call('download'),
+  preview: call('preview'),
+  passage: call('passage'),
   groups: call('groups'),
   openGroupsConsole: call('openGroupsConsole'),
   chooseImportSource: call('chooseImportSource'),
@@ -49,5 +52,13 @@ export const octotekKnowledgeBridge: OctotekKnowledgeApi = {
   watchRemove: call('watchRemove'),
   driveSearch: call('driveSearch'),
   driveFolders: call('driveFolders'),
+  onOpenPreview: (callback) => {
+    const listener = (_event: IpcRendererEvent, document: KbSourceDocument): void =>
+      callback(document)
+    ipcRenderer.on('octotekKnowledge:openPreview', listener)
+    return () => {
+      ipcRenderer.removeListener('octotekKnowledge:openPreview', listener)
+    }
+  },
   openDriveFile: call('openDriveFile')
 }

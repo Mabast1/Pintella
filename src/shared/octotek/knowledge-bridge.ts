@@ -23,6 +23,7 @@ import type {
   KbImportSourceKind
 } from './knowledge-imports'
 import type { KbDriveAnswer, KbDriveFolderQuery, KbDriveFolders } from './knowledge-drive'
+import type { KbSourceDocument } from './knowledge-sources'
 import type { KbWatchedFolder, KbWatchPreview, KbWatchSource } from './knowledge-watch'
 
 export const OCTOTEK_KNOWLEDGE_IPC_CHANNELS = [
@@ -48,6 +49,8 @@ export const OCTOTEK_KNOWLEDGE_IPC_CHANNELS = [
   'octotekKnowledge:chooseFiles',
   'octotekKnowledge:upload',
   'octotekKnowledge:download',
+  'octotekKnowledge:preview',
+  'octotekKnowledge:passage',
   'octotekKnowledge:groups',
   'octotekKnowledge:openGroupsConsole',
   'octotekKnowledge:chooseImportSource',
@@ -73,12 +76,15 @@ export const OCTOTEK_KNOWLEDGE_IPC_CHANNELS = [
 
 export type KbScope = KbLibraryScope
 
-/** A file on this computer, named by its path; its bytes never cross to the page. */
+/** A file on this computer, named by its path; the main process reads it. */
 export type KbLocalFile = { path: string; name: string; bytes: number }
 
 export type KbGrantTarget = { principalType: KbPrincipalType; principalId: string | null }
 
 export type KbUploadTarget = { parentId: string } | { itemId: string }
+
+/** A document to show in the app. Without `bytes`, `refused` says why there is nothing to show. */
+export type KbPreview = { item: KbItem; bytes: Uint8Array | null; refused: string | null }
 
 export const KB_NAME_MAX_LENGTH = 200
 export const KB_QUERY_MAX_LENGTH = 500
@@ -125,7 +131,21 @@ export type OctotekKnowledgeApi = {
     filePath: string
   ) => Promise<KbResult<KbUploadResult>>
   /** Asks where to save, then writes the original file there; `canceled` when the person backs out. */
-  download: (scope: KbScope, itemId: string, name: string) => Promise<KbResult<{ path: string }>>
+  download: (
+    scope: KbScope,
+    itemId: string,
+    name: string,
+    orgId?: string | null
+  ) => Promise<KbResult<{ path: string }>>
+  /** A document and its bytes, to show it. `orgId` reads one organization whichever is active. */
+  preview: (scope: KbScope, itemId: string, orgId: string | null) => Promise<KbResult<KbPreview>>
+  /** The words of one passage, to mark them in the document. */
+  passage: (
+    scope: KbScope,
+    itemId: string,
+    orgId: string | null,
+    chunkIndex: number
+  ) => Promise<KbResult<string>>
   /** The groups of the organization, for the share picker; empty where there are none yet. */
   groups: () => Promise<KbResult<KbGroup[]>>
   /** Opens the Groups page of the organization console in the browser (owners and admins). */
@@ -171,6 +191,8 @@ export type OctotekKnowledgeApi = {
   driveSearch: (query: string) => Promise<KbResult<KbDriveAnswer>>
   /** Folders of Google Drive to pick from. */
   driveFolders: (query: KbDriveFolderQuery) => Promise<KbResult<KbDriveFolders>>
+  /** Hears `knowledge open` from the CLI; returns how to stop. */
+  onOpenPreview: (callback: (document: KbSourceDocument) => void) => () => void
   /** Opens a file of the last answers in the browser. */
   openDriveFile: (url: string) => Promise<boolean>
 }

@@ -1,4 +1,4 @@
-// OctoTEK: IPC for the Knowledge page. Every argument is checked here; file bytes stay in this process.
+// OctoTEK: IPC for the Knowledge page. Every argument is checked here.
 import { stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { app, BrowserWindow, dialog, type IpcMainInvokeEvent } from 'electron'
@@ -11,12 +11,14 @@ import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { registerOctotekKnowledgeImportHandlers } from './knowledge-import-handlers'
 import { registerOctotekKnowledgeWatchHandlers } from './knowledge-watch-handlers'
 import {
+  chunkIndexArg,
   filePathArg,
   grantTargetArg,
   idArg,
   levelArg,
   listOptionsArg,
   nameArg,
+  orgArg,
   parentArg,
   queryArg,
   scopeArg,
@@ -71,7 +73,8 @@ async function download(
   event: IpcMainInvokeEvent,
   scope: knowledge.KnowledgeScope,
   itemId: string,
-  name: string
+  name: string,
+  orgId: string | undefined
 ): Promise<KbResult<{ path: string }>> {
   const options: Electron.SaveDialogOptions = {
     defaultPath: join(app.getPath('downloads'), name)
@@ -83,7 +86,7 @@ async function download(
   if (chosen.canceled || !chosen.filePath) {
     return { ok: false, error: 'canceled' }
   }
-  const saved = await knowledge.saveKnowledgeFile(scope, itemId, chosen.filePath)
+  const saved = await knowledge.saveKnowledgeFile(scope, itemId, chosen.filePath, orgId)
   return saved.ok ? { ok: true, value: { path: saved.value.path } } : saved
 }
 
@@ -190,11 +193,37 @@ export function registerOctotekKnowledgeHandlers(ipc: IpcHandleRegistrar): void 
   )
   ipc.handle(
     'octotekKnowledge:download',
-    (event, scopeValue: unknown, idValue: unknown, nameValue: unknown) => {
+    (event, scopeValue: unknown, idValue: unknown, nameValue: unknown, orgValue: unknown) => {
       const scope = scopeArg(scopeValue)
       const itemId = idArg(idValue)
       const name = nameArg(nameValue)
-      return scope && itemId && name ? download(event, scope, itemId, name) : INVALID
+      const org = orgArg(orgValue)
+      return scope && itemId && name && org
+        ? download(event, scope, itemId, name, org.orgId)
+        : INVALID
+    }
+  )
+  ipc.handle(
+    'octotekKnowledge:preview',
+    (_event, scopeValue: unknown, idValue: unknown, orgValue: unknown) => {
+      const scope = scopeArg(scopeValue)
+      const itemId = idArg(idValue)
+      const org = orgArg(orgValue)
+      return scope && itemId && org
+        ? knowledge.previewKnowledgeFile(scope, itemId, org.orgId)
+        : INVALID
+    }
+  )
+  ipc.handle(
+    'octotekKnowledge:passage',
+    (_event, scopeValue: unknown, idValue: unknown, orgValue: unknown, chunkValue: unknown) => {
+      const scope = scopeArg(scopeValue)
+      const itemId = idArg(idValue)
+      const org = orgArg(orgValue)
+      const chunkIndex = chunkIndexArg(chunkValue)
+      return scope && itemId && org && chunkIndex !== null
+        ? knowledge.readKnowledgePassage(scope, itemId, chunkIndex, org.orgId)
+        : INVALID
     }
   )
 }

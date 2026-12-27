@@ -45,7 +45,7 @@ export type KbItem = {
   updatedAt: string
   file: KbFileVersion | null
   currentVersionId: string | null
-  /** Names from the first folder the person can see down to the item; only on a single-item read. */
+  /** The folders above it that the person can see, outermost first; only on a single-item read. */
   path?: string[]
 }
 
@@ -236,12 +236,13 @@ export function kbSourceLine(
 ): string {
   // The path holds the folders above the file, not the file's own name.
   const folder = result.path.join(' / ')
+  const unit = { pptx: 'slide', xlsx: 'sheet' }[kbFileExtension(result.title) ?? ''] ?? 'page'
   const page =
     result.pageFrom === null
       ? ''
       : result.pageTo !== null && result.pageTo !== result.pageFrom
-        ? `, pages ${result.pageFrom}-${result.pageTo}`
-        : `, page ${result.pageFrom}`
+        ? `, ${unit}s ${result.pageFrom}-${result.pageTo}`
+        : `, ${unit} ${result.pageFrom}`
   const heading = result.heading ? `, "${result.heading}"` : ''
   return `${folder ? `${folder} / ` : ''}${result.title}${page}${heading}`
 }

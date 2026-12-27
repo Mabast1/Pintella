@@ -8,6 +8,7 @@ export const BOT_INSIGHT_RATING_METHODS = [
     name: 'bots.insight.rate',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: BotInsightRate,
     handler: (params, context) => {
       if (!context.runtime.bots.list().some((bot) => bot.id === params.botId)) {

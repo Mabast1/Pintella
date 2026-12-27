@@ -5,8 +5,8 @@ import type { BotAutomationSessions } from '../../automations/bot-automation-lau
 import type { BackgroundRunPower, BackgroundRunStop } from '../automations/bot-background-run'
 import type { LookUsageLimit } from '../automations/bot-background-run-history'
 import type { BotLookAroundStore } from './bot-look-around-store'
+import type { BotTurnWatch } from '../runs/bot-run-turn-watch'
 import type { ReviewHistory } from '../bot-insight-rating'
-import type { BotTurnWatch } from '../bot-run-turn-watch'
 import type { UnsettledBotSessions } from '../chats/bot-unsettled-sessions'
 
 export type BotLookAroundRunnerDeps = {

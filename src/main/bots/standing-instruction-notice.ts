@@ -4,7 +4,7 @@ import type { StandingLogEntry } from '../../shared/bots/standing-instruction-lo
 import { standingFilledText } from '../../shared/bots/standing-instruction-words'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { BOT_COULD_NOT_FINISH_COPY } from './automations/bot-could-not-finish'
-import { botOwnerNoticeText } from './bot-owner-notice-copy'
+import { botOwnerNoticeText } from './core/bot-owner-notice-copy'
 import type { StandingRunEnd } from './standing-instruction-run'
 
 const NOTICE_CHARS = 300

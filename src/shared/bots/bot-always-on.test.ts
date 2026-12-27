@@ -8,7 +8,7 @@ import {
   patchAlwaysOn
 } from './bot-always-on'
 import { LOOK_AROUND_DEFAULTS, lookAroundSchedule } from './look-around/bot-look-around'
-import { BotSchema } from './bot-record-schemas'
+import { BotSchema } from './core/bot-record-schemas'
 
 const on = { ...ALWAYS_ON_DEFAULTS, on: true, since: 1000 }
 

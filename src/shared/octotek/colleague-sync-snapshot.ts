@@ -4,7 +4,7 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
-import { BOT_AGENTS, BotNameSchema } from '../bots/bot-record-schemas'
+import { BOT_AGENTS, BotNameSchema } from '../bots/core/bot-record-schemas'
 import { BotLaunchSchema } from '../bots/chats/bot-launch'
 import { BotAvatarColorSchema } from '../bots/avatars/bot-avatar-color'
 import { BotStoredOutfitSchema } from '../bots/avatars/bot-avatar-outfit'

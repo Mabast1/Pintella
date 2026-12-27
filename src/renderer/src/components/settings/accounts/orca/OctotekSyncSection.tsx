@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { SettingsSubsectionHeader } from '../../form-controls/SettingsFormControls'
+import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { OctotekMissingLookPlugins } from './OctotekMissingLookPlugins'
 import { OctotekMissingProjects } from './OctotekMissingProjects'
 import type {
@@ -105,77 +105,78 @@ export function OctotekSyncSection(): React.JSX.Element | null {
   const title = t('settings.octotekSync.title', 'Sync across computers')
 
   return (
-    <div className="space-y-3 border-t border-border/60 pt-5">
-      <SettingsSubsectionHeader
-        title={title}
-        description={t(
-          'settings.octotekSync.description',
-          'Your settings, colleagues and projects follow you to any computer where you sign in with this account.'
-        )}
-        action={
-          <Switch
-            checked={status.enabled}
-            disabled={busy}
-            onCheckedChange={(checked) =>
-              void run(() => window.api.orcaProfiles.octotekSyncSetEnabled(checked))
-            }
-            aria-label={title}
-          />
-        }
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1 space-y-1 text-xs text-muted-foreground">
-          <p>{octotekSyncSummary(status, t, locale)}</p>
+    <SettingsGroup
+      title={title}
+      description={t(
+        'settings.octotekSync.description',
+        'Your settings, colleagues and projects follow you to any computer where you sign in with this account.'
+      )}
+      action={
+        <Switch
+          checked={status.enabled}
+          disabled={busy}
+          onCheckedChange={(checked) =>
+            void run(() => window.api.orcaProfiles.octotekSyncSetEnabled(checked))
+          }
+          aria-label={title}
+        />
+      }
+    >
+      <div className="space-y-3 py-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1 space-y-1 text-xs text-muted-foreground">
+            <p>{octotekSyncSummary(status, t, locale)}</p>
+            {status.enabled ? (
+              <p>
+                {t(
+                  'settings.octotekSync.counts',
+                  '{{colleagues}} colleagues, {{projects}} projects and {{keys}} kinds of setting sync.',
+                  {
+                    colleagues: status.colleagues.count,
+                    projects: status.projects.count,
+                    keys: status.settings.keys
+                  }
+                )}
+              </p>
+            ) : null}
+          </div>
           {status.enabled ? (
-            <p>
-              {t(
-                'settings.octotekSync.counts',
-                '{{colleagues}} colleagues, {{projects}} projects and {{keys}} kinds of setting sync.',
-                {
-                  colleagues: status.colleagues.count,
-                  projects: status.projects.count,
-                  keys: status.settings.keys
-                }
-              )}
-            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy || status.running}
+              onClick={() => void run(() => window.api.orcaProfiles.octotekSyncNow())}
+            >
+              <RefreshCw className={status.running ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              {t('settings.octotekSync.syncNow', 'Sync now')}
+            </Button>
           ) : null}
         </div>
-        {status.enabled ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy || status.running}
-            onClick={() => void run(() => window.api.orcaProfiles.octotekSyncNow())}
-          >
-            <RefreshCw className={status.running ? 'size-3.5 animate-spin' : 'size-3.5'} />
-            {t('settings.octotekSync.syncNow', 'Sync now')}
-          </Button>
+        {status.enabled &&
+        (problems.length > 0 ||
+          status.colleagues.blocked ||
+          status.colleagues.problems.length > 0) ? (
+          <ul className="space-y-1 text-xs text-destructive">
+            {problems.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+            {status.colleagues.blocked ? <li>{status.colleagues.blocked}</li> : null}
+            {status.colleagues.problems.map((problem) => (
+              <li key={problem.name}>
+                {t('settings.octotekSync.colleagueProblem', '{{name}} didn’t sync: {{message}}', {
+                  name: problem.name,
+                  message: problem.message
+                })}
+              </li>
+            ))}
+          </ul>
         ) : null}
+        {status.enabled ? (
+          <OctotekMissingProjects missing={status.projects.missing} onStatus={setStatus} />
+        ) : null}
+        {status.enabled ? <OctotekMissingLookPlugins /> : null}
       </div>
-      {status.enabled &&
-      (problems.length > 0 ||
-        status.colleagues.blocked ||
-        status.colleagues.problems.length > 0) ? (
-        <ul className="space-y-1 text-xs text-destructive">
-          {problems.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-          {status.colleagues.blocked ? <li>{status.colleagues.blocked}</li> : null}
-          {status.colleagues.problems.map((problem) => (
-            <li key={problem.name}>
-              {t('settings.octotekSync.colleagueProblem', '{{name}} didn’t sync: {{message}}', {
-                name: problem.name,
-                message: problem.message
-              })}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {status.enabled ? (
-        <OctotekMissingProjects missing={status.projects.missing} onStatus={setStatus} />
-      ) : null}
-      {status.enabled ? <OctotekMissingLookPlugins /> : null}
-    </div>
+    </SettingsGroup>
   )
 }

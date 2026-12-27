@@ -94,6 +94,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsListParams,
     handler: (params, context) =>
       forOwner(params, context, async (meetings) => {
@@ -113,6 +114,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsItemParams,
     handler: (params, context) =>
       forOwner(params, context, (meetings) => meetings.meetingDetail(params.meetingId))
@@ -120,6 +122,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.join',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsJoinParams,
     handler: (params, context) =>
       forOwner(params, context, async (meetings) => {
@@ -138,6 +141,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.leave',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsLeaveParams,
     handler: (params, context) =>
       forOwner(params, context, (meetings) => meetings.leaveMeeting(params.meetingId, params.botId))
@@ -145,6 +149,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.approve',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsItemParams,
     handler: (params, context) =>
       forOwner(params, context, (meetings) => meetings.approveMeeting(params.meetingId))
@@ -152,6 +157,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.decline',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsItemParams,
     handler: (params, context) =>
       forOwner(params, context, (meetings) => meetings.declineMeeting(params.meetingId))
@@ -159,6 +165,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.followUp',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsFollowUpParams,
     handler: (params, context) =>
       forOwner(params, context, async (meetings) => {
@@ -175,6 +182,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.settings',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsColleagueParams,
     handler: (params, context) =>
       forColleague(params, context, async (meetings, botId) =>
@@ -184,6 +192,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.configure',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsConfigureParams,
     handler: (params, context) =>
       forColleague(params, context, async (meetings, botId) => {
@@ -205,6 +214,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.browsers',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsCallerParams,
     handler: (params, context) =>
       forOwner(params, context, (meetings) => meetings.connectedBrowsers())
@@ -212,6 +222,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.preferBrowser',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsPreferBrowserParams,
     handler: (params, context) =>
       forOwner(params, context, (meetings) => meetings.preferBrowser(params.device))
@@ -219,6 +230,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.demos',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsColleagueParams,
     handler: (params, context) =>
       forColleague(params, context, async (meetings, botId) => {
@@ -230,6 +242,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.saveDemo',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsSaveDemoParams,
     handler: (params, context) =>
       forColleague(params, context, async (meetings, botId) => {
@@ -254,6 +267,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.stage',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsStageParams,
     handler: (params, context) =>
       forStage(params, context, (meetings, meetingId, botId) =>
@@ -263,6 +277,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.startDemo',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsStartDemoParams,
     handler: (params, context) =>
       forStage(params, context, (meetings, meetingId, botId) =>
@@ -272,6 +287,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.stageControl',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsStageControlParams,
     handler: (params, context) =>
       forStage(params, context, (meetings, meetingId, botId) =>
@@ -281,6 +297,7 @@ export const MEETINGS_METHODS = [
   defineMethod({
     ...method,
     name: 'meetings.rehearse',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: MeetingsRehearseParams,
     handler: (params, context) =>
       forStage({ ...params, rehearsal: true }, context, (meetings, meetingId, botId) =>

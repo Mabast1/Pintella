@@ -7,6 +7,7 @@ import {
   BotCreateOfferSchema,
   type BotCreateOfferRecord
 } from '../../bots/create/bot-proposal'
+import { botSentFilesOf } from '../../bots/connectors/bot-sent-files'
 import type { NativeChatTextBlock } from '../native-chat-types'
 import type {
   NativeChatBotCardFieldValues,
@@ -18,7 +19,7 @@ import type {
 type CardField = keyof NativeChatBotCardFieldValues
 type MessageCardField = keyof NativeChatBotMessageCardFieldValues
 export type NativeChatBotCardBlock = NativeChatBotCardFields &
-  Pick<NativeChatTextBlock, 'providerFrame'>
+  Partial<Pick<NativeChatTextBlock, 'providerFrame' | 'text'>>
 
 function readCreateOffer(block: NativeChatBotCardBlock): BotCreateOfferRecord | undefined {
   const frame = block.providerFrame
@@ -65,13 +66,21 @@ const STATUS_LINE_CARDS = {
   botCreateOffer: (block: NativeChatBotCardBlock) => {
     const value = readCreateOffer(block)
     return value ? ({ kind: 'createOffer', value } as const) : null
+  },
+  knowledgeSources: (block: NativeChatBotCardFields) =>
+    block.knowledgeSources
+      ? ({ kind: 'knowledgeSources', value: block.knowledgeSources } as const)
+      : null,
+  sentFilesFrame: (block: NativeChatBotCardBlock) => {
+    const value = botSentFilesOf(block)
+    return value ? ({ kind: 'sentFiles', value } as const) : null
   }
 } satisfies {
   [F in CardField]: (block: NativeChatBotCardFields) => {
     kind: string
     value: NativeChatBotCardFieldValues[F]
   } | null
-}
+} & { sentFilesFrame: (block: NativeChatBotCardBlock) => object | null }
 
 /** Each message card field's reader and kind. */
 const MESSAGE_CARDS = {

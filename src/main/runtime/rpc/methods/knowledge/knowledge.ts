@@ -14,6 +14,12 @@ import {
 } from '../../../../../shared/rpc-contract/knowledge/knowledge-params'
 import { defineMethod } from '../../core'
 import { KNOWLEDGE_IMPORT_METHODS } from './knowledge-imports'
+import { KNOWLEDGE_SOURCE_METHODS, notedUse } from './knowledge-sources'
+import {
+  noteKnowledgeDownload,
+  noteKnowledgeRead,
+  noteKnowledgeSearch
+} from '../../../../octotek/knowledge/knowledge-source-uses'
 import { fail, forOwner, hostPath, method } from './knowledge-method-support'
 
 const VIA = 'cli'
@@ -22,6 +28,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.status',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeCallerParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => ({
@@ -32,32 +39,48 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.search',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeSearchParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
-        knowledge.withKnowledge(scope, (api) => api.search(params.query, params.limit ?? 8, VIA))
+        notedUse(
+          context,
+          knowledge,
+          scope,
+          knowledge.withKnowledge(scope, (api) => api.search(params.query, params.limit ?? 8, VIA)),
+          (sessionId, library, answer) => noteKnowledgeSearch(sessionId, library, answer)
+        )
       )
   }),
   defineMethod({
     ...method,
     name: 'knowledge.read',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeReadParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
-        knowledge.withKnowledge(scope, (api) =>
-          api.read(
-            params.itemId,
-            params.chunkIndex ?? 0,
-            params.before ?? 2,
-            params.after ?? 4,
-            VIA
-          )
+        notedUse(
+          context,
+          knowledge,
+          scope,
+          knowledge.withKnowledge(scope, (api) =>
+            api.read(
+              params.itemId,
+              params.chunkIndex ?? 0,
+              params.before ?? 2,
+              params.after ?? 4,
+              VIA
+            )
+          ),
+          (sessionId, library, section) =>
+            noteKnowledgeRead(sessionId, library, section, params.chunkIndex ?? 0)
         )
       )
   }),
   defineMethod({
     ...method,
     name: 'knowledge.list',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeListParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -67,6 +90,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.sharedWithMe',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeCallerParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -76,6 +100,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.get',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeItemParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -85,6 +110,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.mkdir',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeMkdirParams,
     handler: (params, context) =>
       forOwner(params, context, (knowledge, scope) =>
@@ -94,6 +120,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.upload',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeUploadParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => {
@@ -111,6 +138,7 @@ export const KNOWLEDGE_METHODS = [
   defineMethod({
     ...method,
     name: 'knowledge.download',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: KnowledgeDownloadParams,
     handler: (params, context) =>
       forOwner(params, context, async (knowledge, scope) => {
@@ -122,8 +150,20 @@ export const KNOWLEDGE_METHODS = [
         if (await stat(params.destinationPath).catch(() => null)) {
           return fail(KNOWLEDGE_DESTINATION_EXISTS)
         }
-        return knowledge.saveKnowledgeFile(scope, params.itemId, params.destinationPath)
+        return notedUse(
+          context,
+          knowledge,
+          scope,
+          knowledge.saveKnowledgeFile(scope, params.itemId, params.destinationPath),
+          async (sessionId, library) => {
+            const item = await knowledge.withKnowledge(scope, (api) => api.get(params.itemId))
+            if (item.ok) {
+              noteKnowledgeDownload(sessionId, library, item.value)
+            }
+          }
+        )
       })
   }),
+  ...KNOWLEDGE_SOURCE_METHODS,
   ...KNOWLEDGE_IMPORT_METHODS
 ]

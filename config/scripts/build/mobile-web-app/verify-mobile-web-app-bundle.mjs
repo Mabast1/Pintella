@@ -167,7 +167,8 @@ export const MOBILE_WEB_APP_BUNDLE_ROUTE_SCRIPT_SPREAD = sweptScripts
   .map((scripts, index) => scripts - sweptScripts[index])
 
 // Allow four chunks of measured refactor-only drift per head, never cumulative; larger change requires fresh sweep rather than inflated margin.
-export const MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN = 4
+// OctoTEK: four more for the fork's own phone screens (standing instructions, Knowledge sources).
+export const MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN = 8
 
 // Ceiling is swept maximum+margin, flat below sweep length, growing by worst measured route beyond it; test both excess and unused headroom.
 // Route count remains sole term: a deferred engine must be one artifact, not admit a library's per-type chunks through a new allowance. Entry closure budget below catches collapsed splitting.

@@ -2,6 +2,8 @@
 import type { AgentSessionBotContextKeys } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentJournalPlainStatusItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import { writeStructuredAgentSessionOrcaNote } from '../../../native-chat/agent-session-wire/structured-agent-session-orca-note'
+import { subscribeKnowledgeSourceNotes } from '../../../octotek/knowledge/knowledge-source-notes'
 import {
   readTurnEndedItems,
   type StructuredAgentSessionTurnContext
@@ -81,4 +83,21 @@ export function subscribeTurnContextFeeds(
       }
     })
   }
+}
+
+/** Every feed that may write a note into the chat once a turn ends. */
+export function subscribeTurnNoteFeeds(
+  host: StructuredAgentSessionHost,
+  turnContext: StructuredAgentSessionTurnContext | undefined,
+  recordBotContextKeys: (sessionId: string, keys: AgentSessionBotContextKeys) => void
+): void {
+  subscribeTurnContextFeeds(
+    host,
+    turnContext,
+    (sessionId, noteId, body) => writeStructuredAgentSessionOrcaNote(host, sessionId, noteId, body),
+    recordBotContextKeys
+  )
+  subscribeKnowledgeSourceNotes(host, (sessionId, noteId, body, turnItemId) =>
+    writeStructuredAgentSessionOrcaNote(host, sessionId, noteId, body, turnItemId)
+  )
 }

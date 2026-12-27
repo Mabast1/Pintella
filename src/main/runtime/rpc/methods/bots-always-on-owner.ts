@@ -22,6 +22,7 @@ export const BOT_ALWAYS_ON_OWNER_METHODS = [
     name: 'bots.alwaysOn.setBrief',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: BotOwnerBriefSet,
     handler: (params, context) => {
       requireBot(context, params.botId)
@@ -36,6 +37,7 @@ export const BOT_ALWAYS_ON_OWNER_METHODS = [
     name: 'bots.insight.dismissReason',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: BotInsightDismissReason,
     handler: (params, context) => {
       requireBot(context, params.botId)
@@ -53,6 +55,7 @@ export const BOT_ALWAYS_ON_OWNER_METHODS = [
     name: 'bots.projectIntent.get',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectIntentGet,
     handler: async (params) => ({ text: await readProjectIntent(params.projectId) })
   }),
@@ -60,6 +63,7 @@ export const BOT_ALWAYS_ON_OWNER_METHODS = [
     name: 'bots.projectIntent.set',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ProjectIntentSet,
     handler: async (params) => {
       await saveProjectIntent(params.projectId, params.text)

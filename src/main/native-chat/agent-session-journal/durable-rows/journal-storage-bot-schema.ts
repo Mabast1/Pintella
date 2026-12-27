@@ -3,6 +3,7 @@ import { BotLaunchSchema } from '../../../../shared/bots/chats/bot-launch'
 // What a bot's chat adds to a saved journal, declared so strict storage keeps it.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
+import { KnowledgeSourcesNoteSchema } from '../../../../shared/octotek/knowledge-sources'
 import { SentSessionRequestSchema } from '../../../../shared/native-chat/transcript/events/sent-session-request'
 import { storedRefusalReference } from './journal-storage-refusal-schema'
 import { storedBotSetupNotes } from './journal-storage-bot-setup-schema'
@@ -301,6 +302,7 @@ export const storedBotStatusNotes = {
   botImportDone: lazyZodSchema(() => storedBotImportDone.optional()),
   botRequest: lazyZodSchema(() => storedBotRequestCard.optional()),
   sentSessionRequest: lazyZodSchema(() => SentSessionRequestSchema.optional()),
+  knowledgeSources: lazyZodSchema(() => KnowledgeSourcesNoteSchema.optional()),
   ...storedBotSetupNotes,
   // Saved by builds that had bot take-over; still read so those chats open, as their plain text.
   workspaceRemoved: lazyZodSchema(() =>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { makeTestBot } from './bot.test-fixture'
+import { makeTestBot } from './core/bot.test-fixture'
 import type { StandingInstruction } from '../../shared/bots/standing-instruction'
 import { StandingDraftSchema } from '../../shared/bots/standing-instruction-proposal'
 import { keysOf, standingTermsOf, type StandingTermsDeps } from './standing-instruction-terms'

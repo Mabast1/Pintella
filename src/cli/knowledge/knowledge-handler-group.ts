@@ -11,6 +11,8 @@ export const KNOWLEDGE_HANDLER_GROUP: HandlerGroup = {
     'knowledge mkdir',
     'knowledge upload',
     'knowledge download',
+    'knowledge sources',
+    'knowledge open',
     'knowledge import',
     'knowledge imports',
     'knowledge import-status'

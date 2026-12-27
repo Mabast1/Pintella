@@ -1,0 +1,16 @@
+/* Chromium hands the paint down from this container; other browsers need it on what is inside. */
+:where(html.native-shell) [data-knowledge-cited]::highlight(knowledge-cited),
+:where(html.web-shell) [data-knowledge-cited] ::highlight(knowledge-cited) {
+  background-color: color-mix(in srgb, var(--annotation-highlight) 38%, transparent);
+}
+
+/* The text layer lies over the drawn page; multiplied, the mark keeps the words as dark as they are. */
+[data-knowledge-pdf] .textLayer {
+  mix-blend-mode: multiply;
+}
+
+/* A slide is printed paper: its own text colors expect white, whatever the app looks like. */
+[data-slide-paper] {
+  --media-paper: #ffffff;
+  --media-paper-muted: #737373;
+}
