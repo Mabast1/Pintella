@@ -1,7 +1,10 @@
 // Bot items as this host serves them: per-profile store, wire views and linked workers; startup sends any owed mail.
 import type { Bot } from '../../../shared/bot-types'
 import type { BotItem, BotItemEvent } from '../../../shared/bots/items/bot-items'
-import { botItemsChangeScope, type BotChangeScope } from '../../../shared/bots/core/bot-change-scope'
+import {
+  botItemsChangeScope,
+  type BotChangeScope
+} from '../../../shared/bots/core/bot-change-scope'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { retainedItemAttachmentUploads } from './bot-item-attachment-retention'
 import { botItemViewsFromRows, ownerShowBotItem, type BotItemViewDeps } from './bot-item-views'

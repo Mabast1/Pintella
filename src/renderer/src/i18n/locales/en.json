@@ -1580,7 +1580,7 @@
         "keywordRepo": "repo",
         "keywordIsolate": "isolate",
         "repoProfileLabel": "Repo: {{name}}",
-        "worktreeProfileLabel": "Organization: {{name}}"
+        "worktreeProfileLabel": "Workspace: {{name}}"
       },
       "extensions": {
         "sourceUnpacked": "Unpacked",
@@ -7103,7 +7103,7 @@
           "TerminalLinkActionPopover": {
             "openLink": "Open link",
             "openFile": "Open file",
-            "switchWorkspace": "Switch organization",
+            "switchWorkspace": "Switch workspace",
             "openInFinder": "Open in Finder",
             "openFolder": "Open folder",
             "openWithDefaultApp": "Open with default app",
@@ -37502,7 +37502,7 @@
     "findOlderDescription": "This thread was not in recent results. Searching all sessions on its host may take a while.",
     "findAll": "Search all sessions",
     "missing": "This conversation is unavailable in Session History.",
-    "unavailable": "That organization is unavailable. Choose another workspace.",
+    "unavailable": "That workspace is unavailable. Choose another workspace.",
     "loading": "Wait for settings to load and try again.",
     "host": "Home is unavailable on this host. Start in an open workspace instead.",
     "homeError": "Could not open Home.",

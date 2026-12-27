@@ -146,16 +146,7 @@ export default function ActivityInbox({
         ]
         return all
       }),
-    [
-      agentEntries,
-      itemsByBot,
-      countedBotsByKey,
-      itemMarks,
-      seenVersion,
-      sources,
-      bots,
-      openedKey
-    ]
+    [agentEntries, itemsByBot, countedBotsByKey, itemMarks, seenVersion, sources, bots, openedKey]
   )
   const { entries, openedItemLeft } = useActivityInboxOpenedEntry({
     listedEntries,

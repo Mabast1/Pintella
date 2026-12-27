@@ -1327,9 +1327,6 @@
             "ptyAllocationLimit": "Your system cannot allocate any more pty devices. Close some terminals you are not using, in Orca or another program, then try again.",
             "terminalProcessLimit": "Your system cannot start another terminal process. Close unused terminals or quit unused processes, then try again."
           },
-          "TerminalLinkActionPopover": {
-            "switchWorkspace": "Switch organization"
-          },
           "terminal": {
             "drop": {
               "handler": {
@@ -3812,9 +3809,6 @@
         "imported_other": "Imported {{count}} passwords",
         "neverHeading_one": "Never saved for {{count}} site",
         "neverHeading_other": "Never saved for {{count}} sites"
-      },
-      "profileScope": {
-        "worktreeProfileLabel": "Organization: {{name}}"
       }
     },
     "deleteAccount": {
@@ -4361,9 +4355,6 @@
       "count_one": "{{count}} running terminal",
       "count_other": "{{count}} running terminals"
     }
-  },
-  "threads": {
-    "unavailable": "That organization is unavailable. Choose another workspace."
   },
   "updates": {
     "failure": {
