@@ -93,12 +93,10 @@ function CitedBar({
   if (!passage) {
     return null
   }
-  const place = [
-    kbSourcePagesLabel({ title: target.title, passages: [passage] }, t),
-    passage.heading
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const label = kbSourcePagesLabel({ title: target.title, passages: [passage] }, t)
+  // A slide without a title is headed "Slide 3", which the label already says.
+  const heading = passage.heading?.toLowerCase() === label?.toLowerCase() ? null : passage.heading
+  const place = [label, heading].filter(Boolean).join(' · ')
   return (
     <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-5 text-xs">
       <span aria-hidden className="size-2 shrink-0 rounded-full bg-annotation-highlight" />
