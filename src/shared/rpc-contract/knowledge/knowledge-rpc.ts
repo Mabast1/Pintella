@@ -12,5 +12,7 @@ export const KNOWLEDGE_NO_CHAT = 'no_chat'
 export const KNOWLEDGE_NO_WINDOW = 'no_window'
 /** Refusal to show a folder as a document. */
 export const KNOWLEDGE_NOT_A_FILE = 'not_a_file'
+/** Refusal to show a file that is in the trash. */
+export const KNOWLEDGE_IN_TRASH = 'in_trash'
 /** Refusal for a passage number the document does not have. */
 export const KNOWLEDGE_PASSAGE_NOT_FOUND = 'passage_not_found'

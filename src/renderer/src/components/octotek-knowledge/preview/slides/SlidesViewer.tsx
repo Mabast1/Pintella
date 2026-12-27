@@ -16,6 +16,7 @@ import {
 import { citedParts, citesSlide } from './slide-citations'
 import { cssBackground, slideBackground } from './slide-paint'
 import { ShapeTree } from './SlideShapes'
+import '../knowledge-preview.css'
 
 const NOTHING_CITED: ReadonlySet<Element> = new Set()
 
@@ -119,6 +120,7 @@ const Slide = memo(function Slide({
       className="flex scroll-mt-4 flex-col gap-2"
     >
       <div
+        data-slide-paper
         className={cn(
           'relative overflow-hidden rounded-sm bg-media-paper shadow-sm ring-1 ring-border',
           isCited && 'ring-2 ring-annotation-highlight'

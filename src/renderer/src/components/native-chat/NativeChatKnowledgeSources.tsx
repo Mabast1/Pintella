@@ -47,7 +47,7 @@ function SourceDetails({
                 {passage.heading ?? t('components.native-chat.knowledgeSources.passage', 'Passage')}
               </span>
               <span className="shrink-0 text-muted-foreground tabular-nums">
-                {kbSourcePagesLabel([passage], t)}
+                {kbSourcePagesLabel({ title: document.title, passages: [passage] }, t)}
               </span>
             </li>
           ))}
@@ -73,7 +73,7 @@ function SourceChip({
   note: KnowledgeSourcesNote
 }): React.JSX.Element {
   const t = useTranslate()
-  const pages = kbSourcePagesLabel(document.passages, t)
+  const pages = kbSourcePagesLabel(document, t)
   const places = kbSourcePages(document.passages).length
   return (
     <HoverCard openDelay={400} closeDelay={0}>
@@ -91,7 +91,7 @@ function SourceChip({
           {pages ? (
             <span className="shrink-0 text-chat-foreground-faint tabular-nums">
               {places > 2
-                ? `${kbSourcePagesLabel(document.passages.filter(({ pageFrom }) => pageFrom !== null).slice(0, 1), t)} +${places - 1}`
+                ? `${kbSourcePagesLabel({ ...document, passages: document.passages.filter(({ pageFrom }) => pageFrom !== null).slice(0, 1) }, t)} +${places - 1}`
                 : pages}
             </span>
           ) : null}

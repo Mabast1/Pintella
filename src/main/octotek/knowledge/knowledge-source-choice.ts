@@ -28,7 +28,7 @@ const MAX_PASSAGES = 4
 /** How far past a document's name its page is looked for. */
 const PAGE_REACH = 160
 const PAGE =
-  /(?:\bpages?|\bpp?\.|\bseiten?|\bp[aá]g(?:ina)?s?\.?|第)\s*(\d{1,5})(?:\s*(?:-|–|to)\s*(\d{1,5}))?/giu
+  /(?:\bpages?|\bslides?|\bsheets?|\bfolien?|\bpp?\.|\bseiten?|\bp[aá]g(?:ina)?s?\.?|第)\s*(\d{1,5})(?:\s*(?:-|–|to)\s*(\d{1,5}))?/giu
 
 type Mention = { name: string; start: number; end: number }
 type PageRange = { from: number; to: number }
@@ -89,14 +89,27 @@ const onPages = (passage: KbSourcePassage, pages: readonly PageRange[]): boolean
     ({ from, to }) => passage.pageFrom! <= to && (passage.pageTo ?? passage.pageFrom!) >= from
   )
 
+const isUsed = ({ read, aimed, score }: KnowledgeUsedPassage): boolean =>
+  read && (aimed || score !== null)
+
+/** A whole sheet is one page, so among a page's passages the ones that were read say more than the found ones. */
+function onNamedPages(
+  passages: readonly KnowledgeUsedPassage[],
+  pages: readonly PageRange[]
+): KnowledgeUsedPassage[] {
+  const named = passages.filter((passage) => onPages(passage, pages))
+  const usedPages = new Set(named.filter(isUsed).map(({ pageFrom }) => pageFrom))
+  return named.filter((passage) => isUsed(passage) || !usedPages.has(passage.pageFrom))
+}
+
 function choosePassages(
   { opened, passages }: KnowledgeUsedDocument,
   pages: readonly PageRange[]
 ): KbSourcePassage[] {
   const byScore = [...passages].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
   const tiers = [
-    byScore.filter((passage) => onPages(passage, pages)),
-    byScore.filter((passage) => passage.read && (passage.aimed || passage.score !== null)),
+    onNamedPages(byScore, pages),
+    byScore.filter(isUsed),
     // Opened whole, so its place in a search says nothing about what was used.
     opened ? [] : byScore
   ]

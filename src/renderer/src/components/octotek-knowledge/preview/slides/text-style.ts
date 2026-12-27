@@ -1,3 +1,4 @@
+import { fontStandsIn } from '../office-fonts'
 import { heldColor, officeColor, colorElement } from '../office-color'
 import { flag, kid, num } from '../office-zip'
 import { inheritedShapes, px, textStyleOf, type SlideContext } from './deck'
@@ -94,22 +95,10 @@ export type ParagraphStyle = {
   runs: readonly (Element | null)[]
 }
 
-const FONT_STANDS_IN: Record<string, string> = {
-  calibri: 'Carlito, "Segoe UI", "Helvetica Neue"',
-  'calibri light': 'Calibri, Carlito, "Segoe UI Light", "Helvetica Neue"',
-  aptos: 'Calibri, Carlito, "Segoe UI", "Helvetica Neue"',
-  'aptos display': 'Calibri, Carlito, "Segoe UI", "Helvetica Neue"',
-  cambria: 'Caladea, Georgia, serif',
-  consolas: 'Menlo, monospace',
-  'courier new': 'Courier, monospace',
-  georgia: 'serif',
-  'times new roman': 'Times, serif'
-}
-
 export function fontStack(name: string, fonts: SlideContext['fonts']): string {
   const face = name.startsWith('+mj') ? fonts.major : name.startsWith('+mn') ? fonts.minor : name
   const safe = face.replace(/["\\;{}]/g, '')
-  return `"${safe}", ${FONT_STANDS_IN[safe.toLowerCase()] ?? 'Arial, Helvetica'}, sans-serif`
+  return `"${safe}", ${fontStandsIn(safe) ?? 'Arial, Helvetica'}, sans-serif`
 }
 
 // Symbol fonts keep pictures at letter positions; these are the ones decks use as bullets.

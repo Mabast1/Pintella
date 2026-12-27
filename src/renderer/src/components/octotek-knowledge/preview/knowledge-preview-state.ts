@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { KbSourcePassage } from '../../../../../shared/octotek/knowledge-sources'
 import type { KbScope } from '../../../../../shared/octotek/knowledge-bridge'
+import { KNOWLEDGE_ROW_ATTRIBUTE } from '../use-knowledge-item-focus'
 
 /** `content` is set when the caller already holds the passage, so opening it reads nothing more. */
 export type KnowledgePreviewPassage = KbSourcePassage & { content?: string }
@@ -21,6 +22,7 @@ export type KnowledgePreviewTarget = {
 }
 
 let target: KnowledgePreviewTarget | null = null
+let opener: { element: Element | null; itemId: string } | null = null
 const listeners = new Set<() => void>()
 
 function set(next: KnowledgePreviewTarget | null): void {
@@ -31,8 +33,26 @@ function set(next: KnowledgePreviewTarget | null): void {
 }
 
 /** Shows a document over whatever is open; the chat or page behind it stays as it is. */
-export const openKnowledgePreview = (next: KnowledgePreviewTarget): void => set(next)
+export function openKnowledgePreview(next: KnowledgePreviewTarget): void {
+  if (!target) {
+    opener = { element: document.activeElement, itemId: next.itemId }
+  }
+  set(next)
+}
 export const closeKnowledgePreview = (): void => set(null)
+
+/** Where the keyboard was before the panel opened; the file's row when that was a menu now gone. */
+export function knowledgePreviewOpener(): HTMLElement | null {
+  const from = opener?.element
+  if (from instanceof HTMLElement && from.isConnected && from !== document.body) {
+    return from
+  }
+  return opener
+    ? document.querySelector<HTMLElement>(
+        `[${KNOWLEDGE_ROW_ATTRIBUTE}="${CSS.escape(opener.itemId)}"]`
+      )
+    : null
+}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)

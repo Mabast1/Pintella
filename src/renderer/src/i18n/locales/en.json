@@ -25843,7 +25843,11 @@
         "page": "page {{pages}}",
         "pages": "pages {{pages}}",
         "sources": "Sources",
-        "found": "Found in Knowledge"
+        "found": "Found in Knowledge",
+        "slide": "slide {{pages}}",
+        "slides": "slides {{pages}}",
+        "sheet": "sheet {{pages}}",
+        "sheets": "sheets {{pages}}"
       }
     },
     "tab": {

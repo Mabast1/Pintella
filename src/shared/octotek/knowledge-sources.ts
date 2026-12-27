@@ -7,6 +7,7 @@ import type {
 } from '../agent-session/journal/agent-session-journal-types'
 import { englishTranslate, type CopyTranslate } from '../i18n/english-translate'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { kbFileExtension } from './knowledge'
 
 export const KbSourcePassageSchema = lazyZodSchema(() =>
   z.object({
@@ -55,19 +56,31 @@ export function kbSourcePages(passages: readonly KbSourcePassage[]): string[] {
   return [...new Set(pages)]
 }
 
+/** In the file's own words: "page 4", "slide 4" or "sheet 4". */
 export function kbSourcePagesLabel(
-  passages: readonly KbSourcePassage[],
+  { title, passages }: Pick<KbSourceDocument, 'title' | 'passages'>,
   t: CopyTranslate = englishTranslate
 ): string | null {
   const pages = kbSourcePages(passages)
   if (pages.length === 0) {
     return null
   }
-  return pages.length === 1 && !pages[0]!.includes('-')
-    ? t('components.native-chat.knowledgeSources.page', 'page {{pages}}', { pages: pages[0]! })
-    : t('components.native-chat.knowledgeSources.pages', 'pages {{pages}}', {
-        pages: pages.join(', ')
-      })
+  const one = pages.length === 1 && !pages[0]!.includes('-')
+  const list = { pages: pages.join(', ') }
+  switch (kbFileExtension(title) ?? '') {
+    case 'pptx':
+      return one
+        ? t('components.native-chat.knowledgeSources.slide', 'slide {{pages}}', list)
+        : t('components.native-chat.knowledgeSources.slides', 'slides {{pages}}', list)
+    case 'xlsx':
+      return one
+        ? t('components.native-chat.knowledgeSources.sheet', 'sheet {{pages}}', list)
+        : t('components.native-chat.knowledgeSources.sheets', 'sheets {{pages}}', list)
+    default:
+      return one
+        ? t('components.native-chat.knowledgeSources.page', 'page {{pages}}', list)
+        : t('components.native-chat.knowledgeSources.pages', 'pages {{pages}}', list)
+  }
 }
 
 export function knowledgeSourcesTitle(
@@ -82,9 +95,9 @@ export function knowledgeSourcesTitle(
 export function knowledgeSourcesNoteBody(
   note: KnowledgeSourcesNote
 ): AgentJournalPlainStatusItem & { knowledgeSources: KnowledgeSourcesNote } {
-  const documents = note.documents.map(({ title, passages }) => {
-    const pages = kbSourcePagesLabel(passages)
-    return pages ? `${title} (${pages})` : title
+  const documents = note.documents.map((document) => {
+    const pages = kbSourcePagesLabel(document)
+    return pages ? `${document.title} (${pages})` : document.title
   })
   return {
     kind: 'status',

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { InertDocumentFrame } from './InertDocumentFrame'
+import { withFontStandsIn } from './office-fonts'
 import { officeErrorCode, openOfficeFile, OfficeFileError } from './office-zip'
 import type { DocumentViewerProps } from './viewer-props'
 
@@ -30,6 +31,32 @@ function readableSymbols(styles: Element): void {
       /[\uF000-\uF0FF]/g,
       (mark) => SYMBOLS[mark.charCodeAt(0) - 0xf000] ?? '•'
     )
+  }
+}
+
+/** The drawing library gives the default style's text look to the paragraph alone, where the file's base font hides it. */
+function applyDefaultStyle(styles: Element): void {
+  for (const style of styles.querySelectorAll('style')) {
+    style.textContent = style.textContent.replace(
+      /\.docx p, (?=p\.docx_\S+ span\b)/g,
+      '.docx p, .docx :where(p:not([class*="docx_"])) span, '
+    )
+  }
+}
+
+/** Word names its fonts bare, so a computer without them would fall back to a plain serif. */
+function standInForFonts(styles: Element, holder: Element): void {
+  for (const style of styles.querySelectorAll('style')) {
+    // The file's own embedded fonts keep their names.
+    if (!style.textContent.includes('@font-face')) {
+      style.textContent = style.textContent.replace(
+        /((?:font-family|--docx-\w+-font):\s*)([^;}]+)/g,
+        (_all, property: string, list: string) => property + withFontStandsIn(list)
+      )
+    }
+  }
+  for (const element of holder.querySelectorAll<HTMLElement>('[style*="font-family"]')) {
+    element.style.fontFamily = withFontStandsIn(element.style.fontFamily)
   }
 }
 
@@ -92,6 +119,8 @@ export default function WordViewer({
         return
       }
       readableSymbols(styles)
+      applyDefaultStyle(styles)
+      standInForFonts(styles, holder)
       const page = document.createElement('style')
       page.textContent = PAGE_CSS(
         groundRef.current ? getComputedStyle(groundRef.current).backgroundColor : 'transparent'

@@ -92,4 +92,14 @@ describe('chooseKnowledgeSources', () => {
     expect(pages('Leave policy.pdf says so')).toEqual([2])
     expect(pages('Leave policy.pdf and Rates.xlsx, page 4', [used('Rates.xlsx')])).toEqual([2])
   })
+
+  it('points at the rows that were read when a whole sheet is one page', () => {
+    const sheet = { pageFrom: 1, pageTo: 1 }
+    const places = [{ ...sheet, score: 0.9 }, { ...sheet, read: true, aimed: true }, sheet]
+    const note = chooseKnowledgeSources(
+      [used('Rates.xlsx', { opened: true, places })],
+      'Rates.xlsx, sheet 1 has it.'
+    )
+    expect(note?.documents[0]?.passages.map(({ chunkIndex }) => chunkIndex)).toEqual([1])
+  })
 })

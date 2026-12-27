@@ -20,7 +20,7 @@ const ANSWERED_AT = Date.parse('2026-12-20T10:00:00Z')
 const itemNamed = (name: string, createdAt: string): KbItem => ({
   ...FILE,
   name,
-  path: ['Operations', 'People', name],
+  path: ['Operations', 'People'],
   file: FILE.file && { ...FILE.file, status: 'ready', errorCode: null, createdAt }
 })
 

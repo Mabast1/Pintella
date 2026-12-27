@@ -109,14 +109,17 @@ export default function PdfDocumentViewer({
       className="flex h-full min-h-0 flex-col"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <PdfFind
-          isOpen={finding}
-          eventBus={session?.eventBus ?? null}
-          onClose={() => {
-            session?.eventBus.dispatch('findbarclose', { source: null })
-            setFinding(false)
-          }}
-        />
+        <div data-knowledge-find>
+          <PdfFind
+            isOpen={finding}
+            eventBus={session?.eventBus ?? null}
+            onClose={() => {
+              session?.eventBus.dispatch('findbarclose', { source: null })
+              setFinding(false)
+              containerRef.current?.focus({ preventScroll: true })
+            }}
+          />
+        </div>
         {/* pdf.js styles its own elements; the app's base styles would shift its text. */}
         <div style={{ all: 'revert' }}>
           <div

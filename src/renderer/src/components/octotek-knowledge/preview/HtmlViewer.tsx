@@ -7,6 +7,19 @@ import type { DocumentViewerProps } from './viewer-props'
 
 const BASE_CSS = 'html { background: #fff; } body { margin: 24px; font-family: sans-serif; }'
 
+/** Pictures from the web are never fetched; their words stand in, without a broken-picture mark. */
+function dropWebPictures(body: Element): void {
+  for (const source of body.querySelectorAll('picture source')) {
+    source.remove()
+  }
+  for (const image of body.querySelectorAll('img')) {
+    image.removeAttribute('srcset')
+    if (!/^data:/i.test(image.getAttribute('src') ?? '')) {
+      image.replaceWith(image.getAttribute('alt') ?? '')
+    }
+  }
+}
+
 export default function HtmlViewer({
   bytes,
   passage,
@@ -32,6 +45,7 @@ export default function HtmlViewer({
       )
       const body = clean?.querySelector('body')
       if (body) {
+        dropWebPictures(body)
         document.body.replaceWith(document.importNode(body, true))
       }
     },

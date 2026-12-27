@@ -13,6 +13,7 @@ import { inlineUntrusted, untrustedContent } from '../../shared/quoted-text-fenc
 import {
   KNOWLEDGE_DESTINATION_EXISTS,
   KNOWLEDGE_HOST_FILES_ONLY,
+  KNOWLEDGE_IN_TRASH,
   KNOWLEDGE_NO_CHAT,
   KNOWLEDGE_NO_WINDOW,
   KNOWLEDGE_NOT_A_FILE,
@@ -35,6 +36,7 @@ const REFUSALS: Record<string, string> = {
     'This lists the documents a chat used, so it only works from inside a chat of the app.',
   [KNOWLEDGE_NO_WINDOW]: `No ${PRODUCT_DISPLAY_NAME} window is open on this computer to show the document in. Open the app, then try again.`,
   [KNOWLEDGE_NOT_A_FILE]: 'That id is a folder. Only a file can be opened.',
+  [KNOWLEDGE_IN_TRASH]: 'That file is in the trash, so it cannot be shown. Nothing was opened.',
   [KNOWLEDGE_PASSAGE_NOT_FOUND]:
     'That document has no passage with that number. Find it with `knowledge search` or `knowledge read`.',
   not_signed_in: `Nobody is signed in. Sign in to ${PRODUCT_DISPLAY_NAME} on this computer, then try again.`,

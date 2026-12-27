@@ -2,6 +2,7 @@
 import type { KbResult } from '../../../../../shared/octotek/knowledge'
 import type { KbSourceDocument } from '../../../../../shared/octotek/knowledge-sources'
 import {
+  KNOWLEDGE_IN_TRASH,
   KNOWLEDGE_NO_CHAT,
   KNOWLEDGE_NO_WINDOW,
   KNOWLEDGE_NOT_A_FILE,
@@ -82,6 +83,9 @@ export const KNOWLEDGE_SOURCE_METHODS = [
         }
         if (item.value.kind !== 'file') {
           return fail(KNOWLEDGE_NOT_A_FILE)
+        }
+        if (item.value.trashedAt !== null) {
+          return fail(KNOWLEDGE_IN_TRASH)
         }
         const passages: KbSourceDocument['passages'] = []
         if (chunkIndex !== undefined) {

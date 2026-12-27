@@ -17,9 +17,9 @@ const USE_LABEL: Record<KnowledgeChatSource['use'], string> = {
   found: 'only found by a search'
 }
 
-function placeOf({ path, title, passages }: KbSourceDocument): string {
-  const name = kbSourceLine({ path, title, heading: null, pageFrom: null, pageTo: null })
-  const pages = kbSourcePagesLabel(passages)
+function placeOf(document: KbSourceDocument): string {
+  const name = kbSourceLine({ ...document, heading: null, pageFrom: null, pageTo: null })
+  const pages = kbSourcePagesLabel(document)
   return inlineUntrusted(pages ? `${name}, ${pages}` : name, 400)
 }
 

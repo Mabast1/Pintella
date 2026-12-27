@@ -28,6 +28,7 @@ import { useKnowledgeStatus } from '../use-knowledge-status'
 import { KnowledgePreviewBody, PreviewLoading } from './KnowledgePreviewBody'
 import {
   closeKnowledgePreview,
+  knowledgePreviewOpener,
   requestKnowledgeReveal,
   useKnowledgePreviewTarget,
   type KnowledgePreviewTarget
@@ -92,7 +93,12 @@ function CitedBar({
   if (!passage) {
     return null
   }
-  const place = [kbSourcePagesLabel([passage], t), passage.heading].filter(Boolean).join(' · ')
+  const place = [
+    kbSourcePagesLabel({ title: target.title, passages: [passage] }, t),
+    passage.heading
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-5 text-xs">
       <span aria-hidden className="size-2 shrink-0 rounded-full bg-annotation-highlight" />
@@ -162,7 +168,7 @@ function Preview({ target }: { target: KnowledgePreviewTarget }): React.JSX.Elem
   const notice = useNotice(item, changed)
   const onMarked = useCallback((found: boolean) => setUnmarked(!found), [])
   const name = item?.name ?? target.title
-  const path = (item?.path?.slice(0, -1) ?? target.path ?? []).join(' / ')
+  const path = (item?.path ?? target.path ?? []).join(' / ')
   const details = item
     ? [path, kbKindLine(item, t), kbItemDate(item, locale)].filter(Boolean).join(' · ')
     : path
@@ -183,7 +189,7 @@ function Preview({ target }: { target: KnowledgePreviewTarget }): React.JSX.Elem
   }
 
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex shrink-0 items-center gap-3 border-b border-border py-3 ps-5 pe-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
           <KnowledgeItemIcon item={{ kind: 'file', name }} className="size-4.5" />
@@ -273,7 +279,7 @@ function Preview({ target }: { target: KnowledgePreviewTarget }): React.JSX.Elem
           />
         )}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -293,6 +299,19 @@ export default function KnowledgePreviewSheet(): React.JSX.Element {
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) {
             event.currentTarget.focus()
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          // Something already took the keyboard, like the row "Show in folder" went to.
+          if (!document.activeElement || document.activeElement === document.body) {
+            knowledgePreviewOpener()?.focus({ preventScroll: true })
+          }
+        }}
+        onEscapeKeyDown={(event) => {
+          // The find bar closes first; the next Escape closes the panel.
+          if (event.target instanceof Element && event.target.closest('[data-knowledge-find]')) {
+            event.preventDefault()
           }
         }}
         className="w-[min(64rem,calc(100vw-3rem))] sm:max-w-none"

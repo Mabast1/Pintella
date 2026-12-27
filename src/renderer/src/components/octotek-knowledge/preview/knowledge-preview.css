@@ -8,3 +8,9 @@
 [data-knowledge-pdf] .textLayer {
   mix-blend-mode: multiply;
 }
+
+/* A slide is printed paper: its own text colors expect white, whatever the app looks like. */
+[data-slide-paper] {
+  --media-paper: #ffffff;
+  --media-paper-muted: #737373;
+}

@@ -63,7 +63,7 @@ export function MobileKnowledgeSourcesRow({
           <ListGroup>
             {note.documents.map((document) => {
               const Icon = documentIcon(document.title)
-              const place = [document.path.join(' / '), kbSourcePagesLabel(document.passages, t)]
+              const place = [document.path.join(' / '), kbSourcePagesLabel(document, t)]
               return (
                 <ListRow
                   key={`${document.orgId}:${document.itemId}`}
