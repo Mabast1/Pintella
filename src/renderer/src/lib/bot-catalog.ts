@@ -293,7 +293,7 @@ export async function createBot(
   params: BotCreateParams,
   options?: BotRpcOptions
 ): Promise<Bot> {
-  const { bot } = await callRememberedRuntimeWrite<{ bot: Bot }>(
+  const { bot } = await callRememberedRuntimeWrite(
     botHostTarget(hostId),
     'bots.create',
     params,
