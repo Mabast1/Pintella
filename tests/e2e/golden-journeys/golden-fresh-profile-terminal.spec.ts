@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '../../../src/shared/branding/product-brand'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/orca-app'
@@ -224,7 +225,7 @@ async function assertLiveHomeTerminal(electronApp: ElectronApplication, orcaPage
       },
       { message: 'fresh terminal should start in the Home project' }
     )
-    .toContain(normalizePath(join(homePath, 'orca', 'projects', 'Home')))
+    .toContain(normalizePath(join(homePath, PRODUCT_NAME, 'projects', 'Home')))
 }
 
 for (const arm of ['control', 'treatment'] as const) {

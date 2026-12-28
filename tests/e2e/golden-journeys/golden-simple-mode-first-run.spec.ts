@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, type Page } from '@stablyai/playwright-test'
+import type { GlobalSettings } from '../../../src/shared/settings/global-settings-types'
 import { test } from '../desktop/electron-fixtures/orca-app'
 import { pickWorkRole } from '../desktop/renderer-probes/onboarding-navigation'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
@@ -53,7 +54,7 @@ for (const role of NON_DEVELOPER_ROLES) {
     })
     expect(saved).toEqual(['simple', 'chat'])
 
-    // The starter "~" home project is gone, so nothing opens a terminal.
+    // The starter "Home" project is gone, so nothing opens a terminal.
     await expect
       .poll(() => orcaPage.evaluate(() => window.__store!.getState().repos.length))
       .toBe(0)
@@ -91,11 +92,11 @@ test('simple mode opens a chat even with no usable default agent', async ({ orca
   await pickWorkRole(orcaPage, 'engineering')
   await finishWelcomeFlow(orcaPage)
   // Auto, Blank Terminal and a turned-off default all fall back to a built-in chat, never a shell.
-  const cases = [
+  const cases: Partial<GlobalSettings>[] = [
     { defaultTuiAgent: null },
     { defaultTuiAgent: 'blank' },
     { defaultTuiAgent: 'claude', disabledTuiAgents: ['claude'] }
-  ] as const
+  ]
   for (const [index, settings] of cases.entries()) {
     await orcaPage.evaluate(
       (updates) => window.__store!.getState().updateSettings(updates),
