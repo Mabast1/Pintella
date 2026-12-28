@@ -26,14 +26,20 @@ const SCALE_BOUNDS = { min: 0.25, max: 5, step: 1.25 }
 
 export type PdfSession = ReturnType<typeof createPdfViewerSession>
 
-function zoomPdf({ viewer }: PdfSession, direction: 'in' | 'out' | 'fit'): PdfScalePreference {
+function zoomPdf(
+  { viewer }: PdfSession,
+  direction: 'in' | 'out' | 'fit'
+): PdfScalePreference | null {
   if (direction === 'fit') {
     applyPdfScalePreference(viewer, 'page-width', SCALE_BOUNDS)
     return 'page-width'
   }
   const next = stepPdfScalePreference(viewer.currentScale, direction, SCALE_BOUNDS)
-  viewer.currentScale = next.scale
-  return next.preference
+  if (next === null) {
+    return null
+  }
+  viewer.currentScale = next
+  return next
 }
 
 export default function PdfDocumentViewer({
@@ -50,9 +56,9 @@ export default function PdfDocumentViewer({
   const [error, setError] = useState<string | null>(null)
   const [scale, setScale] = useState(1)
   const [page, setPage] = useState({ number: 1, total: 0 })
-  const [finding, setFinding] = useState(false)
+  const [findRequest, setFindRequest] = useState<number | null>(null)
   const keybindings = useAppStoreKey('keybindings')
-  const openFind = useCallback(() => setFinding(true), [])
+  const openFind = useCallback(() => setFindRequest((request) => (request ?? 0) + 1), [])
   usePdfViewerFindShortcut({ rootRef, ownsCommands: true, keybindings, openFind })
   useCitedPdfPassage(session, containerRef, passage, onMarked)
 
@@ -86,7 +92,7 @@ export default function PdfDocumentViewer({
         focusViewer(container)
         return () => {
           setSession(null)
-          setFinding(false)
+          setFindRequest(null)
           opened.dispose()
         }
       }
@@ -97,7 +103,7 @@ export default function PdfDocumentViewer({
 
   const zoom = (direction: 'in' | 'out' | 'fit'): void => {
     if (session) {
-      scaleRef.current = zoomPdf(session, direction)
+      scaleRef.current = zoomPdf(session, direction) ?? scaleRef.current
     }
   }
 
@@ -111,11 +117,11 @@ export default function PdfDocumentViewer({
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div data-knowledge-find>
           <PdfFind
-            isOpen={finding}
+            focusRequest={findRequest}
             eventBus={session?.eventBus ?? null}
             onClose={() => {
               session?.eventBus.dispatch('findbarclose', { source: null })
-              setFinding(false)
+              setFindRequest(null)
               containerRef.current?.focus({ preventScroll: true })
             }}
           />

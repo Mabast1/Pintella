@@ -1,4 +1,5 @@
 // What a hello's snapshot tells the cloud: recently active cloud conversations, within the contract's caps.
+import { brandAgentProse } from '#shared/branding/product-brand'
 import {
   cloudConversation,
   CONNECTOR_CLIENT_LIMITS,
@@ -7,6 +8,7 @@ import {
   type ConnectorEvent,
   type ConnectorPrompt
 } from '../../shared/connectors/connector-cloud-contract'
+import { redactPostText } from '#shared/connectors/connector-post-redaction'
 import type { ConversationSnapshot } from '../external-conversations/external-conversation-events'
 import { connectorWireId } from '../external-conversations/external-conversation-wire-id'
 
@@ -139,16 +141,16 @@ export function capUtf8(text: string, maxBytes: number): string {
   return bytes.subarray(0, end).toString('utf8')
 }
 
-export const ANSWER_CUT_NOTE = '_… cut short here. The full answer is in Orca._'
+export const ANSWER_CUT_NOTE = brandAgentProse('_… cut short here. The full answer is in Orca._')
 
 // The longest fence a cut answer is given room to close; a longer opener is rare enough to share it.
 const CLOSING_FENCE_ROOM = '\n```'
 
 /** The fence that closes the code block the text ends inside, or '' when it ends outside one. A
  *  block closes only on a fence of its own character, at least as long, with nothing after it. */
-function openFence(text: string): string {
+export function openFence(text: string): string {
   let open: string | null = null
-  for (const line of text.split('\n')) {
+  for (const line of text.split(/\r?\n/)) {
     const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
     if (!fence) {
       continue
@@ -168,7 +170,9 @@ function openFence(text: string): string {
  * An answer within the cloud's byte limit that says so when it was cut: ended at a line break where
  * one is near, an open code block closed, then the note. A reader otherwise takes the cut for the end.
  */
-export function capAnswer(text: string, maxBytes: number): string {
+export function capAnswer(answer: string, maxBytes: number): string {
+  // A cut through a token would hide it from the masking of the post.
+  const text = Buffer.byteLength(answer) <= maxBytes ? answer : redactPostText(answer)
   if (Buffer.byteLength(text) <= maxBytes) {
     return text
   }

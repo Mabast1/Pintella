@@ -74,7 +74,7 @@ function hostReads(runtime: OrcaRuntimeService): KnowledgeCallerReads {
         isOrcaSessionId(sessionId) ? canonicalOrcaSessionId(sessionId) : sessionId
       )?.actsFor,
     worker: (handle, paneKey) => {
-      const db = runtime.getExistingOrchestrationDb()
+      const db = runtime.parts.orchestration.getExistingOrchestrationDb()
       const own = db?.dispatchLookup.getActiveDispatchForIdentity(handle, paneKey ?? undefined)
       if (!db || !own) {
         return null
@@ -87,7 +87,8 @@ function hostReads(runtime: OrcaRuntimeService): KnowledgeCallerReads {
         actsFor: own.acts_for ? stampedActsFor(own.acts_for) : null
       }
     },
-    turn: (sessionId) => readBotTurn(runtime, runtime.getOrchestrationDb(), sessionId)
+    turn: (sessionId) =>
+      readBotTurn(runtime, runtime.parts.orchestration.getOrchestrationDb(), sessionId)
   }
 }
 

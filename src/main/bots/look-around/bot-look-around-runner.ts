@@ -1,12 +1,12 @@
 // Starts each bot's looks: on its Look around hours, and on Look now (Settings, or a bot's onboarding).
 // A look is a new conversation in the bot's home whose session the store records before it starts,
 // which is how its launch, its tool calls and Orca's own commands know it may only read.
-import { botFailure, botFailureEnglishTable } from '../../../shared/bots/core/bot-failure-copy'
-import { OWNER_ACTS_FOR } from '../../../shared/bots/access/bot-acts-for'
+import { botFailure, botFailureEnglishTable } from '#shared/bots/core/bot-failure-copy'
+import { OWNER_ACTS_FOR } from '#shared/bots/access/bot-acts-for'
 import { randomUUID } from 'node:crypto'
-import { yieldToEventLoop } from '../../../shared/concurrency/event-loop-yield'
-import type { Bot } from '../../../shared/bot-types'
-import { lookAroundSupported } from '../../../shared/bots/look-around/bot-look-around'
+import { yieldToEventLoop } from '#shared/concurrency/event-loop-yield'
+import type { Bot } from '#shared/bot-types'
+import { lookAroundSupported } from '#shared/bots/look-around/bot-look-around'
 import {
   dueReviewSlot,
   dueSlot,

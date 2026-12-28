@@ -20,8 +20,8 @@ import {
   LINUX_CLI_COMMAND_NAME
 } from '../packaged-assets/bundled-cli-launcher-path'
 import { buildBareOrcaCliScript } from './linux-bare-orca-dispatcher'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { CLI_PRODUCT_ALIAS } from '../../../shared/branding/product-brand'
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
+import { CLI_PRODUCT_ALIAS } from '#shared/branding/product-brand'
 
 const SHIM_DIR_NAME = 'linux-orca-cli-shim'
 

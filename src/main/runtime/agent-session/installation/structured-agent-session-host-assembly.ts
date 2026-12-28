@@ -1,5 +1,7 @@
+import { watchEmptyChatRows } from './structured-agent-session-empty-chat-rows'
 import { structuredQuestionStatusObserver } from './structured-agent-session-question-status-observer'
 import { pruneSharedCodexProofs } from '../../../codex/app-server/shared-servers/codex-shared-server-pool'
+import { createOpenClaudeConversationEntry } from '../../../claude/transcripts/claude-open-chat-retention'
 // Loaded on first host install: the host, router and every provider adapter stay out of startup.
 
 import { subscribeTurnNoteFeeds } from './structured-agent-session-turn-context-feeds'
@@ -180,6 +182,7 @@ export async function installOnJournal(
     endPooledRunPart: (sessionId, workload) =>
       store.updateRecord(sessionId, { kind: 'pooled-run-part-ended', workload })
   })
+  const stopTabs = watchEmptyChatRows(host, deps)
   const stopCodexProofPruning = store.onRecordsChanged(pruneSharedCodexProofs)
   if (deps.attentionDelivery) {
     const installed = host
@@ -217,6 +220,7 @@ export async function installOnJournal(
   let detachCatalog: (() => void) | undefined
   const stopOwnedWork = (): Promise<void> => {
     stopAccountRecovery?.()
+    stopTabs?.()
     stopCodexProofPruning()
     turnAttention?.stop()
     stopTurnAttention?.()
@@ -272,7 +276,8 @@ export async function installOnJournal(
           listRecords: () => (store.readOnly ? null : store.listRecords()),
           isTokenLive: (token) => sharedToolProcessCaller(token) !== null,
           isCallerSetReady: areKeptSharedToolCallersReady
-        })
+        }),
+        createOpenClaudeConversationEntry(store)
       ],
       logger: deps.logger
     })

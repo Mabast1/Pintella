@@ -121,7 +121,7 @@ export async function lookOpening(
   const cliCommand = botOrcaCliCommand(bot.agent, { executionHostId: LOCAL_EXECUTION_HOST_ID })
   const tool = bot.agent === 'claude' ? { suggestTool: LOOK_AROUND_SUGGEST_TOOL } : {}
   const focus = botLookAround(bot).focus
-  return { text: lookAroundPrompt({ focus, history, cliCommand, ...tool }) }
+  return { text: lookAroundPrompt({ agent: bot.agent, focus, history, cliCommand, ...tool }) }
 }
 
 /** A review that finished records the project as it saw it, so the next one reads what changed. */

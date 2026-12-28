@@ -5,10 +5,7 @@ import {
 } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { app, BrowserWindow, nativeImage } from 'electron'
-import {
-  CUSTOM_APP_ICON_ID,
-  normalizeAppIconId
-} from '../../../shared/app-lifecycle/identity/app-icon'
+import { CUSTOM_APP_ICON_ID, normalizeAppIconId } from '#shared/app-lifecycle/identity/app-icon'
 import { getCustomAppIconPath, getCustomAppIconRevision, hasCustomAppIcon } from './custom-app-icon'
 import { fitAppIconToPlatformShape } from './platform-app-icon-shape'
 import { APP_ICON_PATHS, MAC_DOCK_ICON_PATHS } from './app-icon-paths'

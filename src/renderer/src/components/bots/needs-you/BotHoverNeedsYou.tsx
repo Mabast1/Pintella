@@ -5,8 +5,8 @@ import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lu
 import { standingHeldText } from '../standing/standing-copy'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { useBotWaitingActions, useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
-import { useAppStore } from '@/store'
+import { useListedBotItemsNeedingOwner, useBotWaitingActions } from '@/lib/bot-catalog'
+import type { BotRef } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botNeedsYouCount } from '../../../../../shared/bots/needs-you/bot-now'
@@ -14,6 +14,7 @@ import { botActivityRowTitle } from '../work/bot-activity-row-title'
 import { botConnectorTitleText } from '../connectors/bot-connector-titles'
 import { pairedAskTitle } from './BotPairedAskNeedRow'
 import { useBotNow, type BotNeedView } from './use-bot-now'
+import { openBotItemList } from '../items/opening/bot-item-open'
 import { visibleWithOverflow } from '../../../../../shared/list-overflow'
 
 /** Asks listed by name; the rest are counted. */
@@ -160,10 +161,8 @@ export function BotHoverNeedsYou({
 
 /** Shows the open bot's panel at its Home tab, where Needs you leads, and moves focus into it.
  *  Call once the bot's page is open; the panel mounts a frame or two later. */
-export function revealBotHome(): void {
-  const { setRightSidebarTab, setRightSidebarOpen } = useAppStore.getState()
-  setRightSidebarTab('bot-activity')
-  setRightSidebarOpen(true)
+export function revealBotHome(bot: BotRef): void {
+  openBotItemList(bot)
   let frames = 0
   const focusPanel = (): void => {
     const panel = document.querySelector<HTMLElement>('[data-bot-home-panel]')

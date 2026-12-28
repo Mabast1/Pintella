@@ -1,6 +1,6 @@
-import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import { randomBytes } from 'node:crypto'
 import type { ConnectorPrompt } from '../../shared/connector-prompt-contract'
+import { PROMPT_CUT_LINE } from '../external-conversations/cut-prompt-text'
 import { isAsyncQuestionPrompt } from '../external-conversations/external-conversation-chat-prompts'
 
 export function clipIMessage(text: string): string {
@@ -10,7 +10,7 @@ export function clipIMessage(text: string): string {
   return `${Buffer.from(text)
     .subarray(0, 4050)
     .toString()
-    .replace(/\uFFFD$/u, '')}… Open ${PRODUCT_DISPLAY_NAME} for the rest.`
+    .replace(/\uFFFD$/u, '')}${PROMPT_CUT_LINE}`
 }
 
 export function imessageChoice(prompt: ConnectorPrompt) {

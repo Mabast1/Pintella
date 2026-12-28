@@ -29,38 +29,46 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
     const kind = getOptionalStringFlag(flags, 'kind')
     const confidence = getOptionalStringFlag(flags, 'confidence')
     const proof = getOptionalStringFlag(flags, 'proof')
-    const result = await callBots<{ suggestion: { id: string; title: string } }>(
-      client,
-      'bots.suggest',
-      {
-        ...callerChat(),
-        title: getRequiredStringFlag(flags, 'title'),
-        why: getRequiredStringFlag(flags, 'why'),
-        ask: getRequiredStringFlag(flags, 'ask'),
-        ...(link ? { link } : {}),
-        ...(kind ? { kind } : {}),
-        ...(confidence ? { confidence } : {}),
-        ...(proof ? { proof } : {})
-      }
-    )
+    const result = await callBots<'bots.suggest', Record<string, unknown>>(client, 'bots.suggest', {
+      ...callerChat(),
+      title: getRequiredStringFlag(flags, 'title'),
+      why: getRequiredStringFlag(flags, 'why'),
+      ask: getRequiredStringFlag(flags, 'ask'),
+      ...(link ? { link } : {}),
+      ...(kind ? { kind } : {}),
+      ...(confidence ? { confidence } : {}),
+      ...(proof ? { proof } : {})
+    })
     printResult(result, json, (value) => `Suggested: ${value.suggestion.title}`)
   },
   'bot brief': async ({ flags, client, json }) => {
-    const result = await callBots<{ saved: boolean }>(client, 'bots.brief.set', {
-      ...callerChat(),
-      text: getRequiredStringFlag(flags, 'text')
-    })
+    const result = await callBots<'bots.brief.set', Record<string, unknown>>(
+      client,
+      'bots.brief.set',
+      {
+        ...callerChat(),
+        text: getRequiredStringFlag(flags, 'text')
+      }
+    )
     printResult(result, json, () => 'Brief saved.')
   },
   'bot insight close': async ({ flags, client, json }) => {
-    const result = await callBots<{ closed: boolean }>(client, 'bots.insight.close', {
-      ...callerChat(),
-      title: getRequiredStringFlag(flags, 'title')
-    })
+    const result = await callBots<'bots.insight.close', Record<string, unknown>>(
+      client,
+      'bots.insight.close',
+      {
+        ...callerChat(),
+        title: getRequiredStringFlag(flags, 'title')
+      }
+    )
     printResult(result, json, () => 'Insight closed.')
   },
   'bot review full': async ({ client, json }) => {
-    const result = await callBots<{ asked: boolean }>(client, 'bots.review.full', callerChat())
+    const result = await callBots<'bots.review.full', Record<string, unknown>>(
+      client,
+      'bots.review.full',
+      callerChat()
+    )
     printResult(result, json, () => 'A full review follows.')
   },
   'bot look-around set': async ({ flags, client, json }) => {
@@ -70,15 +78,19 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
     const focus = flags.get('focus')
     const on = choice(flags, 'on', 'off')
     const weekdaysOnly = choice(flags, 'weekdays-only', 'every-day')
-    const result = await callBots<{ change: string }>(client, 'bots.lookAround.set', {
-      ...callerChat(),
-      ...(botId ? { botId } : {}),
-      ...(on !== undefined ? { on } : {}),
-      ...(every ? { every } : {}),
-      ...(weekdaysOnly !== undefined ? { weekdaysOnly } : {}),
-      // An empty --focus clears it.
-      ...(typeof focus === 'string' ? { focus } : focus === true ? { focus: '' } : {})
-    })
+    const result = await callBots<'bots.lookAround.set', Record<string, unknown>>(
+      client,
+      'bots.lookAround.set',
+      {
+        ...callerChat(),
+        ...(botId ? { botId } : {}),
+        ...(on !== undefined ? { on } : {}),
+        ...(every ? { every } : {}),
+        ...(weekdaysOnly !== undefined ? { weekdaysOnly } : {}),
+        // An empty --focus clears it.
+        ...(typeof focus === 'string' ? { focus } : focus === true ? { focus: '' } : {})
+      }
+    )
     printResult(result, json, (value) => value.change)
   }
 }

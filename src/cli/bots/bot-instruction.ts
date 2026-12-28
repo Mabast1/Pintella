@@ -3,7 +3,6 @@
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { wontFireNote } from '../../shared/bot-event-sources'
 import type { StandingInstruction, StandingWatch } from '../../shared/bots/standing-instruction'
-import type { StandingListView } from '../../shared/bots/standing-instruction-view'
 import { getOptionalStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import { getEventTriggersFlag } from '../automations/automation-event-triggers-cli'
 import { getScheduleFlag } from '../automations/automation-handler-flags'
@@ -47,7 +46,7 @@ function watchOf(flags: HandlerContext['flags']): StandingWatch | undefined {
 }
 
 const listOwn = (client: HandlerContext['client']) =>
-  callBots<StandingListView>(client, 'bots.standing.list', { callerSessionId: callerSessionId() })
+  callBots(client, 'bots.standing.list', { callerSessionId: callerSessionId() })
 
 async function ownInstruction(
   client: HandlerContext['client'],
@@ -94,12 +93,16 @@ export const BOT_INSTRUCTION_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     printResult(
-      await callBots<{ text: string }>(client, 'bots.standing.tools', {
-        callerSessionId: callerSessionId(),
-        ...(via ? { via } : {}),
-        ...(server ? { server } : {}),
-        ...(tool ? { tool } : {})
-      }),
+      await callBots<'bots.standing.tools', Record<string, unknown>>(
+        client,
+        'bots.standing.tools',
+        {
+          callerSessionId: callerSessionId(),
+          ...(via ? { via } : {}),
+          ...(server ? { server } : {}),
+          ...(tool ? { tool } : {})
+        }
+      ),
       json,
       ({ text }) => text
     )
@@ -114,7 +117,7 @@ export const BOT_INSTRUCTION_HANDLERS: Record<string, CommandHandler> = {
       : getRequiredStringFlag(flags, 'file')
     const raw = path === undefined ? '{}' : await readCallerTextInput(path, cwd, DRAFT_LIMIT)
     const draft = instructionDraft(raw, watch, before)
-    const response = await callBots<{ id: string; botId: string; message: string }>(
+    const response = await callBots<'bots.standing.propose', Record<string, unknown>>(
       client,
       'bots.standing.propose',
       { callerSessionId: session, draft, ...(changes ? { changes } : {}) }
@@ -133,7 +136,7 @@ export const BOT_INSTRUCTION_HANDLERS: Record<string, CommandHandler> = {
   },
   'bot instruction pause': async ({ client, flags, json }) => {
     printResult(
-      await callBots<{ enabled: boolean }>(client, 'bots.standing.setEnabled', {
+      await callBots(client, 'bots.standing.setEnabled', {
         callerSessionId: callerSessionId(),
         id: getRequiredStringFlag(flags, 'id'),
         enabled: false

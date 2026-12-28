@@ -1,4 +1,5 @@
 // OctoTEK: the synced look uses theme plugins this computer doesn't have yet; offer each one.
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -35,7 +36,7 @@ function openPluginPage(listing: PluginMarketplaceHostListing): void {
 
 export function OctotekMissingLookPlugins(): React.JSX.Element | null {
   const t = useTranslate()
-  const settings = useAppStore((state) => state.settings)
+  const settings = useAppStoreKey('settings')
   const wanted = settings ? lookPluginKeys(settings).join('\n') : ''
   const [missing, setMissing] = useState<PluginMarketplaceHostListing[]>([])
 

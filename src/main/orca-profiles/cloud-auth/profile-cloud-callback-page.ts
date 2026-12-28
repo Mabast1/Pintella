@@ -1,6 +1,6 @@
-import type { ConnectCurrentOrcaProfileResult } from '../../../shared/orca-profiles/orca-profiles'
-import { brandAgentText } from '../../../shared/branding/product-brand'
-import { englishTranslate } from '../../../shared/i18n/english-translate'
+import type { ConnectCurrentOrcaProfileResult } from '#shared/orca-profiles/orca-profiles'
+import { englishTranslate } from '#shared/i18n/english-translate'
+import { brandAgentText } from '#shared/branding/product-brand'
 import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-desktop-surface'
 
 const callbackTranslate = () => getRuntimeDesktopSurface().translateNotification ?? englishTranslate

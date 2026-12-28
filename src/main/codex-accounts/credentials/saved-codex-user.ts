@@ -1,6 +1,6 @@
-import type { CodexManagedAccount } from '../../../shared/agent-accounts/managed-account-types'
+import type { CodexManagedAccount } from '#shared/agent-accounts/managed-account-types'
+import { HostCopyError } from '#shared/host-copy/host-copy-error'
 import type { CodexAuthIdentity } from './codex-auth-identity'
-import { brandAgentProse } from '../../../shared/branding/product-brand'
 
 type Login = Pick<
   CodexManagedAccount,
@@ -30,9 +30,7 @@ export function savedCodexUser(account: CodexManagedAccount) {
 export function codexLoginFields(identity: CodexAuthIdentity, lastAuthenticatedAt: number) {
   const { email, providerAccountId, workspaceAccountId, workspaceLabel } = identity
   if (!email) {
-    throw new Error(
-      brandAgentProse('Codex login completed, but Orca could not resolve the account email.')
-    )
+    throw new HostCopyError('codexLoginWithoutEmail')
   }
   const login = {
     email,

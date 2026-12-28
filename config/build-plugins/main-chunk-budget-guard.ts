@@ -140,8 +140,8 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
   // OctoTEK: the fork's branding code pushes this closure just past upstream's 1900 KB.
   'foreign-sqlite-reader-entry': 1950 * 1024,
   'journal-sql-worker-entry': 2850 * 1024,
-  // OctoTEK: the fork's branding and colleague code add about 100 KB to this closure.
-  'journal-sql-reader-entry': 2750 * 1024,
+  // OctoTEK: upstream's 2750 KB plus the fork's branding and colleague code.
+  'journal-sql-reader-entry': 2850 * 1024,
   // Own node-cli-profile-startup chunk keeps unrelated CLI startup code out (~2,170 KiB closure).
   'orca-profiles/profile-index-store': 2400 * 1024
 }

@@ -1,9 +1,9 @@
 // Orca's own words on a card in every language: Lark shows a reader theirs.
-import type { PendingPromptOption } from '../../shared/agent-status/contracts/agent-pending-prompt'
-import type { ConnectorOwnActivity } from '../../shared/connectors/connector-turn-activity-contract'
-import { brandProductCopy } from '../../shared/branding/product-brand'
-import { englishTranslate } from '../../shared/i18n/english-translate'
-import { formatNativeChatDuration } from '../../shared/native-chat/transcript/turns/native-chat-duration'
+import type { PendingPromptOption } from '#shared/agent-status/contracts/agent-pending-prompt'
+import type { ConnectorOwnActivity } from '#shared/connectors/connector-turn-activity-contract'
+import { englishTranslate } from '#shared/i18n/english-translate'
+import { formatNativeChatDuration } from '#shared/native-chat/transcript/turns/native-chat-duration'
+import { brandProductCopy } from '#shared/branding/product-brand'
 import table from './lark-card-word-table.json'
 
 type LarkCardWords = (typeof table)['en_us']
