@@ -1,5 +1,5 @@
-import { brandAgentProse } from '../../../../shared/branding/product-brand'
-import { isPlainRecord } from '../../../../shared/validation/plain-record'
+import { isPlainRecord } from '#shared/validation/plain-record'
+import { brandAgentProse } from '#shared/branding/product-brand'
 
 const SCOPED_ALTERNATIVES =
   'Delete specific cookies with Network.deleteCookies (name plus domain or url), or clear one site with Storage.clearDataForOrigin and its http(s) origin.'

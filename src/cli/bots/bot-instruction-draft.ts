@@ -1,5 +1,6 @@
 // The file form of a standing instruction: what a colleague writes, and an existing one turned back
 // into it so a change starts from what the owner confirmed.
+import { errorMessage } from '../../shared/errors/error-message'
 import type { StandingInstruction, StandingWatch } from '../../shared/bots/standing-instruction'
 import {
   type StandingDraft,
@@ -47,10 +48,7 @@ export function instructionDraft(
   try {
     file = JSON.parse(raw)
   } catch (error) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      `--file isn't JSON: ${error instanceof Error ? error.message : String(error)}`
-    )
+    throw new RuntimeClientError('invalid_argument', `--file isn't JSON: ${errorMessage(error)}`)
   }
   if (typeof file !== 'object' || file === null || Array.isArray(file)) {
     throw new RuntimeClientError('invalid_argument', '--file holds one JSON object.')

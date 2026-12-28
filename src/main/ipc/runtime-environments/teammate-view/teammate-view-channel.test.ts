@@ -1,6 +1,7 @@
 // The host's own window views a teammate's workspace as one more device of theirs, over the window's
 // environment channel: the real IPC handlers and preload protocol, dispatcher, runtime, chat host and
 // store. Its acts land in their list as the owner's; viewing alone changes nothing anyone reads.
+import '#shared/remote-runtime/host-store/environment-store-worker-test-fixture'
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
@@ -36,15 +37,15 @@ import {
   clearPairedTeammateViews
 } from '#shared/remote-runtime/pairing/paired-teammate-views'
 import { encodePairingOffer } from '#shared/remote-runtime/pairing/pairing'
-import { personWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
-import { structuredAgentSessionCreateParams } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
-import { structuredAgentSessionCreateFingerprint } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
-import { computeAgentSessionPayloadFingerprint } from '../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
+import { personWorkspaceKey } from '#shared/workspace/identity/person-workspace-key'
+import { structuredAgentSessionCreateParams } from '#shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import { structuredAgentSessionCreateFingerprint } from '#shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+import { computeAgentSessionPayloadFingerprint } from '#shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 import { attachFingerprintFields } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-attach'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
+} from '#shared/execution-host/execution-host'
 import { typedByOf } from '../../../runtime/rpc/callers/rpc-caller-typed-by'
 import { botMessageTypist } from '../../../bots/turns/bot-typed-in-orca'
 import { ownerDeviceViewCaller } from '../../../bots/team-share/teammate-view-caller'

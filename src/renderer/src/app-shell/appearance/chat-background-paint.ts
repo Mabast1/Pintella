@@ -1,5 +1,5 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useEffect } from 'react'
-import { useAppStore } from '../../store'
 import { nativeChatCustomBackground } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
 
 const CHAT_BACKGROUND_OVERRIDE_TOKEN = '--chat-background-override'
@@ -26,8 +26,8 @@ export function applyChatBackground(
 
 /** Keeps the chat background chosen for the painted mode on every window's root. */
 export function useChatBackgroundPaint(dark: boolean): void {
-  const color = useAppStore((s) =>
-    nativeChatCustomBackground(s.settings?.nativeChatAppearance, dark ? 'dark' : 'light')
+  const color = useAppStoreKey('settings', (settings) =>
+    nativeChatCustomBackground(settings?.nativeChatAppearance, dark ? 'dark' : 'light')
   )
   useEffect(() => {
     applyChatBackground(color)

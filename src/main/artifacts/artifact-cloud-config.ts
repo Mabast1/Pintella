@@ -1,5 +1,5 @@
-import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { OCTOTEK_LOGIN_ACTIVE, OCTOTEK_LOGIN_URL } from '../../shared/branding/cloud-sign-in'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { OCTOTEK_LOGIN_ACTIVE, OCTOTEK_LOGIN_URL } from '#shared/branding/cloud-sign-in'
 
 // OctoTEK: artifacts are shared through the OctoTEK login service, which serves /v1/artifacts.
 const PRODUCTION_ARTIFACTS_API_URL = OCTOTEK_LOGIN_ACTIVE

@@ -11,7 +11,7 @@ import '../attempt-outcome-projection'
 import {
   createOrcaSessionId,
   type OrcaSessionId
-} from '../../../../../shared/agent-session/identity/orca-session-address'
+} from '#shared/agent-session/identity/orca-session-address'
 import { bindWorkerTerminal, keepPaneOpen, paneAutoCloseState } from './worker-bound-terminals'
 import {
   closeStoppedWorkerTerminals,
@@ -122,11 +122,11 @@ describe('terminals bound to a worker', () => {
         panes.delete(handle)
       },
       runtime: {
-        getExistingOrchestrationDb: () => db,
         getTerminalPaneKey: (handle: string) => panes.get(handle) ?? null,
         getTerminalHandleForPaneKey: (paneKey: string) =>
           [...panes].find(([, pane]) => pane === paneKey)?.[0] ?? null,
         parts: {
+          orchestration: { getExistingOrchestrationDb: () => db },
           workers: setupTerminals,
           tabClose: {
             closeTerminal: async (handle: string) => {

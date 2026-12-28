@@ -13,7 +13,7 @@ import {
   getRepeatedStringFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
-import { callBots, findBot, type BotsListResult } from '../bots/bot'
+import { callBots, findBot } from '../bots/bot'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -32,7 +32,7 @@ const PHASES = ['live', 'upcoming', 'past']
 const SPEAKING: Record<string, 'addressed' | 'off'> = { 'when-named': 'addressed', never: 'off' }
 
 async function botNames(ctx: HandlerContext): Promise<Map<string, string>> {
-  const { result } = await callBots<BotsListResult>(ctx.client, 'bots.list')
+  const { result } = await callBots(ctx.client, 'bots.list')
   return new Map(result.bots.map((bot) => [bot.id, bot.name]))
 }
 

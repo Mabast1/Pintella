@@ -1,10 +1,11 @@
 // The Slack mirror's calls to Orca Cloud, and what of a person's message they carry.
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import * as z from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
-import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import { sliceAtCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
+import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import {
   SlackMirrorStatus,
   SLACK_MIRROR_FEATURE,
@@ -14,9 +15,9 @@ import {
   type SlackMirrorFileBody,
   type SlackMirrorPostBody,
   type SlackMirrorTypist
-} from '../../shared/connectors/connector-slack-mirror-contract'
-import { slackHtmlUploadBytes } from '../../shared/connectors/slack-html-upload'
-import type { ConnectorConversation } from '../../shared/connectors/connector-cloud-contract'
+} from '#shared/connectors/connector-slack-mirror-contract'
+import { slackHtmlUploadBytes } from '#shared/connectors/slack-html-upload'
+import type { ConnectorConversation } from '#shared/connectors/connector-cloud-contract'
 import type { ConnectorResult } from '../connector-cloud/connector-cloud-request'
 import type { ConnectorTransport } from '../connector-cloud/connector-machine'
 import { postWithRetries } from '../connector-cloud/connector-replies'
@@ -42,7 +43,7 @@ export async function slackMirrorContent(body: AgentJournalMessageItem): Promise
 }> {
   // Lazy: the parser shares the journal workers' chunk, which idle startup would otherwise load.
   const { nativeChatTextAttachmentParts } =
-    await import('../../shared/native-chat/attachments/native-chat-text-attachment-references')
+    await import('#shared/native-chat/attachments/native-chat-text-attachment-references')
   const paths: string[] = []
   const words: string[] = []
   for (const block of body.blocks) {
@@ -152,7 +153,7 @@ export async function postSlackMirrorMessage(
     text,
     ...(staged.fileIds.length > 0 ? { files: staged.fileIds } : {}),
     author: {
-      orcaName: sliceAtCodeUnitLimit(message.orcaName, 80) || 'Orca',
+      orcaName: sliceAtCodeUnitLimit(message.orcaName, 80) || brandAgentProse('Orca'),
       ...slackMirrorTypist(message.body)
     }
   }

@@ -1,5 +1,4 @@
 import { brandCliMessages } from './cli-message-branding'
-import { formatBrowserActionEffects } from '../browser/browser-format'
 import { saveComputerCliScreenshot } from '../computer/computer-format'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
@@ -15,5 +14,5 @@ export function printResult<TResult>(
     console.log(JSON.stringify(saved, null, 2))
     return
   }
-  console.log(formatter(saved.result) + formatBrowserActionEffects(saved.result))
+  console.log(formatter(saved.result))
 }

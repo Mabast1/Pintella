@@ -333,6 +333,7 @@ export function NewBotDialogBody({
             chatDefault={agentSetup.chatDefault}
             onAddHost={hosts || offerAcceptance ? undefined : setAddHostMode}
             onManageHosts={handleManageHosts}
+            onLeaveForSettings={leaveDialog}
             disabled={creating}
             showSubmitFeedback={submitted}
             agentAsked={

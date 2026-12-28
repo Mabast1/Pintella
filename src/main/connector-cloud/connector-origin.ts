@@ -1,5 +1,5 @@
-import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
-import { OCTOTEK_CONNECTOR_URL, OCTOTEK_LOGIN_ACTIVE } from '../../shared/branding/cloud-sign-in'
+import { cleanCloudServiceOrigin } from '#shared/network/cloud-service-url'
+import { OCTOTEK_CONNECTOR_URL, OCTOTEK_LOGIN_ACTIVE } from '#shared/branding/cloud-sign-in'
 
 // The connector's canonical host. connector.onorca.dev still serves the same service, so released
 // desktops that default to it keep working.

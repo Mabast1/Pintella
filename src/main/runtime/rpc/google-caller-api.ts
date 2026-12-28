@@ -13,8 +13,8 @@ import {
   botGoogleDefault,
   botMayUseGoogleAccount,
   googleAccountNotAllowed
-} from '../../../shared/google/google-bot-accounts'
-import type { Bot } from '../../../shared/bot-types'
+} from '#shared/google/google-bot-accounts'
+import type { Bot } from '#shared/bot-types'
 import { InvalidArgumentError, type RpcContext } from './core'
 import { readBotWriteTurn } from './methods/bots/access/write-turn'
 

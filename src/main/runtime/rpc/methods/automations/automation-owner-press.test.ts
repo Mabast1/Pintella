@@ -15,6 +15,7 @@ import { seedTestAgentSessionRecordStore } from '../../../agent-session/records/
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { DESKTOP_RPC_CALLER, LOCAL_CLI_RPC_CALLER } from '../../callers/rpc-caller-identity'
 import { RpcDispatcher } from '../../dispatcher'
+import { noClientBrowserPages } from '../../testing/no-client-browser-pages.test-fixtures'
 import { AUTOMATION_METHODS } from './automations'
 
 vi.mock('../../../automation-saved-card', () => ({ recordAutomationSavedCard: () => {} }))
@@ -74,7 +75,10 @@ describe('automations a colleague makes to run again and again', () => {
       getRuntimeId: () => 'test-runtime',
       lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
       getConnectorCloud: () => null,
-      getExistingOrchestrationDb: () => null,
+      parts: {
+        browser: noClientBrowserPages,
+        orchestration: { getExistingOrchestrationDb: () => null, getOrchestrationDb: () => null }
+      },
       listAutomationRunsByAutomation: () => new Map(),
       automationOwnerPrecondition: () => null,
       showAutomation: () => current,

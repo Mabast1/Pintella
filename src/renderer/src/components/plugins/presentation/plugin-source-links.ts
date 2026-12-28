@@ -8,6 +8,8 @@ import {
   isSamePluginSource,
   pluginSourceLabel
 } from '../../../../../shared/plugins/catalog/plugin-marketplace'
+import { showsExternalLink } from '#shared/branding/upstream-links'
+import { isQualifiedPluginKey } from '#shared/plugins/frames/plugin-tab-key'
 import { gitUrlPluginPublisher } from '../../../../../shared/plugins/installation/plugin-publisher-derivation'
 
 function installedGitLocation(entry: PluginListEntry): { url: string; path?: string } | null {
@@ -84,6 +86,17 @@ export function pluginAuthorGithubUrl(entry: PluginListEntry): string | null {
   }
   const url = new URL(page)
   return url.hostname === 'github.com' ? `https://github.com/${url.pathname.split('/')[1]}` : null
+}
+
+/** The plugin's public page on orca.dev. Why the key: the site redirects it to the current
+ *  owner/repo address, so repository moves and shared repositories need no rules here. */
+export function pluginWebPageUrl(entry: PluginListEntry): string | null {
+  const url = `https://orca.dev/plugins/${entry.pluginKey}`
+  return entry.installCountEligible &&
+    isQualifiedPluginKey(entry.pluginKey) &&
+    showsExternalLink(url)
+    ? url
+    : null
 }
 
 /** README links use the repository the Repository link shows; mirrors keep the author's commit and path. */

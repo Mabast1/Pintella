@@ -1,5 +1,5 @@
 import { mainSessionFetch } from '../../network/main-session-fetch'
-import type { ChangelogData } from '../../../shared/updater/update-status-types'
+import type { ChangelogData } from '#shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
 import { RELEASE_REPOSITORY_URL } from '../../../shared/branding/product-brand'
 import { showsExternalLink } from '../../../shared/branding/upstream-links'

@@ -6,9 +6,9 @@ import {
   escapeWindowsBatchValue,
   isAbsoluteForPlatform
 } from '../command-paths/cli-install-path-format'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { CLI_PRODUCT_ALIAS } from '../../../shared/branding/product-brand'
-import { INTERNAL_COMPILE_CACHE_SENTINEL } from '../../../shared/runtime/internal-compile-cache-env'
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
+import { INTERNAL_COMPILE_CACHE_SENTINEL } from '#shared/runtime/internal-compile-cache-env'
+import { CLI_PRODUCT_ALIAS } from '#shared/branding/product-brand'
 
 export async function ensureDevLauncher(args: {
   platform: NodeJS.Platform

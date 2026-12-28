@@ -3,10 +3,11 @@ import type {
   ConnectorLarkGroup,
   ConnectorLarkPerson,
   ConnectorLarkPeopleResult
-} from '../../shared/connector-bot-lark-contract'
+} from '#shared/connector-bot-lark-contract'
 import type { LarkHostService } from './lark-host-service'
 import { listLarkChatMemberPage, type LarkChatClient } from './lark-chat-members'
 import type { LarkRestClient } from './lark-rest-client'
+import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 
 type DirectoryClient = Pick<LarkRestClient, 'listChats'> & Omit<LarkChatClient, 'appId'>
 
@@ -163,7 +164,10 @@ export async function listLarkDirectory(
   const dir = client ? await cachedDirectory(client, appId, now) : null
   for (const [openId, { name, appId: ofApp }] of dir?.members ?? []) {
     if (!ofApp || !own.has(ofApp)) {
-      byId.set(openId, { name: name || openId, ...(ofApp ? { app: true } : {}) })
+      byId.set(openId, {
+        name: name || openId,
+        ...(ofApp ? ({ app: true } satisfies AddedReplyField<ConnectorLarkPerson, 'app'>) : {})
+      })
     }
   }
   const needle = query.trim().toLowerCase()
@@ -188,13 +192,17 @@ export async function listLarkDirectory(
       (g) =>
         !needle || g.name.toLowerCase().includes(needle) || g.chatId.toLowerCase().includes(needle)
     )
-    .map((g) => (sharedNames.has(g.name.trim()) ? { ...g, nameShared: true as const } : g))
+    .map((g) =>
+      sharedNames.has(g.name.trim())
+        ? ({ ...g, nameShared: true } satisfies AddedReplyField<ConnectorLarkGroup, 'nameShared'>)
+        : g
+    )
   return {
     people,
     groups,
     groupsComplete: dir?.groupsComplete ?? false,
     groupsCutShort: dir?.groupsCutShort ?? false,
-    complete: dir?.complete ?? true
+    complete: dir?.complete ?? false
   }
 }
 

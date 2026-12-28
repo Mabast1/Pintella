@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { onlyToPeople } from '../../shared/bots/standing-instruction-alone'
-import { splitAddresses } from '../../shared/google/email-address-list'
+import { splitAddresses } from '#shared/google/email-address-list'
+import { onlyToPeople } from '#shared/bots/standing-instruction-alone'
 import { attendeeEmails } from './google-calendar-attendees'
 
 it.each([

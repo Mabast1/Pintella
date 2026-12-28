@@ -22,8 +22,8 @@ import { MacosLoginSessionDeathWatch } from './process-scopes/macos-login-sessio
 import { PROTOCOL_VERSION } from './protocol/daemon-protocol-version'
 import { uncaughtExceptionLogDetails } from './pty-subprocess/daemon-native-pty-exception'
 import { DaemonRelayServer } from './server/daemon-relay-server'
+import { errorMessage } from '#shared/errors/error-message'
 import { isMacTerminalHostExecPath } from './executable-host/macos/macos-terminal-host-name'
-import { errorMessage } from '../../shared/errors/error-message'
 
 function canHostProviderSpawn(): boolean {
   if (
