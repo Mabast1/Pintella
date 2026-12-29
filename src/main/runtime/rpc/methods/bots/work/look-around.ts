@@ -17,7 +17,6 @@ import {
   LOOK_AROUND_EVERY_LABELS,
   type BotLookAround
 } from '../../../../../../shared/bots/look-around/bot-look-around'
-import type { Bot } from '../../../../../../shared/bot-types'
 import { resolve } from '../../../../../bots/look-around/bot-look-around-state'
 import { suggestFromLook } from '../../../../../bots/look-around/bot-look-around-suggest'
 import {
@@ -35,6 +34,7 @@ import {
   withAlwaysOn
 } from '../../../../../bots/bot-always-on-state'
 import { containsSecretLike } from '../../../../../../shared/crash-reporting/crash-report-redaction'
+import { botById } from '../access/caller-bot'
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */
 function callerOf(
@@ -42,14 +42,6 @@ function callerOf(
   context: Pick<RpcContext, 'pairedDeviceId'>
 ): string | undefined {
   return context.pairedDeviceId === undefined ? callerSessionId : undefined
-}
-
-function botById(context: RpcContext, botId: string): Bot {
-  const bot = context.runtime.parts.bots.records.list().find((entry) => entry.id === botId)
-  if (!bot) {
-    throw new InvalidArgumentError('bot_not_found')
-  }
-  return bot
 }
 
 /** The caller is this bot's Always on review and it is still running: only that may write what
