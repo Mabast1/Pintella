@@ -243,7 +243,7 @@ describe('orca bot chats close', () => {
     expect(await close([TASK_CHAT])).toEqual(['It has work to continue after a restart.'])
     holds.mockRejectedValueOnce(new Error('unreadable'))
     expect(await close([TASK_CHAT, HOME])).toEqual([
-      'Orca cannot tell yet whether it is working. Try again.',
+      `${PRODUCT_NAME} cannot tell yet whether it is working. Try again.`,
       'It is a Home Chat.'
     ])
     let late: Awaited<ReturnType<typeof r.workingSend>> | undefined
@@ -274,7 +274,7 @@ describe('orca bot chats close', () => {
       ownerObservation: { ...settled.ownerObservation, claimStatus: 'live' }
     })
     expect(await close([TASK_CHAT])).toEqual([
-      'Orca cannot tell yet whether it is working. Try again.'
+      `${PRODUCT_NAME} cannot tell yet whether it is working. Try again.`
     ])
     expect(place(TASK_CHAT)).toBe('tab')
   })

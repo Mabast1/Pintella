@@ -71,19 +71,25 @@ describe('automations a colleague makes to run again and again', () => {
 
   const send = (method: string, params: object, caller = LOCAL_CLI_RPC_CALLER) => {
     const fields = {
-      bots: { list: () => [bot] },
-      getRuntimeId: () => 'test-runtime',
-      lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
-      getConnectorCloud: () => null,
       parts: {
+        host: { getRuntimeId: () => 'test-runtime' },
         browser: noClientBrowserPages,
-        orchestration: { getExistingOrchestrationDb: () => null, getOrchestrationDb: () => null }
-      },
-      listAutomationRunsByAutomation: () => new Map(),
-      automationOwnerPrecondition: () => null,
-      showAutomation: () => current,
-      createAutomation,
-      updateAutomation
+        orchestration: { getExistingOrchestrationDb: () => null, getOrchestrationDb: () => null },
+        bots: {
+          records: { list: () => [bot], shareRoles: { teamOf: () => null } },
+          lookAround: { botOfLook: () => null, botOfTidyUp: () => null },
+          getConnectorCloud: () => null
+        },
+        commands: {
+          automations: {
+            listRunsByAutomation: () => new Map(),
+            ownerPrecondition: () => null,
+            show: () => current,
+            create: createAutomation,
+            update: updateAutomation
+          }
+        }
+      }
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: These methods reach only the fields above.
     const runtime = fields as unknown as OrcaRuntimeService
