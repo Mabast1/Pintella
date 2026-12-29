@@ -56,11 +56,13 @@ export function withoutStandingRuns<Run extends Pick<AutomationRun, 'automationI
   return hidden.size === 0 ? runs : runs.filter(({ automationId }) => !hidden.has(automationId))
 }
 
-export type StandingAutomationRuntime = Pick<
-  OrcaRuntimeService,
-  'createAutomation' | 'updateAutomation' | 'deleteAutomation'
-> & {
+type AutomationCommands = OrcaRuntimeService['parts']['commands']['automations']
+
+export type StandingAutomationRuntime = {
   automations: () => readonly Automation[]
+  createAutomation: AutomationCommands['create']
+  updateAutomation: AutomationCommands['update']
+  deleteAutomation: AutomationCommands['delete']
 }
 
 const startOf = (watch: StandingWatch) =>

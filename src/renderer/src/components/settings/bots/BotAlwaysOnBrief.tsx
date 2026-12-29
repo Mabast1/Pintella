@@ -90,7 +90,7 @@ export function ProjectIntentEditor({ bot }: { bot: Bot }): React.JSX.Element | 
       return
     }
     let current = true
-    void callBotRpc<{ text: string }>(bot, 'bots.projectIntent.get', { projectId })
+    void callBotRpc(bot, 'bots.projectIntent.get', { projectId })
       .then(({ text }) => current && setSaved(text))
       .catch(() => current && setSaved(''))
     return () => {

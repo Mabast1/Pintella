@@ -33,10 +33,10 @@ export function standingInstructionsOf(runtime: OrcaRuntimeService): StandingIns
   if (existing) {
     return existing
   }
-  const { standing } = runtime
+  const { standing } = runtime.parts.bots
   const targetDeps: StandingTargetsDeps = {
-    botOf: (botId) => runtime.bots.list().find((bot) => bot.id === botId) ?? null,
-    connector: { cloud: () => runtime.getConnectorCloud(), runtime },
+    botOf: (botId) => runtime.parts.bots.records.list().find((bot) => bot.id === botId) ?? null,
+    connector: { cloud: () => runtime.parts.bots.getConnectorCloud(), runtime },
     mcp: { servers: (bot) => mcpServersOf(runtime, bot) },
     composio: {
       withKey: (call) => composioBotsOf(runtime).withKey(call),
@@ -64,7 +64,8 @@ export function standingInstructionsOf(runtime: OrcaRuntimeService): StandingIns
     sessions: runtimeBotAutomationSessions(runtime),
     watchTurns: async () => watchBotTurnEnds(await requireStructuredHost(runtime)),
     stop: { stopTurn: botTurns.stop, turnRunning: botTurns.running },
-    marked: (sessionId) => runtime.botChatTreeIndex?.lookAroundChanged(new Set([sessionId])),
+    marked: (sessionId) =>
+      runtime.parts.bots.botChatTreeIndex?.lookAroundChanged(new Set([sessionId])),
     power: systemBackgroundRunPower(),
     ended: tellOwner(runtime)
   })
@@ -85,7 +86,7 @@ async function mcpServersOf(
     cwd,
     {
       isHostMcpEnabled: () =>
-        runtime.bots.list().find(({ id }) => id === bot.id)?.hostMcpServers === true,
+        runtime.parts.bots.records.list().find(({ id }) => id === bot.id)?.hostMcpServers === true,
       workspaceKey: resolveBotMcpWorkspaceKey(bot, runtime)
     }
   )
@@ -120,7 +121,7 @@ function tellOwner(runtime: OrcaRuntimeService): StandingLaunchDeps['ended'] {
       return
     }
     const { id, name, steps, automationId, watch } = instruction
-    const told = standingToldText(runtime.standing.log.ofRun(runId), steps)
+    const told = standingToldText(runtime.parts.bots.standing.log.ofRun(runId), steps)
     if (told) {
       noteToChat(
         bot,

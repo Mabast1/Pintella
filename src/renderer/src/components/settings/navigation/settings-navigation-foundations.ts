@@ -9,6 +9,7 @@ import type {
   SettingsNavTarget
 } from '@/components/settings/navigation/settings-navigation-types'
 import type { SettingsDeepLinkTargetWatch } from './settings-deep-link-target-watcher'
+import { isBotWorkChoicesRowId } from '@/lib/bots/settings/bot-work-choices-row-id'
 import { BOTS_GOOGLE_SECTION_ID, botSettingsSectionId } from '../bots/bot-settings-section-ids'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
 import { parseSettingsTitleTargetId } from '../section-layout/settings-target-highlight'
@@ -23,7 +24,12 @@ export function getSettingsSectionId(
   repoIdToRepresentative: Map<string, string>,
   sectionId?: string
 ): string {
-  if (pane === 'bots' && sectionId && sectionId !== BOTS_GOOGLE_SECTION_ID) {
+  if (
+    pane === 'bots' &&
+    sectionId &&
+    sectionId !== BOTS_GOOGLE_SECTION_ID &&
+    !isBotWorkChoicesRowId(sectionId)
+  ) {
     return botSettingsSectionId(sectionId)
   }
   if (pane === 'repo' && repoId) {
@@ -131,10 +137,10 @@ export function scrollSubsectionIntoView(
   }
   const containerRect = container.getBoundingClientRect()
   const targetRect = target.getBoundingClientRect()
-  // Keep the group's context when a search result is already in view.
+  // Keep the group's context when a search result, or a row a notice names, is already in view.
   if (
     scrollMode === 'if-needed' &&
-    parseSettingsTitleTargetId(targetId) !== null &&
+    (parseSettingsTitleTargetId(targetId) !== null || isBotWorkChoicesRowId(targetId)) &&
     targetRect.top >= containerRect.top &&
     targetRect.bottom <= containerRect.bottom
   ) {

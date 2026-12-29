@@ -17,7 +17,7 @@ import { allowReviewReads } from './bot-review-reads'
 type Folders = (bot: Pick<Bot, 'projectId'>) => { name: string; path: string }[]
 
 function projectFolders(runtime: OrcaRuntimeService): Folders {
-  return (bot) => botProjectLocalFolders(bot, runtime.requireStore())
+  return (bot) => botProjectLocalFolders(bot, runtime.parts.host.requireStore())
 }
 
 export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunnerDeps['review'] {
@@ -27,7 +27,7 @@ export function alwaysOnReview(runtime: OrcaRuntimeService): BotLookAroundRunner
     if (local.length === 0) {
       return null
     }
-    const state = runtime.lookAround.get(bot.id)
+    const state = runtime.parts.bots.lookAround.get(bot.id)
     const record = state.alwaysOn
     const lastAt = state.runs.findLast((run) => run.endedAt !== undefined && !run.error)?.startedAt
     const changes = await projectChanges(local, record?.fingerprint, lastAt)
@@ -77,20 +77,22 @@ export function alwaysOnChangeTick(
     const power = systemBackgroundRunPower()
     tick = async () => {
       const now = Date.now()
-      for (const bot of runtime.bots.enabled() ? runtime.bots.list() : []) {
+      for (const bot of runtime.parts.bots.records.enabled()
+        ? runtime.parts.bots.records.list()
+        : []) {
         if (!alwaysOnActive(bot) || bot.paused) {
           triggers.forget(bot.id)
           continue
         }
         // Like a scheduled look: never in a dark wake, where the host sleeps again in seconds.
         if (
-          (await triggers.due(bot, runtime.lookAround.get(bot.id), now)) &&
+          (await triggers.due(bot, runtime.parts.bots.lookAround.get(bot.id), now)) &&
           power.settled() &&
           (await power.checkFullWake())
         ) {
           // Told apart from the owner's Review now, which is always a full review.
           const pend = (from: 'change' | undefined, to: 'change' | undefined): void => {
-            runtime.lookAround.update(bot.id, (state) => ({
+            runtime.parts.bots.lookAround.update(bot.id, (state) => ({
               state:
                 state.alwaysOn?.pending === from ? withAlwaysOn(state, { pending: to }) : state,
               result: null

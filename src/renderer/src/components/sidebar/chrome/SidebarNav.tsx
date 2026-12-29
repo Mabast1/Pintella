@@ -1,5 +1,4 @@
 import { UnifiedNewButton } from './UnifiedNewButton'
-import { DeveloperModeOnly } from '@/work-mode/DeveloperModeOnly'
 import React from 'react'
 import {
   BookOpen,
@@ -19,7 +18,6 @@ import { useMobileSidebarOnboardingBadge } from './mobile-sidebar-onboarding-bad
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
 import {
   HideSidebarMenu,
   SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME,
@@ -205,9 +203,6 @@ const SidebarNav = React.memo(function SidebarNav({
       </div>
       {projectScoped ? null : (
         <>
-          <DeveloperModeOnly>
-            <SetupGuideSidebarEntry />
-          </DeveloperModeOnly>
           {showTasksButton && !appRailVisible ? (
             <React.Suspense fallback={<div className="h-8" aria-hidden="true" />}>
               <LazySidebarTaskNavButton />

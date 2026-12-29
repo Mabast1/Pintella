@@ -30,6 +30,8 @@ import {
   targetInCallerChat,
   withCallerHome
 } from './runs-in-caller-chat'
+import { isAgentCommand } from '../../callers/agent-command'
+import { refuseStartInStoppedDistro } from '../workspaces/agent-start-stopped-distro'
 import { rememberClientWrite } from '../client-writes/client-write-answers'
 import { firedWaits, hearingNotes, triggerOmissions } from './automation-trigger-omissions'
 import { withLiveBotChatTitle } from './live-bot-chat-title'
@@ -60,7 +62,7 @@ function mutationOwner(
     return expectedOwner
   }
   // Legacy clients cannot echo owner metadata, so snapshot it at the RPC boundary.
-  return context.runtime.automationOwnerPrecondition(id) ?? undefined
+  return context.runtime.parts.commands.automations.ownerPrecondition(id) ?? undefined
 }
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */
@@ -74,7 +76,7 @@ function chatOfCaller(
 /** A look-around run only reads, so it can't make or change automations. */
 function refuseFromLookAround(callerSessionId: string | undefined, context: RpcContext): void {
   const caller = chatOfCaller(callerSessionId, context)
-  if (caller && context.runtime.lookAround?.botOfLook(caller)) {
+  if (caller && context.runtime.parts.bots.lookAround?.botOfLook(caller)) {
     throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
   }
 }
@@ -93,7 +95,7 @@ export const AUTOMATION_METHODS = [
     ): Promise<Extract<RpcResultByMethod['automation.list'], AutomationListResult>> => {
       // User-facing only: internal sweeps read the unfiltered list.
       const listed = withoutWslMoveHostHeldAutomations(
-        withoutStandingAutomations(context.runtime.listAutomationsForScope(params)),
+        withoutStandingAutomations(context.runtime.parts.commands.automations.listForScope(params)),
         userDataPath
       )
       const fired = firedWaits(context.runtime, listed.automations)
@@ -122,10 +124,12 @@ export const AUTOMATION_METHODS = [
     handler: async (params, context): Promise<RpcResultByMethod['automation.show']> => {
       const { runtime } = context
       const automation = automationForClient(
-        withLiveBotChatTitle(runtime.showAutomation(params.id, params.expectedOwner)),
+        withLiveBotChatTitle(
+          runtime.parts.commands.automations.show(params.id, params.expectedOwner)
+        ),
         context
       )
-      const owner = runtime.automationOwnerPrecondition(params.id)
+      const owner = runtime.parts.commands.automations.ownerPrecondition(params.id)
       return {
         automation,
         ...(owner
@@ -153,20 +157,20 @@ export const AUTOMATION_METHODS = [
           (params.once && (waitInCallerChat || (params.bot.runsIn === 'chat' && !params.bot.chat))))
           ? await targetInCallerChat(context.runtime, caller, params.bot, Boolean(params.once))
           : params.bot
-      const bot = inChat && withCallerHome(context.runtime, caller, inChat)
+      const bot = inChat && (await withCallerHome(context.runtime, caller, inChat))
       assertBotGroupRoomAutomationCaller(bot, caller, context)
       const owned = colleagueCreateHold(caller, context, { once: params.once, routine })
       const { plugin } = context
       const input = { ...params, bot, ...owned?.held }
       const automation = plugin
-        ? await context.runtime.createAutomation(
+        ? await context.runtime.parts.commands.automations.create(
             // Provenance comes from the in-process caller only; params cannot claim it.
             { ...input, createdBy: { kind: 'plugin', pluginKey: plugin.key, name: plugin.name } },
             undefined,
             // A plugin disabled while the target resolved must not leave an automation it owns.
             plugin.assertActive
           )
-        : await context.runtime.createAutomation(input)
+        : await context.runtime.parts.commands.automations.create(input)
       recordAutomationSavedCard(caller, 'created', automation)
       return {
         automation: automationForClient(withLiveBotChatTitle(automation), context),
@@ -187,16 +191,20 @@ export const AUTOMATION_METHODS = [
       const caller = chatOfCaller(params.callerSessionId, context)
       assertBotGroupRoomAutomationCaller(params.updates.bot, caller, context)
       const expectedOwner = mutationOwner(params.id, params.expectedOwner, context)
-      const current = context.runtime.showAutomation(params.id, expectedOwner)
+      const current = context.runtime.parts.commands.automations.show(params.id, expectedOwner)
       assertNotStandingAutomation(current)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
       assertColleagueMayEdit(caller, context, current, params.updates)
-      const automation = await context.runtime.updateAutomation(params.id, params.updates, {
-        expectedOwner,
-        destination: params.destination,
-        expectedWorkspaceMode: params.expectedWorkspaceMode,
-        unchangedSince: current
-      })
+      const automation = await context.runtime.parts.commands.automations.update(
+        params.id,
+        params.updates,
+        {
+          expectedOwner,
+          destination: params.destination,
+          expectedWorkspaceMode: params.expectedWorkspaceMode,
+          unchangedSince: current
+        }
+      )
       recordAutomationSavedCard(caller, 'updated', automation)
       return {
         automation: automationForClient(withLiveBotChatTitle(automation), context),
@@ -212,7 +220,7 @@ export const AUTOMATION_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: AutomationId,
     handler: (params, context): Promise<RpcResultByMethod['automation.delete']> => {
-      assertNotStandingAutomation(context.runtime.showAutomation(params.id))
+      assertNotStandingAutomation(context.runtime.parts.commands.automations.show(params.id))
       return deleteAutomationRecordingCancelledWait(
         context.runtime,
         params.id,
@@ -229,14 +237,18 @@ export const AUTOMATION_METHODS = [
     handler: (params, context): Promise<RpcResultByMethod['automation.runNow']> =>
       rememberClientWrite('automation.runNow', params.clientWriteId, context, async () => {
         const caller = chatOfCaller(params.callerSessionId, context)
-        const automation = context.runtime.showAutomation(params.id)
+        const automation = context.runtime.parts.commands.automations.show(params.id)
         assertNotStandingAutomation(automation)
         assertWslMoveAutomationRunsHere(automation, userDataPath)
         return {
-          run: await context.runtime.runAutomationNow(
+          run: await context.runtime.parts.commands.automations.runNow(
             params.id,
             mutationOwner(params.id, params.expectedOwner, context),
-            caller ? { sessionId: caller } : undefined
+            caller ? { sessionId: caller } : undefined,
+            (await isAgentCommand(context))
+              ? (places) =>
+                  refuseStartInStoppedDistro('This automation would run in', async () => places)
+              : undefined
           )
         }
       })
@@ -251,11 +263,11 @@ export const AUTOMATION_METHODS = [
     handler: (params, context): Promise<RpcResultByMethod['automation.rerun']> =>
       rememberClientWrite('automation.rerun', params.clientWriteId, context, async () => {
         assertWslMoveAutomationRunsHere(
-          context.runtime.showAutomation(params.automationId),
+          context.runtime.parts.commands.automations.show(params.automationId),
           userDataPath
         )
         return {
-          run: await context.runtime.rerunAutomation(
+          run: await context.runtime.parts.commands.automations.rerun(
             params.automationId,
             params.runId,
             mutationOwner(params.automationId, params.expectedOwner, context)
@@ -270,7 +282,7 @@ export const AUTOMATION_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: AutomationRunRef,
     handler: async (params, context): Promise<RpcResultByMethod['automation.cancelRun']> => ({
-      run: await context.runtime.cancelAutomationRun(
+      run: await context.runtime.parts.commands.automations.cancelRun(
         params.automationId,
         params.runId,
         mutationOwner(params.automationId, params.expectedOwner, context)
@@ -290,7 +302,7 @@ export const AUTOMATION_METHODS = [
       const waitingDeps = { terminals: runtime }
       const shown = (runs: readonly AutomationRun[]) =>
         params.automationId === undefined
-          ? withoutStandingRuns(runs, runtime.listAutomationsForScope().automations)
+          ? withoutStandingRuns(runs, runtime.parts.commands.automations.listForScope().automations)
           : runs
       if (params.runId !== undefined) {
         if (!params.automationId) {
@@ -298,13 +310,17 @@ export const AUTOMATION_METHODS = [
         }
         return {
           run: await attachAutomationRunWaiting(
-            runtime.showAutomationRun(params.automationId, params.runId, params.expectedOwner),
+            runtime.parts.commands.automations.showRun(
+              params.automationId,
+              params.runId,
+              params.expectedOwner
+            ),
             waitingDeps
           )
         }
       }
       if (params.preview) {
-        const page = runtime.listAutomationRunsPage(
+        const page = runtime.parts.commands.automations.listRunsPage(
           params.automationId,
           params.expectedOwner,
           params.limit,
@@ -320,7 +336,7 @@ export const AUTOMATION_METHODS = [
         )
       }
       if (params.limit !== undefined || params.cursor !== undefined) {
-        const page = runtime.listAutomationRunsPage(
+        const page = runtime.parts.commands.automations.listRunsPage(
           params.automationId,
           params.expectedOwner,
           params.limit,
@@ -333,7 +349,9 @@ export const AUTOMATION_METHODS = [
       }
       return {
         runs: await attachAutomationRunsWaiting(
-          shown(runtime.listAutomationRuns(params.automationId, params.expectedOwner)),
+          shown(
+            runtime.parts.commands.automations.listRuns(params.automationId, params.expectedOwner)
+          ),
           waitingDeps
         )
       }

@@ -9,7 +9,7 @@ import {
 
 /** A person's own window or phone may name any chat; only the agent in one is held to its owner. */
 const fromColleague = (caller: string | undefined, context: RpcContext): boolean =>
-  !isPersonRpcCaller(context) && askedByColleague(context.runtime.bots, caller)
+  !isPersonRpcCaller(context) && askedByColleague(context.runtime.parts.bots.records, caller)
 
 /** A colleague's create held off for its owner; null for a person's or a single run. Throws a refusal. */
 export function colleagueCreateHold(

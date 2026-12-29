@@ -2,21 +2,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
-import type { RpcMethodName } from '../../../../../shared/rpc-contract/rpc-params-catalog.generated'
-import type { StandingProposalView } from '../../../../../shared/bots/standing-instruction-proposal'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { StandingStepChoice } from '../../../../../shared/bots/standing-instruction-words'
-import type { StandingListView } from '../../../../../shared/bots/standing-instruction-view'
 
-export type StandingAnswerResult = { status: string; summary?: string }
+export type StandingAnswerResult = RpcResultByMethod['bots.standing.answer']['result']
+
+type StandingRead = 'bots.standing.list' | 'bots.standing.proposal'
 
 /** Null until read, and from a host that has none of this. */
-function useHostRead<T>(
+function useHostRead<Method extends StandingRead>(
   { hostId, id }: BotRef,
-  method: RpcMethodName,
+  method: Method,
   params: { botId: string } | { id: string }
-): { value: T | null; failed: boolean; reread: () => void } {
+): { value: RpcResultByMethod[Method] | null; failed: boolean; reread: () => void } {
   const key = JSON.stringify(params)
-  const [state, setState] = useState<{ key: string; value: T | null; failed: boolean }>({
+  const [state, setState] = useState<{
+    key: string
+    value: RpcResultByMethod[Method] | null
+    failed: boolean
+  }>({
     key,
     value: null,
     failed: false
@@ -25,7 +29,7 @@ function useHostRead<T>(
   useEffect(() => {
     let current = true
     const read = (): void => {
-      void callBotRpc<T>({ hostId }, method, JSON.parse(key)).then(
+      void callBotRpc<Method>({ hostId }, method, JSON.parse(key)).then(
         (value) => current && setState({ key, value, failed: false }),
         // Keeps what it last showed: a dropped connection is not a removed instruction.
         () =>
@@ -51,15 +55,15 @@ function useHostRead<T>(
 }
 
 export const useStandingList = (bot: BotRef) =>
-  useHostRead<StandingListView>(bot, 'bots.standing.list', { botId: bot.id })
+  useHostRead(bot, 'bots.standing.list', { botId: bot.id })
 
 export const useStandingProposal = (bot: BotRef, id: string) =>
-  useHostRead<{ view: StandingProposalView | null }>(bot, 'bots.standing.proposal', { id })
+  useHostRead(bot, 'bots.standing.proposal', { id })
 
 export const confirmStanding = (
   bot: BotRef,
   params: { id: string; steps: StandingStepChoice[]; keys: Record<string, string> }
-) => callBotRpc<{ instructionId: string }>(bot, 'bots.standing.confirm', params)
+) => callBotRpc(bot, 'bots.standing.confirm', params)
 
 export const declineStanding = (bot: BotRef, id: string) =>
   callBotRpc(bot, 'bots.standing.decline', { id })
@@ -84,5 +88,4 @@ export const answerStanding = (
   key: string,
   answer: 'do' | 'skip',
   edited: Record<string, string> = {}
-) =>
-  callBotRpc<{ result: StandingAnswerResult }>(bot, 'bots.standing.answer', { key, answer, edited })
+) => callBotRpc(bot, 'bots.standing.answer', { key, answer, edited })

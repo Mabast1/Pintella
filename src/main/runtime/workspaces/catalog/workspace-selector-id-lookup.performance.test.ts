@@ -15,6 +15,9 @@ import { setWorktreeCatalogRouteResolver } from '../../../workspaces/catalog/rep
 import { partialRuntimeStore } from '../../construction/test-context/runtime-store-partial-fixture'
 import { OrcaRuntimeService } from '../../orca-runtime'
 
+// The app icon's paths are read as its module loads.
+vi.mock('electron', () => ({ app: { isPackaged: false } }))
+
 const { scanLocalRepoWorktreesForResolution } = vi.hoisted(() => ({
   scanLocalRepoWorktreesForResolution: vi.fn()
 }))

@@ -12,8 +12,8 @@ export async function reconcileStandingInstructionsOnce(
   }
   reconciled.add(runtime)
   if (
-    runtime.standing.store.all().length === 0 &&
-    !runtime.listAutomationsForScope().automations.some(isStandingAutomation)
+    runtime.parts.bots.standing.store.all().length === 0 &&
+    !runtime.parts.commands.automations.listForScope().automations.some(isStandingAutomation)
   ) {
     return
   }

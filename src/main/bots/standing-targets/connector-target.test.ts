@@ -11,7 +11,7 @@ function slack(answer: Awaited<ReturnType<ConnectorCloud['call']>>) {
   const call = vi.fn(async (_path: string, _body: unknown) => answer)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the target calls only these two.
   const cloud = { call, cloudFeatures: () => new Set(['actions']) } as unknown as ConnectorCloud
-  return { call, deps: { cloud: () => cloud, runtime: {} } }
+  return { call, deps: { cloud: () => cloud, runtime: { parts: { bots: {} } } } }
 }
 
 it("posts as the colleague, never as the owner's own words", async () => {

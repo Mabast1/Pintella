@@ -65,9 +65,10 @@ function hostReads(runtime: OrcaRuntimeService): KnowledgeCallerReads {
   return {
     ready: orchestrationDbClassLoading,
     tokenCaller: (botToken, pairedDeviceId) => botOfToken(runtime, botToken, pairedDeviceId),
-    chatBot: (sessionId) => botOfSession(runtime.bots, sessionId),
+    chatBot: (sessionId) => botOfSession(runtime.parts.bots.records, sessionId),
     backgroundRunBot: (sessionId) =>
-      runtime.lookAround.botOfLook(sessionId) ?? runtime.lookAround.botOfTidyUp(sessionId),
+      runtime.parts.bots.lookAround.botOfLook(sessionId) ??
+      runtime.parts.bots.lookAround.botOfTidyUp(sessionId),
     chatActsFor: (sessionId) =>
       readBotConversationActsFor(
         runtime,

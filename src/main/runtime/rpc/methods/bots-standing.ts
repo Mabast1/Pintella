@@ -42,16 +42,16 @@ function personOnly(context: RpcContext): void {
 /** The colleague whose own chat this is; a background run has no say in what runs next. */
 function callingBot(callerSessionId: string | undefined, context: RpcContext): Bot {
   const { runtime, pairedDeviceId } = context
-  runtime.bots.assertEnabled()
+  runtime.parts.bots.records.assertEnabled()
   // A session id names a chat only on its own host.
   const bot =
     callerSessionId && pairedDeviceId === undefined
-      ? botOfSession(runtime.bots, callerSessionId)
+      ? botOfSession(runtime.parts.bots.records, callerSessionId)
       : null
   if (!bot || !callerSessionId) {
     throw new InvalidArgumentError('Run this from a colleague’s chat.')
   }
-  if (runtime.lookAround.botOfLook(callerSessionId)) {
+  if (runtime.parts.bots.lookAround.botOfLook(callerSessionId)) {
     throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
   }
   return bot
@@ -139,7 +139,7 @@ export const BOT_STANDING_METHODS = [
             changes
               ? 'Nothing changes until they press Save change.'
               : 'Nothing runs until they press Turn on.',
-            ...(changes && context.runtime.standing.store.get(changes)?.enabled === false
+            ...(changes && context.runtime.parts.bots.standing.store.get(changes)?.enabled === false
               ? [
                   'It is paused, and saving does not start it: say that they turn it on in Activity.'
                 ]
@@ -158,13 +158,15 @@ export const BOT_STANDING_METHODS = [
     handler: async ({ id }, context): Promise<{ view: StandingProposalView | null }> => {
       personOnly(context)
       const { runtime } = context
-      const proposal = runtime.standing.proposals.get(id)
+      const proposal = runtime.parts.bots.standing.proposals.get(id)
       if (!proposal) {
         return { view: null }
       }
       const desk = standingDeskOf(runtime)
       const instructionId = proposal.instructionId ?? proposal.changes
-      const instruction = instructionId ? runtime.standing.store.get(instructionId) : undefined
+      const instruction = instructionId
+        ? runtime.parts.bots.standing.store.get(instructionId)
+        : undefined
       const hookId = proposal.instructionId
         ? standingListOf(runtime, proposal.botId).instructions.find(
             (entry) => entry.id === proposal.instructionId
@@ -231,7 +233,7 @@ export const BOT_STANDING_METHODS = [
         if (!isPersonRpcCaller(context)) {
           // Stopping is always safe; starting again is the owner's.
           const bot = callingBot(callerSessionId, context)
-          if (enabled || context.runtime.standing.store.get(id)?.botId !== bot.id) {
+          if (enabled || context.runtime.parts.bots.standing.store.get(id)?.botId !== bot.id) {
             throw new InvalidArgumentError(PERSON_ONLY)
           }
         }

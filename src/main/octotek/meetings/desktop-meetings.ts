@@ -238,7 +238,7 @@ export function startMeetingsInBackground(): void {
     // A colleague made or synced here while the app runs reaches its calls' lookups right away.
     // Bot writes come in bursts: one check after they settle.
     let settle: ReturnType<typeof setTimeout> | null = null
-    state.core.runtime?.onBotsWritten(() => {
+    state.core.runtime?.parts.bots.onBotsWritten(() => {
       if (settle) {
         clearTimeout(settle)
       }
