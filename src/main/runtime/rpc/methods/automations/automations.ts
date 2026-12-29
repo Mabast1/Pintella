@@ -157,7 +157,7 @@ export const AUTOMATION_METHODS = [
           (params.once && (waitInCallerChat || (params.bot.runsIn === 'chat' && !params.bot.chat))))
           ? await targetInCallerChat(context.runtime, caller, params.bot, Boolean(params.once))
           : params.bot
-      const bot = inChat && withCallerHome(context.runtime, caller, inChat)
+      const bot = inChat && (await withCallerHome(context.runtime, caller, inChat))
       assertBotGroupRoomAutomationCaller(bot, caller, context)
       const owned = colleagueCreateHold(caller, context, { once: params.once, routine })
       const { plugin } = context
