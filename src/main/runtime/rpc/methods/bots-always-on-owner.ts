@@ -12,7 +12,7 @@ import { readProjectIntent, saveProjectIntent } from '../../../bots/bot-project-
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
 function requireBot(context: RpcContext, botId: string): void {
-  if (!context.runtime.bots.list().some((bot) => bot.id === botId)) {
+  if (!context.runtime.parts.bots.records.list().some((bot) => bot.id === botId)) {
     throw new InvalidArgumentError('bot_not_found')
   }
 }
@@ -26,7 +26,7 @@ export const BOT_ALWAYS_ON_OWNER_METHODS = [
     params: BotOwnerBriefSet,
     handler: (params, context) => {
       requireBot(context, params.botId)
-      context.runtime.lookAround.update(params.botId, (state) => ({
+      context.runtime.parts.bots.lookAround.update(params.botId, (state) => ({
         state: withOwnerBrief(state, params.text),
         result: null
       }))
@@ -41,7 +41,7 @@ export const BOT_ALWAYS_ON_OWNER_METHODS = [
     params: BotInsightDismissReason,
     handler: (params, context) => {
       requireBot(context, params.botId)
-      const noted = context.runtime.lookAround.update(params.botId, (state) => {
+      const noted = context.runtime.parts.bots.lookAround.update(params.botId, (state) => {
         const next = noteDismissReason(state, params.suggestionId, params.reason)
         return { state: next ?? state, result: next !== null }
       })

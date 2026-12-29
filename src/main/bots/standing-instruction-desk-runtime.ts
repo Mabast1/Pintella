@@ -21,15 +21,15 @@ export function standingDeskOf(runtime: OrcaRuntimeService): StandingInstruction
   }
   const { targetDeps } = standingInstructionsOf(runtime)
   const desk = new StandingInstructionDesk({
-    records: runtime.standing,
-    proposals: runtime.standing.proposals,
+    records: runtime.parts.bots.standing,
+    proposals: runtime.parts.bots.standing.proposals,
     automations: {
-      automations: () => runtime.listAutomationsForScope().automations,
-      createAutomation: (...args) => runtime.createAutomation(...args),
-      updateAutomation: (...args) => runtime.updateAutomation(...args),
-      deleteAutomation: (...args) => runtime.deleteAutomation(...args)
+      automations: () => runtime.parts.commands.automations.listForScope().automations,
+      createAutomation: (...args) => runtime.parts.commands.automations.create(...args),
+      updateAutomation: (...args) => runtime.parts.commands.automations.update(...args),
+      deleteAutomation: (...args) => runtime.parts.commands.automations.delete(...args)
     },
-    bot: (botId) => runtime.bots.list().find(({ id }) => id === botId) ?? null,
+    bot: (botId) => runtime.parts.bots.records.list().find(({ id }) => id === botId) ?? null,
     termsOf: (...args) => standingTermsOf(targetDeps, ...args),
     tryNow: (...args) => tryNow(runtime, ...args),
     now: Date.now
@@ -49,7 +49,7 @@ async function tryNow(
   automation: Automation
 ): Promise<void> {
   if (watch.kind === 'schedule') {
-    await runtime.runAutomationNow(automation.id)
+    await runtime.parts.commands.automations.runNow(automation.id)
     return
   }
   const {
@@ -91,7 +91,7 @@ async function tryNow(
   if (!mail) {
     throw new StandingDeskRefused('No email in your inbox matches it yet.')
   }
-  await runtime.runAutomationForEvent(automation.id, {
+  await runtime.parts.commands.automations.runForEvent(automation.id, {
     triggerId: target.rule.id,
     source: 'gmail',
     event: 'new_email',
@@ -105,7 +105,7 @@ async function tryNow(
 }
 
 export function standingListOf(runtime: OrcaRuntimeService, botId: string): StandingListView {
-  const { store, log } = runtime.standing
+  const { store, log } = runtime.parts.bots.standing
   const desk = standingDeskOf(runtime)
   const instructions = store.list(botId)
   const mine = new Set(instructions.map(({ id }) => id))

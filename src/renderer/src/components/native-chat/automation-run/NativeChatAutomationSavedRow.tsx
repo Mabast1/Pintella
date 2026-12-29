@@ -1,3 +1,4 @@
+import { useChatMemberReason } from '@/lib/bots/use-bot-member-limit'
 import { useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -85,7 +86,9 @@ export function NativeChatAutomationSavedRow({
   const [enabledNow, setEnabledNow] = useState(automation.enabled)
   const toggle = useRef<HTMLButtonElement>(null)
   const wording = useAutomationRunWording(automation)
-  const hookId = automationHookId(automation)
+  const memberReason = useChatMemberReason()
+  // A Member reads what was saved, not its address or its live settings.
+  const hookId = memberReason ? null : automationHookId(automation)
   const botName = useBotForChat(owner)?.name ?? webhookUnknownBotName()
   const when = botAutomationWhen(automation)
   const facts = [
@@ -134,7 +137,7 @@ export function NativeChatAutomationSavedRow({
       >
         <>
           <p className={ROW_NOTE}>{facts.join(' · ')}</p>
-          {open ? (
+          {open && !memberReason ? (
             <NativeChatAutomationCardDetails
               automationId={automation.id}
               environmentId={
@@ -144,21 +147,23 @@ export function NativeChatAutomationSavedRow({
               onEditInChat={owner ? () => draftChangeInChat(owner, automation.name) : null}
             />
           ) : null}
-          <div className="mt-2">
-            <button
-              type="button"
-              className={RUN_LINK_BUTTON}
-              onClick={() =>
-                openBotAutomation(
-                  getRuntimeTargetHostId(owner?.target ?? { kind: 'local' }),
-                  automation.id,
-                  null
-                )
-              }
-            >
-              {wording.say('openAutomation')}
-            </button>
-          </div>
+          {memberReason ? null : (
+            <div className="mt-2">
+              <button
+                type="button"
+                className={RUN_LINK_BUTTON}
+                onClick={() =>
+                  openBotAutomation(
+                    getRuntimeTargetHostId(owner?.target ?? { kind: 'local' }),
+                    automation.id,
+                    null
+                  )
+                }
+              >
+                {wording.say('openAutomation')}
+              </button>
+            </div>
+          )}
         </>
       </NativeChatAutomationRowFrame>
       {webhook ? <div className="mt-2">{webhook}</div> : null}

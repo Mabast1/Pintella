@@ -12,6 +12,7 @@ import {
 } from '../../../../../shared/bots/look-around/bot-look-around'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import type { BotAutomationCardRow } from '../automations/bot-automation-card'
+import { botMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
 import { openBotSettings } from '@/lib/bots/settings/bot-settings-open'
 import { everyText, ranText, upcomingAt } from '../automations/bot-upcoming-copy'
 import {
@@ -28,7 +29,7 @@ import { usageLimitStopTip } from '../core/BotUsageLimitMark'
 import { useBotUsageLimitStops, type BotUsageLimitStop } from '../core/use-bot-usage-limit-stops'
 import {
   ICON,
-  paused,
+  pausedState,
   pauseResume,
   PauseResumeButton,
   updateBotReporting
@@ -63,8 +64,10 @@ export function LookAroundRow({
   const { looking, lookNowClicked } = useLooking(bot, state ?? NOT_LOOKED)
   // Its last look stopped on the usage limit: the stop says so in place of Failed.
   const stop = useLastLookStop(bot, looking ? undefined : state?.lastSessionId)
-  const rowState: BotRowState | null = !setting.on
-    ? paused(t)
+  // A look already running outlasts its bot's pause.
+  const stopped = pausedState(t, setting.on, bot.paused && !looking ? bot : null)
+  const rowState: BotRowState | null = stopped
+    ? stopped
     : looking
       ? {
           kind: 'running',
@@ -88,11 +91,12 @@ export function LookAroundRow({
   if (folded && !isBotRowTrouble(rowState)) {
     return null
   }
+  const canChange = botMemberReason(bot) === null
   const every = everyText(setting)
-  const dueNow = setting.on && !looking && state?.dueNow === true
+  const dueNow = !stopped && !looking && state?.dueNow === true
   // Due or looking, its next is the panel's clock standing in until the host says: no time to say.
   // A review also starts when the project changes, so a clock time would promise too little.
-  const nextAt = setting.on && !looking && !reviews && state?.dueNow !== true ? row.nextAt : null
+  const nextAt = !stopped && !looking && !reviews && state?.dueNow !== true ? row.nextAt : null
   const name = reviews
     ? t('settings.bots.alwaysOn.title', 'Always on')
     : t('settings.bots.lookAround.title', 'Look around')
@@ -116,7 +120,7 @@ export function LookAroundRow({
       icon={<BotRowStateIcon state={rowState} kind={<Eye className={ICON} />} />}
       title={name}
       state={rowState?.label}
-      dimmed={!setting.on}
+      dimmed={stopped !== null}
       next={nextAt === null ? null : { at: nextAt, now }}
       card={{
         state: dueNow ? { kind: 'note', label: t('bots.upcoming.dueNow', 'Due now') } : rowState,
@@ -137,19 +141,21 @@ export function LookAroundRow({
           ...(state?.lastLookedAt ? [{ text: ranText(state.lastLookedAt, now) }] : [])
         ]
       }}
-      onOpen={() => openBotSettings(bot, 'look-around')}
+      onOpen={canChange ? settings.onSelect : undefined}
       actionsShown={looking}
       actions={
-        <>
-          {setting.on ? (
-            <BotRowIconButton label={lookNow.label} disabled={looking} onClick={lookNowClicked}>
-              {looking ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-            </BotRowIconButton>
-          ) : (
-            <PauseResumeButton item={toggle} />
-          )}
-          <BotRowMoreMenu groups={[setting.on ? [lookNow, toggle] : [toggle], [settings]]} />
-        </>
+        canChange ? (
+          <>
+            {setting.on ? (
+              <BotRowIconButton label={lookNow.label} disabled={looking} onClick={lookNowClicked}>
+                {looking ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+              </BotRowIconButton>
+            ) : (
+              <PauseResumeButton item={toggle} />
+            )}
+            <BotRowMoreMenu groups={[setting.on ? [lookNow, toggle] : [toggle], [settings]]} />
+          </>
+        ) : undefined
       }
     />
   )

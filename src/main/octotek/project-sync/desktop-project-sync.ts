@@ -10,7 +10,7 @@ import { addLocalRepoFromPath } from '../../ipc/repos/local-repo-registration'
 import {
   notifyReposChanged,
   onReposChangedInMain
-} from '../../ipc/repos/repos-changed-notification'
+} from '../../runtime/events/repos-changed-notification'
 import { mainWindow } from '../../window/app-window-registry'
 import { OctotekProjectSync } from './project-sync-host'
 

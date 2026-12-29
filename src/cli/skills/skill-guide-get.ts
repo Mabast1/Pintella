@@ -1,5 +1,5 @@
 import { BOT_NOTED_GUIDES, botGuideNote } from '#shared/bots/settings/bot-work-choice-texts'
-import { BOT_WORK_CHOICE_DEFAULTS } from '#shared/bots/settings/bot-work-choices'
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { readCallerBot } from '../bots/caller-bot'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -145,12 +145,12 @@ async function withBotNote(
 ): Promise<string> {
   const noted = topics.some((topic) => BOT_NOTED_GUIDES.has(topic))
   const choices = noted ? (await readCallerBot(ctx.client))?.choices : undefined
-  const note = botGuideNote(choices ?? BOT_WORK_CHOICE_DEFAULTS, topics)
+  const note = botGuideNote(choices ?? null, topics)
   if (!note) {
     return markdown
   }
   const [frontmatter = ''] = FRONTMATTER.exec(markdown) ?? []
-  return `${frontmatter}${note}\n\n${markdown.slice(frontmatter.length)}`
+  return `${frontmatter}${brandAgentProse(note)}\n\n${markdown.slice(frontmatter.length)}`
 }
 
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n+/

@@ -45,7 +45,7 @@ function callerOf(
 }
 
 function botById(context: RpcContext, botId: string): Bot {
-  const bot = context.runtime.bots.list().find((entry) => entry.id === botId)
+  const bot = context.runtime.parts.bots.records.list().find((entry) => entry.id === botId)
   if (!bot) {
     throw new InvalidArgumentError('bot_not_found')
   }
@@ -55,7 +55,7 @@ function botById(context: RpcContext, botId: string): Bot {
 /** The caller is this bot's Always on review and it is still running: only that may write what
  *  later reviews read, or close an insight. */
 function reviewRunning(context: RpcContext, botId: string, caller: string): boolean {
-  const state = context.runtime.lookAround.get(botId)
+  const state = context.runtime.parts.bots.lookAround.get(botId)
   return (
     state.alwaysOn?.reviewSession === caller &&
     state.runs.some((run) => run.sessionId === caller && run.endedAt === undefined) &&
@@ -82,16 +82,16 @@ export function lookAroundChangeText(before: BotLookAround, after: BotLookAround
 
 async function setLookAround(params: BotLookAroundSetParams, context: RpcContext) {
   const { runtime } = context
-  runtime.bots.assertEnabled()
+  runtime.parts.bots.records.assertEnabled()
   const caller = callerOf(params.callerSessionId, context)
   // A look itself only reads, so it can't widen or turn off what it is.
-  if (caller && runtime.lookAround.botOfLook(caller)) {
+  if (caller && runtime.parts.bots.lookAround.botOfLook(caller)) {
     throw new InvalidArgumentError('Looking around can only read.')
   }
   const bot = params.botId
     ? botById(context, params.botId)
     : caller
-      ? botOfSession(runtime.bots, caller)
+      ? botOfSession(runtime.parts.bots.records, caller)
       : null
   if (!bot) {
     throw new InvalidArgumentError('Name the bot with --bot, or run this from the bot’s chat.')
@@ -102,7 +102,7 @@ async function setLookAround(params: BotLookAroundSetParams, context: RpcContext
   const { on, every, weekdaysOnly, focus } = params
   // Read as saved, inside the update queue, so an owner's edit in Settings is not undone.
   let before = botLookAround(bot)
-  const saved = await runtime.bots.update(bot.id, (current) => {
+  const saved = await runtime.parts.bots.records.update(bot.id, (current) => {
     before = botLookAround(current)
     return { lookAround: { on, every, weekdaysOnly, focus } }
   })
@@ -121,7 +121,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     handler: (params, context) => {
       const { callerSessionId, ...input } = params
       const outcome = suggestFromLook(
-        context.runtime.lookAround,
+        context.runtime.parts.bots.lookAround,
         callerOf(callerSessionId, context) ?? '',
         input
       )
@@ -140,7 +140,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     handler: (params, context) => {
       const { runtime } = context
       const caller = callerOf(params.callerSessionId, context)
-      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      const botId = caller ? runtime.parts.bots.lookAround.botOfLook(caller) : null
       if (!caller || !botId) {
         throw new InvalidArgumentError('Only an Always on review can save the expert brief.')
       }
@@ -152,7 +152,7 @@ export const BOT_LOOK_AROUND_METHODS = [
           'The brief looks like it contains a credential. Leave secrets out.'
         )
       }
-      runtime.lookAround.update(botId, (state) => ({
+      runtime.parts.bots.lookAround.update(botId, (state) => ({
         state: withAlwaysOn(state, { brief: params.text }),
         result: null
       }))
@@ -168,11 +168,11 @@ export const BOT_LOOK_AROUND_METHODS = [
     handler: (params, context) => {
       const { runtime } = context
       const caller = callerOf(params.callerSessionId, context)
-      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      const botId = caller ? runtime.parts.bots.lookAround.botOfLook(caller) : null
       if (!caller || !botId || !reviewRunning(context, botId, caller)) {
         throw new InvalidArgumentError('Only an Always on review can close an insight.')
       }
-      const closed = runtime.lookAround.update(botId, (state) => {
+      const closed = runtime.parts.bots.lookAround.update(botId, (state) => {
         const next = closeInsight(state, params.title, Date.now())
         return { state: next ?? state, result: next !== null }
       })
@@ -191,11 +191,11 @@ export const BOT_LOOK_AROUND_METHODS = [
     handler: (params, context) => {
       const { runtime } = context
       const caller = callerOf(params.callerSessionId, context)
-      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      const botId = caller ? runtime.parts.bots.lookAround.botOfLook(caller) : null
       if (!caller || !botId || !reviewRunning(context, botId, caller)) {
         throw new InvalidArgumentError('Only an Always on review can ask for a full review.')
       }
-      runtime.lookAround.update(botId, (state) => ({
+      runtime.parts.bots.lookAround.update(botId, (state) => ({
         state: withAlwaysOn(state, { pending: 'full' }),
         result: null
       }))
@@ -210,7 +210,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     params: BotSuggestionAct,
     handler: (params, context) => {
       botById(context, params.botId)
-      const outcome = context.runtime.lookAround.update(params.botId, (state) => {
+      const outcome = context.runtime.parts.bots.lookAround.update(params.botId, (state) => {
         const next = resolve(state, params.suggestionId, 'started', Date.now())
         return { state: next.state, result: next.outcome }
       })
@@ -229,7 +229,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     params: BotSuggestionAct,
     handler: (params, context) => {
       botById(context, params.botId)
-      const outcome = context.runtime.lookAround.update(params.botId, (state) => {
+      const outcome = context.runtime.parts.bots.lookAround.update(params.botId, (state) => {
         const next = resolve(state, params.suggestionId, 'dismissed', Date.now())
         return { state: next.state, result: next.outcome }
       })
@@ -246,7 +246,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: BotLookNow,
     handler: (params, context) => {
-      context.runtime.bots.assertEnabled()
+      context.runtime.parts.bots.records.assertEnabled()
       const outcome = runtimeLookAroundRunner(context.runtime).lookNow(params.botId)
       if ('refused' in outcome) {
         throw new InvalidArgumentError(`look_now_${outcome.refused}`)
@@ -262,7 +262,11 @@ export const BOT_LOOK_AROUND_METHODS = [
     params: null,
     // Each bot's new Up next count, for its sidebar dot and Activity tab.
     handler: (_params, { runtime }) => ({
-      unseen: upNextUnseenByBot(runtime.lookAround, runtime.bots.list(), Date.now())
+      unseen: upNextUnseenByBot(
+        runtime.parts.bots.lookAround,
+        runtime.parts.bots.records.list(),
+        Date.now()
+      )
     })
   }),
   defineMethod({
@@ -273,7 +277,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     params: BotUpNextSeen,
     handler: (params, context) => {
       botById(context, params.botId)
-      context.runtime.lookAround.update(params.botId, (state) => ({
+      context.runtime.parts.bots.lookAround.update(params.botId, (state) => ({
         state: markUpNextSeen(state, Date.now()),
         result: null
       }))

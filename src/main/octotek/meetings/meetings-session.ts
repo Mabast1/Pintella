@@ -137,7 +137,7 @@ export function meetings(): MeetingsClient {
 }
 
 export function bots(): Bot[] {
-  return state.core.runtime?.bots.list() ?? []
+  return state.core.runtime?.parts.bots.records.list() ?? []
 }
 
 export function localBot(botId: string): Bot | undefined {

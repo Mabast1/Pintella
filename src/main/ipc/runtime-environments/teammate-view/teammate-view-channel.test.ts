@@ -60,8 +60,7 @@ const listeners = vi.hoisted(() => new Map<string, (...args: unknown[]) => void>
 const windowByContents = vi.hoisted(
   () => new WeakMap<WindowContentsRef, { webContents: WindowContentsRef }>()
 )
-vi.mock('electron', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+vi.mock('electron', () => ({
   app: { isPackaged: false },
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
@@ -269,7 +268,7 @@ it('opens no view for a stranger, a declined share, an agent hosted elsewhere or
   const declined = SHARED.shares.map((share) =>
     share.accountId === TEAMMATE.accountId ? { ...share, declinedAt: 2 } : share
   )
-  await r.runtime.bots.update(TEAMMATE.botId, () => ({ shares: declined }))
+  await r.runtime.parts.bots.records.update(TEAMMATE.botId, () => ({ shares: declined }))
 
   expect(open.closed()).toBe(true)
   expect(await view.call('session.tabs.list', { worktree: view.worktree })).toMatchObject(refused)
@@ -358,7 +357,7 @@ it('stamps what the owner types in a teammate’s workspace as his own', () => {
   const view = {
     caller: { kind: 'paired-device' as const, deviceId: 'owner-view:k' },
     callerScope: { kind: 'bot-share' as const, ...TEAMMATE, viewedBy: 'owner' as const },
-    runtime: {}
+    runtime: { parts: { host: { pairedDeviceAccount: () => null }, bots: {} } }
   }
   const typedBy = typedByOf(view)
 
@@ -370,7 +369,7 @@ it('stamps what the owner types in a teammate’s workspace as his own', () => {
   const fromDevice = typedByOf({
     caller: { kind: 'paired-device', deviceId: viewer.pairedDeviceId },
     callerScope: viewer.callerScope,
-    runtime: {}
+    runtime: { parts: { host: { pairedDeviceAccount: () => null }, bots: {} } }
   })
   expect(fromDevice).toEqual({ by: 'device', deviceId: 'owner-laptop', own: true })
   expect(botMessageTypist(SHARED, fromDevice)).toBe('owner')

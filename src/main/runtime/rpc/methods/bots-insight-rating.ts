@@ -11,10 +11,10 @@ export const BOT_INSIGHT_RATING_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: BotInsightRate,
     handler: (params, context) => {
-      if (!context.runtime.bots.list().some((bot) => bot.id === params.botId)) {
+      if (!context.runtime.parts.bots.records.list().some((bot) => bot.id === params.botId)) {
         throw new InvalidArgumentError('bot_not_found')
       }
-      const rated = context.runtime.lookAround.update(params.botId, (state) => {
+      const rated = context.runtime.parts.bots.lookAround.update(params.botId, (state) => {
         const next = rateInsight(
           state,
           params.suggestionId,

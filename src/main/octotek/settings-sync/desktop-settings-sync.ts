@@ -156,7 +156,7 @@ function startColleagueSync(): void {
     statePath: colleagueSyncStatePath(app.getPath('userData')),
     fetch: (url, init) => mainSessionFetch(url, init),
     host: colleagueHost({
-      bots: () => state.core.runtime?.bots ?? null,
+      bots: () => state.core.runtime?.parts.bots.records ?? null,
       botsRoot: () => botsRootFolder(),
       filesystem: localBotHomeFilesystem,
       shrinkPng: shrinkAvatarPng
@@ -175,7 +175,7 @@ function startColleagueSync(): void {
     if (unsubscribe || !runtime) {
       return
     }
-    unsubscribe = runtime.onBotsWritten(() => {
+    unsubscribe = runtime.parts.bots.onBotsWritten(() => {
       if (changeTimer) {
         clearTimeout(changeTimer)
       }

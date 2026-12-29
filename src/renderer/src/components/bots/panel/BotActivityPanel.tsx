@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Collapse } from '@/components/ui/collapse'
+import { Collapse, CollapsePresence } from '@/components/ui/collapse'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { botRefKey } from '@/lib/bot-hosts'
@@ -65,8 +65,7 @@ import {
   botItemPersonMark,
   botPersonPick,
   botItemsWhoseOfPick,
-  botPickedOther,
-  type BotChatPersonPick
+  botPickedOther
 } from '../../../../../shared/bots/chats/bot-chat-people'
 import { useBotPeoplePick } from '../access/BotPersonPickItems'
 import { BotItemsSection } from '../items/list/BotItemsSection'
@@ -76,7 +75,7 @@ import { BotItemPane } from '../items/BotItemPane'
 import { hasPendingBotItemOpenRequest, useBotItemOpenRequest } from '../items/opening/bot-item-open'
 import { botItemWalkReturnRow } from '../../../../../shared/bots/items/bot-item-walk'
 import { useBotItems } from '../items/list/use-bot-items'
-import { useBotItemsFilter } from '../items/list/use-bot-items-filter'
+import { useBotItemsFilter, useBotPersonFilter } from '../items/list/use-bot-items-filter'
 import { useBotItemsHeldView } from '../items/list/use-bot-items-held-view'
 import { useBotItemsSeenMark, useMarkBotItemsOpened } from '../items/list/use-bot-items-seen-mark'
 import {
@@ -188,7 +187,7 @@ function BotActivityTab({
   }
   // Whose items, per screen: a shared bot opens on the viewer's own, the owner's or a teammate's.
   const entries = useBotPeoplePick(bot)
-  const [picked, setPicked] = useState<BotChatPersonPick | null>(null)
+  const [picked, setPicked] = useBotPersonFilter(botRefKey(bot))
   const pick = botPersonPick(entries, picked)
   const personPick: BotItemsPeople | null = entries
     ? {
@@ -330,10 +329,6 @@ function BotActivityTab({
   }
   const teammate = botPickedOther(shownPick, entries)?.label ?? null
   const hasFilterChips = Boolean(list.read && (filter.needsYou || teammate))
-  const [renderedChips, setRenderedChips] = useState({ filter, pick: shownPick })
-  if (hasFilterChips && (renderedChips.filter !== filter || renderedChips.pick !== shownPick)) {
-    setRenderedChips({ filter, pick: shownPick })
-  }
   if (openUid && !coldOffline) {
     return (
       <BotItemPane
@@ -395,16 +390,19 @@ function BotActivityTab({
         disabled={offline}
         className={`contents ${search.open ? BOT_PANEL_STICKY_HEADER_SEARCH_CLEARANCE : BOT_PANEL_STICKY_HEADER_CLEARANCE}`}
       >
-        <div className="flex flex-col">
-          <Collapse open={hasFilterChips}>
-            <div className="pb-3.5">
-              <BotItemsFilterChips
-                filter={renderedChips.filter}
-                onFilter={setFilter}
-                people={personPick && { ...personPick, pick: renderedChips.pick }}
-              />
-            </div>
-          </Collapse>
+        {/* Each notice pads its own bottom, so this adds no gap while empty. */}
+        <div className="-mb-3.5 flex flex-col">
+          <CollapsePresence value={hasFilterChips ? filter : null}>
+            {(shownFilter) => (
+              <div className="pb-3.5">
+                <BotItemsFilterChips
+                  filter={shownFilter}
+                  onFilter={setFilter}
+                  people={personPick && { ...personPick, pick: shownPick }}
+                />
+              </div>
+            )}
+          </CollapsePresence>
           <Collapse open={Boolean(list.read && shownRead.refreshFailed)}>
             <div className="pb-3.5">
               <BotItemsReadFailed stale onRetry={shownRead.retry} />
@@ -413,32 +411,32 @@ function BotActivityTab({
           <div className="flex flex-col gap-3.5 pb-3.5 empty:hidden">
             {readOnly || search.searching ? null : <StandingWaitingSection bot={bot} />}
           </div>
-          {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
-          <BotItemsSection
-            bot={bot}
-            list={isHeld ? { ...list, loadMoreClosed: null } : list}
-            listKey={`${botRefKey(bot)}:${botItemsWhoseOfPick(shownPick, bot)}`}
-            seenEventId={seenAtOpen}
-            filter={filter}
-            onFilter={setFilter}
-            now={clock}
-            focusUid={returnTo}
-            onOpen={openListed}
-            botRead={shownRead}
-            asks={asks}
-            offline={offline}
-            focusFallback={scroll}
-            scroller={scroll}
-            personMark={personMark}
-            teammate={teammate}
-            search={{
-              query: search.query,
-              result: search.result,
-              enterTargetUid: search.firstMatch?.uid ?? null,
-              onClear: () => search.dismiss(true)
-            }}
-          />
         </div>
+        {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
+        <BotItemsSection
+          bot={bot}
+          list={isHeld ? { ...list, loadMoreClosed: null } : list}
+          listKey={`${botRefKey(bot)}:${botItemsWhoseOfPick(shownPick, bot)}`}
+          seenEventId={seenAtOpen}
+          filter={filter}
+          onFilter={setFilter}
+          now={clock}
+          focusUid={returnTo}
+          onOpen={openListed}
+          botRead={shownRead}
+          asks={asks}
+          offline={offline}
+          focusFallback={scroll}
+          scroller={scroll}
+          personMark={personMark}
+          teammate={teammate}
+          search={{
+            query: search.query,
+            result: search.result,
+            enterTargetUid: search.firstMatch?.uid ?? null,
+            onClear: () => search.dismiss(true)
+          }}
+        />
         {!search.searching ? (
           <>
             <BotProjectContextChip

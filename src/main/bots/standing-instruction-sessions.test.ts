@@ -26,7 +26,7 @@ it('keeps a run without tools after a restart, when its chat holds words from st
 it("refuses every command from a run, and none from the colleague's other chats", () => {
   const runs = sessions()
   runs.begin('run-1', 'b1')
-  const runtime = { lookAround: lookAround(runs) }
+  const runtime = { parts: { bots: { lookAround: lookAround(runs) } } }
   const call = (agentSessionId: string) => () =>
     assertLookAroundMayCall(
       runtime,

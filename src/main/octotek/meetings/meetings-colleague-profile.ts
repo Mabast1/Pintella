@@ -109,7 +109,7 @@ async function characterOf(botId: string, look: string): Promise<Buffer | null> 
 }
 
 async function colleaguePicture(bot: Bot): Promise<Buffer | null> {
-  const controller = state.core.runtime?.bots
+  const controller = state.core.runtime?.parts.bots.records
   if (!controller) {
     return null
   }

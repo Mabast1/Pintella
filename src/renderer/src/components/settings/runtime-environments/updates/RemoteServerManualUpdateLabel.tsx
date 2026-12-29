@@ -13,7 +13,7 @@ import {
 } from './RemoteServerUpdateStatus'
 import { showsExternalLink } from '../../../../../../shared/branding/upstream-links'
 
-const MANUAL_UPDATE_STEPS_URL =
+export const MANUAL_UPDATE_STEPS_URL =
   'https://orca.dev/docs/remote-servers#install-only-the-server-on-linux'
 // OctoTEK: Orca's docs site is never linked; the help text stands on its own.
 const SHOWS_MANUAL_UPDATE_STEPS = showsExternalLink(MANUAL_UPDATE_STEPS_URL)

@@ -1797,7 +1797,7 @@
 
 @keyframes mp-term-blink {
   to {
-    background: transparent;
+    opacity: 0;
   }
 }
 

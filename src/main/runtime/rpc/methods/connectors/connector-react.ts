@@ -51,12 +51,12 @@ export const CONNECTOR_REACT_METHOD = defineMethod({
     if (textOnly) {
       throw textOnly
     }
-    const { turn, conversation } = runtime.bots.enabled()
+    const { turn, conversation } = runtime.parts.bots.records.enabled()
       ? await readBotTurn(runtime, runtime.parts.orchestration.getOrchestrationDb(), sessionId)
       : { turn: null, conversation: null }
     // A bot's own chat in the app: the chat reads the reaction from this command and shows it on
     // the person's message, so there is nothing to send.
-    if (runtime.bots.enabled() && !conversation) {
+    if (runtime.parts.bots.records.enabled() && !conversation) {
       return { ok: true as const }
     }
     const ref = conversation && turn?.wokenAt ? wakingMessageRef(turn.wokenAt, conversation) : null

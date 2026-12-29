@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { reviewAccessRequest } from '@/lib/bot-access-requests'
 import { botAvatar, type RowProps } from './activity-inbox-entries'
 import { ActivityInboxRow, RowTimeLeft } from './ActivityInboxRow'
+import { CONNECTOR_SOURCE_NAMES } from '../../../../../shared/connectors/external-conversation-link'
 
 export function WaitingEntryRow({
   entry,
@@ -46,7 +47,7 @@ export function AccessEntryRow({
   const t = useTranslate()
   // The name can be empty; the request toast falls back to the handle the same way.
   const requester = request.requester.name || request.requester.handle
-  const source = request.source === 'slack' ? 'Slack' : 'Linear'
+  const source = CONNECTOR_SOURCE_NAMES[request.source]
   return (
     <ActivityInboxRow
       rowKey={entry.key}
