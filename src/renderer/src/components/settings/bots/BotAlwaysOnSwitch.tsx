@@ -21,37 +21,33 @@ export function BotAlwaysOnSwitch({
   const t = useTranslate()
   const { on } = botAlwaysOn(bot)
   const blocked = !bot.projectId && !on
-  const control = (
-    <Switch
-      checked={on}
-      size={size}
-      className={className}
-      aria-label={t('settings.bots.alwaysOn.title', 'Always on')}
-      // Not `disabled`, which would keep the tooltip from opening.
-      aria-disabled={blocked || undefined}
-      onCheckedChange={() => {
-        if (!blocked) {
-          void setAlwaysOn(update, !on)
-        }
-      }}
-    />
-  )
-  if (!blocked) {
-    return control
-  }
   return (
     <Tooltip>
-      {/* The switch's own state, which the tooltip's open or closed would replace. */}
-      <TooltipTrigger asChild data-state="unchecked">
-        {control}
+      {/* Always wrapped, so the switch keeps its focus; its own state, not the tooltip's. */}
+      <TooltipTrigger asChild data-state={on ? 'checked' : 'unchecked'}>
+        <Switch
+          checked={on}
+          size={size}
+          className={className}
+          aria-label={t('settings.bots.alwaysOn.title', 'Always on')}
+          // Not `disabled`, which would keep the tooltip from opening.
+          aria-disabled={blocked || undefined}
+          onCheckedChange={() => {
+            if (!blocked) {
+              void setAlwaysOn(update, !on)
+            }
+          }}
+        />
       </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4} className="max-w-64">
-        {t(
-          'settings.bots.alwaysOn.needsProjectHint',
-          'Assign {{name}} to a project to turn this on. No project? Ask {{name}} in chat to watch your email or apps.',
-          { name: bot.name }
-        )}
-      </TooltipContent>
+      {blocked ? (
+        <TooltipContent side="top" sideOffset={4} className="max-w-64">
+          {t(
+            'settings.bots.alwaysOn.needsProjectHint',
+            'Assign {{name}} to a project to turn this on. No project? Ask {{name}} in chat to watch your email or apps.',
+            { name: bot.name }
+          )}
+        </TooltipContent>
+      ) : null}
     </Tooltip>
   )
 }
