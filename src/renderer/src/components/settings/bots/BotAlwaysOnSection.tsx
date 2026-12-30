@@ -1,6 +1,5 @@
 // Always on in a bot's settings: the switch, the days and hours reviews may run, and Review now.
 import { useBotActivity } from '@/components/bots/work/use-bot-activity'
-import { setAlwaysOn } from '@/components/bots/bot-always-on-actions'
 import { lookNow } from '@/components/bots/automations/bot-up-next-actions'
 import { formatAutomationDateTime } from '@/components/automations/automation-page-parts'
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -27,6 +25,7 @@ import { lookAroundSupported } from '../../../../../shared/bots/look-around/bot-
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 import { ExpertBriefEditor, ProjectIntentEditor } from './BotAlwaysOnBrief'
+import { BotAlwaysOnSwitch } from './BotAlwaysOnSwitch'
 import { BotStandingSettings } from './BotStandingSettings'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
@@ -100,14 +99,7 @@ export function BotAlwaysOnSection({
               })
             : t('settings.bots.alwaysOn.offLine', 'Off')
         }
-        action={
-          <Switch
-            checked={setting.on}
-            disabled={!bound && !setting.on}
-            onCheckedChange={() => void setAlwaysOn(update, !setting.on)}
-            aria-label={title}
-          />
-        }
+        action={<BotAlwaysOnSwitch bot={bot} update={update} />}
       />
       <p className="text-xs text-muted-foreground">
         {bound

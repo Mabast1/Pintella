@@ -351,6 +351,17 @@ const reviewing = { on: true, days: 'weekdays', fromHour: 8, toHour: 20 } as con
 const bound = { ...builder, projectId: payments.id }
 export const alwaysOn = at('panel', 'look-around', 380, { ...bound, alwaysOn: reviewing })
 
+/** Without a project: hovering Always on's switch says why it can't turn on. */
+async function hoverAlwaysOn(frame: HTMLElement): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  frame
+    .querySelector('[role="switch"][aria-label="Always on"]')
+    ?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+  await new Promise((resolve) => setTimeout(resolve, 900))
+}
+export const alwaysOnNeedsProject = { ...root, interact: hoverAlwaysOn }
+export const alwaysOnNeedsProjectPage = { ...lookAround, interact: hoverAlwaysOn }
+
 const studio: PublicKnownRuntimeEnvironment = {
   id: 'studio',
   name: 'Design studio Mac mini in the back office',
