@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { File, FileText, Image as ImageIcon } from 'lucide-react'
+import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import type { ArtifactListItem } from '#shared/artifacts/artifacts'
 import { artifactFileName } from '#shared/artifacts/artifact-name'
 import { formatBytesOneDecimal } from '#shared/text/format-bytes'
@@ -65,8 +66,13 @@ export function ArtifactListRow({
   const contentType = item.artifact.sourceContentType
   const TypeIcon =
     contentType === 'text/html' ? FileText : contentType.startsWith('image/') ? ImageIcon : File
-  const updatedLabel = formatArtifactUpdatedCompact(item.artifact.updatedAt, t, intlLocale)
-  const expiryLabel = formatArtifactExpiryCompact(item.artifact.expiresAt, t, intlLocale)
+  // Why: relative labels must tick while the page stays open, as RelativeTimeLabel does.
+  const updatedLabel = useNowSnapshot(60_000, () =>
+    formatArtifactUpdatedCompact(item.artifact.updatedAt, t, intlLocale)
+  )
+  const expiryLabel = useNowSnapshot(60_000, () =>
+    formatArtifactExpiryCompact(item.artifact.expiresAt, t, intlLocale)
+  )
   const sizeLabel = formatBytesOneDecimal(item.artifact.byteSize)
   const rowActions = artifactRowActions(item, deleteDisabled, deleteArtifact, t)
   // Why: the checkbox shows on hover, focus-within or while selecting; it joins the tab order only

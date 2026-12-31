@@ -1,7 +1,7 @@
 // A message typed while a chat app shows a question that takes words: it answers that question.
 import { brandAgentProse } from '#shared/branding/product-brand'
 import type { ConnectorPromptCards, PromptCardRetirement } from './connector-prompt-cards'
-import { directCommandOf } from './external-conversation-direct-command'
+import { answersNothing } from './external-conversation-direct-command'
 import type { ExternalConversationHost } from './external-conversation-host'
 import type { ExternalConversationSeam } from './external-conversation-seam'
 import type { ConnectorMessage, ConversationKey } from './external-conversation-types'
@@ -63,7 +63,12 @@ export async function answerByTyping<C extends { promptId: string }>(input: {
     return true
   }
   const card = cards.awaitingWords(key.externalId)
-  if (!card || !message.text.trim() || directCommandOf(key, message) || !input.mayAnswer(card)) {
+  if (
+    !card ||
+    !message.text.trim() ||
+    !input.mayAnswer(card) ||
+    (await answersNothing(host.chat, key, seam.linkedChat(key)?.sessionId, message))
+  ) {
     return false
   }
   const optionId = input.choice?.(card)
