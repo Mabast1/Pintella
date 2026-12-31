@@ -12,7 +12,7 @@ import type { WorkspaceLookupsPart } from '../../../workspaces/catalog/workspace
 import type { PaneAgentsPart } from '../../../agent-session/status/pane-agents-part'
 import type { TerminalQueriesPart } from '../../../terminal/query/terminal-queries-part'
 import { assertTerminalLaunchAdmissible } from '../../../../agent-launch/agent-launch-surface-factories'
-import { AGENT_CHAT_ACCOUNT_OPTION_ID } from '#shared/agent-session/options/accounts/agent-chat-account'
+import { namesChatAccount } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { InvalidArgumentError } from '../../rpc-argument-errors'
 import type { AgentLaunchParams } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-params'
 import { resolveAgentLaunchModeOnHost } from '../../../../agent-launch/agent-launch-mode'
@@ -49,7 +49,7 @@ function launchSurface({
   sessionOptions,
   chatOptions
 }: AgentLaunchParams): AgentLaunchParams['surface'] {
-  if (!(chatOptions ?? sessionOptions)?.[AGENT_CHAT_ACCOUNT_OPTION_ID]) {
+  if (!namesChatAccount({ sessionOptions, chatOptions })) {
     return surface
   }
   if (surface === 'terminal') {

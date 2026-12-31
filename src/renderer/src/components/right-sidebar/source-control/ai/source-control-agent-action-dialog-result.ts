@@ -31,6 +31,8 @@ export type UseSourceControlAgentActionDialogResult = {
     launchSelection?: CurrentActionSelection
     /** For the chat this start opens; never saved with the action. */
     launchAccount?: AgentPickerDraft['account']
+    /** This start can only open a terminal, which has no account of its own. */
+    terminalOnly?: boolean
     worktreeId?: string
   }
   statusCopy: string | null

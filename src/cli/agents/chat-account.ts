@@ -1,6 +1,5 @@
 import {
   encodeAgentChatAccount,
-  withoutAgentChatAccount,
   type AgentChatAccountPick,
   type AgentChatAccountState,
   AGENT_CHAT_ACCOUNT_OPTION_ID
@@ -60,8 +59,9 @@ export async function withChatAccountFlag(
     : {
         ...launch,
         surface: 'chat',
-        chatOptions: {
-          ...withoutAgentChatAccount(launch.sessionOptions ?? {}),
+        // Not `chatOptions`: those replace the saved defaults of the model the chat opens on.
+        sessionOptions: {
+          ...launch.sessionOptions,
           [AGENT_CHAT_ACCOUNT_OPTION_ID]: encodeAgentChatAccount(pick)
         }
       }

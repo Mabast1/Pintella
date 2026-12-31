@@ -23,6 +23,8 @@ import {
   settleLaunchPromptDisposal,
   terminalPromptCreateInputs
 } from './agent-launch-prompt-delivery'
+import { formatAgentTypeLabel } from '../../shared/agent-status/presentation/agent-type-label'
+import { namesChatAccount } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { AgentLaunchSurfaceUnavailableError } from './agent-launch-surface-refusal'
 import { structuredAgentSessionRefusalMessage } from '../native-chat/agent-session-wire/operations/structured-agent-session-refusal-message'
 import { isDefinitiveAgentSessionCreateRefusal } from '../../shared/agent-session/failures/agent-session-definitive-refusal'
@@ -75,6 +77,7 @@ export async function openAgentLaunch(
   const vocabulary = execution.vocabulary ?? DEFAULT_LAUNCH_VOCABULARY
   const preflight = execution.decidedMode ?? decideAgentLaunchIntentMode(execution)
   assertTerminalLaunchAdmissible(intent, preflight.mode)
+  assertKeepsChatAccount(intent, preflight)
   // A caller's own preparation (intent resolution) may have outlived its request.
   assertAgentPromptRequestActive(execution.signal)
   if (execution.promptPolicy === 'legacy-host') {
@@ -170,6 +173,7 @@ export async function openAgentLaunch(
     execution.onStage?.('surface_create')
     recoverableWorktreeId = placed.worktreeId
     assertAgentPromptRequestActive(execution.signal)
+    assertKeepsChatAccount(intent, settled)
     let created: CreatedSurface
     try {
       created = await createSurface(execution, placed, settled)
@@ -196,6 +200,7 @@ export async function openAgentLaunch(
       // Cancellation must prevent a fallback from starting a new agent and argv prompt.
       assertAgentPromptRequestActive(execution.signal)
       settled = downgradeAgentLaunchModeForStructuredRefusal(settled, vocabulary, settlement)
+      assertKeepsChatAccount(intent, settled)
       created = await createTerminalSurface(execution, placed)
     }
     // Create warnings are untyped strings, so startup-failure warnings may remain stale after recovery.
@@ -225,6 +230,20 @@ export async function openAgentLaunch(
     throw error
   } finally {
     launch?.release()
+  }
+}
+
+/** A chat that can't open falls back to a terminal, which would run on the computer's active
+ *  account without a word; a launch that named an account stops instead. */
+function assertKeepsChatAccount(
+  intent: AgentLaunchExecution['intent'],
+  settled: AgentLaunchModeReceipt
+): void {
+  if (settled.mode === 'terminal' && intent.surface !== 'terminal' && namesChatAccount(intent)) {
+    throw new AgentLaunchSurfaceUnavailableError(
+      `${formatAgentTypeLabel(intent.agent)} can't open as a chat here, and only a chat can run on the account you chose. Leave out the account to start it in a terminal.`,
+      settled.reason
+    )
   }
 }
 

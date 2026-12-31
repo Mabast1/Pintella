@@ -11,7 +11,8 @@ import {
   decodeAgentChatAccount,
   encodeAgentChatAccount,
   isAgentChatAccounts,
-  withAgentChatAccount
+  withAgentChatAccount,
+  namesChatAccount
 } from './agent-chat-account'
 
 const WORK = 'claude:acct-work'
@@ -93,4 +94,11 @@ describe('an automation', () => {
     const moved = applyAutomationLaunchSetupPatch({ agentId: 'codex' as const }, saved)
     expect(JSON.stringify(moved)).not.toContain('acct-work')
   })
+})
+
+it('finds the account in either set of launch options', () => {
+  const account = { providerAccount: 'claude:acct-work' }
+  expect(namesChatAccount({ sessionOptions: account, chatOptions: { model: 'opus' } })).toBe(true)
+  expect(namesChatAccount({ sessionOptions: { model: 'opus' }, chatOptions: account })).toBe(true)
+  expect(namesChatAccount({ sessionOptions: { model: 'opus' } })).toBe(false)
 })

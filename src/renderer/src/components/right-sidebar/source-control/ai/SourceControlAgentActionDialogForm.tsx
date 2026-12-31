@@ -204,7 +204,7 @@ export function SourceControlAgentActionDialogForm({
               cli={surfaceRows.selection.cli}
               disabled={!surfaceRows.selection.ready || isStarting}
               draftForEntry={draftForEntry}
-              newChatAccounts
+              newChatAccounts={!surfaceRows.terminalOnly}
               onPick={onPickerPick}
             />
           ) : (

@@ -50,8 +50,6 @@ export type CliAgentLaunch = {
   agent: TuiAgent
   prompt?: AgentLaunchPrompt
   sessionOptions?: Record<string, string>
-  /** What only a chat takes, in place of `sessionOptions` there. */
-  chatOptions?: Record<string, string>
   operationId?: string
   surface?: AgentLaunchSurface
 }

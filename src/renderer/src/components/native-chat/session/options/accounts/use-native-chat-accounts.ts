@@ -1,5 +1,5 @@
 // The account row over a chat's models: the account this chat runs on, or its colleague's.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { AgentPickerAccounts } from '@/components/agent/AgentPickerAccounts'
 import { useBotAgentAccounts } from '@/components/bots/chats/use-bot-agent-accounts'
@@ -30,7 +30,7 @@ function useChatAccountState(
   const [state, setState] = useState<AgentChatAccountState | null>(null)
   // A read sent before a pick must not put the old account back.
   const latest = useRef(0)
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!enabled || sessionId === undefined) {
       return
     }
@@ -44,10 +44,13 @@ function useChatAccountState(
       // The row stays away: a chat the host can't name yet has no account to show.
       (error: unknown) => console.warn('Failed to read the chat account:', error)
     )
+  }, [target, sessionId, enabled])
+  useEffect(() => {
+    load()
     return () => {
       latest.current += 1
     }
-  }, [target, sessionId, enabled])
+  }, [load])
   const save = async (
     pick: BotProviderAccountPick | Pick<BotProviderAccountPick, 'provider'>
   ): Promise<void> => {
@@ -66,6 +69,10 @@ function useChatAccountState(
     } catch (error) {
       const code = error instanceof RuntimeRpcCallError ? error.code : undefined
       toast.error(agentSessionWriteFailureText(agentSessionThrownFailure(error, code), 'option'))
+      // An earlier pick may have been saved while this one was on its way.
+      if (latest.current === write) {
+        load()
+      }
     }
   }
   return { state, save }

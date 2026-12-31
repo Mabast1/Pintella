@@ -91,6 +91,16 @@ export function agentChatAccountOption(
     : {}
 }
 
+/** Whether a launch asks for an account, in either set of options. */
+export function namesChatAccount(launch: {
+  sessionOptions?: Readonly<Record<string, unknown>>
+  chatOptions?: Readonly<Record<string, unknown>>
+}): boolean {
+  return [launch.sessionOptions, launch.chatOptions].some(
+    (options) => options?.[AGENT_CHAT_ACCOUNT_OPTION_ID] !== undefined
+  )
+}
+
 /** Launch options as the provider knows them, which never include the account. */
 export function withoutAgentChatAccount(
   options: Readonly<Record<string, string>>

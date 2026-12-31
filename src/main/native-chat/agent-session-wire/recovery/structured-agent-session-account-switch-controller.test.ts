@@ -180,3 +180,75 @@ it.each([
     ids.map(() => (scenario === 'long schedule' || scenario === 'late notice' ? 'held' : 'moved'))
   )
 })
+
+it('leaves a chat alone when its account changes while the switch is running', async () => {
+  const now = 1_800_000_000_000
+  const cut = { turnItemId: 'turn', chain: 0, fence: 1, turnEndedAt: now, resetsAt: now + 1000 }
+  const accountHome = { variable: 'CLAUDE_CONFIG_DIR', path: '/A' }
+  let seat: { owner: string; chosenId: string } | undefined
+  const current: boolean[] = []
+  const adapter: AutomaticSwitchAdapter = {
+    provider: 'claude',
+    label: 'claude',
+    after: () => 0,
+    idle: () => true,
+    stateKey: () => 'A',
+    hasOtherAccount: () => true,
+    switch: async ({ cuts, isCurrent }) => {
+      current.push(isCurrent(cuts[0]))
+      seat = { owner: 'chat:0', chosenId: 'work' }
+      current.push(isCurrent(cuts[0]))
+      return undefined
+    }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the adapter uses only the switch gates and record store in this fixture.
+  const context = {
+    now: () => now,
+    sessions: new Set(['0']),
+    childWorkOpen: () => false,
+    serialize: (_id: string, run: () => Promise<unknown>) => run(),
+    conversation: async () => ({ journal: { appendItem: async () => {} } }),
+    deps: {
+      accountSeat: () => seat,
+      adapter: { usageLimitWork: () => ({ schedule: false, command: false }) },
+      store: {
+        hostId: 'local',
+        getConversation: () => ({ currentFence: 1 }),
+        isSessionTabVisible: () => true,
+        getRecord: () => ({
+          provider: 'claude',
+          location: { executionHostId: 'local', workspaceId: 'w', wslDistro: null },
+          lease: { runtimeFence: 1 },
+          accountHome,
+          launchedAccount: { fence: 1, accountHome },
+          providerHandleChain: [
+            {
+              handle: { agent: 'claude', transport: 'claude-sdk', nativeId: '0', resumeCursor: 'a' }
+            }
+          ]
+        })
+      },
+      usageLimitAutoContinue: {
+        isEnabled: () => true,
+        isAccountSwitchingEnabled: () => true,
+        isWorkspaceAsleep: () => false,
+        automaticSwitchAdapters: new Map([['claude', adapter]])
+      }
+    }
+  } as unknown as StructuredAgentSessionMutationContext
+  const controller = createAccountSwitchController(
+    context,
+    context,
+    async () => cut,
+    () => {}
+  )
+  controller.holdsEnd('0', cut)
+  void controller.awaitSwitch('0', cut.turnItemId)
+  const sweep = controller.begin(
+    () => false,
+    () => true
+  )!
+  sweep.collect('0', cut)
+  await sweep.apply()
+  expect(current).toEqual([true, false])
+})

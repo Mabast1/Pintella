@@ -86,7 +86,8 @@ export function useSourceControlAgentActionDialog({
     initialActionSelection.current.commandInputTemplate ?? '{basePrompt}'
   const hasUnsavedDraft =
     !sameSourceControlSetupSelection(initialActionSelection, currentSelection) ||
-    commandTemplate.trim() !== initialCommandTemplate.trim()
+    commandTemplate.trim() !== initialCommandTemplate.trim() ||
+    launchAccount !== undefined
   const saveTargets = useMemo(() => buildSourceControlAgentSaveTargets(repoId), [repoId])
   const [saveLaunchRecipe, setSaveLaunchRecipe] = useState(true)
   const [explicitSaveTarget, setSaveTargetValue] = useState<string>()
@@ -271,6 +272,7 @@ export function useSourceControlAgentActionDialog({
     surfaceRows: {
       launchSelection: currentSelection,
       launchAccount,
+      terminalOnly: Boolean(placementWorkspaceId),
       worktreeId: worktreeId ?? undefined,
       model: choice.observation.model,
       selection: choice.pickerSelection,

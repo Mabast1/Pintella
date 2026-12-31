@@ -45,6 +45,7 @@ import {
   getWorkspaceModeFlag
 } from './automation-handler-flags'
 import { getAutomationAccountPatch } from './automation-account-flag'
+import { automationCanonicalLaunchSetup } from '#shared/automations/launch/automation-canonical-launch-setup'
 import { BOT_ACCOUNT_REFUSAL } from './automation-bot-create'
 import { getExtraAgentArgsFlag } from './automation-extra-agent-args-flag'
 import { getPrecheckFlag, readPrecheckFlags, resolvePrecheck } from './automation-precheck-flag'
@@ -232,9 +233,14 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     if (current.bot && flags.has('account')) {
       throw new RuntimeClientError('invalid_argument', BOT_ACCOUNT_REFUSAL)
     }
-    const launchSetupPatch = await getAutomationAccountPatch(ctx)(client, {
-      agentId: updates.agentId ?? current.agentId,
-      extraAgentArgs: updates.extraAgentArgs ?? current.extraAgentArgs,
+    const agentId = updates.agentId ?? current.agentId
+    const { extraAgentArgs, ...otherUpdates } = updates
+    // The host also shows a saved model as arguments; another agent takes those over as text.
+    const savedArgs =
+      agentId === current.agentId ? automationCanonicalLaunchSetup(current) : current
+    const accountPatch = await getAutomationAccountPatch(ctx)(client, {
+      agentId,
+      extraAgentArgs: extraAgentArgs ?? savedArgs.extraAgentArgs,
       reuseSession: updates.reuseSession ?? current.reuseSession
     })
     const result = await client.call('automation.update', {
@@ -244,8 +250,18 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       // A setup choice that relies on the current mode must not land after a switch to existing.
       ...(setupDecision && !updates.workspaceMode ? { expectedWorkspaceMode: 'new_per_run' } : {}),
       updates: {
-        ...updates,
-        ...(launchSetupPatch ? { launchSetupPatch } : {}),
+        ...(accountPatch ? otherUpdates : updates),
+        // The host takes arguments and a launch patch as one change.
+        ...(accountPatch
+          ? {
+              launchSetupPatch: {
+                ...accountPatch,
+                ...(extraAgentArgs !== undefined
+                  ? { arguments: { kind: 'legacy-extras' as const, value: extraAgentArgs } }
+                  : {})
+              }
+            }
+          : {}),
         ...(precheck !== undefined ? { precheck } : {}),
         ...(once ? { once } : {}),
         ...(bot ? { bot } : {})

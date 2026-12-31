@@ -30,6 +30,8 @@ export async function prepareStructuredAgentSessionFork(
 ): Promise<AgentSessionAttachParams> {
   const { host } = input
   const name = acpAgentName(input.agent)
+  // The chat being forked, not the original its history may be copied from.
+  const { chatAccounts } = host.deps.store.getRecord(input.sessionId) ?? {}
   const {
     record,
     proof,
@@ -56,7 +58,7 @@ export async function prepareStructuredAgentSessionFork(
       ...(record.permissionMode
         ? { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: record.permissionMode }
         : {}),
-      ...agentChatAccountOption(record.chatAccounts, record.provider)
+      ...agentChatAccountOption(chatAccounts, record.provider)
     },
     ...(record.launchArgs ? { launchArgs: record.launchArgs } : {})
   }

@@ -3,12 +3,14 @@ import type { RuntimeClient } from '../runtime/client'
 import { getAutomationAccountPatch } from '../automations/automation-account-flag'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { CHAT_HANDLERS } from './chat'
+import { AUTOMATION_HANDLERS } from '../automations/automations'
+import { clientCapabilitiesFor } from '../runtime/connection/websocket-transport'
 import { formatChatAccount, withChatAccountFlag } from './chat-account'
 
 const HOST = ['agent-session.chat-account.v1', 'automations.launch-setup.v1']
 
-function context(flags: Record<string, string>, agent = 'claude') {
-  const call = vi.fn(async (method: string, params?: object) => {
+function context(flags: Record<string, string>, agent = 'claude', automation?: object) {
+  const call = vi.fn(async (method: string, params?: object): Promise<{ result: object }> => {
     switch (method) {
       case 'accounts.list':
         return {
@@ -19,6 +21,9 @@ function context(flags: Record<string, string>, agent = 'claude') {
         }
       case 'status.get':
         return { result: { capabilities: HOST } }
+      case 'automation.show':
+      case 'automation.update':
+        return { result: { automation } }
       default:
         return { result: { agent, accounts: {}, botId: null, offered: true, ...params } }
     }
@@ -72,7 +77,7 @@ it('launches a chat on the account, with its model, and never a terminal', async
   expect(await withChatAccountFlag(ctx, launch, HOST)).toEqual({
     ...launch,
     surface: 'chat',
-    chatOptions: { model: 'opus', providerAccount: 'claude:acct-work' }
+    sessionOptions: { model: 'opus', providerAccount: 'claude:acct-work' }
   })
   await expect(withChatAccountFlag(ctx, { ...launch, surface: 'terminal' }, HOST)).rejects.toThrow(
     'only for a chat'
@@ -98,4 +103,56 @@ it('saves an automation as chats on the account, only where a run can keep it', 
   expect(
     await getAutomationAccountPatch(follow.ctx)(follow.ctx.client, { agentId: 'claude' })
   ).toEqual({ choices: { options: { providerAccount: null } } })
+})
+
+it('asks a remote host about a chat account the way it asks about a chat', () => {
+  const chat = clientCapabilitiesFor('agent.read')
+  expect(clientCapabilitiesFor('agentSession.account')).toEqual(chat)
+  expect(clientCapabilitiesFor('agentSession.setAccount')).toEqual(chat)
+  expect(clientCapabilitiesFor('status.get')).not.toEqual(chat)
+})
+
+it.each([
+  ['keeps a saved model', { extraAgentArgs: '--model opus' }, {}, undefined],
+  [
+    'clears saved arguments in the same change',
+    { extraAgentArgs: '--verbose' },
+    { 'extra-agent-args': '' },
+    { kind: 'legacy-extras', value: '' }
+  ]
+])('gives an automation an account and %s', async (_name, saved, flags, args) => {
+  vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+  vi.spyOn(console, 'log').mockReturnValue(undefined)
+  const automation = {
+    id: 'a1',
+    agentId: 'claude',
+    reuseSession: false,
+    ...saved,
+    ...(args
+      ? {}
+      : {
+          launchSetup: {
+            surface: 'terminal',
+            choices: { agent: 'claude', options: { model: 'opus' } },
+            arguments: { kind: 'inherit' }
+          }
+        })
+  }
+  const { call, ctx } = context(
+    { id: 'a1', account: 'dana@work.example', ...flags },
+    'claude',
+    automation
+  )
+  await AUTOMATION_HANDLERS['automations edit'](ctx)
+  const update = call.mock.calls.find(([method]) => method === 'automation.update')?.[1]
+  expect(update).toMatchObject({
+    updates: {
+      launchSetupPatch: {
+        surface: 'chat',
+        choices: { options: { providerAccount: 'claude:acct-work' } },
+        ...(args ? { arguments: args } : {})
+      }
+    }
+  })
+  expect(update).not.toHaveProperty('updates.extraAgentArgs')
 })
