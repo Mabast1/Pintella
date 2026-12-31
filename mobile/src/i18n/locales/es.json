@@ -1331,6 +1331,7 @@
         "runsOn": "Se ejecuta con {{agent}}",
         "runsOnLike": "Se ejecuta con {{agent}}, como {{bot}}",
         "asksFor": "Pide usar {{agent}}",
+        "ownAccount": "con su propia cuenta",
         "agentUnavailable": "Pide usar {{agent}} · {{reason}}. Edita para elegir un agente.",
         "notOnComputer": "No está en {{computer}}",
         "checkFailed": "No se pudo comprobar {{computer}}",

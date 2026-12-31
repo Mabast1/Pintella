@@ -58,6 +58,7 @@ import {
 import { NativeChatCardFact } from './NativeChatAutomationCardDetails'
 import { NativeChatOfferActions, useNativeChatOffer } from './NativeChatOfferActions'
 import { NativeChatExpandable } from './messages/disclosure/NativeChatExpandable'
+import { useBotAccountChoices } from '../bots/settings-view/use-bot-account-choices'
 import { useNativeChatDisclosure } from './messages/disclosure/native-chat-disclosure-store'
 import { useNativeChatViewGuard } from './pane/ownership/native-chat-view-memory'
 
@@ -147,6 +148,14 @@ function OfferCard({
   )
   const details = botProposalDetails(proposal, (text) => botTemplateText(text, t))
   const hasDetails = details.length > 0
+  const accounts = useBotAccountChoices(
+    {
+      agent: proposal.agent ?? proposer.agent,
+      hostId: proposer.hostId,
+      providerAccount: proposal.providerAccount
+    },
+    !teammate && !created && proposal.providerAccount !== undefined
+  )
   const agent =
     view.open || (view.createdBotId && proposal.agent)
       ? botCreateOfferAgent(
@@ -156,7 +165,8 @@ function OfferCard({
           getAgentLabel,
           say,
           created,
-          sayNativeChatSessionOptionTranslated
+          sayNativeChatSessionOptionTranslated,
+          accounts?.chosen?.label
         )
       : null
   const editLabel = say('edit')
@@ -366,7 +376,15 @@ function OfferCard({
             onOpenChange={setEditing}
             proposal={proposal}
             offerAcceptance={card.dialog}
-            initialSetup={agent ? { agent: agent.agent, launch: proposal.launch } : undefined}
+            initialSetup={
+              agent
+                ? {
+                    agent: agent.agent,
+                    launch: proposal.launch,
+                    providerAccount: proposal.providerAccount
+                  }
+                : undefined
+            }
             agentAskedBy={proposal.agent ? proposer.name : undefined}
             origin={botCreateOfferOrigin(proposal, proposer.name, say, (text) =>
               botTemplateText(text, t)

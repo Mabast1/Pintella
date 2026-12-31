@@ -1,5 +1,5 @@
 // Where a new bot runs: Computer and Agent side by side, in New bot and Import from another app.
-import React, { useEffect, useId, useRef } from 'react'
+import React, { useEffect, useId, useRef, type ComponentProps } from 'react'
 import { Label } from '@/components/ui/label'
 import { botCreateDefaultUnavailableHint } from '../create/bot-create-default-host'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -48,6 +48,7 @@ export function BotRunsOnPicker({
   model,
   choices,
   onSetupChange,
+  onAccountPick,
   keptPermission,
   onAddHost,
   onManageHosts,
@@ -67,6 +68,8 @@ export function BotRunsOnPicker({
   /** The agents that computer has. */
   choices: readonly BotAgent[]
   onSetupChange: (setup: BotAgentSetup, permissionPicked?: boolean) => void
+  /** Absent where the bot can't be given its own provider account. */
+  onAccountPick?: ComponentProps<typeof BotAgentLaunchPicker>['onAccountPick']
   /** A bot from a link: the owner's permission, kept apart from the agent (`useBotAgentSetup`). */
   keptPermission?: BotPermissionIntent
   onAddHost?: (mode: 'ssh' | 'server') => void
@@ -192,6 +195,7 @@ export function BotRunsOnPicker({
               choices={choices.length ? choices : [chosen]}
               value={setup}
               onChange={onSetupChange}
+              onAccountPick={onAccountPick}
               keptPermission={keptPermission}
               showChatDefaultHint={false}
               chatDefault={chatDefault}

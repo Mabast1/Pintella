@@ -1349,6 +1349,7 @@
         "runsOn": "{{agent}} で実行",
         "runsOnLike": "{{bot}} と同じく {{agent}} で実行",
         "asksFor": "{{agent}} を要求",
+        "ownAccount": "専用アカウントで実行",
         "notOnComputer": "{{computer}} にありません",
         "checkFailed": "{{computer}} を確認できませんでした",
         "cantRunOn": "{{computer}} では実行できません",

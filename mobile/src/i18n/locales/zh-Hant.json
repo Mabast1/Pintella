@@ -1290,6 +1290,7 @@
         "runsOn": "使用 {{agent}} 執行",
         "runsOnLike": "使用 {{agent}} 執行，與 {{bot}} 相同",
         "asksFor": "要求使用 {{agent}}",
+        "ownAccount": "使用自己的帳戶",
         "agentUnavailable": "要求使用 {{agent}} · {{reason}}。請編輯以選擇代理程式。",
         "notOnComputer": "不在 {{computer}} 上",
         "checkFailed": "無法檢查 {{computer}}",

@@ -78,6 +78,16 @@ async function createColleague(page: Page, name: string): Promise<Colleague> {
   return { id: bot.id, homeKey: folderWorkspaceKey(bot.folderWorkspaceId) }
 }
 
+async function colleagueNamed(page: Page, name: string): Promise<Colleague> {
+  const response = await page.evaluate(() => window.api.runtime.call({ method: 'bots.list' }))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bots.list answers with the bots.
+  const { bots } = (
+    response as { result: { bots: { id: string; name: string; folderWorkspaceId: string }[] } }
+  ).result
+  const bot = bots.find((entry) => entry.name === name)!
+  return { id: bot.id, homeKey: folderWorkspaceKey(bot.folderWorkspaceId) }
+}
+
 async function openHomeChat(page: Page, { homeKey }: Colleague): Promise<Locator> {
   await page.evaluate((key) => {
     const store = window.__store!.getState()
@@ -108,6 +118,24 @@ function chatAccounts(launchLog: string, { id }: Colleague): string[] {
     .map(({ configDir }) => path.basename(path.dirname(configDir ?? '')))
 }
 
+/** Makes a colleague in New bot with an account picked over the models. */
+async function createOnAccount(page: Page, name: string, account: AccountId): Promise<void> {
+  await page
+    .getByRole('button', { name: /^New bot or group|^New colleague/ })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: /^New (bot|colleague)$/ }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name)
+  await dialog.getByRole('group', { name: 'Agent' }).getByRole('button').click()
+  await page.getByRole('button', { name: /^Account: Follow this computer/ }).click()
+  await page.getByRole('option', { name: new RegExp(emailOf(account)) }).click()
+  await expect(page.getByRole('button', { name: `Account: ${emailOf(account)}` })).toBeVisible(SLOW)
+  await page.keyboard.press('Escape')
+  await dialog.getByRole('button', { name: /^Create/ }).click()
+  await expect(dialog).toBeHidden(SLOW)
+}
+
 const activeAccount = (page: Page) =>
   page.evaluate(async () => (await window.api.claudeAccounts.list()).activeAccountId)
 
@@ -129,6 +157,10 @@ test('@golden a colleague keeps its own account through a usage limit and a remo
     const { page } = launched
     const rex = await createColleague(page, 'Rex')
     const nova = await createColleague(page, 'Nova')
+    await createOnAccount(page, 'Iris', 'spare')
+    const iris = await colleagueNamed(page, 'Iris')
+    await openHomeChat(page, iris)
+    await expect.poll(() => accountsOf(iris).at(-1), SLOW).toBe('spare')
     const chat = await openHomeChat(page, nova)
     await expect.poll(() => accountsOf(nova).at(-1), SLOW).toBe('home')
     await expect(chat.getByText('Stub reply.')).toHaveCount(1, SLOW)

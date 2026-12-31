@@ -10,7 +10,7 @@ import { useProviderAccountList } from '@/components/status-bar/accounts/use-pro
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useBotHostHas } from '@/lib/bot-host-status'
 import { useBotHostOffline } from '@/lib/bot-host-views'
-import { botTarget } from '@/lib/bot-hosts'
+import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
 import {
   emptyClaudeAccountsState,
   emptyCodexAccountsState
@@ -48,13 +48,19 @@ const HOST_TARGET = { runtime: 'host', wslDistro: null } as const
 const NO_CLAUDE_ACCOUNTS = emptyClaudeAccountsState()
 const NO_CODEX_ACCOUNTS = emptyCodexAccountsState()
 
+/** A bot, or one still being made on a computer. */
+export type BotAccountOwner = Pick<Bot, 'agent' | 'shareViewer' | 'providerAccount'> & BotOnHost
+
 /** Null where there is nothing to choose: another agent, an older or unread host, someone else's bot,
  *  or no saved account. */
-export function useBotAccountChoices(bot: Bot): BotAccountChoices | null {
+export function useBotAccountChoices(
+  bot: BotAccountOwner,
+  offered = true
+): BotAccountChoices | null {
   const provider = isAccountProvider(bot.agent) ? bot.agent : null
   const offline = useBotHostOffline(bot.hostId)
   const supported = useBotHostHas(bot.hostId, BOTS_PROVIDER_ACCOUNT_RUNTIME_CAPABILITY)
-  const enabled = provider !== null && supported && !offline && !bot.shareViewer
+  const enabled = offered && provider !== null && supported && !offline && !bot.shareViewer
   const target = botTarget(bot)
   const local = target.kind === 'local'
   // Another computer's list is read again on coming back from Settings, where Sign in leads.

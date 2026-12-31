@@ -25265,6 +25265,7 @@
         "runsOn": "{{agent}} ile çalışır",
         "runsOnLike": "{{bot}} gibi {{agent}} ile çalışır",
         "asksFor": "İstenen ajan: {{agent}}",
+        "ownAccount": "kendi hesabıyla",
         "agentUnavailable": "İstenen ajan: {{agent}} · {{reason}}. Bir ajan seçmek için düzenleyin.",
         "agentOff": "Ajan ayarlarında kapalı",
         "pairedComputer": "Eşleştirilmiş bilgisayar",
@@ -33757,6 +33758,7 @@
       "accountFollow": "Bu bilgisayarı izle",
       "accountFollowHost": "{{host}} cihazını izle",
       "accountFollowDetail": "Etkin hesabı kullanır, şu an {{account}}",
+      "accountFollowNow": "Şu an {{account}}",
       "accountMissing": "Burada oturum açılmamış. Siz oturum açana veya başka bir hesap seçene kadar {{name}} bekler.",
       "accountFoot": "Her sohbette bir sonraki mesajdan itibaren geçerlidir. Kullanım sınırında {{name}}, “Hesapları otomatik değiştir” ayarını izler ve sıfırlamadan sonra bu hesaba döner."
     },

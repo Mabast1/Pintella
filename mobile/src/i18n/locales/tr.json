@@ -1360,6 +1360,7 @@
         "runsOn": "{{agent}} ile çalışır",
         "runsOnLike": "{{bot}} gibi {{agent}} ile çalışır",
         "asksFor": "İstenen: {{agent}}",
+        "ownAccount": "kendi hesabıyla",
         "agentUnavailable": "İstenen: {{agent}} · {{reason}}. Bir ajan seçmek için düzenleyin.",
         "notOnComputer": "{{computer}} üzerinde yok",
         "checkFailed": "{{computer}} kontrol edilemedi",

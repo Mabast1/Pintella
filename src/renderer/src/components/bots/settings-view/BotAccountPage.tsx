@@ -3,12 +3,13 @@ import { useContext } from 'react'
 import { Check, Laptop, Server, TriangleAlert, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItemSlot } from '@/components/ui/radio-group'
-import { type Translate, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { botTarget } from '@/lib/bot-hosts'
 import { appStoreActions } from '@/store/actions'
 import type { Bot } from '#shared/bot-types'
 import type { BotUpdateParams } from '#shared/rpc-contract/bots-params'
 import { useBotHostLabel } from '../hosts/use-bot-host-label'
+import { followLabel, signedOutLabel } from './bot-account-labels'
 import { SettingsControlsOffContext, SettingsInsetGroup } from './BotSettingsRows'
 import {
   useBotAccountChoices,
@@ -21,15 +22,6 @@ type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
 const FOLLOW = 'follow'
 const CLI_LOGIN = 'cli-login'
 const valueOf = (choice: BotAccountChoice) => (choice.id === null ? CLI_LOGIN : `id:${choice.id}`)
-
-function followLabel(host: string | null, t: Translate): string {
-  return host
-    ? t('bots.settingsView.accountFollowHost', 'Follow {{host}}', { host })
-    : t('bots.settingsView.accountFollow', 'Follow this computer')
-}
-
-const signedOutLabel = (t: Translate) =>
-  t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')
 
 /** The Account row's value on the settings root. */
 export function BotAccountRowValue({

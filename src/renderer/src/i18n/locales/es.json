@@ -24239,6 +24239,7 @@
         "runsOn": "Se ejecuta con {{agent}}",
         "runsOnLike": "Se ejecuta con {{agent}}, como {{bot}}",
         "asksFor": "Pide usar {{agent}}",
+        "ownAccount": "con su propia cuenta",
         "agentUnavailable": "Pide usar {{agent}} · {{reason}}. Edita para elegir un agente.",
         "agentOff": "Desactivado en Ajustes de agentes",
         "pairedComputer": "Equipo emparejado",
@@ -35903,6 +35904,7 @@
       "accountFollow": "Seguir este ordenador",
       "accountFollowHost": "Seguir {{host}}",
       "accountFollowDetail": "Usa la cuenta activa, ahora {{account}}",
+      "accountFollowNow": "Ahora {{account}}",
       "accountMissing": "Sin sesión iniciada aquí. {{name}} espera hasta que inicies sesión o elijas otra cuenta.",
       "accountFoot": "Se aplica desde el siguiente mensaje de cada chat. Al llegar a un límite de uso, {{name}} sigue «Cambiar de cuenta automáticamente» y vuelve a esta cuenta tras el restablecimiento."
     },

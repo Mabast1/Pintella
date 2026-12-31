@@ -1396,6 +1396,7 @@
         "runsOn": "Работает на {{agent}}",
         "runsOnLike": "Работает на {{agent}}, как и {{bot}}",
         "asksFor": "Запрашивает {{agent}}",
+        "ownAccount": "со своей учётной записью",
         "agentUnavailable": "Запрашивает {{agent}} · {{reason}}. Измените, чтобы выбрать агента.",
         "notOnComputer": "{{computer}}: отсутствует",
         "checkFailed": "{{computer}}: не удалось проверить",

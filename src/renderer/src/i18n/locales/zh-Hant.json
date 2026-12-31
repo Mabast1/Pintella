@@ -25237,6 +25237,7 @@
         "runsOn": "使用 {{agent}} 執行",
         "runsOnLike": "使用 {{agent}} 執行，與 {{bot}} 相同",
         "asksFor": "要求使用 {{agent}}",
+        "ownAccount": "使用自己的帳戶",
         "agentUnavailable": "要求使用 {{agent}} · {{reason}}。請編輯以選擇代理程式。",
         "agentOff": "已在「代理程式」設定中關閉",
         "pairedComputer": "已配對的電腦",
@@ -35116,6 +35117,7 @@
       "accountFollow": "跟隨此電腦",
       "accountFollowHost": "跟隨 {{host}}",
       "accountFollowDetail": "使用目前啟用的帳戶，現為 {{account}}",
+      "accountFollowNow": "現為 {{account}}",
       "accountMissing": "此處未登入。在你登入或選擇其他帳戶之前，{{name}} 會等待。",
       "accountFoot": "從每個聊天的下一則訊息起生效。達到用量上限時，{{name}} 遵循「自動切換帳戶」，並在重設後回到此帳戶。"
     },

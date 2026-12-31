@@ -1334,6 +1334,7 @@
         "runsOn": "使用 {{agent}} 运行",
         "runsOnLike": "使用 {{agent}} 运行，与 {{bot}} 相同",
         "asksFor": "要求使用 {{agent}}",
+        "ownAccount": "使用自己的账户",
         "agentUnavailable": "要求使用 {{agent}} · {{reason}}。请编辑以选择智能体。",
         "notOnComputer": "{{computer}} 上未安装",
         "checkFailed": "无法检查 {{computer}}",

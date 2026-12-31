@@ -7,17 +7,13 @@ import {
   type BotWorkChoicesEdit,
   BotWorkChoicesEditSchema
 } from '#shared/bots/settings/bot-work-choices'
-import {
-  isAccountProvider,
-  type BotProviderAccountPick,
-  botProviderAccountName
-} from '#shared/bots/settings/bot-provider-account'
+import { botProviderAccountName } from '#shared/bots/settings/bot-provider-account'
 import { BotSetupEditSchema, type BotSetupEdit } from '../../shared/rpc-contract/bots-params'
-import { findBotAccountId } from '../accounts/account-selection'
 import { getPresentNonBlankStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { readAccountPick } from './bot-account-flag'
 import { callBots, findBot } from './bot-client'
 import { readCallerBot } from './caller-bot'
 
@@ -141,24 +137,6 @@ async function setWorkChoices(
     updates: choices
   })
   printResult(result, json, (value) => savedChoices(value.bot.name, choices))
-}
-
-/** `--account` for a bot on `agent`: null follows its computer, undefined when it wasn't passed. */
-async function readAccountPick(
-  ctx: HandlerContext,
-  agent: string
-): Promise<BotProviderAccountPick | null | undefined> {
-  if (!ctx.flags.has('account')) {
-    return undefined
-  }
-  const query = getRequiredStringFlag(ctx.flags, 'account').trim()
-  if (query.toLowerCase() === 'default') {
-    return null
-  }
-  if (!isAccountProvider(agent)) {
-    invalid(`--account is only for bots on claude or codex; this one runs on ${agent}.`)
-  }
-  return { provider: agent, accountId: await findBotAccountId(ctx, agent, query) }
 }
 
 function savedAccount({ name, providerAccount }: Bot): string {

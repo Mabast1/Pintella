@@ -72,6 +72,8 @@ export const BotCreate = lazyZodSchema(() =>
     launch: BotLaunchSchema.optional(),
     /** Absent, its chats follow the native chat permission default. */
     permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
+    /** Absent, it runs on its computer's active account. */
+    providerAccount: BotProviderAccountPickSchema.optional(),
     /** Absent, the bot gets a random mascot. */
     avatar: SettableBotAvatar.optional(),
     /** Absent, the mascot's own sky blue. */
@@ -133,6 +135,9 @@ export const BotCreateOfferRequest = lazyZodSchema(() =>
     })
     .refine(({ on, worktrees }) => on === undefined || !worktrees?.length, {
       message: '--on cannot be combined with --worktree.'
+    })
+    .refine(({ on, providerAccount }) => on === undefined || !providerAccount, {
+      message: '--on cannot be combined with --account.'
     })
 )
 

@@ -10,6 +10,7 @@ import type { BotCreateParams } from '../../rpc-contract/bots-params'
 import { isBotMascotId, mascotAvatar } from '../../bot-avatar'
 import { BotAgentSchema, type Bot, type BotAgent, BotNameSchema } from '../../bot-types'
 import { tuiAgentDisplayName } from '../../agent-launch/catalog/tui-agent-display-names'
+import { BotProviderAccountPickSchema } from '../settings/bot-provider-account'
 import { BotLaunchSchema, type BotLaunch } from '../chats/bot-launch'
 import {
   BOT_CONNECTOR_NAMES,
@@ -78,6 +79,8 @@ export const BotProposalSchema = lazyZodSchema(() =>
     /** The agent a bot's card asks for (`--agent`); absent, the card makes it on its proposer's. */
     agent: BotAgentSchema.optional(),
     launch: BotLaunchSchema.optional(),
+    /** One of the proposer's computer's saved accounts for `agent`; its owner's card names it. */
+    providerAccount: BotProviderAccountPickSchema.optional(),
     destination: BotOfferDestinationSchema.optional()
   })
 )
@@ -145,6 +148,9 @@ export function proposalCreateParams(
     name: proposal.name.trim(),
     agent,
     ...(agent === proposal.agent && proposal.launch ? { launch: proposal.launch } : {}),
+    ...(agent === proposal.agent && proposal.providerAccount
+      ? { providerAccount: proposal.providerAccount }
+      : {}),
     ...(proposal.mascot && isBotMascotId(proposal.mascot)
       ? { avatar: mascotAvatar(proposal.mascot) }
       : {}),
@@ -262,10 +268,15 @@ export function botCreateOfferLaunchText(launch: BotLaunch | undefined): string 
 
 export function botCreateOfferRunText({
   agent,
-  launch
-}: Pick<BotProposal, 'agent' | 'launch'>): string {
+  launch,
+  providerAccount
+}: Pick<BotProposal, 'agent' | 'launch' | 'providerAccount'>): string {
   return agent
-    ? [tuiAgentDisplayName(agent) ?? agent, botCreateOfferLaunchText(launch)]
+    ? [
+        tuiAgentDisplayName(agent) ?? agent,
+        botCreateOfferLaunchText(launch),
+        providerAccount ? 'its own account' : ''
+      ]
         .filter(Boolean)
         .join(' · ')
     : ''

@@ -25238,6 +25238,7 @@
         "runsOn": "Läuft mit {{agent}}",
         "runsOnLike": "Läuft mit {{agent}}, wie {{bot}}",
         "asksFor": "Fordert {{agent}} an",
+        "ownAccount": "mit eigenem Konto",
         "agentUnavailable": "Fordert {{agent}} an · {{reason}}. Zum Auswählen eines Agenten bearbeiten.",
         "agentOff": "In den Agenten-Einstellungen deaktiviert",
         "pairedComputer": "Gekoppelter Computer",
@@ -35110,6 +35111,7 @@
       "accountFollow": "Diesem Computer folgen",
       "accountFollowHost": "{{host}} folgen",
       "accountFollowDetail": "Verwendet das aktive Konto, derzeit {{account}}",
+      "accountFollowNow": "Derzeit {{account}}",
       "accountMissing": "Hier nicht angemeldet. {{name}} wartet, bis Sie sich anmelden oder ein anderes Konto wählen.",
       "accountFoot": "Gilt ab der nächsten Nachricht in jedem Chat. Bei einem Nutzungslimit folgt {{name}} „Konten automatisch wechseln“ und kehrt nach dem Zurücksetzen zu diesem Konto zurück."
     },

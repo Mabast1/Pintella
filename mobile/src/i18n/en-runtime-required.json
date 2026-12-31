@@ -454,6 +454,7 @@
         "openBot": "Open {{name}}",
         "origin": "Proposed by {{bot}}",
         "originTemplate": "From {{template}}, proposed by {{bot}}",
+        "ownAccount": "on its own account",
         "rename": "Rename",
         "reports": "Reports",
         "runsOn": "Runs on {{agent}}",
@@ -1148,10 +1149,6 @@
     "filterPickers": {
       "teams_one": "{{count}} team",
       "teams_other": "{{count}} teams"
-    },
-    "filterSheet": {
-      "done": "Done",
-      "title": "Filter & display"
     },
     "pickerProjection": {
       "repos_one": "{{count}} repo",

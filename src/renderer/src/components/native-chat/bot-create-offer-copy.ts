@@ -59,6 +59,7 @@ const PIECES: Record<keyof typeof COPY, (t: Translate, values?: BotCardCopyValue
   runsOnLike: (t, values) =>
     t('components.native-chat.botCreateOffer.runsOnLike', COPY.runsOnLike, values),
   asksFor: (t, values) => t('components.native-chat.botCreateOffer.asksFor', COPY.asksFor, values),
+  ownAccount: (t) => t('components.native-chat.botCreateOffer.ownAccount', COPY.ownAccount),
   agentUnavailable: (t, values) =>
     t('components.native-chat.botCreateOffer.agentUnavailable', COPY.agentUnavailable, values)
 }

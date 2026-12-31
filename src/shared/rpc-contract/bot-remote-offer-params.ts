@@ -11,6 +11,8 @@ export type BotOfferKey = z.infer<typeof BotOfferKey>
 export const BotRemoteOfferCreateParams = lazyZodSchema(() =>
   BotCreate.omit({
     clientWriteId: true,
+    // An account is saved on one computer, so an offer never carries it to another.
+    providerAccount: true,
     fromOffer: true,
     fromShare: true,
     handOff: true,

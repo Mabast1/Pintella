@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { BotAgent } from '../../../../../shared/bot-types'
 import type { BotAgentChatDefault, BotAgentSetup } from '../chats/BotAgentLaunchPicker'
+import type { BotProviderAccountPick } from '#shared/bots/settings/bot-provider-account'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { savedChatPermissionMode } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import type { AgentChatPermissionMode } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
@@ -77,7 +78,7 @@ function nextIntent(
 export function useBotAgentSetup(
   { choices, defaultAgent }: Pick<BotAgentMenu, 'choices' | 'defaultAgent'>,
   hostId: ExecutionHostId,
-  initialSetup?: Pick<BotAgentSetup, 'agent' | 'launch'>,
+  initialSetup?: Pick<BotAgentSetup, 'agent' | 'launch' | 'providerAccount'>,
   keptPermission?: AgentChatPermissionMode,
   /** The agents this computer runs as it is now: an initial agent it would only install first
    *  isn't picked at first (the owner can still pick it). */
@@ -123,6 +124,7 @@ export function useBotAgentSetup(
         initial !== 'kept' &&
         setup.agent === chatDefaultAgent &&
         !setup.launch &&
+        !setup.providerAccount &&
         !setup.permissionMode &&
         (intent === undefined || intent === 'inherit'),
       /** Drops the owner's agent, model, options and permission choices, a kept one included. */
@@ -143,6 +145,11 @@ export function useBotAgentSetup(
         setIntent(nextIntent(intent, setup, next, permissionPicked, hostId))
       }
       setPicked({ hostId, setup: next })
+    },
+    /** The provider account it runs on; null follows the computer's active one. */
+    setAccount: (account: BotProviderAccountPick | null) => {
+      const { providerAccount: _old, ...rest } = setup
+      setPicked({ hostId, setup: account ? { ...rest, providerAccount: account } : rest })
     },
     reset: () => {
       setIntent(keptPermission)

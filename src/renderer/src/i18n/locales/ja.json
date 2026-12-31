@@ -23981,6 +23981,7 @@
         "runsOn": "{{agent}} で実行",
         "runsOnLike": "{{bot}} と同じく {{agent}} で実行",
         "asksFor": "{{agent}} を指定",
+        "ownAccount": "専用アカウントで実行",
         "agentUnavailable": "{{agent}} を指定 · {{reason}}。編集して Agent を選択してください。",
         "agentOff": "Agent 設定でオフ",
         "pairedComputer": "ペアリング済みのコンピュータ",
@@ -35295,6 +35296,7 @@
       "accountFollow": "このコンピューターに合わせる",
       "accountFollowHost": "{{host}} に合わせる",
       "accountFollowDetail": "有効なアカウントを使用（現在は {{account}}）",
+      "accountFollowNow": "現在は {{account}}",
       "accountMissing": "ここではサインインしていません。サインインするか別のアカウントを選ぶまで、{{name}} は待機します。",
       "accountFoot": "各チャットの次のメッセージから適用されます。使用量上限に達すると、{{name}} は「アカウントを自動で切り替え」に従い、リセット後にこのアカウントへ戻ります。"
     },

@@ -5,11 +5,13 @@ import { BOT_AGENTS, isBotAgent, type BotAgent } from '#shared/bot-types'
 import {
   BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY,
   BOTS_CREATE_OFFER_DESTINATION_RUNTIME_CAPABILITY,
-  BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY
+  BOTS_CREATE_OFFER_LAUNCH_RUNTIME_CAPABILITY,
+  BOTS_PROVIDER_ACCOUNT_RUNTIME_CAPABILITY
 } from '#shared/bot-runtime-capabilities'
 import { applyBotAgentSetupEdit } from './bot-agent-setup-edit'
 import { BOT_TEMPLATES, botTemplate } from '#shared/bots/create/bot-templates'
-import type { CommandHandler } from '../dispatch/dispatch'
+import { isAccountProvider } from '#shared/bots/settings/bot-provider-account'
+import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import {
   getOptionalStringFlag,
   getPresentStringFlag,
@@ -20,6 +22,7 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import type { RpcSendParams } from '#shared/rpc-contract/rpc-send-params'
+import { readAccountPick } from './bot-account-flag'
 import { callBots } from './bot-client'
 import { handedWorkspacesOf } from './bot-create-workspaces'
 
@@ -84,6 +87,15 @@ function createOffer(client: RuntimeClient, params: RpcSendParams<'bots.createOf
           )
         }
         if (
+          params.providerAccount !== undefined &&
+          !capabilities.includes(BOTS_PROVIDER_ACCOUNT_RUNTIME_CAPABILITY)
+        ) {
+          throw new RuntimeClientError(
+            'incompatible_runtime',
+            'This Orca can’t give a bot its own account yet. Update Orca, or leave out --account.'
+          )
+        }
+        if (
           params.agent !== undefined &&
           !capabilities.includes(BOTS_CREATE_OFFER_AGENT_RUNTIME_CAPABILITY)
         ) {
@@ -98,7 +110,8 @@ function createOffer(client: RuntimeClient, params: RpcSendParams<'bots.createOf
   })
 }
 
-async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Promise<void> {
+async function offer(ctx: HandlerContext): Promise<void> {
+  const { flags, client, json } = ctx
   const callerSessionId = readInjectedAgentSessionId()
   if (!callerSessionId) {
     throw new RuntimeClientError('invalid_argument', "Run this from a bot's chat.")
@@ -114,6 +127,13 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
       ? applyBotAgentSetupEdit({ agent }, { kind: 'set', model, effort })?.launch
       : undefined
   const on = flags.has('on') ? getRequiredStringFlag(flags, 'on') : undefined
+  if (flags.has('account') && !isAccountProvider(agent)) {
+    throw new RuntimeClientError('invalid_argument', '--account needs --agent claude or codex.')
+  }
+  if (flags.has('account') && on !== undefined) {
+    throw new RuntimeClientError('invalid_argument', '--on cannot be combined with --account.')
+  }
+  const providerAccount = agent ? await readAccountPick(ctx, agent) : undefined
   const templateId = getOptionalStringFlag(flags, 'template')
   const template = templateId === undefined ? null : botTemplate(templateId)
   if (templateId !== undefined && !template) {
@@ -153,6 +173,7 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
     ...(worktrees.length ? { worktrees } : {}),
     ...(agent ? { agent } : {}),
     ...(launch ? { launch } : {}),
+    ...(providerAccount ? { providerAccount } : {}),
     ...(on !== undefined ? { on } : {})
   })
   printResult(result, json, (value) => value.message)

@@ -25479,6 +25479,7 @@
         "runsOn": "Runs on {{agent}}",
         "runsOnLike": "Runs on {{agent}}, like {{bot}}",
         "asksFor": "Asks for {{agent}}",
+        "ownAccount": "on its own account",
         "agentUnavailable": "Asks for {{agent}} · {{reason}}. Edit to pick an agent.",
         "agentOff": "Off in Agent settings",
         "pairedComputer": "Paired computer",
@@ -35463,6 +35464,7 @@
       "accountFollow": "Follow this computer",
       "accountFollowHost": "Follow {{host}}",
       "accountFollowDetail": "Uses the active account, now {{account}}",
+      "accountFollowNow": "Now {{account}}",
       "accountMissing": "Not signed in here. {{name}} waits until you sign in or choose another account.",
       "accountFoot": "Applies from the next message in each chat. At a usage limit, {{name}} follows “Switch accounts automatically” and returns to this account after the reset."
     },

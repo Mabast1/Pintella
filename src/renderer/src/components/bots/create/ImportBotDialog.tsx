@@ -334,6 +334,7 @@ export function ImportBotDialog({
           model={menu.model}
           choices={choices}
           onSetupChange={agentSetup.setSetup}
+          onAccountPick={agentSetup.setAccount}
           keptPermission={agentSetup.intent}
           chatDefault={agentSetup.chatDefault}
           onManageHosts={handleManageHosts}

@@ -573,6 +573,7 @@
         "runsOn": "{{agent}}에서 실행",
         "runsOnLike": "{{bot}}처럼 {{agent}}에서 실행",
         "asksFor": "{{agent}} 요청",
+        "ownAccount": "자체 계정 사용",
         "agentUnavailable": "{{agent}} 요청 · {{reason}}. 편집하여 에이전트를 선택하세요.",
         "notOnComputer": "{{computer}}에 없음",
         "checkFailed": "{{computer}} 확인 실패",

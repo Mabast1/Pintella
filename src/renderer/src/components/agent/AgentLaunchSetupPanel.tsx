@@ -1,5 +1,11 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  AgentPickerAccountList,
+  AgentPickerAccountRow,
+  currentAccountRow,
+  type AgentPickerAccounts
+} from './AgentPickerAccounts'
 import { AgentLaunchTextModelDefault } from './AgentLaunchTextModelDefault'
 import { piModelProviderDetail } from './agent-launch-model-label'
 import { AgentPickerModelRow } from './AgentPickerModelRow'
@@ -63,6 +69,8 @@ export type AgentLaunchSetupPanelProps = {
   onSearchQueryChange?: (query: string) => void
   suppressEmptySearch?: boolean
   modelListHeader?: ReactNode
+  /** Shown over the models of the agent they belong to. */
+  accounts?: AgentPickerAccounts
   /** The bottom section, under the effort row. */
   children?: ReactNode
   /** Frames search and models, e.g. beside the agent rail; the rows under them stay full width. */
@@ -155,8 +163,10 @@ export function AgentLaunchModelList(props: ModelListProps) {
     }
   }
   const [modelQuery, setModelQuery] = useState(props.initialQuery ?? '')
+  const [choosingAccount, setChoosingAccount] = useState(false)
   const updateModelQuery = (query: string) => {
     setModelQuery(query)
+    setChoosingAccount(false)
     props.onSearchQueryChange?.(query)
   }
   const { models, currentModel, hasModels, catalogPending, catalogMessage, modelInArguments } =
@@ -178,6 +188,9 @@ export function AgentLaunchModelList(props: ModelListProps) {
         }
       }
     })
+  const accounts =
+    installed && !searching && props.accounts?.agent === props.agent ? props.accounts : undefined
+  const accountList = choosingAccount ? accounts : undefined
   const emptyMode = props.suppressEmptySearch
     ? 'none'
     : searching && !results.length && !agentResults.length && !choiceResults.length
@@ -202,7 +215,7 @@ export function AgentLaunchModelList(props: ModelListProps) {
   const listScrollReveal = useScrollRevealScrollbar()
   const highlight = useSetupModelHighlight(
     modelList,
-    searching ? startKey : modelRows.start,
+    searching ? startKey : accountList ? currentAccountRow(accountList) : modelRows.start,
     searching ? '' : modelQuery,
     models.length,
     searching
@@ -330,7 +343,23 @@ export function AgentLaunchModelList(props: ModelListProps) {
           ) : (
             <div className={isSwitcher ? 'shrink-0' : 'shrink-0 px-2 pt-2 pb-1'}>{searchInput}</div>
           )}
-          {entry && !installed && !searching ? (
+          {accounts ? (
+            <AgentPickerAccountRow
+              accounts={accounts}
+              open={choosingAccount}
+              disabled={disabled}
+              onToggle={() => setChoosingAccount(!choosingAccount)}
+            />
+          ) : null}
+          {accountList ? (
+            <CommandList {...listScrollReveal} className="max-h-56 min-h-0 scroll-py-0">
+              <AgentPickerAccountList
+                accounts={accountList}
+                disabled={disabled}
+                onPicked={() => setChoosingAccount(false)}
+              />
+            </CommandList>
+          ) : entry && !installed && !searching ? (
             <>
               <AgentLaunchInstallPrompt entry={entry} />
               {choiceGroup ? (

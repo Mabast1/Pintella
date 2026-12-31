@@ -23967,6 +23967,7 @@
         "runsOn": "{{agent}}에서 실행",
         "runsOnLike": "{{bot}}처럼 {{agent}}에서 실행",
         "asksFor": "{{agent}} 요청",
+        "ownAccount": "자체 계정 사용",
         "agentUnavailable": "{{agent}} 요청 · {{reason}}. 편집하여 에이전트를 선택하세요.",
         "agentOff": "에이전트 설정에서 꺼짐",
         "pairedComputer": "페어링된 컴퓨터",
@@ -35254,6 +35255,7 @@
       "accountFollow": "이 컴퓨터 따르기",
       "accountFollowHost": "{{host}} 따르기",
       "accountFollowDetail": "활성 계정 사용, 현재 {{account}}",
+      "accountFollowNow": "현재 {{account}}",
       "accountMissing": "여기에 로그인되어 있지 않습니다. 로그인하거나 다른 계정을 선택할 때까지 {{name}}이(가) 기다립니다.",
       "accountFoot": "각 채팅의 다음 메시지부터 적용됩니다. 사용 한도에 도달하면 {{name}}은(는) “계정 자동 전환” 설정을 따르고, 초기화 후 이 계정으로 돌아옵니다."
     },

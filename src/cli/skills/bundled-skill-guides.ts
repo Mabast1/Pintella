@@ -1833,6 +1833,7 @@ const ORCA_CLI_TAKEOVER_REFERENCE_MARKDOWN = [
   "  When your owner's message `@`-mentions another bot, choose `question` or `handoff` from their words.",
   "- **Which account a bot runs on**: a Claude or Codex bot follows its computer's active account unless your owner gives it its own: `ORCA bot set --bot <name> --account <id|email|label|system|default>`.",
   "  - Take the account from `ORCA account list`; `system` is the agent's own CLI login, and `default` follows the computer again. It applies from the next message in each chat, and changing the bot's agent clears it. `ORCA bot list --json` shows a bot's choice as `providerAccount`.",
+  "  - For a new bot, add `--agent claude|codex --account <id|email|label|system>` to `ORCA bot create --offer`, only when your owner names the account; the card shows it before they create the bot.",
   "  - Change it only when your owner asks. `ORCA account select` moves the computer's account and never a bot that has its own.",
   "  - At a usage limit only that bot moves, or waits for the reset when your owner turned off automatic switching. A removed or signed-out account stops the bot with a message; tell your owner rather than picking another account.",
   "- **Answer waiting mail**: reply to its message (`ORCA orchestration reply --id <msg> --body-file <file>`); you can reply to the same message id again with a later result. Answer only what it asks; never send acknowledgements or thanks; write plain sentences with normal spacing.",

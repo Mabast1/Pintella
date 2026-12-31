@@ -23820,6 +23820,7 @@
         "runsOn": "使用 {{agent}} 运行",
         "runsOnLike": "使用 {{agent}} 运行，与 {{bot}} 相同",
         "asksFor": "要求使用 {{agent}}",
+        "ownAccount": "使用自己的账户",
         "agentUnavailable": "要求使用 {{agent}} · {{reason}}。请编辑以选择智能体。",
         "agentOff": "已在智能体设置中关闭"
       },
@@ -34363,6 +34364,7 @@
       "accountFollow": "跟随此电脑",
       "accountFollowHost": "跟随 {{host}}",
       "accountFollowDetail": "使用当前活动账户，现为 {{account}}",
+      "accountFollowNow": "现为 {{account}}",
       "accountMissing": "此处未登录。在你登录或选择其他账户之前，{{name}} 会等待。",
       "accountFoot": "从每个聊天的下一条消息起生效。达到用量上限时，{{name}} 遵循“自动切换账户”，并在重置后回到此账户。"
     },
