@@ -56,6 +56,7 @@ import { registerLazyEmulatorHandlers } from '../emulator/lazy-emulator-handlers
 import { registerLazySpeechHandlers } from '../lazy-speech-handlers'
 import { scheduleProfileRelaunch } from '../profiles/orca-profile-relaunch'
 import { registerDesktopOrcaProfileHandlers } from '../profiles/orca-profiles'
+import { registerOctotekHandlers } from '../octotek/octotek-handlers'
 import { registerLazyCodexAccountHandlers } from '../accounts/lazy-codex-accounts-handlers'
 import { registerAgentHookHandlers } from '../agent-hooks/agent-hooks'
 import { tagAgentStatusSnapshotForSender } from '../runtime-client/backend-core-ipc-forwarding'
@@ -235,6 +236,7 @@ export async function registerCoreHandlers({
     if (!orcaAccount) {
       throw new Error('Orca account service must be initialized before core handlers')
     }
+    registerOctotekHandlers(ipcMain, store)
     registerDesktopOrcaProfileHandlers(ipcMain, orcaAccount, isFullTrustUIRendererMainFrame, {
       store,
       scheduleProfileRelaunch,
