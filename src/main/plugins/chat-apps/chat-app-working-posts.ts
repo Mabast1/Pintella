@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { randomBytes } from 'node:crypto'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
 import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
@@ -29,7 +30,9 @@ const MOST_TRIES = 5
 
 const STOP = 'stop-'
 export const isStop = ({ button }: ChatPress): boolean => button.startsWith(STOP)
-export const NOT_STOPPED: ChatPressed = { note: "Couldn't stop it. Stop it in Orca." }
+export const NOT_STOPPED: ChatPressed = {
+  note: brandAgentProse("Couldn't stop it. Stop it in Orca.")
+}
 const stopButton = (): ChatButton => ({
   id: `${STOP}${randomBytes(6).toString('hex')}`,
   label: 'Stop',

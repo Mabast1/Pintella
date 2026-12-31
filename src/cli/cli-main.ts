@@ -1,5 +1,6 @@
 // General Orca CLI dispatcher, lazy-loaded by `src/cli/index.ts` so lightweight subcommands like
 // `orca mcp stdio-bridge` never import command specs, host selectors, or environment stores.
+import { brandAgentProse } from '#shared/branding/product-brand'
 import {
   findCommandSpec,
   isCommandGroup,
@@ -71,7 +72,9 @@ export async function runCliMain(
   if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
     const version = readOrcaCliVersion()
     if (!version) {
-      process.stderr.write('Could not determine the Orca version for this build.\n')
+      process.stderr.write(
+        brandAgentProse('Could not determine the Orca version for this build.\n')
+      )
       process.exitCode = 1
       return
     }

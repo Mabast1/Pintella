@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { randomBytes } from 'node:crypto'
 import type { ConnectorPrompt } from '#shared/connectors/connector-cloud-contract'
 import { parsePluginConversation, pluginIdPart } from '#shared/connectors/plugin-chat-accounts'
@@ -71,17 +72,18 @@ const LATER_MS = 15_000
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms).unref?.())
 const HOUR_MS = 60 * 60_000
 const NOT_SHOWN = 'This needs your approval, and it cannot be shown here in full.'
-const OWN_WORDS =
+const OWN_WORDS = brandAgentProse(
   'Only your own words can answer that question. Reply without files or forwarded messages, or answer in Orca.'
+)
 const CLOSED = 'This can no longer be answered here.'
-export const UNSURE = "Couldn't confirm your answer. Check in Orca."
+export const UNSURE = brandAgentProse("Couldn't confirm your answer. Check in Orca.")
 
 /** Says only what `answered` takes in that place. */
 function howToAnswer(isDirect: boolean, datesAll: boolean, isChoice: boolean): string {
   const what = isChoice ? 'the number or the words of your choice' : 'your answer'
   if (!datesAll) {
     // Not every app has replies either.
-    return `Reply to this message with ${what}, or answer in Orca.`
+    return brandAgentProse(`Reply to this message with ${what}, or answer in Orca.`)
   }
   return isDirect ? `Type ${what} here.` : `Reply to this message and mention me with ${what}.`
 }
@@ -117,7 +119,9 @@ function inReply(
     return undefined
   }
   const list = options.map(({ label }, index) => `${index + 1}. ${escapePostText(label)}`)
-  const how = `Reply to this message${isDirect ? '' : ' and mention me'} with the number or the words of your choice, or answer in Orca.`
+  const how = brandAgentProse(
+    `Reply to this message${isDirect ? '' : ' and mention me'} with the number or the words of your choice, or answer in Orca.`
+  )
   const said = [whole, list.join('\n'), how].join('\n\n')
   return cutPosts(said, limits.text).length === 1
     ? { said, card: { text: whole, buttons } }
@@ -378,7 +382,7 @@ export class ChatAppQuestions {
       }
     }
     if (why.kind === 'answered') {
-      await this.say(externalId, '✓ Answered in Orca')
+      await this.say(externalId, brandAgentProse('✓ Answered in Orca'))
     }
   }
 

@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
 import { getWslCallerDistro } from '../hosts/wsl-caller-distro'
@@ -162,7 +163,7 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
     })
     const closed = result.result.closed !== false
     printBrowserResult(result, json, () =>
-      closed ? 'Tab closed' : 'No tab closed: Orca found no browser tab to close.'
+      closed ? 'Tab closed' : brandAgentProse('No tab closed: Orca found no browser tab to close.')
     )
     // A headless host reports closed: false when it found no page, so `tab close && next` stops.
     if (!closed) {

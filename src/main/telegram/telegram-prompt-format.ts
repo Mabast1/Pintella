@@ -1,4 +1,5 @@
 // Inline keyboard builders, posting, and retirement for Telegram prompt cards.
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { randomBytes } from 'node:crypto'
 import type { ConnectorPrompt } from '#shared/connectors/connector-cloud-contract'
 import { sliceAtCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
@@ -128,11 +129,11 @@ export async function putTelegramItemCard(
   const asked = `${title}\n\n${body}`
   const status = {
     answeredHere: answerLine('Answered here', closed?.label),
-    answeredInOrca: answerLine('Answered in Orca', closed?.label),
+    answeredInOrca: answerLine(brandAgentProse('Answered in Orca'), closed?.label),
     answered: answerLine('Answered'),
     noLongerWaiting: 'No longer waiting for an answer.',
-    answerInOrca: 'Answer in Orca to continue.',
-    answerHereOrInOrca: 'Answer here or in Orca.',
+    answerInOrca: brandAgentProse('Answer in Orca to continue.'),
+    answerHereOrInOrca: brandAgentProse('Answer here or in Orca.'),
     open: null
   }[closed?.how ?? (options.length > 0 ? 'open' : 'answerHereOrInOrca')]
   const message = {

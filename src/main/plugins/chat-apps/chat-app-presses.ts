@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
 import type { ChatPress, ChatPressed } from '#shared/plugins/workers/plugin-chat-protocol'
 import { localSenderRole, refusedText } from '../../local-connectors/sender-role'
@@ -54,7 +55,7 @@ export class ChatAppPresses {
       // Somebody joined meanwhile: what it changes in the post is not for them.
       return {}
     }
-    return soon ?? { note: 'This takes longer. Orca has not confirmed it yet.' }
+    return soon ?? { note: brandAgentProse('This takes longer. Orca has not confirmed it yet.') }
   }
 
   forget(account: string): void {

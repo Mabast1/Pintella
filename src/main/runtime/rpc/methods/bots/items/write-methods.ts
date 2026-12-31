@@ -1,4 +1,5 @@
 // `bots.items.*` writes: only from a bot's own chat on this host, authored by that bot.
+import { brandAgentProse } from '#shared/branding/product-brand'
 import {
   BotItemsAdd,
   BotItemsCancel,
@@ -366,7 +367,7 @@ async function questionNotice(
       ? runtime.parts.bots.botItems.slackDrain
       : localItemCards()?.drainOf(accountId)
   const comes = state === 'ask' && (await cards?.cardComes(uid))
-  const words = SLACK_QUESTION_WORDS[comes ? 'card' : state]
+  const words = brandAgentProse(SLACK_QUESTION_WORDS[comes ? 'card' : state])
   const name = CONNECTOR_SOURCE_NAMES[source]
   return source === 'slack'
     ? words

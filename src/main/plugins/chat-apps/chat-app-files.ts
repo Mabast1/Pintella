@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { lstat, mkdir, mkdtemp } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -56,7 +57,9 @@ export async function saveChatAppFiles(
     null,
     { ...options, signal: live.gone }
   )
-  const why = canGet ? 'its sender may not ask here' : 'Orca cannot get files from this chat app'
+  const why = canGet
+    ? 'its sender may not ask here'
+    : brandAgentProse('Orca cannot get files from this chat app')
   const lines = messages.map(({ files = [], noAccess }) =>
     canGet && !noAccess
       ? promptLines.splice(0, files.length)

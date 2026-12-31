@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import {
   WORKTREE_REMOVE_BRANCH_POLICY_RUNTIME_CAPABILITY,
   WORKTREE_REMOVE_REPLY_BEFORE_CALLER_STOP_RUNTIME_CAPABILITY
@@ -65,7 +66,9 @@ export async function requestWorktreeRemoval(
             return deleteBranch === undefined ? params : { ...params, deleteBranch }
           }
           console.error(
-            'warning: This Orca host is older and uses its existing branch policy. Keep-by-default and --delete-branch do not apply.'
+            brandAgentProse(
+              'warning: This Orca host is older and uses its existing branch policy. Keep-by-default and --delete-branch do not apply.'
+            )
           )
           return params
         },

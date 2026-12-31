@@ -1,10 +1,11 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import type { ChatIncoming } from '#shared/plugins/workers/plugin-chat-protocol'
 import type { PluginChatConnection } from '../workers/parent-process/plugin-worker-chat-connections'
 
 const CLOSED = {
   kind: 'never' as const,
   why: 'refused' as const,
-  text: 'Somebody joined this chat of two, so Orca stopped there.'
+  text: brandAgentProse('Somebody joined this chat of two, so Orca stopped there.')
 }
 
 /** The one way out to a chat: nothing goes to a chat of two that somebody joined, whatever still

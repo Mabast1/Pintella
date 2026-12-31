@@ -1,4 +1,5 @@
 // Shared outbound file owner for local connectors: validates files, orders after queued words, and maps refusals.
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { open, stat } from 'node:fs/promises'
 import {
   CONNECTOR_SOURCE_NAMES,
@@ -274,7 +275,7 @@ export async function sendLocalFiles(input: {
   if (plugin?.maxBytes === null) {
     throw new ConnectorActError(
       'connector_refused',
-      `Nothing was posted: ${app} takes no files from Orca. Say in words that ${input.files[0]!.name} is in Orca.`
+      `Nothing was posted: ${app} takes no files from ${brandAgentProse('Orca')}. Say in words that ${input.files[0]!.name} is in ${brandAgentProse('Orca')}.`
     )
   }
   const prepared: OutboundFileItem[] = []

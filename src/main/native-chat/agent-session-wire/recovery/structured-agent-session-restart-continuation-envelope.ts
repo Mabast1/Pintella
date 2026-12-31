@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import { restartConnectorClaim } from './structured-agent-session-connector-claims'
 import { agentSessionMessagePayload } from '#shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { AgentJournalConnectorClaim } from '#shared/agent-session/journal/agent-journal-bot-message-fields'
@@ -18,7 +19,7 @@ function moveMessage(destination: MoveDestination): string {
     destination === 'there'
       ? 'This chat moved to another computer. Work in the current folder. Earlier paths refer to the old computer. Ignored files, running commands, servers and tools stayed there.'
       : 'This chat could not be moved. Keep working here in the same folder.'
-  return `${where} Orca interrupted your work for the move. If a question or approval shows as declined, ask again if needed. Check whether your last action finished before repeating it. Restore any helpers or background tasks you still need and carry on.`
+  return `${where} ${brandAgentProse('Orca')} interrupted your work for the move. If a question or approval shows as declined, ask again if needed. Check whether your last action finished before repeating it. Restore any helpers or background tasks you still need and carry on.`
 }
 
 export function restartContinuationBody(

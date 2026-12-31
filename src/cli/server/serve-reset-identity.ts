@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { resolveLaunchUserDataPath } from '../runtime/profile/launch-user-data-path'
@@ -55,7 +56,7 @@ export const SERVE_RESET_IDENTITY_HANDLERS: Record<string, CommandHandler> = {
       return
     }
     console.log(
-      `Reset the pairing identity in ${userDataPath}. Start Orca again and pair clients with it.`
+      `Reset the pairing identity in ${userDataPath}. Start ${brandAgentProse('Orca')} again and pair clients with it.`
     )
   }
 }
