@@ -83,7 +83,8 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'utility-worker-host-entry': 64 * 1024,
   'worker-thread-child-process-entry': 128 * 1024,
   'workspace-space-scan-worker-entry': 264 * 1024,
-  'page-metadata-worker-entry': 256 * 1024,
+  // Main had 1.5 KB free before the Windows helper's log redirect and pipe messages added 1.4 KB to shared worker code.
+  'page-metadata-worker-entry': 264 * 1024,
   'port-scan-command-worker-entry': 256 * 1024,
   'browser-extension-manifest-worker-entry': 256 * 1024,
   'cdp-screenshot-stitch-worker-entry': 256 * 1024
