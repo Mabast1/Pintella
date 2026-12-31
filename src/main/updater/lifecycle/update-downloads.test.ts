@@ -1,3 +1,4 @@
+import { RELEASE_REPOSITORY_URL } from '#shared/branding/product-brand'
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { app, autoUpdater, powerMonitor } from 'electron'
@@ -90,7 +91,7 @@ const originalPlatform = process.platform
 let updater: UpdaterSetup
 
 const releaseUrl = (version: string): string =>
-  `https://github.com/stablyai/orca/releases/download/v${version}`
+  `${RELEASE_REPOSITORY_URL}/releases/download/v${version}`
 
 // electron-updater's own text for a missing file; it carries no error code.
 const missingFile = (version: string): string =>

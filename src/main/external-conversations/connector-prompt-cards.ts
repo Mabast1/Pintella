@@ -1,7 +1,7 @@
 // Buttoned prompt cards of desktop connectors (Feishu/Lark, Telegram): one card per prompt, closed
 // when the prompt is answered in Orca, superseded, or its turn ends. The card is recorded before it
 // is posted, so one whose prompt settles mid-post is closed as soon as the post returns.
-import { PRODUCT_DISPLAY_NAME } from '#shared/branding/product-brand'
+import { brandAgentProse } from '#shared/branding/product-brand'
 import type { ConnectorPrompt } from '#shared/connectors/connector-cloud-contract'
 import { isAsyncQuestionPrompt } from './external-conversation-chat-prompts'
 import type { ConversationEvent } from './external-conversation-events'
@@ -21,7 +21,7 @@ export function promptCardEnd(why: PromptCardRetirement): string {
     return 'This prompt is no longer pending.'
   }
   return why.kind === 'answered'
-    ? answerLine(`Answered in ${PRODUCT_DISPLAY_NAME}`, why.answeredWith)
+    ? answerLine(brandAgentProse('Answered in Orca'), why.answeredWith)
     : answerLine('Answered here')
 }
 
@@ -56,13 +56,13 @@ export function connectorPromptText(
 ): { masked: boolean; text: string; how: string } {
   const masked = prompt.raisedBy === 'orca' && !isDirect
   const text = masked
-    ? `Needs attention in ${PRODUCT_DISPLAY_NAME}.`
+    ? brandAgentProse('Needs attention in Orca.')
     : prompt.kind === 'approval'
       ? prompt.summary
         ? `${prompt.tool}\n\n${prompt.summary}`
         : `Approve ${prompt.tool}?`
       : prompt.kind === 'unsupported'
-        ? (prompt.text ?? `Needs attention in ${PRODUCT_DISPLAY_NAME}.`)
+        ? (prompt.text ?? brandAgentProse('Needs attention in Orca.'))
         : prompt.header
           ? `${prompt.header}\n\n${prompt.question}`
           : prompt.question
@@ -71,7 +71,7 @@ export function connectorPromptText(
   const how =
     prompt.kind === 'unsupported' && prompt.byReply
       ? typed
-      : `Answer in ${PRODUCT_DISPLAY_NAME} to continue.`
+      : brandAgentProse('Answer in Orca to continue.')
   return { masked, text, how }
 }
 

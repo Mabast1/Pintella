@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BotSchema, type Bot } from '#shared/bot-types'
 import type { JournalConnectorReplyRow } from '#shared/agent-session/journal/journal-connector-reply'
-import { PRODUCT_DISPLAY_NAME } from '#shared/branding/product-brand'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
 import type {
   ConversationEvent,
@@ -227,9 +226,7 @@ describe('TelegramBridge', () => {
     await vi.waitFor(() => {
       expect(
         fake.recordedCalls.some(
-          (c) =>
-            c.method === 'sendMessage' &&
-            c.body.text === `Needs attention in ${PRODUCT_DISPLAY_NAME}.`
+          (c) => c.method === 'sendMessage' && c.body.text === 'Needs attention in Orca.'
         )
       ).toBe(true)
     })
