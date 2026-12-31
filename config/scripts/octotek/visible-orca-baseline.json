@@ -1235,7 +1235,7 @@
   "src/shared/automation-event-triggers.ts": 1,
   "src/shared/automations/automation-runtime-capabilities.ts": 3,
   "src/shared/automations/external/external-automation-scope.ts": 1,
-  "src/shared/automations/history/automation-run-failure-copy.ts": 22,
+  "src/shared/automations/history/automation-run-failure-copy.ts": 23,
   "src/shared/automations/ownership/automation-list-response.ts": 2,
   "src/shared/automations/ownership/automation-owner-conflict.ts": 1,
   "src/shared/backend/backend-document-ipc.ts": 1,
