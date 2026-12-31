@@ -1263,7 +1263,6 @@
         "took": "{{value}}분 소요",
         "suggestions_other": "제안 {{count}}개",
         "title": "둘러보기",
-        "onDescription": "연결된 앱과 프로젝트를 읽어 다음 단계를 제안합니다. 게시하거나 파일을 변경하지 않습니다.",
         "every": "빈도",
         "everyDescription": "둘러볼 때마다 짧은 채팅처럼 {{agent}} 요금제를 사용합니다.",
         "weekdaysOnly": "평일만",
@@ -34803,23 +34802,13 @@
       },
       "memoryFiles_one": "파일 {{count}}개",
       "memoryFiles_other": "파일 {{count}}개",
-      "lookAroundShort": {
-        "every4h": "4시간",
-        "every2h": "2시간",
-        "twiceDaily": "하루 두 번",
-        "mornings": "매일 아침"
-      },
       "youAndOthers_one": "나 외 {{count}}명",
       "youAndOthers_other": "나 외 {{count}}명",
       "shareAction": "공유",
       "sharingOn": "켜짐",
       "project": "프로젝트",
       "standaloneBot": "연결 안 함",
-      "secretGrantDetail": "봇 소유자가 승인한 실행에서 이 봇이 이 프로젝트 시크릿을 사용할 수 있게 합니다.",
-      "tidyUpShort": {
-        "day": "매일",
-        "sevenDays": "7일마다"
-      }
+      "secretGrantDetail": "봇 소유자가 승인한 실행에서 이 봇이 이 프로젝트 시크릿을 사용할 수 있게 합니다."
     },
     "failures": {
       "lookUnfinished": "마지막 둘러보기가 끝나지 않았습니다.",

@@ -1339,7 +1339,6 @@
         "suggestions_other": "{{count}} sugerencias",
         "suggestions_many": "{{count}} sugerencias",
         "title": "Revisión",
-        "onDescription": "Lee apps y proyectos conectados para sugerir próximos pasos. No publica ni cambia archivos.",
         "every": "Frecuencia",
         "everyDescription": "Cada revisión usa tu plan de {{agent}}, como un chat corto.",
         "weekdaysOnly": "Solo días laborables",
@@ -35436,21 +35435,11 @@
       "memoryFiles_one": "{{count}} archivo",
       "memoryFiles_other": "{{count}} archivos",
       "memoryFiles_many": "{{count}} archivos",
-      "lookAroundShort": {
-        "every4h": "4 h",
-        "every2h": "2 h",
-        "twiceDaily": "Dos veces al día",
-        "mornings": "Por las mañanas"
-      },
       "youAndOthers_one": "Tú y {{count}} persona más",
       "youAndOthers_other": "Tú y {{count}} personas más",
       "youAndOthers_many": "Tú y {{count}} personas más",
       "shareAction": "Compartir",
-      "sharingOn": "Activado",
-      "tidyUpShort": {
-        "day": "Todos los días",
-        "sevenDays": "Cada 7 días"
-      }
+      "sharingOn": "Activado"
     },
     "failures": {
       "lookUnfinished": "La última revisión no terminó.",

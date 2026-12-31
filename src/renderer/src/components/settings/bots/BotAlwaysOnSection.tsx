@@ -78,7 +78,7 @@ export function BotAlwaysOnSection({
   const change = (next: Partial<BotAlwaysOn>): void => {
     void update({ alwaysOn: next })
   }
-  const title = t('settings.bots.alwaysOn.title', 'Always on')
+  const title = t('settings.bots.alwaysOn.title', 'Always on insights')
   const bound = Boolean(bot.projectId)
   const state = upNext?.state
   const dayLabels: Record<AlwaysOnDays, string> = {

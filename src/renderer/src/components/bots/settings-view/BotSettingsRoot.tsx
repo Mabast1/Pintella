@@ -49,13 +49,7 @@ import { BotRoleInlineEdit } from '../BotRoleBadge'
 import { BotPictureButton } from '../avatars/BotPictureButton'
 import { ACCOUNT_CONNECTORS, useBotConnectorState } from '../connectors/bot-connectors'
 import { botAgentLabel } from '../core/bot-presentation'
-import {
-  countValue,
-  lookAroundValue,
-  memoryValue,
-  tidyUpValue,
-  whoCanAskValue
-} from './bot-settings-row-states'
+import { countValue, memoryValue, whoCanAskValue } from './bot-settings-row-states'
 import { useBotTools } from '../tools/bot-tool-checks'
 import { useDeleteBot } from '../core/use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
@@ -66,6 +60,7 @@ import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from '@/lib/bots/settings/bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
+import { lookAroundSummary, tidyUpSummary } from '../../settings/bots/bot-background-work-summary'
 import { BotWorkChoiceRows } from '../../settings/bots/BotWorkChoiceRows'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
 import { appStoreActions } from '@/store/actions'
@@ -114,7 +109,9 @@ function ScheduleGroup({
         <SettingsInsetRow
           icon={<Eye />}
           title={lookAroundTitle}
-          value={paused ? t('bots.automations.paused', 'Paused') : lookAroundValue(lookAround)}
+          detail={lookAroundSummary(bot, t)}
+          wrapDetail
+          value={paused ? t('bots.automations.paused', 'Paused') : null}
           page="look-around"
           onOpen={() => open('look-around')}
           end={
@@ -130,7 +127,8 @@ function ScheduleGroup({
       <SettingsInsetRow
         icon={<Moon />}
         title={tidyUpTitle}
-        value={tidyUpValue(tidyUp)}
+        detail={tidyUpSummary(bot, t)}
+        wrapDetail
         page="tidy-up"
         onOpen={() => open('tidy-up')}
         end={

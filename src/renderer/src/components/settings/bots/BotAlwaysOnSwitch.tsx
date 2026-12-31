@@ -29,7 +29,7 @@ export function BotAlwaysOnSwitch({
           checked={on}
           size={size}
           className={className}
-          aria-label={t('settings.bots.alwaysOn.title', 'Always on')}
+          aria-label={t('settings.bots.alwaysOn.title', 'Always on insights')}
           // Not `disabled`, which would keep the tooltip from opening.
           aria-disabled={blocked || undefined}
           onCheckedChange={() => {

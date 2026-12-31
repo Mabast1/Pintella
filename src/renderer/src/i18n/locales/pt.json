@@ -3622,7 +3622,6 @@
         "suggestions_one": "{{count}} sugestão",
         "suggestions_other": "{{count}} sugestões",
         "suggestions_many": "{{count}} sugestões",
-        "onDescription": "Lê apps e projetos conectados para sugerir próximos passos. Sem publicações nem alterações de arquivos.",
         "every": "Com que frequência",
         "everyDescription": "Cada olhada usa seu plano do {{agent}}, como um chat curto.",
         "weekdaysOnly": "Apenas dias úteis",
@@ -34569,12 +34568,6 @@
         "never": "Nunca",
         "title": "Marcar itens como parados após"
       },
-      "lookAroundShort": {
-        "every2h": "2h",
-        "every4h": "4h",
-        "mornings": "De manhã",
-        "twiceDaily": "Duas vezes ao dia"
-      },
       "memoryFiles_one": "{{count}} arquivo",
       "memoryFiles_other": "{{count}} arquivos",
       "memoryFiles_many": "{{count}} arquivos",
@@ -34610,11 +34603,7 @@
       "openFileFailed": "Não foi possível abrir a pasta de {{name}}.",
       "accountChecking": "Verificando…",
       "noHome": "Não é possível abrir a alma e a memória de {{name}} aqui. Elas ficam na pasta dele, em {{path}}.",
-      "unreadOffline": "{{file}} abre quando {{host}} voltar.",
-      "tidyUpShort": {
-        "day": "Todos os dias",
-        "sevenDays": "A cada 7 dias"
-      }
+      "unreadOffline": "{{file}} abre quando {{host}} voltar."
     },
     "share": {
       "cancelSignIn": "Cancelar login",

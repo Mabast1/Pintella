@@ -152,6 +152,7 @@ export type BotRpcResults = {
     focused: boolean
     opensRoom?: boolean
   }
+  'bots.alwaysOn.set': { change: string }
   'bots.alwaysOn.setBrief': { saved: boolean }
   'bots.brief.set': { saved: boolean }
   'bots.chats.own': {

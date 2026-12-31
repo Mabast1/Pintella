@@ -23,6 +23,24 @@ function choice(
   return on ? true : off ? false : undefined
 }
 
+/** `--hours 8-20`: when reviews may start and stop, on the 24-hour clock. */
+function reviewHours(value: string | undefined): { fromHour: number; toHour: number } | undefined {
+  if (value === undefined) {
+    return undefined
+  }
+  const [, from, to] = /^(\d{1,2})-(\d{1,2})$/.exec(value.trim()) ?? []
+  const fromHour = Number(from)
+  // An overnight window may end at midnight written either way.
+  const toHour = Number(to) || 24
+  if (from === undefined || to === undefined || fromHour > 23 || toHour > 24) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      'Use --hours <from>-<to> on the 24-hour clock, such as 8-20'
+    )
+  }
+  return { fromHour, toHour }
+}
+
 export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
   'bot suggest': async ({ flags, client, json }) => {
     const link = getOptionalStringFlag(flags, 'link')
@@ -89,6 +107,31 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
         ...(weekdaysOnly !== undefined ? { weekdaysOnly } : {}),
         // An empty --focus clears it.
         ...(typeof focus === 'string' ? { focus } : focus === true ? { focus: '' } : {})
+      }
+    )
+    printResult(result, json, (value) => value.change)
+  },
+  'bot always-on set': async ({ flags, client, json }) => {
+    const selector = getPresentStringFlag(flags, 'bot')
+    const on = choice(flags, 'on', 'off')
+    const everyDay = choice(flags, 'every-day', 'weekdays-only')
+    const hours = reviewHours(getOptionalStringFlag(flags, 'hours'))
+    if (on === undefined && everyDay === undefined && !hours) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Say what to change: --on, --off, --weekdays-only, --every-day or --hours <from>-<to>'
+      )
+    }
+    const botId = selector ? (await findBot(client, selector)).id : undefined
+    const result = await callBots<'bots.alwaysOn.set', Record<string, unknown>>(
+      client,
+      'bots.alwaysOn.set',
+      {
+        ...callerChat(),
+        ...(botId ? { botId } : {}),
+        ...(on !== undefined ? { on } : {}),
+        ...(everyDay !== undefined ? { days: everyDay ? 'every-day' : 'weekdays' } : {}),
+        ...hours
       }
     )
     printResult(result, json, (value) => value.change)

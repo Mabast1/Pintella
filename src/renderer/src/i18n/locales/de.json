@@ -2651,7 +2651,6 @@
         "suggestions_one": "{{count}} Vorschlag",
         "suggestions_other": "{{count}} Vorschläge",
         "title": "Umsehen",
-        "onDescription": "Verbundene Apps und Projekte lesen, um nächste Schritte vorzuschlagen. Keine Beiträge oder Dateiänderungen.",
         "every": "Wie oft",
         "everyDescription": "Beim Umsehen nutzt der Bot deinen {{agent}}-Tarif wie bei einem kurzen Chat.",
         "weekdaysOnly": "Nur montags bis freitags",
@@ -34662,20 +34661,10 @@
       },
       "memoryFiles_one": "{{count}} Datei",
       "memoryFiles_other": "{{count}} Dateien",
-      "lookAroundShort": {
-        "every4h": "4 Std.",
-        "every2h": "2 Std.",
-        "twiceDaily": "Zweimal täglich",
-        "mornings": "Morgens"
-      },
       "youAndOthers_one": "Du und {{count}} weitere Person",
       "youAndOthers_other": "Du und {{count}} weitere Personen",
       "shareAction": "Teilen",
-      "sharingOn": "Ein",
-      "tidyUpShort": {
-        "day": "Jeden Tag",
-        "sevenDays": "Alle 7 Tage"
-      }
+      "sharingOn": "Ein"
     },
     "failures": {
       "lookUnfinished": "Das letzte Umsehen wurde nicht beendet.",

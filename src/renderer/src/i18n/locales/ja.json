@@ -1510,7 +1510,6 @@
         "took": "{{value}} 分かかりました",
         "suggestions_other": "提案 {{count}} 件",
         "title": "見回り",
-        "onDescription": "接続済みのアプリとプロジェクトを読み、次のステップを提案します。投稿やファイルの変更は行いません。",
         "every": "頻度",
         "everyDescription": "見回りのたびに、短いチャットと同じように {{agent}} のプランを使います。",
         "weekdaysOnly": "平日のみ",
@@ -34845,20 +34844,10 @@
       },
       "memoryFiles_one": "{{count}} ファイル",
       "memoryFiles_other": "{{count}} ファイル",
-      "lookAroundShort": {
-        "every4h": "4 時間",
-        "every2h": "2 時間",
-        "twiceDaily": "1 日 2 回",
-        "mornings": "毎朝"
-      },
       "youAndOthers_one": "あなたと他 {{count}} 人",
       "youAndOthers_other": "あなたと他 {{count}} 人",
       "shareAction": "共有",
-      "sharingOn": "オン",
-      "tidyUpShort": {
-        "day": "毎日",
-        "sevenDays": "7 日ごと"
-      }
+      "sharingOn": "オン"
     },
     "failures": {
       "lookUnfinished": "前回の見回りは完了しませんでした。",

@@ -2382,7 +2382,6 @@
         "suggestions_few": "{{count}} предложения",
         "suggestions_many": "{{count}} предложений",
         "title": "Осмотр",
-        "onDescription": "Читать подключённые приложения и проекты, чтобы предлагать следующие шаги. Без публикаций и изменений файлов.",
         "every": "Как часто",
         "everyDescription": "Каждый осмотр расходует ваш тариф {{agent}}, как короткий чат.",
         "weekdaysOnly": "Только по будням",
@@ -35212,12 +35211,6 @@
         "never": "Никогда",
         "title": "Помечать элементы устаревшими через"
       },
-      "lookAroundShort": {
-        "every2h": "2 ч",
-        "every4h": "4 ч",
-        "mornings": "По утрам",
-        "twiceDaily": "Дважды в день"
-      },
       "memoryFiles_one": "{{count}} файл",
       "memoryFiles_other": "{{count}} файла",
       "memoryFiles_few": "{{count}} файла",
@@ -35234,11 +35227,7 @@
       "youAndOthers_one": "Вы и ещё {{count}} человек",
       "youAndOthers_other": "Вы и ещё {{count}} человека",
       "youAndOthers_few": "Вы и ещё {{count}} человека",
-      "youAndOthers_many": "Вы и ещё {{count}} человек",
-      "tidyUpShort": {
-        "day": "Каждый день",
-        "sevenDays": "Каждые 7 дней"
-      }
+      "youAndOthers_many": "Вы и ещё {{count}} человек"
     },
     "share": {
       "none": "Нет",

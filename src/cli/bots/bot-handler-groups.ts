@@ -31,7 +31,8 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
       'bot brief',
       'bot insight close',
       'bot review full',
-      'bot look-around set'
+      'bot look-around set',
+      'bot always-on set'
     ],
     load: async () => (await import('./bot-look-around.js')).BOT_LOOK_AROUND_HANDLERS
   },

@@ -98,7 +98,7 @@ export function LookAroundRow({
   // A review also starts when the project changes, so a clock time would promise too little.
   const nextAt = !stopped && !looking && !reviews && state?.dueNow !== true ? row.nextAt : null
   const name = reviews
-    ? t('settings.bots.alwaysOn.title', 'Always on')
+    ? t('settings.bots.alwaysOn.title', 'Always on insights')
     : t('settings.bots.lookAround.title', 'Look around')
   const setOn = (on: boolean): void =>
     updateBotReporting(bot, reviews ? { alwaysOn: { on } } : { lookAround: { on } })

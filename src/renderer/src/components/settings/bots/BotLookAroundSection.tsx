@@ -36,6 +36,7 @@ import {
   SettingsSubsectionHeader,
   SettingsSwitchRow
 } from '../form-controls/SettingsFormControls'
+import { lookAroundSummary } from './bot-background-work-summary'
 import { useSaveBeforeWindowClose } from '@/app-shell/shutdown/use-save-before-window-close'
 import { useSaveOnClose } from '@/app-shell/shutdown/use-save-on-close'
 
@@ -137,13 +138,10 @@ export function BotLookAroundSection({
           )}
         </p>
       ) : null}
-      {shown || paused ? null : (
+      {paused ? null : (
         <p className="text-xs text-muted-foreground">
-          {t(
-            'settings.bots.lookAround.onDescription',
-            'Read connected apps and projects to suggest next steps. No posts or file changes.',
-            { name: bot.name }
-          )}
+          {lookAroundSummary(bot, t)}{' '}
+          {t('settings.bots.lookAround.readOnly', 'It only reads: no posts or file changes.')}
         </p>
       )}
       {shown ? (
