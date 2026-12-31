@@ -742,7 +742,6 @@
   "src/main/plugins/workers/plugin-host-entry.ts": 1,
   "src/main/ports/workspace-labels/localhost-worktree-label-proxy.ts": 1,
   "src/main/ports/workspace-port-execution-host.ts": 1,
-  "src/main/power/desktop-background-run-hold.ts": 1,
   "src/main/power/linux-lid-sleep-assertion.ts": 1,
   "src/main/power/windows-power-request.ts": 1,
   "src/main/provider-process/provider-process-exit-status.ts": 2,
