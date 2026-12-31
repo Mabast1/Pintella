@@ -2765,7 +2765,7 @@
         "codexManagedNotSignedIn": "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
         "codexSystemHomeMissing": "The Codex CLI login’s folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.",
         "codexSystemNotSignedIn": "Codex isn't signed in. Run `{{loginCommand}}`.",
-        "colleagueAccountUnavailable": "This colleague couldn't start on the account chosen for it. Open the colleague's settings to sign in to that account or choose another.",
+        "colleagueAccountUnavailable": "This chat couldn't start on the account chosen for it. Sign in to that account, or choose another one.",
         "commandAfterAnswer": "Answer the agent's question or approval, then run /{{command}}.",
         "commandRefused": "This command didn't run.",
         "commandRefusedTryAgain": "This command didn't run. Try it again.",

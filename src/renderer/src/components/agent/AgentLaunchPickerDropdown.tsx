@@ -125,6 +125,8 @@ export type AgentLaunchPickerDropdownProps = {
   suppressEmptySearch?: boolean
   modelListHeader?: ReactNode
   accounts?: AgentPickerAccounts
+  /** Each agent's pane offers the account its chat opens on, kept on the draft. */
+  newChatAccounts?: boolean
   onPick: AgentLaunchPickerDropdownPick
   onClose: () => void
   /** Rows under the card that are not agents; `leading` ones go over the agent rail instead. */

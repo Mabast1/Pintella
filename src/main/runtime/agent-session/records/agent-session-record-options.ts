@@ -1,6 +1,11 @@
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionOptionsReplacement } from '../../../../shared/agent-session/options/protocol/agent-session-options-replacement'
 import { ULTRACODE_EFFORT } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
+import {
+  isAgentChatAccounts,
+  withAgentChatAccount,
+  type AgentChatAccountPick
+} from '#shared/agent-session/options/accounts/agent-chat-account'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import {
   AGENT_SESSION_MODEL_SWITCHED_PRESENTATION,
@@ -235,3 +240,17 @@ export const modelSwitchStatusBody = (provider: string, p: AgentSessionPendingMo
   text: `Switched model from ${harnessSwitchModelLabel(provider, p.fromModel, p.fromModelLabel)} to ${harnessSwitchModelLabel(provider, p.toModel, p.toModelLabel)}`,
   harnessSwitch: { fromAgent: provider, toAgent: provider, ...p }
 })
+
+/** The chat's own account: Orca's choice, never the provider's, so it takes no writer fence. */
+export function pickAgentSessionAccount(
+  record: AgentSessionRecord,
+  pick: AgentChatAccountPick,
+  now: number
+): AgentSessionRecord {
+  const { chatAccounts: saved, ...rest } = record
+  const current = isAgentChatAccounts(saved) ? saved : undefined
+  const chatAccounts = withAgentChatAccount(current, pick)
+  return current?.[pick.provider] === chatAccounts?.[pick.provider]
+    ? record
+    : { ...rest, ...(chatAccounts ? { chatAccounts } : {}), updatedAt: now }
+}

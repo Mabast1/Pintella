@@ -6,6 +6,7 @@ import {
   type NewChatPermissionSettings
 } from '../../../agent-launch/permissions/agent-chat-permission-mode'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../agent-launch/permissions/agent-chat-permission-mode-option-id'
+import { AGENT_CHAT_ACCOUNT_OPTION_ID } from '../../../agent-session/options/accounts/agent-chat-account'
 import type { GlobalSettings } from '../../../settings/global-settings-types'
 import {
   findCatalogModel,
@@ -286,7 +287,7 @@ function updateNativeChatSessionOptionDefaults(args: {
   }
 }
 
-/** A different model drops the prior model’s options, keeping the chat’s permission choice. Without
+/** A different model drops the prior model’s options, keeping the chat’s permission and account. Without
  *  a requested `model` the result only overlays the shown selection. */
 export function structuredLaunchRequestedOptions(selection: {
   explicit?: Readonly<Record<string, string>>
@@ -302,6 +303,9 @@ export function structuredLaunchRequestedOptions(selection: {
     explicit[AGENT_CHAT_PERMISSION_MODE_OPTION_ID] ?? seed?.[AGENT_CHAT_PERMISSION_MODE_OPTION_ID]
   return {
     ...(permissionMode ? { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: permissionMode } : {}),
+    ...(explicit[AGENT_CHAT_ACCOUNT_OPTION_ID]
+      ? { [AGENT_CHAT_ACCOUNT_OPTION_ID]: explicit[AGENT_CHAT_ACCOUNT_OPTION_ID] }
+      : {}),
     ...(explicit.interactionMode ? { interactionMode: explicit.interactionMode } : {}),
     ...(changed ? {} : explicit),
     ...held

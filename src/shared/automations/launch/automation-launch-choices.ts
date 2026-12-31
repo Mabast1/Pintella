@@ -10,6 +10,7 @@ import type {
 import { reconcileAgentChoiceArgsDetailed } from '../../agent-launch/choices/agent-choice-reconciliation'
 import { getAgentSessionOptionLaunchCatalog } from '../../agent-session/options/agent-session-option-catalog'
 import { projectAgentLaunchInputViews } from '../../agent-launch/choices/agent-launch-profile'
+import { withoutAgentChatAccount } from '../../agent-session/options/accounts/agent-chat-account'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
 export function automationLaunchChoices(setup: AutomationLaunchSetup): AgentDedicatedChoices {
@@ -59,7 +60,7 @@ export function automationLaunchInputs(agent: TuiAgent, setup: AutomationLaunchS
   return {
     ...views,
     ...(setup.launchPreferences !== undefined || setup.agentArgs !== undefined
-      ? { sessionOptions: views.sessionOptions ?? {}, chatSessionOptions }
+      ? { sessionOptions: withoutAgentChatAccount(views.sessionOptions ?? {}), chatSessionOptions }
       : {})
   }
 }

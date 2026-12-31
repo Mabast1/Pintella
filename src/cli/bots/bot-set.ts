@@ -13,7 +13,7 @@ import { getPresentNonBlankStringFlag, getRequiredStringFlag } from '../argument
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { readAccountPick } from './bot-account-flag'
+import { readAccountPick } from '../accounts/provider-account-flag'
 import { callBots, findBot } from './bot-client'
 import { readCallerBot } from './caller-bot'
 
@@ -156,7 +156,7 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
     }
     const setupEdit = parseBotSetSetupEdit(flags)
     const bot = await findBot(client, getRequiredStringFlag(flags, 'bot'))
-    const providerAccount = await readAccountPick(ctx, setupEdit?.agent ?? bot.agent)
+    const providerAccount = await readAccountPick(ctx, setupEdit?.agent ?? bot.agent, 'bots')
     const botToken = !client.isRemote ? readInjectedBotToken() : undefined
     const result = await onNewEnoughHost(
       callBots(client, 'bots.update', {

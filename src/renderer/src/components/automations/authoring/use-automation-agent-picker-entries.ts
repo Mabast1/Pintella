@@ -11,12 +11,29 @@ import {
   type AgentPickerEntry
 } from '#shared/agent-launch/picker/agent-launch-picker'
 import { automationLaunchChoices } from '#shared/automations/launch/automation-launch-choices'
+import {
+  AGENT_CHAT_ACCOUNT_OPTION_ID,
+  decodeAgentChatAccount,
+  withoutAgentChatAccount
+} from '#shared/agent-session/options/accounts/agent-chat-account'
 import { mergeExtraAgentArgs } from '#shared/agent-launch/startup/automation-extra-agent-args'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import { automationChatSupport } from './automation-launch-surface'
 import { keptSetupCatalog } from '#shared/agent-launch/picker/agent-launch-kept-setup-catalog'
 
 type Projection = { signature: unknown[]; entry: AgentPickerEntry; draft: AgentPickerDraft }
+
+/** The picker shows the account in its own row, so it leaves the model's options. */
+function automationChoicesAndAccount(
+  draft: AutomationDraft
+): Pick<AgentPickerDraft, 'choices' | 'account'> {
+  const choices = automationLaunchChoices(draft)
+  const account = decodeAgentChatAccount(choices.options?.[AGENT_CHAT_ACCOUNT_OPTION_ID])
+  return {
+    choices: { ...choices, options: { ...withoutAgentChatAccount(choices.options ?? {}) } },
+    ...(account ? { account } : {})
+  }
+}
 
 export function useAutomationAgentPickerEntries(
   observed: AgentPickerEntry[],
@@ -63,14 +80,14 @@ export function useAutomationAgentPickerEntries(
       draft: {
         agent: entry.agent,
         surface: defaultSurface,
-        choices: own ? automationLaunchChoices(draft) : {},
+        ...(own ? automationChoicesAndAccount(draft) : { choices: {} }),
         ...(own && draft.agentArgs !== undefined
           ? { arguments: draft.agentArgs, argumentsOwner: entry.ownerKey }
           : {}),
         delegated: [
           ...(preferences?.model === null ? ['model'] : []),
           ...Object.entries(preferences?.options ?? {}).flatMap(([key, value]) =>
-            value === null ? [key] : []
+            value === null && key !== AGENT_CHAT_ACCOUNT_OPTION_ID ? [key] : []
           )
         ]
       }

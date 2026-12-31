@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {
@@ -9,61 +9,16 @@ import {
 } from '@stablyai/playwright-test'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { test } from '../desktop/electron-fixtures/orca-app'
-import { getE2ECompletedOnboardingProfile } from '../desktop/electron-fixtures/e2e-completed-onboarding-profile'
 import { createRestartSession } from '../desktop/electron-fixtures/orca-restart'
+import {
+  activeAccount,
+  emailOf,
+  seedAccounts,
+  send,
+  SLOW,
+  type AccountId
+} from './golden-claude-accounts'
 import { installClaudeStubForGolden } from './multi-window/multi-window-bot-golden-setup'
-
-const SLOW = { timeout: 15_000 }
-const ACCOUNTS = ['home', 'work', 'spare'] as const
-type AccountId = (typeof ACCOUNTS)[number]
-const emailOf = (id: AccountId) => `dana@${id}.example`
-
-/** Three saved Claude accounts with their sign-in folders; `home` is the computer's active one. */
-function seedAccounts(userDataDir: string, claude: string): (id: AccountId) => string {
-  const homeOf = (id: AccountId) => path.join(userDataDir, 'claude-profiles', id, 'home')
-  for (const id of ACCOUNTS) {
-    mkdirSync(homeOf(id), { recursive: true })
-    writeFileSync(
-      path.join(homeOf(id), '.claude.json'),
-      JSON.stringify({ hasCompletedOnboarding: true, oauthAccount: { emailAddress: emailOf(id) } })
-    )
-    writeFileSync(
-      path.join(homeOf(id), '.credentials.json'),
-      JSON.stringify({ claudeAiOauth: { accessToken: 'fixture-only' } })
-    )
-  }
-  const profile = getE2ECompletedOnboardingProfile()
-  const settings = {
-    ...profile.settings,
-    sidebarSectionsIntro: 'dismissed',
-    unifiedSidebarIntro: 'dismissed',
-    nativeChatProviders: { claude: true, codex: true },
-    defaultTuiAgent: 'claude',
-    claudeCodeThemeSyncOffer: 'settled',
-    claudeOAuthUsageEnabled: false,
-    agentCmdOverrides: { claude },
-    automaticAccountSwitching: true,
-    claudeManagedAccounts: ACCOUNTS.map((id) => ({
-      id,
-      email: emailOf(id),
-      managedAuthPath: '',
-      authMethod: 'subscription-oauth',
-      organizationUuid: null,
-      organizationName: null,
-      createdAt: 1,
-      updatedAt: 1,
-      lastAuthenticatedAt: 1
-    })),
-    providerAccountOrder: { claude: [...ACCOUNTS] },
-    activeClaudeManagedAccountId: 'home',
-    activeClaudeManagedAccountIdsByRuntime: { host: 'home', wsl: {} }
-  }
-  writeFileSync(
-    path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify({ ...profile, settings }, null, 2)}\n`
-  )
-  return homeOf
-}
 
 type Colleague = { id: string; homeKey: string }
 
@@ -99,12 +54,6 @@ async function openHomeChat(page: Page, { homeKey }: Colleague): Promise<Locator
   return chat
 }
 
-async function send(page: Page, chat: Locator, text: string): Promise<void> {
-  await chat.getByRole('textbox').click()
-  await page.keyboard.type(text)
-  await chat.getByRole('button', { name: 'Send', exact: true }).click()
-}
-
 /** The account folder of each chat process the stub started for a colleague, oldest first. */
 function chatAccounts(launchLog: string, { id }: Colleague): string[] {
   return readFileSync(launchLog, 'utf8')
@@ -135,9 +84,6 @@ async function createOnAccount(page: Page, name: string, account: AccountId): Pr
   await dialog.getByRole('button', { name: /^Create/ }).click()
   await expect(dialog).toBeHidden(SLOW)
 }
-
-const activeAccount = (page: Page) =>
-  page.evaluate(async () => (await window.api.claudeAccounts.list()).activeAccountId)
 
 test('@golden a colleague keeps its own account through a usage limit and a removed sign-in', async (// oxlint-disable-next-line no-empty-pattern -- manages its own profile
 {}, testInfo) => {

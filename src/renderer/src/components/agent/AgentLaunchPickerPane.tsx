@@ -8,6 +8,7 @@ import type {
   CustomChatTab,
   AgentLaunchSetupSearch
 } from './agent-picker-search-rows'
+import { useNewChatAccounts } from './use-new-chat-accounts'
 import { useAgentPickerSetup } from './agent-launch-picker-drafts'
 import {
   acceptAgentPickerArguments,
@@ -236,12 +237,23 @@ function BuiltInPickerPane(
     setup.change(draft)
     commit(close, close ? openSurface : undefined, true)
   }
+  const newChatAccounts = useNewChatAccounts(
+    entry,
+    settled ?? setup.draft,
+    props.newChatAccounts && openSurface === 'chat'
+      ? (draft) => {
+          setup.change(draft)
+          commit(false)
+        }
+      : undefined
+  )
   if (!setup.ready) {
     return props.frame(null)
   }
   return (
     <AgentLaunchSetupPanel
       {...props}
+      accounts={props.accounts ?? newChatAccounts}
       browsing={browsing}
       draft={settled ?? setup.draft}
       getDraft={getEditDraft}

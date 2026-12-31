@@ -42,19 +42,20 @@ function switchBatches(
   for (const [key, adapter] of adapters) {
     batches.set(adapter, [...(batches.get(adapter) ?? []), ...(cuts.get(key) ?? [])])
   }
-  // A colleague with its own account moves alone: its limit says nothing of the host's account.
+  // A colleague or chat with its own account moves alone: its limit says nothing of the host's.
+  // Another choice is another batch, so a skip under the last one never holds it.
   return [...batches].flatMap(([adapter, list]) => {
     const { provider } = adapter
-    const groups = Map.groupBy(
-      list,
-      ({ record }) => (record && accountSeat?.(record)?.botId) ?? null
-    )
-    return [null, ...[...groups.keys()].filter((botId) => botId !== null)].map((botId) => ({
+    const groups = Map.groupBy(list, ({ record }) => {
+      const seat = record && accountSeat?.(record)
+      return seat ? `${seat.owner}:${seat.chosenId}` : null
+    })
+    return [null, ...[...groups.keys()].filter((seat) => seat !== null)].map((seat) => ({
       provider,
       adapter,
-      seated: botId !== null,
-      key: botId === null ? provider : `${provider}:${botId}`,
-      cuts: groups.get(botId) ?? []
+      seated: seat !== null,
+      key: seat === null ? provider : `${provider}:${seat}`,
+      cuts: groups.get(seat) ?? []
     }))
   })
 }

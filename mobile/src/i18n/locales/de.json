@@ -4512,7 +4512,7 @@
       "chooseClaudeAccountThenSend": "In den Einstellungen unter Claude-Konten ein Konto auswählen oder hinzufügen und anschließend die Nachricht erneut senden.",
       "unconfirmed": "Es konnte nicht bestätigt werden, ob dies gesendet wurde. Es wurde nicht erneut gesendet.",
       "claudeAccountFolderMissing": "Der Ordner des ausgewählten Claude-Kontos fehlt. Erneut bei diesem Konto anmelden oder ein anderes Konto auswählen.",
-      "colleagueAccountUnavailable": "Dieser Kollege konnte mit dem für ihn ausgewählten Konto nicht starten. Öffnen Sie auf Ihrem Computer die Einstellungen des Kollegen, um sich bei diesem Konto anzumelden oder ein anderes auszuwählen.",
+      "colleagueAccountUnavailable": "Dieser Chat konnte mit dem für ihn ausgewählten Konto nicht starten. Melden Sie sich auf Ihrem Computer bei diesem Konto an oder wählen Sie ein anderes.",
       "claudeAccountSetupFailed": "Das ausgewählte Claude-Konto konnte nicht eingerichtet werden. Erneut versuchen oder ein anderes Konto auswählen.",
       "claudeEffortInvalid": "Der Denkaufwand für Claude ist ungültig; low, medium, high, xhigh oder max auswählen und erneut senden.",
       "claudeManagedNotSignedIn": "Dieses Claude-Konto ist nicht angemeldet. In den Einstellungen unter Claude-Konten erneut anmelden.",

@@ -49,6 +49,7 @@ type UseSourceControlAgentActionStartArgs = {
   detectedAgents: TuiAgent[]
   /** The picker's choice as rendered when Start was pressed, captured before any await. */
   launchChoice?: AgentLaunchChoice
+  launchAccount?: RunSourceControlAgentActionStartArgs['launchAccount']
   onStart?: RunSourceControlAgentActionStartArgs['onStart']
   onSaveAgentDefault?: (
     target: SourceControlAiWriteTarget,
@@ -103,6 +104,7 @@ export function useSourceControlAgentActionStart({
   connectionUnavailable,
   detectedAgents,
   launchChoice,
+  launchAccount,
   onStart,
   onSaveAgentDefault,
   onLaunchAccepted,
@@ -192,6 +194,7 @@ export function useSourceControlAgentActionStart({
             selectedAgent,
             trimmedCommandInput,
             launchChoice,
+            launchAccount,
             recipe: submitted,
             saveTargetValue: saveLaunchRecipe ? saveTargetValue : 'none',
             actionId,
@@ -239,6 +242,7 @@ export function useSourceControlAgentActionStart({
       agentLaunchPreferences,
       buildPlan,
       launchChoice,
+      launchAccount,
       recipe,
       prepareRecipe,
       connectionUnavailable,

@@ -79,6 +79,7 @@ export function useSourceControlAgentActionDialog({
   )
   const [argumentsEdited, setArgumentsEdited] = useState(false)
   const [livePick, setLivePick] = useState<AgentLaunchSurface | undefined>(undefined)
+  const [launchAccount, setLaunchAccount] = useState<AgentPickerDraft['account']>()
   const commandTemplate = recipe.commandInputTemplate ?? '{basePrompt}'
   const agentArgs = recipe.agentArgs ?? ''
   const initialCommandTemplate =
@@ -160,6 +161,8 @@ export function useSourceControlAgentActionDialog({
     connectionUnavailable,
     detectedAgents,
     launchChoice: selection.choice,
+    // A terminal would refuse it.
+    launchAccount: choice.liveSurface === 'terminal' ? undefined : launchAccount,
     onStart,
     onSaveAgentDefault,
     onLaunchAccepted,
@@ -209,6 +212,10 @@ export function useSourceControlAgentActionDialog({
       (surface === undefined || surface === currentSelection.current.surface)
         ? currentSelection.current.surface
         : savedSurfaceForPick(choice.observation.model, agent, surface, entry)
+    // A bare agent row carries no draft: the agent in use keeps its account, another starts without.
+    if (draft || selectedAgent !== agent) {
+      setLaunchAccount(draft?.account)
+    }
     setLivePick((current) => (selectedAgent === agent && surface === undefined ? current : surface))
     setCurrentSelection((previous) => {
       const picked = pickSourceControlActionAgent(
@@ -263,6 +270,7 @@ export function useSourceControlAgentActionDialog({
     detecting,
     surfaceRows: {
       launchSelection: currentSelection,
+      launchAccount,
       worktreeId: worktreeId ?? undefined,
       model: choice.observation.model,
       selection: choice.pickerSelection,

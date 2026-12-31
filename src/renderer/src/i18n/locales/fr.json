@@ -23308,7 +23308,7 @@
         "launchFolderMissing": "Le dossier dans lequel ce chat s'exécutait n'existe plus. Restaurez-le pour poursuivre ce chat.",
         "historyInOtherAccount": "L'historique de ce chat se trouve dans un autre compte Claude. Revenez à ce compte pour le poursuivre.",
         "claudeAccountFolderMissing": "Le dossier du compte Claude sélectionné est introuvable. Reconnectez-vous à ce compte ou choisissez-en un autre.",
-        "colleagueAccountUnavailable": "Ce collègue n'a pas pu démarrer sur le compte choisi pour lui. Ouvrez les paramètres du collègue pour vous reconnecter à ce compte ou en choisir un autre.",
+        "colleagueAccountUnavailable": "Cette discussion n'a pas pu démarrer sur le compte choisi pour elle. Reconnectez-vous à ce compte ou choisissez-en un autre.",
         "claudeAccountSetupFailed": "Le compte Claude sélectionné n'a pas pu être configuré. Réessayez ou choisissez un autre compte.",
         "agentCommandNotRunnable": "La Commande de {{agent}} dans Paramètres → Agents doit commencer par un programme qu’Orca peut trouver. Les variables, tubes et autres syntaxes shell ne sont pas pris en charge ; utilisez le réglage Environnement pour les variables. Modifiez-la ou réinitialisez-la.",
         "agentCommandFailed": "La Commande de {{agent}} dans Paramètres → Agents n’a pas lancé {{agent}} : {{detail}}. Modifiez-la ou réinitialisez-la.",
@@ -31507,6 +31507,9 @@
     }
   },
   "agentPicker": {
+    "accountBot": "Toutes les discussions de {{name}} l’utilisent.",
+    "accountChatOnly": "Seule cette discussion l’utilise. Les terminaux gardent le compte actif de l’ordinateur.",
+    "accountThisChat": "Seule cette discussion l’utilise, dès votre prochain message.",
     "refreshModels": "Actualiser les modèles",
     "catalogUnsupportedLaunch": "Les modèles de {{agent}} sont indisponibles sur cet hôte. Vos choix actuels s'appliquent toujours.",
     "catalogLoadFailed": "Impossible de charger les modèles de {{agent}}.",

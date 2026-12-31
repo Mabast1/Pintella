@@ -23605,7 +23605,7 @@
         "launchFolderMissing": "Der Ordner, in dem dieser Chat lief, existiert nicht mehr. Den Ordner wiederherstellen, um diesen Chat fortzusetzen.",
         "historyInOtherAccount": "Der Verlauf dieses Chats befindet sich in einem anderen Claude-Konto. Zu diesem Konto zurückwechseln, um den Chat fortzusetzen.",
         "claudeAccountFolderMissing": "Der Ordner des ausgewählten Claude-Kontos fehlt. Erneut bei diesem Konto anmelden oder ein anderes Konto auswählen.",
-        "colleagueAccountUnavailable": "Dieser Kollege konnte mit dem für ihn ausgewählten Konto nicht starten. Öffnen Sie die Einstellungen des Kollegen, um sich bei diesem Konto anzumelden oder ein anderes auszuwählen.",
+        "colleagueAccountUnavailable": "Dieser Chat konnte mit dem für ihn ausgewählten Konto nicht starten. Melden Sie sich bei diesem Konto an oder wählen Sie ein anderes.",
         "claudeAccountSetupFailed": "Das ausgewählte Claude-Konto konnte nicht eingerichtet werden. Erneut versuchen oder ein anderes Konto auswählen.",
         "agentCommandNotRunnable": "Der Befehl für {{agent}} unter Einstellungen → Agenten muss mit dem Namen oder Pfad eines Programms beginnen, das Orca finden kann. Variablen, Pipes und andere Shell-Syntax werden nicht unterstützt; verwende für Variablen die Einstellung „Umgebung“. Den Befehl ändern oder zurücksetzen.",
         "agentCommandFailed": "Der Befehl für {{agent}} unter Einstellungen → Agenten hat {{agent}} nicht gestartet: {{detail}}. Den Befehl ändern oder zurücksetzen.",
@@ -36385,6 +36385,9 @@
     }
   },
   "agentPicker": {
+    "accountBot": "Alle Chats von {{name}} verwenden es.",
+    "accountChatOnly": "Nur dieser Chat verwendet es. Terminals bleiben beim aktiven Konto des Computers.",
+    "accountThisChat": "Nur dieser Chat verwendet es, ab Ihrer nächsten Nachricht.",
     "refreshModels": "Modelle aktualisieren",
     "catalogUnsupportedLaunch": "Modelle für {{agent}} sind auf diesem Host nicht verfügbar. Deine aktuelle Auswahl gilt weiterhin.",
     "catalogEmpty": "Für {{agent}} sind keine Modelle verfügbar.",

@@ -1,3 +1,5 @@
+import { isNativeLocalLocation } from '#shared/execution-host/execution-host'
+import { InvalidArgumentError } from '../../rpc/rpc-argument-errors'
 import { assertWslBridgePathOnline } from '../../../wsl/host-lifecycle/wsl-bridge-offline'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
 import { agentSessionRefusalError } from '#shared/agent-session/failures/agent-session-wire-refusals'
@@ -187,6 +189,11 @@ export class StructuredSessionCreates {
       input.seedSource ?? 'configured'
     )
     const location = await this.host.workspaces.locations.resolve(input.worktree)
+    if (input.chatAccounts && !isNativeLocalLocation(location)) {
+      throw new InvalidArgumentError(
+        'Only a chat that runs directly on this computer can have its own account.'
+      )
+    }
     const definition = requireRegisteredStructuredAgent(input.agent)
     const host = getStructuredAgentSessionHost()
     const committedReplay = resolveCommittedStructuredAgentSessionAdoptionIntent({
@@ -211,7 +218,8 @@ export class StructuredSessionCreates {
         sessionId: input.envelope.sessionId,
         provider: input.agent,
         location,
-        ...(options ? { options } : {})
+        ...(options ? { options } : {}),
+        ...(input.chatAccounts ? { chatAccounts: input.chatAccounts } : {})
       })) ?? (await resolveAccountHome({ launchEnv, location }, permissionMode))
     // Adoption pins the transcript's actual account home; fresh-create defaults may open a blank conversation under the old name.
     const adoption =

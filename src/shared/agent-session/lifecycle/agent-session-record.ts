@@ -50,6 +50,7 @@ import {
   isAgentSessionOptions,
   type AgentSessionProviderSwitchFields
 } from './provider-switch/agent-session-provider-switch'
+import type { AgentChatAccounts } from '../options/accounts/agent-chat-account'
 import type { AgentJournalCursor } from '#shared/agent-session/journal/agent-session-journal-identity'
 import { isRecord } from '../../validation/record'
 import { isNonNegativeSafeInteger } from '../../validation/non-negative-safe-integer'
@@ -147,6 +148,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   options?: Record<string, string>
   /** The permission mode the user chose; Orca's, so a provider's options answer never replaces it. */
   permissionMode?: string
+  /** The accounts the user chose for this chat alone. A malformed one reads as none. */
+  chatAccounts?: AgentChatAccounts
   usageLimitContinueCancel?: { turnItemId: string; resetsAt: number }
   /** The newest async question row the person skipped; it and every earlier question stop
    *  waiting on them, on every device. A malformed one is dropped on read. */

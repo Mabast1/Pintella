@@ -44,7 +44,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
     summary: 'Create a scheduled Orca automation',
     rootHelp: { section: 'Automations' },
     usage:
-      'orca automations create --name <name> (--trigger <preset|cron|rrule> | --on "<source>.<event> ..."... | --once --by <time> with --bot) --prompt <text> (--provider <agent> [--setup run|skip] [--repo <selector>|--workspace <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] | --bot <name> [--agent <agent> [--model <id>] [--effort <level>]] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>] [--once [--by <time>]] [--routine] [--item <n>]) [--precheck <command>] [--json]',
+      'orca automations create --name <name> (--trigger <preset|cron|rrule> | --on "<source>.<event> ..."... | --once --by <time> with --bot) --prompt <text> (--provider <agent> [--account <id|email|label|system>] [--setup run|skip] [--repo <selector>|--workspace <selector>|--project <id-or-name> [--host <host>]|--project-host-setup <id>] | --bot <name> [--agent <agent> [--model <id>] [--effort <level>]] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>] [--once [--by <time>]] [--routine] [--item <n>]) [--precheck <command>] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'item',
@@ -52,6 +52,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
       'prompt',
       'provider',
       'extra-agent-args',
+      'account',
       'bot',
       'agent',
       'model',
@@ -88,6 +89,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
       "A bot that asks for one that repeats is first pointed to a standing instruction, which is for watching something or acting in an app. --routine says it is neither; it is then saved switched off until the bot's owner turns it on.",
       'Use --item <n> (bots only) to link the automation to your item n, so the item shows what will wake you for it.',
       "Use --once (bots only) for a wait: it runs a single time, on the first matching --on event, and is then deleted. Add --by <ISO time> to also run it at that time if no event came first; the run's prompt then says the deadline came. Without --by it wakes on the event, or once after 7 days if nothing came. With --runs-in chat or no run target, a wait runs in the chat that made it (or the bot's Chat if made elsewhere, or if that chat is closed when it fires) and reports there; one made while replying in a thread answers in that thread, so leave out --runs-in and --results-to for it (and --agent, --model and --effort: it runs on that chat's agent): with --runs-in new, or chat:<id> without --results-to thread, it won't answer in that thread. --results-to channel:<channel> or linear:<issue> adds a copy of the result there (in a channel, a new top-level post); none adds none and doesn't stop that thread answer; thread (with --runs-in new) answers in the event's thread, running in the chat that owns it when one is open. With --by and no --on it is a one-time reminder.",
+      "--account (with --provider claude or codex) runs each new run as a chat on a saved account from `orca account list`, instead of the active one; system is the CLI's own login. It needs a fresh session per run and takes no --extra-agent-args. A bot's automations run on the bot's account.",
       'Use --extra-agent-args="--model opus --effort high" to add arguments after the host\'s default agent Arguments on each fresh run. Only model, effort, and a few safe options are accepted (Antigravity, Claude, Codex, CodeBuddy, Copilot, Cursor, Grok, OMP, Pi); extras cannot be combined with --reuse-session. On edit, --extra-agent-args= clears them.'
     ],
     examples: [
@@ -139,7 +141,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
     summary: 'Edit an Orca automation',
     rootHelp: { section: 'Automations' },
     usage:
-      'orca automations edit <id> [--name <name>] [--trigger <preset|cron|rrule|none>] [--on "<source>.<event> ..."|none]... [--setup run|skip] [--agent <agent>|bot] [--model <id>] [--effort <level>] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>|linear:<issue>] [--once [--by <time>]] [--json]',
+      'orca automations edit <id> [--name <name>] [--trigger <preset|cron|rrule|none>] [--on "<source>.<event> ..."|none]... [--setup run|skip] [--account <id|email|label|system|default>] [--agent <agent>|bot] [--model <id>] [--effort <level>] [--runs-in new|chat|chat:<id>] [--results-to chat|thread|owner|none|channel:<channel>|linear:<issue>] [--once [--by <time>]] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'id',
@@ -147,6 +149,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
       'prompt',
       'provider',
       'extra-agent-args',
+      'account',
       'on',
       'agent',
       'model',
@@ -170,6 +173,7 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
       THREAD_RESULTS_NOTE,
       'To run a thread-reply automation in an existing chat, also change --results-to in the same edit.',
       "--agent, --model and --effort change a bot automation's own agent: --model or --effort alone keeps its agent and other choices; another --agent starts that agent on its defaults; --agent bot goes back to the bot's agent.",
+      "--account changes the saved account a project automation's runs open on, as on create; --account default follows the active account again and leaves its runs as chats.",
       'Use --setup run|skip only for new-per-run automations. Omit it to preserve the saved setup choice.',
       'Omit --precheck to keep the saved precheck and its timeout; pass --precheck-timeout alone to retime the saved command, or --precheck "" to remove the precheck.',
       'Omit --base-branch to keep the saved base branch; pass --base-branch= or --base-branch "" to go back to the repository default base (--base-branch= is safer on Windows PowerShell 5.1).'

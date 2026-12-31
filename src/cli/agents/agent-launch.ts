@@ -6,6 +6,7 @@ import {
   parseCliAgent,
   readCliAgentLaunch
 } from './agent-launch-request'
+import { withChatAccountFlag } from './chat-account'
 import { getRequiredStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -15,7 +16,8 @@ import {
 } from '../workspace-selection/workspace-selector'
 
 export const AGENT_LAUNCH_HANDLERS: Record<string, CommandHandler> = {
-  'agent launch': async ({ flags, client, cwd, json, rawArgs }) => {
+  'agent launch': async (ctx) => {
+    const { flags, client, cwd, json, rawArgs } = ctx
     const launch = readCliAgentLaunch(flags, parseCliAgent(getRequiredStringFlag(flags, 'agent')), {
       createsWorktree: false
     })
@@ -45,7 +47,7 @@ export const AGENT_LAUNCH_HANDLERS: Record<string, CommandHandler> = {
     }
     const result = await callAgentLaunch(
       client,
-      launch,
+      await withChatAccountFlag(ctx, launch, capabilities),
       {
         target: { kind: 'existing', worktree },
         presentation: flags.get('focus') === true ? 'focused' : 'background'

@@ -43,8 +43,10 @@ import {
   type AgentSessionInstructionsReceipt,
   type AgentSessionLaunchedInstructions
 } from './agent-session-instructions-receipt'
+import type { AgentChatAccountPick } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { pinAgentSessionRecordLaunchDirectory } from './agent-session-record-launch-directory-pin'
 import {
+  pickAgentSessionAccount,
   pickAgentSessionOption,
   recordAgentSessionRanOptions,
   replaceAgentSessionRecordOptions,
@@ -90,6 +92,7 @@ export type AgentSessionRecordCommand =
   | { kind: 'launch-directory'; launchDirectory: string; now: number }
   | { kind: 'options'; args: AgentSessionOptionsReplacement }
   | { kind: 'pick-option'; args: AgentSessionOptionPick }
+  | { kind: 'pick-account'; pick: AgentChatAccountPick; now: number }
   | { kind: 'opencode-profile-removed'; id: string; integrations: string[] }
   | { kind: 'ran-options'; args: AgentSessionRanOptions }
   | { kind: 'process'; args: WithoutRecord<typeof commitAgentSessionProcessIdentity> }
@@ -189,6 +192,9 @@ export function applyAgentSessionRecordCommand(
       break
     case 'pick-option':
       next = pickAgentSessionOption(record, command.args)
+      break
+    case 'pick-account':
+      next = pickAgentSessionAccount(record, command.pick, command.now)
       break
     case 'opencode-profile-removed': {
       const home = record.accountHome

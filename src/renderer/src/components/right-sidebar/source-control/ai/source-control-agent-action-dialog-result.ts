@@ -29,6 +29,8 @@ export type UseSourceControlAgentActionDialogResult = {
   detecting: boolean
   surfaceRows: AgentComboboxSurfaceRows & {
     launchSelection?: CurrentActionSelection
+    /** For the chat this start opens; never saved with the action. */
+    launchAccount?: AgentPickerDraft['account']
     worktreeId?: string
   }
   statusCopy: string | null

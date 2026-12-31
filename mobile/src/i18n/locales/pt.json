@@ -4636,7 +4636,7 @@
       "chooseClaudeAccountThenRunCommand": "Escolha ou adicione uma nas configurações de Contas do Claude e execute /{{command}} novamente.",
       "chooseClaudeAccountThenSend": "Escolha ou adicione uma nas configurações de Contas do Claude e envie sua mensagem novamente.",
       "claudeAccountFolderMissing": "A pasta da conta do Claude selecionada não foi encontrada. Entre na conta novamente ou escolha outra conta.",
-      "colleagueAccountUnavailable": "Este colega não conseguiu iniciar na conta escolhida para ele. No computador, abra as configurações do colega para entrar nessa conta ou escolher outra.",
+      "colleagueAccountUnavailable": "Este chat não conseguiu iniciar na conta escolhida para ele. No computador, entre nessa conta ou escolha outra.",
       "claudeAccountSetupFailed": "Não foi possível configurar a conta do Claude selecionada. Tente novamente ou escolha outra conta.",
       "claudeEffortInvalid": "O nível de esforço do Claude é inválido; selecione low, medium, high, xhigh ou max e envie novamente.",
       "claudeManagedNotSignedIn": "Esta conta do Claude não está conectada. Entre novamente nas configurações de Contas do Claude.",

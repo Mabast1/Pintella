@@ -7,7 +7,12 @@ export function sameAgentPickerSetupSource(before?: AgentPickerDraft, after?: Ag
   if (before === after) {
     return true
   }
-  if (!before || !after || before.agent !== after.agent) {
+  if (
+    !before ||
+    !after ||
+    before.agent !== after.agent ||
+    !shallow(before.account, after.account)
+  ) {
     return false
   }
   const a = before.recipeEdits?.selection

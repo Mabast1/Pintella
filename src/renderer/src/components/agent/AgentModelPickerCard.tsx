@@ -97,6 +97,7 @@ export function agentModelCard({
       disabled={disabled}
       onEdit={(edit) => onEdit(applyAgentPickerEdit(entry, draft, edit))}
       onSurface={(surface) => onEdit(switchSurface(entry, draft, surface))}
+      onDraft={onEdit}
       onDone={onDone}
     />
   ) : null

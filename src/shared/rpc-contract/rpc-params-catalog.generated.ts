@@ -1190,6 +1190,10 @@ import {
   ReadVisualParams
 } from './structured-agent-session/agent-session-visual-params'
 import { SkipAsyncQuestionsParams } from './structured-agent-session/skip-async-questions-params'
+import {
+  ChatAccountParams,
+  SetChatAccountParams
+} from './structured-agent-session/structured-agent-session-account-params'
 import { AutoReviewApprovalParams } from './structured-agent-session/structured-agent-session-auto-review-params'
 import { ContinueInterruptedParams } from './structured-agent-session/structured-agent-session-continue-params'
 import {
@@ -1507,6 +1511,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentHooks.getClaudeSideloadPolicy': null,
   'agentHooks.prepareCodexForWslPane': PrepareCodexForWslPaneParams,
   'agentHooks.status': null,
+  'agentSession.account': ChatAccountParams,
   'agentSession.accountUsage': OptionsParams,
   'agentSession.acknowledgeAttention': AcknowledgeAttentionParams,
   'agentSession.adoptCodexThreadNames': AdoptCodexThreadNamesParams,
@@ -1565,6 +1570,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.rewindCheckpoint': RewindCheckpointParams,
   'agentSession.send': SendParams,
   'agentSession.sendRecorded': SendRecordedParams,
+  'agentSession.setAccount': SetChatAccountParams,
   'agentSession.setOption': SetOptionParams,
   'agentSession.setTargetSelection': SetTargetSelectionParams,
   'agentSession.signInEnv': OptionsParams,

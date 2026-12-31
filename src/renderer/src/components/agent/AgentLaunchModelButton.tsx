@@ -9,6 +9,7 @@ import type {
   AgentPickerDraft,
   AgentPickerEntry
 } from '#shared/agent-launch/picker/agent-launch-picker'
+import { useNewChatAccounts } from './use-new-chat-accounts'
 import { AgentLaunchSetupPanel } from './AgentLaunchSetupPanel'
 import {
   agentLaunchSetupSummaryParts,
@@ -38,6 +39,7 @@ export function AgentLaunchModelButton({
   const interactedOutside = useRef(false)
   const state = useAgentLaunchSetupState(entry, draft, disabled, true)
   useDemandSetupModelEfforts(entry, state.currentModel)
+  const accounts = useNewChatAccounts(entry, draft, onDraftChange)
   const { model, level, fast } = agentLaunchSetupSummaryParts(entry, state)
   const label =
     model ??
@@ -96,7 +98,7 @@ export function AgentLaunchModelButton({
         }}
       >
         <AgentLaunchSetupPanel
-          {...{ entry, draft, getDraft, disabled, onDraftChange }}
+          {...{ entry, draft, getDraft, disabled, onDraftChange, accounts }}
           onPickModel={(next) => {
             onDraftChange(next)
             setOpen(false)

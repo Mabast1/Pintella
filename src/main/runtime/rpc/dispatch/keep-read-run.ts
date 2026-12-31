@@ -9,6 +9,7 @@ const PLAIN_ACTS = new Set([
   'agentSession.continueInterrupted',
   'agentSession.rename',
   'agentSession.resumeUsageLimitContinue',
+  'agentSession.setAccount',
   'agentSession.skipAsyncQuestions'
 ])
 

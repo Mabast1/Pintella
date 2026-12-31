@@ -1,4 +1,4 @@
-# Messages: find the right agent, rename it, understand a mail warning, read your mail
+# Messages: find the right agent, rename it, choose a chat's account, understand a mail warning, read your mail
 
 ## Find the agent
 
@@ -24,6 +24,19 @@ ORCA terminal set-pane-title --terminal <handle> --title '<name>' --json
 ```
 
 A chat has no terminal handle, so only the first works on it. The second names a whole tab, the third one pane of a split tab.
+
+## A chat's account
+
+```text
+ORCA chat account --session <orca_session_id:id> --json
+ORCA chat account --session <orca_session_id:id> --account <id|email|label|system|default> --json
+ORCA agent launch --agent <claude|codex> --worktree <selector> --account <id|email|label|system> --prompt '<brief>' --json
+```
+
+A Claude or Codex chat follows its computer's active account unless the user gives it its own. The first shows it, the second changes it from the chat's next message, the third starts a chat on it. Take the account from `ORCA account list`; `system` is the agent's own CLI login, and `default` follows the computer again. Only that chat changes.
+
+- Name an account only when the user asks for one. If it is removed or signed out the chat stops with a message: tell the user rather than picking another.
+- Terminals always run on the active account (`ORCA account select`), and so do chats in WSL or on an SSH machine. A bot's chat runs on the bot's account: `ORCA bot set --account`.
 
 ## After you send
 

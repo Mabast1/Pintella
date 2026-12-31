@@ -112,7 +112,7 @@ export const AGENT_SESSION_FAILURE_COPY = {
     "This chat's history is in another Claude account. Switch back to that account to continue it.",
   claudeAccountFolderMissing: CLAUDE_PROFILE_MISSING_MESSAGE,
   colleagueAccountUnavailable:
-    "This colleague couldn't start on the account chosen for it. Open the colleague's settings to sign in to that account or choose another.",
+    "This chat couldn't start on the account chosen for it. Sign in to that account, or choose another one.",
   claudeAccountSetupFailed: CLAUDE_PROFILE_SETUP_FAILED_MESSAGE,
   codexSystemHomeMissing:
     'The Codex CLI login’s folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd "$HOME" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.',

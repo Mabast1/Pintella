@@ -207,6 +207,11 @@ export const AGENT_SESSION_CONFIRMED_HOME_SWITCH_CAPABILITY =
 export const AGENT_SESSION_PICKED_AGENT_COMMANDS_CAPABILITY =
   'agent-session.picked-agent-commands.v1' as const
 
+// The host keeps an account per chat: agentSession.account and setAccount, and a create's
+// `providerAccount` option. Older hosts refuse all three.
+export const AGENT_SESSION_CHAT_ACCOUNT_RUNTIME_CAPABILITY =
+  'agent-session.chat-account.v1' as const
+
 // Individual client flags must not retain the unused host capability aggregate.
 export const AGENT_SESSION_RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
   [
@@ -243,6 +248,7 @@ export const AGENT_SESSION_RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
     AGENT_SESSION_CONTINUE_INTERRUPTED_RUNTIME_CAPABILITY,
     AGENT_SESSION_PHONE_CONTINUE_INTERRUPTED_RUNTIME_CAPABILITY,
     AGENT_SESSION_PERMISSION_MODES_RUNTIME_CAPABILITY,
+    AGENT_SESSION_CHAT_ACCOUNT_RUNTIME_CAPABILITY,
     ...STRUCTURED_AGENT_SESSION_SURFACE_RUNTIME_CAPABILITIES,
     ...AGENT_SESSION_ATTENTION_RUNTIME_CAPABILITIES,
     AGENT_SESSION_WORKSPACE_SLEEP_MARK_RUNTIME_CAPABILITY,

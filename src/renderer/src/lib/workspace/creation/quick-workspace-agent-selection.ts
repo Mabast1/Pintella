@@ -98,9 +98,10 @@ export function pickerDraftForOtherProject({
   agent,
   surface,
   choices,
-  delegated
+  delegated,
+  account
 }: AgentPickerDraft): AgentPickerDraft {
-  return { agent, surface, choices, delegated }
+  return { agent, surface, choices, delegated, ...(account ? { account } : {}) }
 }
 
 export function pickerInputsForOtherProject(

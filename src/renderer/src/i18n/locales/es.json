@@ -22524,7 +22524,7 @@
         "launchFolderMissing": "La carpeta en la que se ejecutaba este chat ya no existe. Restáurala para continuar este chat.",
         "historyInOtherAccount": "El historial de este chat está en otra cuenta de Claude. Vuelve a esa cuenta para continuarlo.",
         "claudeAccountFolderMissing": "Falta la carpeta de la cuenta de Claude seleccionada. Vuelve a iniciar sesión en ella o elige otra cuenta.",
-        "colleagueAccountUnavailable": "Este colega no pudo iniciarse con la cuenta elegida para él. Abre los ajustes del colega para iniciar sesión en esa cuenta o elegir otra.",
+        "colleagueAccountUnavailable": "Este chat no pudo iniciarse con la cuenta elegida para él. Inicia sesión en esa cuenta o elige otra.",
         "claudeAccountSetupFailed": "No se pudo configurar la cuenta de Claude seleccionada. Vuelve a intentarlo o elige otra cuenta.",
         "agentCommandNotRunnable": "El Comando de {{agent}} en Ajustes → Agentes debe empezar con un programa que Orca pueda encontrar. No se admiten variables, tuberías ni otra sintaxis de shell; usa el ajuste Entorno para las variables. Cámbialo o restablécelo.",
         "agentCommandFailed": "El Comando de {{agent}} en Ajustes → Agentes no inició {{agent}}: {{detail}}. Cámbialo o restablécelo.",
@@ -31507,6 +31507,9 @@
     }
   },
   "agentPicker": {
+    "accountBot": "Todos los chats de {{name}} la usan.",
+    "accountChatOnly": "Solo la usa este chat. Los terminales siguen con la cuenta activa del ordenador.",
+    "accountThisChat": "Solo la usa este chat, a partir de tu próximo mensaje.",
     "refreshModels": "Actualizar modelos",
     "catalogUnsupportedLaunch": "Los modelos de {{agent}} no están disponibles en este host. Tus opciones actuales se siguen aplicando.",
     "catalogEmpty": "{{agent}} no tiene modelos disponibles.",

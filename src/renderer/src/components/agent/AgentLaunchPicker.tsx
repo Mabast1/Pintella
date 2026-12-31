@@ -85,6 +85,7 @@ export const AgentLaunchPicker = memo(
     cli,
     choices,
     accounts,
+    newChatAccounts,
     onSelectBlankTerminal,
     onTriggerEnter,
     onOpenChange,
@@ -135,6 +136,8 @@ export const AgentLaunchPicker = memo(
     choices?: readonly AgentPickerChoice[]
     /** The provider accounts one agent can run on, over its models. */
     accounts?: AgentPickerAccounts
+    /** For a form that launches: each agent's pane offers the account its chat opens on. */
+    newChatAccounts?: boolean
     onSelectBlankTerminal?: () => void
     onTriggerEnter?: () => void
     onOpenChange?: (open: boolean) => void
@@ -431,6 +434,7 @@ export const AgentLaunchPicker = memo(
                   onClose={close}
                   choices={choices}
                   accounts={accounts}
+                  newChatAccounts={newChatAccounts}
                   blankTerminal={blankTerminal}
                   onSelectBlankTerminal={onSelectBlankTerminal}
                   runLaunch={runLaunch}

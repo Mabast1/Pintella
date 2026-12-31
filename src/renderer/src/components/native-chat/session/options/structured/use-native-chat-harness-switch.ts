@@ -65,6 +65,8 @@ export type NativeChatHarnessSwitchControl = {
   selectedAgent: string
   /** True while a composer selection is being applied. */
   switching: boolean
+  /** This chat; absent while its workspace is still being made. */
+  sessionId?: string
   /** Worktree owning this chat; used to load multi-agent inventory only when the popover opens. */
   worktreeId?: string
   /** Execution target owning this chat; used for remote detection when no worktreeId exists. */
@@ -428,6 +430,7 @@ export function useNativeChatHarnessSwitch(args: {
         pendingSwitch: null,
         selectedAgent: activeAgent,
         switching: false,
+        sessionId,
         target,
         ...(worktreeId ? { worktreeId } : {}),
         unavailable,
@@ -451,6 +454,7 @@ export function useNativeChatHarnessSwitch(args: {
       selectedAgent: current?.agent ?? activeAgent,
       clearingPick: Boolean(clearingPick),
       switching: false,
+      sessionId,
       target,
       ...(worktreeId ? { worktreeId } : {}),
       switchTo,
@@ -479,6 +483,7 @@ export function useNativeChatHarnessSwitch(args: {
     clearingPick,
     current,
     queuedSwitchAgent,
+    sessionId,
     target,
     worktreeId,
     switchTo,

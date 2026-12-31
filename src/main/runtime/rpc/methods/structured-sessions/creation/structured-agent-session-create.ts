@@ -36,6 +36,11 @@ import {
 } from '../../../../../native-chat/conversation-adoption/structured-agent-cli-source'
 import type { StructuredAgentId } from '../../../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { resolveUncommittedStructuredCreate } from './structured-agent-session-precommit-refusal'
+import {
+  AGENT_CHAT_ACCOUNT_OPTION_ID,
+  decodeAgentChatAccount,
+  withAgentChatAccount
+} from '#shared/agent-session/options/accounts/agent-chat-account'
 import { structuredAgentSessionClosedBeforeCreate } from './structured-agent-session-close-before-create'
 import type { ChatTabPlacement } from '../../../../session-tabs/chat/agent-session-tab-layout'
 import { captureDesktopBrowserBridgeSessionCreatePin } from '../../../../desktop-browser-bridge/desktop-browser-bridge-requester'
@@ -95,6 +100,7 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
       : undefined)
   // Adoption replay may need the record loaded from disk before source discovery can be skipped.
   let host = args.resumeFrom || args.forkFrom ? await args.ensureHost() : null
+  const accountPick = decodeAgentChatAccount(args.options?.[AGENT_CHAT_ACCOUNT_OPTION_ID])
   const resolved = await args.runtime.parts.chatHost.resolveStructuredAgentSessionCreateIntent({
     seedSource: args.seedSource,
     envelope: args.envelope,
@@ -103,7 +109,8 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
     callerKey: args.caller.callerKey,
     structuredAgentCliSourceEvidence,
     ...(args.resumeFrom ? { resumeFrom: args.resumeFrom } : {}),
-    ...(args.forkFrom ? { forkFrom: args.forkFrom } : {})
+    ...(args.forkFrom ? { forkFrom: args.forkFrom } : {}),
+    ...(accountPick ? { chatAccounts: withAgentChatAccount(undefined, accountPick) } : {})
   })
   const attachFingerprint = computeAgentSessionPayloadFingerprint({
     method: 'agentSession.attach',
@@ -139,7 +146,9 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
   // Fingerprint explicit picks, never replay-varying defaults; explicit options replace saved seeds, while permission default stays chat-owned.
   const overlays = atRest
     ? args.optionsMode !== 'replace-model-selection'
-    : Object.keys(args.options ?? {}).every((id) => id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID)
+    : Object.keys(args.options ?? {}).every(
+        (id) => id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID || id === AGENT_CHAT_ACCOUNT_OPTION_ID
+      )
   const picked = args.options
     ? overlays
       ? { ...resolved.options, ...args.options }

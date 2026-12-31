@@ -15,9 +15,11 @@ export function agentPickerRowDraft(
   value: AgentPickerDraft | undefined,
   draftScope: AgentPickerDraftOwner
 ): AgentPickerDraft {
-  return patch === null
-    ? agentPickerDraft(entry, ownDraft(entry, value, draftScope).surface)
-    : ownDraft(entry, value, draftScope, patch)
+  if (patch !== null) {
+    return ownDraft(entry, value, draftScope, patch)
+  }
+  const { surface, account } = ownDraft(entry, value, draftScope)
+  return { ...agentPickerDraft(entry, surface), ...(account ? { account } : {}) }
 }
 
 /** `patch` is the row's own choices as JSON, which keeps the result while nothing changes. */

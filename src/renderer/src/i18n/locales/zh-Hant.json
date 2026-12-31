@@ -23604,7 +23604,7 @@
         "launchFolderMissing": "此聊天執行所在的資料夾已不存在。請恢復該資料夾以繼續此聊天。",
         "historyInOtherAccount": "此聊天的歷史記錄位於另一個 Claude 帳戶中。請切換回該帳戶以繼續此聊天。",
         "claudeAccountFolderMissing": "所選 Claude 帳戶的資料夾不存在。請重新登入該帳戶或選擇其他帳戶。",
-        "colleagueAccountUnavailable": "此同事無法使用為其選擇的帳戶啟動。請開啟該同事的設定，登入該帳戶或選擇其他帳戶。",
+        "colleagueAccountUnavailable": "此聊天無法使用為其選擇的帳戶啟動。請登入該帳戶，或選擇其他帳戶。",
         "claudeAccountSetupFailed": "無法設定所選 Claude 帳戶。請重試或選擇其他帳戶。",
         "agentCommandNotRunnable": "{{agent}} 在「設定 → 代理程式」中的命令必須以 Orca 能找到的程式開頭。不支援變數、管線和其他 shell 語法；變數請使用「環境」設定。請修改或重設。",
         "agentCommandFailed": "{{agent}} 在「設定 → 代理程式」中的命令未能啟動 {{agent}}：{{detail}}。請修改或重設。",
@@ -36385,6 +36385,9 @@
     "rerunUnsuccessful": "重新執行未成功的檢查"
   },
   "agentPicker": {
+    "accountBot": "{{name}} 的所有聊天都使用該帳戶。",
+    "accountChatOnly": "只有此聊天使用該帳戶。終端機仍使用這台電腦目前啟用的帳戶。",
+    "accountThisChat": "只有此聊天使用該帳戶，從您的下一則訊息開始。",
     "refreshModels": "重新整理模型",
     "catalogUnsupportedLaunch": "此主機上無法使用 {{agent}} 模型。目前的選擇仍會套用。",
     "catalogLoadFailed": "無法載入 {{agent}} 模型。",

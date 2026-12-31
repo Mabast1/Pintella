@@ -165,6 +165,7 @@ export function SourceControlAgentActionDialogForm({
     surface: sourceSurface
   } = selectedSetup.current
   const source = selectedSetup.source
+  const { launchAccount } = surfaceRows
   const setupSelection = useMemo(
     () => ({
       current: { agentId, agentArgs: sourceArgs, argumentChoices, surface: sourceSurface },
@@ -173,14 +174,17 @@ export function SourceControlAgentActionDialogForm({
     [agentId, sourceArgs, argumentChoices, sourceSurface, source]
   )
   const draftForEntry = useCallback(
-    (entry: AgentPickerEntry) =>
-      sourceControlPickerDraft(
+    (entry: AgentPickerEntry) => {
+      const own = selectedAgent === entry.agent
+      const draft = sourceControlPickerDraft(
         setupSelection,
         entry,
-        (selectedAgent === entry.agent ? surfaceRows.surface : undefined) ?? entry.defaultSurface,
+        (own ? surfaceRows.surface : undefined) ?? entry.defaultSurface,
         selectedAgent
-      ),
-    [setupSelection, surfaceRows.surface, selectedAgent]
+      )
+      return own && launchAccount ? { ...draft, account: launchAccount } : draft
+    },
+    [setupSelection, surfaceRows.surface, selectedAgent, launchAccount]
   )
   return (
     <div className="flex min-h-0 flex-col gap-4">
@@ -200,6 +204,7 @@ export function SourceControlAgentActionDialogForm({
               cli={surfaceRows.selection.cli}
               disabled={!surfaceRows.selection.ready || isStarting}
               draftForEntry={draftForEntry}
+              newChatAccounts
               onPick={onPickerPick}
             />
           ) : (

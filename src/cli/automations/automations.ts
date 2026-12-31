@@ -44,6 +44,8 @@ import {
   getSourceContextFlag,
   getWorkspaceModeFlag
 } from './automation-handler-flags'
+import { getAutomationAccountPatch } from './automation-account-flag'
+import { BOT_ACCOUNT_REFUSAL } from './automation-bot-create'
 import { getExtraAgentArgsFlag } from './automation-extra-agent-args-flag'
 import { getPrecheckFlag, readPrecheckFlags, resolvePrecheck } from './automation-precheck-flag'
 import { assertAutomationFieldsSupported } from './automation-host-support'
@@ -117,7 +119,8 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     })
     printAutomationResult(result, json, formatAutomationShow)
   },
-  'automations create': async ({ flags, client, cwd, json }) => {
+  'automations create': async (ctx) => {
+    const { flags, client, cwd, json } = ctx
     const setupDecision = getAutomationSetupFlag(flags)
     const on = getEventTriggersFlag(flags)
     const once = getOnceFlags(flags)
@@ -156,7 +159,13 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       missedRunGraceMinutes: getOptionalNonNegativeIntegerFlag(flags, 'missed-run-grace-minutes'),
       ...schedule
     } satisfies AutomationCreateParams
-    const result = await createRepoAutomation(client, target, create, flags.has('routine'))
+    const result = await createRepoAutomation(
+      client,
+      target,
+      create,
+      getAutomationAccountPatch(ctx),
+      flags.has('routine')
+    )
     printAutomationResult(result, json, formatAutomationShow)
   },
   // The same create, with the rules and deadline a pull request watch stands for.
@@ -169,7 +178,8 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     const flags = watchPrCreateFlags(context.flags, Date.now(), githubCiFinished === true)
     await AUTOMATION_HANDLERS['automations create']({ ...context, flags })
   },
-  'automations edit': async ({ flags, client, cwd, json }) => {
+  'automations edit': async (ctx) => {
+    const { flags, client, cwd, json } = ctx
     const setupDecision = getAutomationSetupFlag(flags)
     const target = await getExplicitTarget(flags, cwd, client)
     // `--trigger none` on edit leaves only the automation's events to start it.
@@ -219,6 +229,14 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     const bot = editedBotTarget(current, botEdits, agentEdit, liveBot)
     // Owner fencing covers the source host; moves must fence the destination too.
     const destination = await resolveAutomationDestination(client, target)
+    if (current.bot && flags.has('account')) {
+      throw new RuntimeClientError('invalid_argument', BOT_ACCOUNT_REFUSAL)
+    }
+    const launchSetupPatch = await getAutomationAccountPatch(ctx)(client, {
+      agentId: updates.agentId ?? current.agentId,
+      extraAgentArgs: updates.extraAgentArgs ?? current.extraAgentArgs,
+      reuseSession: updates.reuseSession ?? current.reuseSession
+    })
     const result = await client.call('automation.update', {
       id,
       ...(expectedOwner ? { expectedOwner } : {}),
@@ -227,6 +245,7 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       ...(setupDecision && !updates.workspaceMode ? { expectedWorkspaceMode: 'new_per_run' } : {}),
       updates: {
         ...updates,
+        ...(launchSetupPatch ? { launchSetupPatch } : {}),
         ...(precheck !== undefined ? { precheck } : {}),
         ...(once ? { once } : {}),
         ...(bot ? { bot } : {})

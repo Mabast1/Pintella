@@ -7,7 +7,11 @@ import { agentPickerEffectiveChoices } from './agent-launch-picker-effective-cho
 
 import { agentPickerOptions } from './agent-launch-picker-catalog'
 import { projectAgentLaunchInputViews } from '../choices/agent-launch-profile'
-import type { AgentChoicePatch, AgentDedicatedChoices } from '../choices/agent-launch-choices'
+import type {
+  AgentChoicePatch,
+  AgentDedicatedChoices,
+  AgentLaunchInputViews
+} from '../choices/agent-launch-choices'
 import { reconcileAgentChoiceArgsDetailed } from '../choices/agent-choice-reconciliation'
 import type { AgentSessionModelCatalogResult } from '../../agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '../../agent-session/options/model-catalog/agent-session-model-option'
@@ -23,6 +27,11 @@ import type {
   AgentChatPermissionChoice,
   AgentChatPermissionMode
 } from '../permissions/agent-chat-permission-mode'
+import {
+  AGENT_CHAT_ACCOUNT_OPTION_ID,
+  encodeAgentChatAccount,
+  type AgentChatAccountPick
+} from '../../agent-session/options/accounts/agent-chat-account'
 import type { CurrentActionSelection } from '../../source-control/ai/recipes/source-control-action-selection'
 
 export type AgentPickerSurface = 'chat' | 'terminal'
@@ -94,6 +103,8 @@ export type AgentPickerDraft = {
   }
   /** The first prompt typed in the panel, set only on the launch: never part of a kept setup. */
   prompt?: string
+  /** The provider account a chat opens on; absent follows the computer. Terminals never take one. */
+  account?: AgentChatAccountPick
 }
 
 export function agentPickerDraft(
@@ -162,11 +173,40 @@ function savedChatPickOptions(
   )
 }
 
+type FreshLaunchDestination = {
+  surface: AgentPickerSurface
+  executionHostId: ExecutionHostId | undefined
+}
+
 export function agentPickerFreshLaunchInputs(
   draft: AgentPickerDraft,
-  destination: { surface: AgentPickerSurface; executionHostId: ExecutionHostId | undefined },
+  destination: FreshLaunchDestination,
   entry?: AgentPickerEntry
-) {
+): AgentLaunchInputViews {
+  const inputs = freshLaunchInputs(draft, destination, entry)
+  return destination.surface === 'chat' ? launchInputsOnAccount(inputs, draft.account) : inputs
+}
+
+/** Launch inputs whose chat opens on `account`; a terminal opened from them still ignores it. */
+export function launchInputsOnAccount<
+  Inputs extends Pick<AgentLaunchInputViews, 'sessionOptions' | 'chatSessionOptions'>
+>(inputs: Inputs, account: AgentChatAccountPick | undefined): Inputs {
+  return account
+    ? {
+        ...inputs,
+        chatSessionOptions: {
+          ...(inputs.chatSessionOptions ?? inputs.sessionOptions),
+          [AGENT_CHAT_ACCOUNT_OPTION_ID]: encodeAgentChatAccount(account)
+        }
+      }
+    : inputs
+}
+
+function freshLaunchInputs(
+  draft: AgentPickerDraft,
+  destination: FreshLaunchDestination,
+  entry?: AgentPickerEntry
+): AgentLaunchInputViews {
   if (
     destination.surface === 'terminal' &&
     parseExecutionHostId(destination.executionHostId)?.kind === 'runtime' &&

@@ -256,6 +256,23 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     agent:
       '--agent <id>           Agent ID from orca agent installed (omit to list all installed agents)'
   },
+  'agent launch': {
+    account:
+      '--account <account>    Saved Claude or Codex account for this chat by id, email or label; system for the CLI login'
+  },
+  'automations create': {
+    account:
+      '--account <account>    Saved Claude or Codex account for its runs by id, email or label; system for the CLI login'
+  },
+  'automations edit': {
+    account:
+      '--account <account>    Saved Claude or Codex account by id, email or label; system for the CLI login, default to follow the computer'
+  },
+  'chat account': {
+    session: '--session <id>        Chat session id (defaults to the chat this runs in)',
+    account:
+      '--account <account>    Saved Claude or Codex account by id, email or label; system for the CLI login, default to follow the computer'
+  },
   'chat rename': {
     session: '--session <id>        Chat session id (defaults to the chat this runs in)',
     name: '--name <text>         New name for the chat'

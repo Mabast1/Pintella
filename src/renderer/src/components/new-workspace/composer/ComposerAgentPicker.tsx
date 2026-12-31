@@ -162,6 +162,8 @@ export function ComposerAgentPicker({
       onSetDefault={contact ? undefined : onSetDefaultAgent}
       triggerIcon={contact?.picture ?? (chip && quickAgent === null ? terminalIcon : undefined)}
       choices={choices}
+      // A colleague's chat opens on the colleague's own account.
+      newChatAccounts={!contact}
       onCloseAutoFocus={onPicked ? close : undefined}
       onSelectBlankTerminal={blank}
       onPick={pick}

@@ -53,9 +53,13 @@ const NOT_WITH_BOT_FLAGS = [
   'setup'
 ]
 
+export const BOT_ACCOUNT_REFUSAL =
+  "A bot's automations run on the bot's account; change it with `orca bot set --account`."
+
 const NOT_WITH_BOT_REFUSALS: Record<string, string> = {
   provider:
     '--provider cannot be used with --bot; use --agent <agent> (with --model/--effort) to run this automation on another agent.',
+  account: BOT_ACCOUNT_REFUSAL,
   'extra-agent-args':
     "A bot's runs are chats and take no agent arguments; use --model and --effort."
 }
