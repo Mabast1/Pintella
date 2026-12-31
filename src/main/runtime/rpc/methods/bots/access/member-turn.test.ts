@@ -506,6 +506,7 @@ it.each<[string, Record<string, unknown>, RegExp | null]>([
           rrule: 'FREQ=DAILY',
           dtstart: 1,
           callerSessionId: chat,
+          routine: true,
           ...fields
         }
       },
