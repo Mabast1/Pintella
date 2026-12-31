@@ -32,6 +32,7 @@ import {
   useNativeChatHostCommandTerminal,
   type NativeChatHostCommandTerminal
 } from './native-chat-host-command-terminal'
+import type { BotRef } from '@/lib/bot-hosts'
 import type { AgentCliUpdateView } from '@/components/agent-cli-update/use-agent-cli-update'
 import { useNativeChatCliUpdate } from './native-chat-cli-update'
 import { useNativeChatAgySignIn } from './native-chat-agy-sign-in'
@@ -104,6 +105,8 @@ export type NativeChatHostSetup = {
   update?: AgentCliUpdateView | null
   /** The chat's agent has background work, so Orca keeps it even after its CLI is updated. */
   backgroundWork?: boolean
+  /** Whose account the chat runs on, so its setup link opens that choice. */
+  colleague?: BotRef
   /** The chat's host, so setup links open Settings on it. */
   host?: RuntimeClientTarget
   /** Rows whose failure no later successful turn resolved; absent when the transcript is unknown. */

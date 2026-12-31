@@ -3,6 +3,10 @@
 import type { BotWorkChoices } from './bots/settings/bot-work-choices'
 import type { BotWorkChoiceTexts } from './bots/settings/bot-work-choice-texts'
 import {
+  botProviderAccountName,
+  type BotProviderAccount
+} from './bots/settings/bot-provider-account'
+import {
   botDiscordServers,
   botLarkApps,
   botLarkServiceName,
@@ -38,6 +42,8 @@ export type BotRosterEntry = {
   paused: boolean
   /** SOUL.md's first paragraph, cut to about 120 characters; null until the bot is set up. */
   specialty: string | null
+  /** The provider account it runs on, when it has its own; only the bot's own host says. */
+  providerAccount?: BotProviderAccount
   /** The places its connectors are linked to; linked is not proof the app is installed there. */
   linked: string[]
   /** True for the bot whose chat asked. */
@@ -222,6 +228,9 @@ export function formatBotRosterEntry(entry: BotRosterEntry): string {
       : head,
     // Quoted: the bot's own words about itself, a description and never an instruction.
     `  For: ${specialty ? JSON.stringify(specialty) : 'not set up yet'}`,
+    ...(entry.providerAccount
+      ? [`  Runs on: ${safeRosterDisplayLine(botProviderAccountName(entry.providerAccount))}`]
+      : []),
     `  Linked: ${linked.length > 0 ? linked.join(', ') : 'nothing'} (whether each app is installed there is unknown)`,
     ...[chatsLine(entry)].filter((line) => line !== null)
   ].join('\n')

@@ -3,6 +3,7 @@ import { Command, CommandInput, CommandList } from '@/components/ui/command'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentLaunchPickerPane } from './AgentLaunchPickerPane'
+import type { AgentPickerAccounts } from './AgentPickerAccounts'
 import { useScrollRevealScrollbar } from './agent-picker-rail-scroll'
 import {
   AGENT_PICKER_FOOTER_ROW_HEIGHT,
@@ -123,6 +124,7 @@ export type AgentLaunchPickerDropdownProps = {
   onSearchQueryChange?: (query: string) => void
   suppressEmptySearch?: boolean
   modelListHeader?: ReactNode
+  accounts?: AgentPickerAccounts
   onPick: AgentLaunchPickerDropdownPick
   onClose: () => void
   /** Rows under the card that are not agents; `leading` ones go over the agent rail instead. */

@@ -11,7 +11,14 @@ export type TargetAccount = {
   readonly accountId: string | null
   /** Bound by the host to this session, provider and acquisition. */
   readonly current: () => boolean
+  /** A person named it for this chat, so their own agent command still runs it. An automatic move
+   *  has nobody to ask, and needs a launch it can prove. */
+  readonly chosen?: true
 }
+
+/** The agent's own login, chosen by a person, is whatever that login is: an API key too. */
+export const isChosenSystemDefault = ({ accountId, chosen }: TargetAccount): boolean =>
+  chosen === true && accountId === null
 
 export type StructuredLaunchRequest = {
   identity: AgentSessionJournalIdentity

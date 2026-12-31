@@ -1,3 +1,4 @@
+import { isChosenSystemDefault } from '../../../runtime/agent-session/launch/structured-agent-account-route'
 import { openSharedCodexChat } from '../../app-server/shared-servers/codex-shared-server-key'
 import {
   codexUsesHostCredentials,
@@ -296,7 +297,10 @@ export async function prepareCodexConnectionLaunch(
       codexHome !== env?.CODEX_HOME ||
       codexHome !== launchAccount?.codexHome ||
       envToDelete?.includes('CODEX_HOME') ||
-      !(await codexUsesHostCredentials(codexHome, childEnv)) ||
+      !(
+        isChosenSystemDefault(acquireInput.targetAccount) ||
+        (await codexUsesHostCredentials(codexHome, childEnv))
+      ) ||
       (acquireInput.targetAccount.accountId === null
         ? launchAccount.route !== 'system'
         : launchAccount.route !== 'managed' ||
@@ -314,14 +318,14 @@ export async function initializeNamedCodexLaunch(
   connection: CodexAppServerConnection,
   cwd: string,
   mcpApps: boolean,
-  { signal }: Pick<StructuredAgentSessionAcquireInput, 'signal'>
+  { signal, targetAccount }: Pick<StructuredAgentSessionAcquireInput, 'signal' | 'targetAccount'>
 ) {
   const wait = <T>(work: Promise<T>): Promise<T> => waitForPromiseWithSignal(work, signal)
   const init = await wait(
     initializeCodexAppServerConnection(connection, DEFAULT_CODEX_REQUEST_TIMEOUT_MS, { mcpApps })
   )
   const configured = await wait(readCodexConfiguredLaunchDefaults(connection, undefined, cwd))
-  if (!configured?.hostCredentials) {
+  if (!configured?.hostCredentials && !(targetAccount && isChosenSystemDefault(targetAccount))) {
     throw new Error('Codex could not confirm the requested sign-in')
   }
   return { init, configured }

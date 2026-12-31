@@ -1650,6 +1650,7 @@
       "chatMoveInProgress": "This chat is being moved. No message was sent.",
       "destinationChanged": "The automation destination changed before this run could launch.",
       "earlierRunQueued": "An earlier scheduled run was still waiting to start, so Orca skipped this one.",
+      "gitIndexLocked": "Git's index.lock file is blocking this workspace, so Orca skipped this run. Wait for Git to finish. If no Git command is running here, delete the file and try again. To find it, run this in the workspace: git rev-parse --git-path index.lock",
       "hooksReviewBlocked": "The agent is waiting for someone to review new or changed hooks (\"Hooks need review\"). Open this run and trust them, or remove them. Scheduled runs keep going and succeed once nothing needs review.",
       "legacyTwinHosts": "This automation was saved before Orca tracked which host it runs on, and its project is on more than one host. Open the automation and pick the host it should run on.",
       "mailSenderNotConfirmed": "A new email matched this rule, but Orca could not confirm its sender from Gmail's checks, so it was skipped.",
@@ -2116,7 +2117,6 @@
       "youAndOthers_other": "You and {{count}} others"
     },
     "share": {
-      "ownersComputer": "{{name}}’s computer",
       "review": {
         "files_one": "{{count}} file",
         "files_other": "{{count}} files"
@@ -2660,6 +2660,7 @@
         "openBot": "Open {{name}}",
         "origin": "Proposed by {{bot}}",
         "originTemplate": "From {{template}}, proposed by {{bot}}",
+        "ownAccount": "on its own account",
         "rename": "Rename",
         "reports": "Reports",
         "runsOn": "Runs on {{agent}}",
@@ -2764,6 +2765,7 @@
         "codexManagedNotSignedIn": "This Codex account isn't signed in. Sign in again in Codex Accounts settings.",
         "codexSystemHomeMissing": "The Codex CLI login’s folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.",
         "codexSystemNotSignedIn": "Codex isn't signed in. Run `{{loginCommand}}`.",
+        "colleagueAccountUnavailable": "This colleague couldn't start on the account chosen for it. Open the colleague's settings to sign in to that account or choose another.",
         "commandAfterAnswer": "Answer the agent's question or approval, then run /{{command}}.",
         "commandRefused": "This command didn't run.",
         "commandRefusedTryAgain": "This command didn't run. Try it again.",
@@ -3195,6 +3197,7 @@
         "answerFirst": "Answer the question or approval first.",
         "attachmentExpired": "This attachment expired.",
         "backgroundTasksRunning": "Background tasks are still running.",
+        "botPaused": "This bot is paused.",
         "cancelNotSaved": "Couldn't cancel this question or approval.",
         "cannotRunHere": "Orca can't run this agent in a chat here.",
         "capacity": "Orca on the computer running this chat has hit a request limit. Update Orca there, then try again.",
@@ -3767,6 +3770,11 @@
     "error": {
       "tooLargeCount_one": "This view has {{count}} item — too large to render in Orca. Narrow the view's filter on GitHub.",
       "tooLargeCount_other": "This view has {{count}} items — too large to render in Orca. Narrow the view's filter on GitHub."
+    }
+  },
+  "relayedWsl": {
+    "errors": {
+      "computerDisconnected": "The computer this WSL host runs on is disconnected."
     }
   },
   "resourceManager": {

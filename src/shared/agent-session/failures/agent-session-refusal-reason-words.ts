@@ -102,6 +102,7 @@ const REASON_WORDS = {
     workerTaskOpen: causeWords('workerTaskOpen', 'wait', 'waitForWorkerTask'),
     messagesUnsettled: causeWords('messagesUnsettled', 'actFirst', 'settleEarlierMessage'),
     queueTooLarge: causeWords('queueTooLarge', 'actFirst', 'shrinkQueue'),
+    botPaused: causeWords('botPaused', 'actFirst'),
     usageLimitReached: { fact: 'usageLimitReached', action: 'wait' },
     // The rewind control words its own refusals; anywhere else says only that it did not happen.
     rewindRefused: codeWords('hostFinding'),
@@ -129,6 +130,7 @@ const REASON_WORDS = {
     launchFolderMissing: { fact: 'launchFolderMissing', action: 'actFirst' },
     historyInOtherAccount: { fact: 'historyInOtherAccount', action: 'actFirst' },
     claudeAccountFolderMissing: { fact: 'claudeAccountFolderMissing', action: 'actFirst' },
+    colleagueAccountUnavailable: { fact: 'colleagueAccountUnavailable', action: 'actFirst' },
     claudeAccountSetupFailed: { fact: 'claudeAccountSetupFailed', action: 'retry' },
     codexSystemHomeMissing: { fact: 'codexSystemHomeMissing', action: 'actFirst' },
     agentCommandNotRunnable: { fact: 'agentCommandNotRunnable', action: 'actFirst' },

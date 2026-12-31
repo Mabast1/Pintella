@@ -45,7 +45,7 @@ export function retainedStructuredAgentSessionWork(
       deps.usageLimitAutoContinue?.isAutomaticAccountSwitchingOn?.(provider) === true
     )
   }
-  const scheduled = () => deps.adapter.usageLimitWork?.(id) === 'schedule-or-workflow'
+  const scheduled = () => deps.adapter.usageLimitWork?.(id)?.schedule === true
   return {
     currentWork: () =>
       readHostStructuredAgentSessionWork({ store: deps.store, sessions }, id, {
@@ -53,7 +53,10 @@ export function retainedStructuredAgentSessionWork(
       }),
     childWork: () => source.readChildWork(id),
     childWorkOpen: () => source.childWorkOpen(id),
-    holdsAccountSwitch: () => switchingOn() && scheduled(),
+    holdsAccountSwitch: () => {
+      const work = deps.adapter.usageLimitWork?.(id)
+      return work?.command === true || work?.schedule === true
+    },
     nonAgentChildWorkOpen: (atLimit) =>
       (atLimit && scheduled()) ||
       source.childWorkOpen(id, atLimit && switchingOn() ? 'blocks-limit-switch' : 'non-agent'),
@@ -77,7 +80,7 @@ export type StructuredAgentSessionOutgrownRetirement = (
 
 type AccountReadsDeps = Pick<
   StructuredAgentSessionHostDeps,
-  'store' | 'adapter' | 'launchAccountHome' | 'usageLimitAutoContinue' | 'now'
+  'store' | 'adapter' | 'launchAccountHome' | 'accountSeat' | 'usageLimitAutoContinue' | 'now'
 >
 
 export function liveAccountPolicy(
@@ -99,7 +102,8 @@ export function liveAccountPolicy(
     return
   }
   const { provider } = record
-  if (provider !== 'claude' && provider !== 'codex') {
+  // The host's own switches never keep or replace a chat that has its own account.
+  if ((provider !== 'claude' && provider !== 'codex') || deps.accountSeat?.(record)) {
     return
   }
   const account =
@@ -118,13 +122,18 @@ export function liveAccountPolicy(
 }
 
 function childAccountReads(deps: AccountReadsDeps, sessionId: string) {
+  // A colleague's own account that is removed or signed out ends its agent, as a lost sign-in does.
+  const seatRetired = () => {
+    const record = deps.store.getRecord(sessionId)
+    return record !== null && deps.accountSeat?.(record)?.unavailable === true
+  }
   return {
     launchAccountHome: async () => {
       const record = deps.store.getRecord(sessionId)
       return record ? ((await deps.launchAccountHome?.(record, 'identity')) ?? null) : null
     },
     launchAccountKey: () => deps.adapter.launchAccountKey?.(sessionId) ?? null,
-    launchAuthRetired: () => deps.adapter.launchAuthRetired?.(sessionId) === true,
+    launchAuthRetired: () => deps.adapter.launchAuthRetired?.(sessionId) === true || seatRetired(),
     launchAuthSwitched: () => deps.adapter.launchAuthSwitched?.(sessionId) === true
   }
 }

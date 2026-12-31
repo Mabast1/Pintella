@@ -3,7 +3,7 @@
 import { botCodedText } from '#shared/bots/core/bot-failure-copy'
 import { useMemo } from 'react'
 import { LoaderCircle, RefreshCw, Settings, Eye } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import type { Bot } from '#shared/bot-types'
 import { effectiveLookAround, reviewsProject } from '#shared/bots/bot-always-on'
@@ -56,6 +56,7 @@ export function LookAroundRow({
   folded: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   // Always on reviews in Look around's place, on its own days and hours.
   const reviews = reviewsProject(bot)
   const setting = reviews ? effectiveLookAround(bot) : botLookAround(bot)
@@ -77,7 +78,7 @@ export function LookAroundRow({
         ? {
             kind: 'alert',
             label: t('bots.upcoming.stopped', 'Stopped'),
-            reason: usageLimitStopTip(t, stop)
+            reason: usageLimitStopTip(t, stop, intlLocale)
           }
         : state?.error && !state.running
           ? {

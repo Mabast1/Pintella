@@ -1,17 +1,19 @@
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { RpcSendParamsExcept } from '#shared/rpc-contract/rpc-send-params'
-import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent } from '../../shared/bot-types'
+import { type Bot, BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent } from '../../shared/bot-types'
 import { readInjectedBotToken } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import {
   BOT_WORK_CHOICE_NAMES,
   type BotWorkChoicesEdit,
   BotWorkChoicesEditSchema
 } from '#shared/bots/settings/bot-work-choices'
+import { botProviderAccountName } from '#shared/bots/settings/bot-provider-account'
 import { BotSetupEditSchema, type BotSetupEdit } from '../../shared/rpc-contract/bots-params'
 import { getPresentNonBlankStringFlag, getRequiredStringFlag } from '../arguments/flags'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
+import { readAccountPick } from './bot-account-flag'
 import { callBots, findBot } from './bot-client'
 import { readCallerBot } from './caller-bot'
 
@@ -20,12 +22,18 @@ function invalid(message: string): never {
   throw new RuntimeClientError('invalid_argument', message)
 }
 
-function parseBotSetSetupEdit(flags: Map<string, string | boolean>): BotSetupEdit {
+/** `--agent`, `--model` and `--effort`; undefined when only `--account` was passed. */
+function parseBotSetSetupEdit(flags: Map<string, string | boolean>): BotSetupEdit | undefined {
   const rawAgent = getPresentNonBlankStringFlag(flags, 'agent')
   const rawModel = getPresentNonBlankStringFlag(flags, 'model')
   const rawEffort = getPresentNonBlankStringFlag(flags, 'effort')
   if (rawAgent === undefined && rawModel === undefined && rawEffort === undefined) {
-    invalid('Pass --agent, --model, --effort, or a combination; or --code-work, --questions.')
+    if (flags.has('account')) {
+      return undefined
+    }
+    invalid(
+      'Pass --agent, --model, --effort, --account, or a combination; or --code-work, --questions.'
+    )
   }
   if (rawAgent === 'bot') {
     invalid(`--agent bot is only for bot automations; pass one of: ${BOT_AGENTS.join(', ')}.`)
@@ -75,7 +83,7 @@ async function onNewEnoughHost<T>(write: Promise<T>): Promise<T> {
     if (
       error instanceof RuntimeClientError &&
       error.code === 'invalid_argument' &&
-      /unrecognized key.*(setupEdit|codeWork|questions)/i.test(error.message)
+      /unrecognized key.*(setupEdit|codeWork|questions|providerAccount)/i.test(error.message)
     ) {
       throw new RuntimeClientError(
         'incompatible_runtime',
@@ -103,8 +111,8 @@ async function setWorkChoices(
   { flags, client, json }: HandlerContext,
   choices: BotWorkChoicesEdit
 ): Promise<void> {
-  if (['agent', 'model', 'effort'].some((flag) => flags.has(flag))) {
-    invalid('Set --code-work and --questions apart from --agent, --model and --effort.')
+  if (['agent', 'model', 'effort', 'account'].some((flag) => flags.has(flag))) {
+    invalid('Set --code-work and --questions apart from --agent, --model, --effort and --account.')
   }
   const name = getPresentNonBlankStringFlag(flags, 'bot')
   if (flags.has('all-bots')) {
@@ -131,6 +139,13 @@ async function setWorkChoices(
   printResult(result, json, (value) => savedChoices(value.bot.name, choices))
 }
 
+function savedAccount({ name, providerAccount }: Bot): string {
+  const runsOn = providerAccount
+    ? botProviderAccountName(providerAccount)
+    : "its computer's active account"
+  return `${name} now runs on ${runsOn}, from the next message in each chat.`
+}
+
 export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
   'bot set': async (ctx) => {
     const { flags, client, json } = ctx
@@ -141,18 +156,26 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
     }
     const setupEdit = parseBotSetSetupEdit(flags)
     const bot = await findBot(client, getRequiredStringFlag(flags, 'bot'))
+    const providerAccount = await readAccountPick(ctx, setupEdit?.agent ?? bot.agent)
     const botToken = !client.isRemote ? readInjectedBotToken() : undefined
     const result = await onNewEnoughHost(
       callBots(client, 'bots.update', {
         botId: bot.id,
         ...(botToken ? { botToken } : {}),
-        updates: { setupEdit }
+        updates: {
+          ...(setupEdit ? { setupEdit } : {}),
+          ...(providerAccount !== undefined ? { providerAccount } : {})
+        }
       })
     )
     printResult(result, json, ({ bot: updated }) => {
+      const account = providerAccount === undefined ? '' : savedAccount(updated)
+      if (!setupEdit) {
+        return account
+      }
       const model = updated.launch?.model ?? 'the default model'
       const effort = updated.launch?.options?.effort
-      return `Updated ${updated.name}'s default for future chats and automations to ${updated.agent} with ${model}${effort ? ` (effort ${effort})` : ''}. On hosts that sync bot settings to open chats, chats using its defaults switch on their next turn.`
+      return `Updated ${updated.name}'s default for future chats and automations to ${updated.agent} with ${model}${effort ? ` (effort ${effort})` : ''}. On hosts that sync bot settings to open chats, chats using its defaults switch on their next turn.${account && ` ${account}`}`
     })
   }
 }

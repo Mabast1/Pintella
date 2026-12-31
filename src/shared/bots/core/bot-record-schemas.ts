@@ -12,6 +12,7 @@ import { optionalConnectorAvatarUrl } from '../../connector-message-asker'
 import { LOCAL_EXECUTION_HOST_ID } from '../../execution-host/execution-host'
 import { BotLookAroundSchema } from '../look-around/bot-look-around'
 import { BotLaunchSchema } from '../chats/bot-launch'
+import { BotProviderAccountSchema } from '../settings/bot-provider-account'
 import { BotTidyUpSchema } from '../soul-memory/bot-tidy-up'
 import { BotOfferAnswerSchema } from '../requests/bot-offer-answers'
 import { BotCancelledWaitSchema } from '../automations/bot-cancelled-waits'
@@ -237,6 +238,8 @@ export const BotSchema = lazyZodSchema(() =>
     // A malformed value reads as unset rather than losing the whole bot.
     launch: BotLaunchSchema.optional().catch(undefined),
     launchRevision: z.number().int().nonnegative().optional().catch(undefined),
+    /** The account its chats run on; absent follows this host's active one. Older hosts drop it. */
+    providerAccount: BotProviderAccountSchema.optional().catch(undefined),
     notifications: BotNotificationsSchema,
     members: z.array(BotMemberSchema),
     shares: BotSharesSchema.optional().catch(undefined), // Orca accounts and invites; members: Slack/GitHub/Linear-only

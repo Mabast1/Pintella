@@ -55,6 +55,8 @@ const AGENT_SESSION_FAILURE_KINDS = [
   'launchFolderMissing',
   'historyInOtherAccount',
   'claudeAccountFolderMissing',
+  /** The account a colleague's owner chose for it is removed, signed out or refused the start. */
+  'colleagueAccountUnavailable',
   'claudeAccountSetupFailed',
   /** Codex's System Default ~/.codex was missing when a shared server would start in it. */
   'codexSystemHomeMissing',

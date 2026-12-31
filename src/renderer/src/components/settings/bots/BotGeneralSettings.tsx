@@ -86,8 +86,17 @@ export function BotAgentSettings({ bot, update }: { bot: Bot; update: Update }):
         </div>
         <BotAgentLaunchPicker
           model={menu.model}
+          hostId={bot.hostId}
           choices={menu.choices}
-          value={{ agent: bot.agent, launch: bot.launch, permissionMode: bot.permissionMode }}
+          value={{
+            agent: bot.agent,
+            launch: bot.launch,
+            permissionMode: bot.permissionMode,
+            providerAccount: bot.providerAccount
+          }}
+          onAccountPick={
+            bot.shareViewer ? undefined : (providerAccount) => void update({ providerAccount })
+          }
           worktreeId={worktreeId}
           defaultModelHint={defaultModelHint}
           withPermission={false}

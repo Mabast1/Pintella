@@ -5,10 +5,12 @@ import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-param
 import { ownerOnly } from './bots/access/caller-gates'
 import { withoutOlderAppPeople } from './bots/connectors/older-app-disconnect'
 import { prepareBotAgentSetupUpdate } from '../../../bots/settings/bot-agent-setup-validation'
+import { resolveBotProviderAccount } from '../../../bots/settings/bot-provider-account-choice'
 import { createBotUpdateSwitchTracker } from '../../../telemetry/bot-outcomes'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import { changedBotAnswer } from '../../../bots/team-share/bot-share-scoped-view'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
+import { stopPausedBot } from '../../../bots/chats/bot-pause-stop'
 import { releaseHeldBotMail } from '../../../bots/chats/bot-paused-mail'
 import { InvalidArgumentError, type RpcContext } from '../core'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
@@ -46,6 +48,9 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       shared:
         context.runtime.parts.bots.records.list().find(({ id }) => id === params.botId) ?? null
     })
+  }
+  if (isTeammate && u.providerAccount !== undefined) {
+    throw new InvalidArgumentError('Only the owner can change which account this bot runs on.')
   }
   if (u.telegramBots !== undefined && !telegramConnectorOn()) {
     throw new Error(BOT_TELEGRAM_OFF)
@@ -98,31 +103,57 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
         sw.onStage
       ).catch(sw.onFail)
     : null
-  const { setupEdit: _setupEdit, ...rawPersistedUpdates } = params.updates
+  const {
+    setupEdit: _setupEdit,
+    providerAccount: accountPick,
+    ...rawPersistedUpdates
+  } = params.updates
   const { sidebarOrder: _ignoredSidebarOrder, ...teammateSafeUpdates } = rawPersistedUpdates
   // Mixed versions: older teammate clients send sidebarOrder on drag; ignore it without failing the update.
   const persistedUpdates = isTeammate ? teammateSafeUpdates : rawPersistedUpdates
-  const hasNonSetupFields = Object.keys(persistedUpdates).some(
-    (key) => key !== 'agent' && key !== 'launch'
-  )
+  const hasNonSetupFields =
+    accountPick !== undefined ||
+    Object.keys(persistedUpdates).some((key) => key !== 'agent' && key !== 'launch')
   let projectChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const updatePromise = context.runtime.parts.bots.records.update(params.botId, (current) => {
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
     const setupFields = preparedSetup ? preparedSetup.resolve(current) : undefined
+    // Another agent drops the account its owner chose, which a teammate can't pick back.
+    if (isTeammate && current.providerAccount && setupFields?.agent) {
+      throw new InvalidArgumentError(
+        'The owner chose which account this bot runs on, so only the owner can change its agent.'
+      )
+    }
     if (
       (preparedSetup && setupFields === null && !hasNonSetupFields) ||
-      (!preparedSetup && Object.keys(persistedUpdates).length === 0)
+      (!preparedSetup && !hasNonSetupFields)
     ) {
       return null
     }
-    const nextUpdates = withoutOlderAppPeople({ ...persistedUpdates, ...setupFields })
+    const providerAccount =
+      accountPick &&
+      resolveBotProviderAccount(
+        accountPick,
+        setupFields?.agent ?? current.agent,
+        context.runtime.parts.host.requireStore().getSettings()
+      )
+    const nextUpdates = withoutOlderAppPeople({
+      ...persistedUpdates,
+      ...setupFields,
+      ...(providerAccount !== undefined ? { providerAccount } : {})
+    })
     const normalized = normalizeBotProjectUpdate(current.projectId, nextUpdates)
     projectChanged =
       nextUpdates.projectId !== undefined && current.projectId !== normalized.projectId
     return normalized
   })
   const bot = await updatePromise.catch(sw.onFail)
+  if (u.paused === true) {
+    // At once, so it comes ahead of work begun after a Resume. Not awaited: a bot pausing itself
+    // hears its answer, and a slow Stop shows in its own chat.
+    void stopPausedBot(context.runtime, bot)
+  }
   const agentChanged = prior.setup !== null && prior.setup.agent !== bot.agent
   const launchChanged =
     prior.setup !== null &&

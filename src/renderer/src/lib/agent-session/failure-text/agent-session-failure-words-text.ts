@@ -126,6 +126,11 @@ const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopy
         'components.native-chat.failureWords.claudeAccountFolderMissing',
         COPY.claudeAccountFolderMissing
       ),
+    colleagueAccountUnavailable: () =>
+      translate(
+        'components.native-chat.failureWords.colleagueAccountUnavailable',
+        COPY.colleagueAccountUnavailable
+      ),
     claudeAccountSetupFailed: () =>
       translate(
         'components.native-chat.failureWords.claudeAccountSetupFailed',

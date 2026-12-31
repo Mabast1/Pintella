@@ -244,6 +244,14 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     agent:
       '--agent <id>           Account provider: claude, codex, opencode, devin, or muse (default claude)'
   },
+  'bot create': {
+    account:
+      '--account <account>    Saved Claude or Codex account for the new bot by id, email or label; system for the CLI login (needs --agent claude or codex)'
+  },
+  'bot set': {
+    account:
+      '--account <account>    Saved Claude or Codex account by id, email or label; system for the CLI login, default to follow the computer'
+  },
   'agent models': {
     agent:
       '--agent <id>           Agent ID from orca agent installed (omit to list all installed agents)'

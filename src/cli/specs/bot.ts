@@ -12,7 +12,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     summary:
       'Propose a new bot to your owner as a card in your chat; it is created only when they accept',
     usage:
-      'orca bot create --offer --name <name> --purpose <one sentence> [--on <saved Orca server>] [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]',
+      'orca bot create --offer --name <name> --purpose <one sentence> [--on <saved Orca server>] [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--account <id|email|label|system>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'name',
@@ -23,6 +23,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       'agent',
       'model',
       'effort',
+      'account',
       'watches',
       'does',
       'reports',
@@ -36,7 +37,8 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       '--purpose becomes the first line of its SOUL.md, written before its first turn; it starts by reading and reporting only. --template takes a built-in template id (pr-review, release, support…; a wrong id lists them all) and fills --name, --purpose, --watches, --does and --reports when you leave them out.',
       "--worktree takes id:<id> or name:<workspace name>, as `orca worktree ps` shows them; the new bot's first turn takes each over. Repeat it for several. Prefer the id: a name found only on a paired server is refused if another one shares it or cannot be read.",
       '--agent: the agent the new bot runs on (claude, codex…; a wrong id lists them all). Your owner sees it on the card and can change it. Default: the agent you run on.',
-      '--model and --effort propose a model id and reasoning effort for that agent.'
+      '--model and --effort propose a model id and reasoning effort for that agent.',
+      '--account proposes one of this computer’s saved Claude or Codex accounts, from `orca account list`, for --agent claude or codex. Your owner sees it on the card and can change it. Leave it out and the bot follows the computer’s active account. It cannot be combined with --on.'
     ]
   },
   {
@@ -52,15 +54,17 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'set'],
-    summary: 'Set an existing bot’s default agent, model or reasoning effort, or how it works',
+    summary:
+      'Set an existing bot’s default agent, model, reasoning effort or provider account, or how it works',
     usage:
-      'orca bot set --bot <name> [--agent <agent>] [--model <id|default>] [--effort <level|default>] [--json]\n  orca bot set [--bot <name>] [--code-work self|workers|default] [--questions chat|needs-you|default] [--json]\n  orca bot set --all-bots [--code-work self|workers] [--questions chat|needs-you] [--json]',
+      'orca bot set --bot <name> [--agent <agent>] [--model <id|default>] [--effort <level|default>] [--account <id|email|label|system|default>] [--json]\n  orca bot set [--bot <name>] [--code-work self|workers|default] [--questions chat|needs-you|default] [--json]\n  orca bot set --all-bots [--code-work self|workers] [--questions chat|needs-you] [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'bot',
       'agent',
       'model',
       'effort',
+      'account',
       'code-work',
       'questions',
       'all-bots'
@@ -70,6 +74,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       '--code-work is "Use worker agents" in Orca: who does repo code work, the bot itself (self) or worker agents (workers). --questions is "Track tasks and questions": where it asks its owner, only in the chat (chat) or on items in Needs you too (needs-you). default follows --all-bots again. Without --bot, a bot changes itself. The owner and teammates it is shared with change them, a bot only while it answers a message of theirs; --all-bots is the owner’s.',
       'Pass --agent, --model, --effort, or a combination. A choice you leave out keeps its current value unless --agent switches to another agent (which clears the old agent’s model and options) or --model switches to a model that does not support the saved effort (which clears that effort).',
       'Pass --model default to reset the saved model and options back to defaults (applying any --effort passed in the same call), or --effort default to clear only the saved effort.',
+      '--account is the saved Claude or Codex account the bot’s chats run on, from `orca account list` on its computer; `system` is the provider’s own sign-in, `default` follows the computer’s active account. `orca account select` never moves a bot with its own account. At a usage limit it uses the next saved account until the reset if "Switch accounts automatically" is on, and pauses if it is off. Switching to another agent clears it.',
       'The bot’s host validates the target agent, model, and effort before saving. Use `orca agent models --agent <agent>` to list valid model IDs.',
       'Changes the bot’s default agent, model, or reasoning effort for future chats and automations. On hosts that sync bot settings to open chats, chats using the bot’s defaults also switch on their next turn.'
     ]

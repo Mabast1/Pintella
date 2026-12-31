@@ -305,7 +305,7 @@ export function wantedCodexTarget(basis: StructuredAgentLaunchBasis) {
   }
   const { accountId } = target
   return {
-    accountId,
+    ...target,
     current: () => start.current() && target.current() && target.accountId === accountId
   }
 }

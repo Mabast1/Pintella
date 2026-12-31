@@ -216,6 +216,7 @@ async function runAttachUnderAbort(
       assertNoTerminalWriter: async (record) => {
         await lock.wait(Promise.resolve(context.deps.assertNoTerminalWriter?.(record)))
       },
+      accountSeat: context.deps.accountSeat,
       onAcquisitionFailed: (error) => options.onAcquisitionFailed?.(error),
       openConversation: async (record) => {
         const conversation = await context.openConversation(record.sessionId, { acquisition: true })
@@ -264,8 +265,9 @@ async function runAttachUnderAbort(
           },
           observeSettledTurns: (listener) =>
             context.sessions.observeSettledTurns(sessionId, journal, listener),
-          onCompacted: () => {
-            void noteStructuredAgentSessionCompacted(context.deps, sessionId, fence, 'live')
+          onCompacted: (live) => {
+            const source = live ? 'live' : undefined
+            void noteStructuredAgentSessionCompacted(context.deps, sessionId, fence, source)
           }
         })
         const bound = { acquisitionGeneration, owner, fence, journal, current, eventSink }

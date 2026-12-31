@@ -215,6 +215,16 @@ function resolveSavedAccountId(
   )
 }
 
+/** The saved account `query` names for a bot on `provider`; null is the provider's own sign-in. */
+export async function findBotAccountId(
+  ctx: HandlerContext,
+  provider: 'claude' | 'codex',
+  query: string
+): Promise<string | null> {
+  const { label, choices } = providerAccounts(ctx, provider)
+  return resolveAccountId(label, await choices(), query, { allowSystem: true })
+}
+
 /** `orca account select`: the account new launches of that agent use on this host. */
 export async function selectAgentAccount(ctx: HandlerContext): Promise<void> {
   const agent = readAgentFlag(ctx)

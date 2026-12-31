@@ -7,6 +7,7 @@ import { isPositiveSafeInteger } from '../validation/positive-safe-integer'
 
 const BOT_OPEN_SETTINGS_PLACES = [
   'agent',
+  'account',
   'permissions',
   'computer',
   'look-around',

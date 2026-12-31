@@ -64,6 +64,7 @@ const AGENT_SESSION_REFUSAL_REASONS = {
     'queueTooLarge',
     /** A queued message's Send, Send all or Resume before the chat's usage limit resets. */
     'usageLimitReached',
+    'botPaused',
     'rewindRefused',
     'rewindUnconfirmed',
     // A prompt card or an option
@@ -101,6 +102,7 @@ const AGENT_SESSION_REFUSAL_REASONS = {
     'historyInOtherAccount',
     /** The selected Claude account's folder is gone. */
     'claudeAccountFolderMissing',
+    'colleagueAccountUnavailable',
     /** The selected Claude account's folder could not be set up. */
     'claudeAccountSetupFailed',
     /** Codex's System Default ~/.codex was missing when a shared server would start in it. */

@@ -5,6 +5,7 @@ import { agentSessionSetupFor } from '#shared/agent-session/lifecycle/launch/age
 import type { AgentSessionAccountKind } from '#shared/agent-session/failures/agent-session-availability'
 import type { AgentSessionFailureFact } from '#shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureSentence } from '#shared/agent-session/failures/agent-session-failure-words'
+import { openBotSettings } from '@/lib/bots/settings/bot-settings-open'
 import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
 import {
   isNativeChatSignInFailureKind,
@@ -119,6 +120,15 @@ export function nativeChatSetupAction(
       primary: true,
       disabled: install.busy,
       onClick: install.run
+    }
+  }
+  const colleague = setup?.colleague
+  if (colleague && kind === 'colleagueAccountUnavailable') {
+    return {
+      label: t('components.native-chat.setup.chooseAccount', 'Choose account'),
+      primary: true,
+      disabled: false,
+      onClick: () => openBotSettings(colleague, 'account')
     }
   }
   if (kind === 'agentCommandNotRunnable') {

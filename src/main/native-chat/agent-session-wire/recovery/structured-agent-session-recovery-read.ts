@@ -13,7 +13,7 @@ type RecoverySession = {
 }
 type RecoveryDeps = Pick<
   StructuredAgentSessionHostDeps,
-  'resolveWorkspacePath' | 'canSwitchAntigravityAccount'
+  'resolveWorkspacePath' | 'canSwitchAntigravityAccount' | 'accountSeat'
 > & {
   store: Pick<StructuredAgentSessionHostDeps['store'], 'getRecord'>
 }
@@ -74,6 +74,8 @@ export async function readStructuredSessionRecovery(
     ])
     const result = {
       ...options,
+      // Switching moves the computer's account, which this colleague's chats don't follow.
+      ...(deps.accountSeat?.(record) ? { canSwitchAccount: false } : {}),
       ...(canSwitchAntigravityAccount ? { canSwitchAntigravityAccount } : {})
     }
     const current = await context.conversation(sessionId)

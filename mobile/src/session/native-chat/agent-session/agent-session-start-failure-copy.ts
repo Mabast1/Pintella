@@ -226,6 +226,12 @@ export function startFailureCopy(t: Translate) {
         "The selected Claude account's folder is missing. Sign in to it again or choose another account.",
         values
       ),
+    colleagueAccountUnavailable: (values) =>
+      t(
+        'session.failure.colleagueAccountUnavailable',
+        "This colleague couldn't start on the account chosen for it. On your computer, open the colleague's settings to sign in to that account or choose another.",
+        values
+      ),
     claudeAccountSetupFailed: (values) =>
       t(
         'session.failure.claudeAccountSetupFailed',

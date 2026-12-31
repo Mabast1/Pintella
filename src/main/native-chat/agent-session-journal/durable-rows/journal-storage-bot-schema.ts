@@ -1,4 +1,5 @@
 import { BotMemoryUpdatedNoteSchema } from '#shared/bots/soul-memory/bot-memory-updated-note'
+import { BotProviderAccountPickSchema } from '#shared/bots/settings/bot-provider-account'
 import { BotLaunchSchema } from '#shared/bots/chats/bot-launch'
 // What a bot's chat adds to a saved journal, declared so strict storage keeps it.
 import { z } from 'zod'
@@ -94,7 +95,8 @@ export const storedBotCreateOffer = lazyZodSchema(() =>
       mascot: text,
       worktrees: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
       agent: text,
-      launch: BotLaunchSchema.optional()
+      launch: BotLaunchSchema.optional(),
+      providerAccount: BotProviderAccountPickSchema.optional()
     }),
     offeredAt: z.number()
   })

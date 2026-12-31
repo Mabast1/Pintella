@@ -1,6 +1,7 @@
 import type * as React from 'react'
 import type { Bot } from '#shared/bot-types'
 import type { BotAgentSetup } from '#shared/bots/settings/bot-agent-setup'
+import type { BotProviderAccountPick } from '#shared/bots/settings/bot-provider-account'
 import type { BotProposal } from '#shared/bots/create/bot-proposal'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { BotOfferDialogAcceptance } from '../requests/use-bot-offer-host-choice'
@@ -16,7 +17,7 @@ export type NewBotDialogProps = {
   /** A suggested purpose, seeded into SOUL.md like a typed one. */
   initialPurpose?: string
   /** The agent and launch picked at first, when this computer has the agent. */
-  initialSetup?: BotAgentSetup
+  initialSetup?: BotAgentSetup & { providerAccount?: BotProviderAccountPick }
   /** Optional Project id pre-selected when opening the dialog. */
   initialProjectId?: string
   /** The bot whose card asked for the initial agent: a hint under Agent says so, and says when this

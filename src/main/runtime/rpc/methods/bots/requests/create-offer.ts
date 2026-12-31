@@ -23,6 +23,7 @@ import { RemoteRuntimeClientError } from '../../../../../../shared/remote-runtim
 import { BotCreateOfferRequest } from '../../../../../../shared/rpc-contract/bots-params'
 import { lazyZodSchema } from '../../../../../../shared/schema/lazy-zod-schema'
 import { botOfSession } from '../../../../../bots/chats/bot-session-tabs'
+import { resolveBotProviderAccount } from '../../../../../bots/settings/bot-provider-account-choice'
 import { LOOK_AROUND_REFUSAL } from '../../../../../bots/bot-look-around-policy'
 import { refuseBotGroupRoomCard } from '../../../../../bots/groups/bot-group-session-access'
 import { onRuntimeEnvironmentTransportGenerationRetired } from '../../../../environments/connections/runtime-environment-transport-generation'
@@ -245,6 +246,13 @@ export const BOT_CREATE_OFFER_METHOD = defineMethod({
     if (refusal) {
       throw new InvalidArgumentError(refusal)
     }
+    if (proposal.providerAccount) {
+      resolveBotProviderAccount(
+        proposal.providerAccount,
+        agent,
+        runtime.parts.host.requireStore().getSettings()
+      )
+    }
     const remote =
       on === undefined ? null : await checkBotOfferDestination(runtime, on, proposal.name, agent)
     if (remote?.nameTaken) {
@@ -261,7 +269,7 @@ export const BOT_CREATE_OFFER_METHOD = defineMethod({
       offerId,
       proposal: {
         ...proposal,
-        ...(proposal.launch ? { agent } : {}),
+        ...(proposal.launch || proposal.providerAccount ? { agent } : {}),
         ...(mascot?.kind === 'mascot' ? { mascot: mascot.id } : {})
       },
       offeredAt

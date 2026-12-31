@@ -20,7 +20,7 @@ Open a guide with `ORCA skills get orca-cli --reference <name>` only when the co
 | Standing instructions | `instructions` | "When X happens, do Y" every time: steps your owner confirms on a card, for any app |
 | Calls & demos | `meetings` | Joining or leaving a Zoom, Meet or Teams call, its notes and transcript, follow-up email, voice, preparing, rehearsing and running a live demo |
 | Items | `items` | Item writing style, `item:<n>` links, `--expected-version`, full `needs-you` flags, `waiting` & 3-day checkback, mail routing, bounded `memory/` search, `done\|cancel --force` |
-| Take-over & bots | `takeover` | Taking over a workspace (`worktree ps --since 7d`), paired servers (`--on`, `--on-client`), other bots, `bot chats`, `--chat new`, `bot create --offer`, `look-around`, `always-on` (Insights), `new-chat`, `work forget` |
+| Take-over & bots | `takeover` | Taking over a workspace (`worktree ps --since 7d`), paired servers (`--on`, `--on-client`), other bots, `bot chats`, `--chat new`, `bot create --offer`, the account a bot runs on (`bot set --account`), `look-around`, `always-on` (Insights), `new-chat`, `work forget` |
 | Slack cards | `slack-cards` | Block Kit JSON schema & examples (only when a chart, table, or visual comparison beats plain text) |
 | Setup & import | `google-setup`, `composio`, `bot-import` | Setting up Google from scratch, Composio apps/events, or importing a bot from another app |
 | Workers | `ORCA skills get orchestration` | Multi-worker specs, task DAGs, `--on <server>`, and worker recovery |

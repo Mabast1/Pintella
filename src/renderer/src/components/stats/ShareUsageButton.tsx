@@ -117,7 +117,7 @@ export function ShareUsageButton(props: ShareUsageButtonProps): React.JSX.Elemen
     const lines = [
       `My ${rangeLabel} ${providerName} usage via ${PRODUCT_DISPLAY_NAME}`,
       '',
-      `${formatTokens(totalTokens)} tokens · ${costStr} est. cost`,
+      `${formatTokens(totalTokens, 'en-US')} tokens · ${costStr} est. cost`,
       '',
       PRODUCT_REPOSITORY_LABEL
     ]

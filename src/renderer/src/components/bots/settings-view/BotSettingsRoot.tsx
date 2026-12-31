@@ -14,6 +14,7 @@ import {
   Shield,
   Smile,
   Trash2,
+  UserRound,
   Users,
   Wrench
 } from 'lucide-react'
@@ -31,6 +32,8 @@ import {
   botLookAround,
   lookAroundSupported
 } from '../../../../../shared/bots/look-around/bot-look-around'
+import { BotAccountRowValue } from './BotAccountPage'
+import { useBotAccountChoices } from './use-bot-account-choices'
 import { BotAlwaysOnRow } from './BotAlwaysOnRow'
 import { botTidyUp } from '../../../../../shared/bots/soul-memory/bot-tidy-up'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
@@ -298,6 +301,7 @@ export function BotSettingsRoot({
   const computer = useBotComputerName(bot)
   const agent = botAgentLabel(bot.agent)
   const model = bot.launch?.model && unlistedModelLabel(bot.agent, bot.launch.model)
+  const accounts = useBotAccountChoices(bot)
   const permissionValue = useBotPermissionRowValue(bot, computer)
   const deleteBot = useDeleteBot(bot)
   const controlsOff = useContext(SettingsControlsOffContext)
@@ -361,6 +365,15 @@ export function BotSettingsRoot({
           page="agent"
           onOpen={() => open('agent')}
         />
+        {accounts ? (
+          <SettingsInsetRow
+            icon={<UserRound />}
+            title={t('bots.settingsView.account', 'Account')}
+            value={<BotAccountRowValue bot={bot} accounts={accounts} />}
+            page="account"
+            onOpen={() => open('account')}
+          />
+        ) : null}
         <SettingsInsetRow
           icon={<Shield />}
           title={t('settings.bots.permissions', 'Permissions')}

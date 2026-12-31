@@ -14,6 +14,7 @@ import { AgentMenuLoadingRows } from './launch-menu/AgentMenuLoadingRows'
 import type { NewTabAgentMenuModel } from '@/lib/agent-session/launch/new-tab/new-tab-agent-menu-model'
 import { useAgentPickerDraftScope } from './agent-launch-picker-drafts'
 import type { AgentLaunchPickerMenu } from './AgentLaunchPickerMenu'
+import type { AgentPickerAccounts } from './AgentPickerAccounts'
 import type { AgentPickerRailVariant } from './AgentPickerAgentRail'
 import { isAgentMenuZeroReady } from '#shared/agent-launch/picker/agent-launch-picker-listing'
 import { AgentLaunchPickerTrigger } from './AgentLaunchPickerTriggerLabel'
@@ -83,6 +84,7 @@ export const AgentLaunchPicker = memo(
     emptyLabel,
     cli,
     choices,
+    accounts,
     onSelectBlankTerminal,
     onTriggerEnter,
     onOpenChange,
@@ -131,6 +133,8 @@ export const AgentLaunchPicker = memo(
     /** Non-agent choices, shown as full-width rows under the agents (`leading`: over them) and
      *  listed by search. */
     choices?: readonly AgentPickerChoice[]
+    /** The provider accounts one agent can run on, over its models. */
+    accounts?: AgentPickerAccounts
     onSelectBlankTerminal?: () => void
     onTriggerEnter?: () => void
     onOpenChange?: (open: boolean) => void
@@ -426,6 +430,7 @@ export const AgentLaunchPicker = memo(
                   onPick={pick}
                   onClose={close}
                   choices={choices}
+                  accounts={accounts}
                   blankTerminal={blankTerminal}
                   onSelectBlankTerminal={onSelectBlankTerminal}
                   runLaunch={runLaunch}

@@ -34,7 +34,7 @@ export function createAutomaticSwitch(
   const { host, chatHost, commands } = deps
   const settings = (): AccountSwitchSettings => host.requireStore().getSettings()
   const agyHost = watchAgyHost()
-  const accountSources = withSavedAccounts(
+  const savedAccounts = withSavedAccounts(
     usageLimitAccountSources({
       rateLimits: () => host.accounts.usageRateLimits(),
       settings,
@@ -44,6 +44,12 @@ export function createAutomaticSwitch(
     }),
     () => settings().antigravityChatAuth
   )
+  const accountSources = {
+    ...savedAccounts,
+    // A colleague's own account also decides where its chats start.
+    accountWitness: (provider: string) =>
+      savedAccounts.accountWitness(provider) + chatHost.accountSeats.choicesWitness()
+  }
   const recovery = createHostAccountRecovery(
     settings,
     (provider) => chatHost.structuredAgentLaunchEnv(provider, settings()),
@@ -70,6 +76,7 @@ export function createAutomaticSwitch(
     isAgyHostReady: agyHost.whenKnown,
     stateKey,
     launchAccountId: accountSources.launchAccountId,
+    accountSeat: chatHost.accountSeats.seatOf,
     hostAccountSelection: (provider) => host.accounts.hostAccountSelection(provider),
     usageRateLimits: () => host.accounts.usageRateLimits(),
     hasRecoveredAfter: recovery.hasRecoveredAfter,

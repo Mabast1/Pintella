@@ -9,6 +9,7 @@ import { createListenerSet } from '#shared/collections/listener-set'
 /** One drill-in of the view; the root has none. */
 export type BotSettingsPage =
   | 'agent'
+  | 'account'
   | 'permissions'
   | 'computer'
   | 'look-around'
@@ -102,6 +103,8 @@ export function botSettingsPageTitle(page: BotSettingsPage): string {
   switch (page) {
     case 'agent':
       return translate('bots.settingsView.agent', 'Agent and model')
+    case 'account':
+      return translate('bots.settingsView.account', 'Account')
     case 'permissions':
       return translate('settings.bots.permissions', 'Permissions')
     case 'computer':

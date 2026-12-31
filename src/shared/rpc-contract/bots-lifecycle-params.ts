@@ -34,6 +34,7 @@ import { BotProposalSchema, BotProposalSeedSchema } from '../bots/create/bot-pro
 import { BotLookAroundSchema } from '../bots/look-around/bot-look-around'
 import { BotAlwaysOnSchema } from '../bots/bot-always-on'
 import { BotLaunchSchema } from '../bots/chats/bot-launch'
+import { BotProviderAccountPickSchema } from '../bots/settings/bot-provider-account'
 import {
   BOT_OFFER_ALREADY_ANSWERED,
   BotOfferAnswerUpdateSchema
@@ -71,6 +72,8 @@ export const BotCreate = lazyZodSchema(() =>
     launch: BotLaunchSchema.optional(),
     /** Absent, its chats follow the native chat permission default. */
     permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
+    /** Absent, it runs on its computer's active account. */
+    providerAccount: BotProviderAccountPickSchema.optional(),
     /** Absent, the bot gets a random mascot. */
     avatar: SettableBotAvatar.optional(),
     /** Absent, the mascot's own sky blue. */
@@ -132,6 +135,9 @@ export const BotCreateOfferRequest = lazyZodSchema(() =>
     })
     .refine(({ on, worktrees }) => on === undefined || !worktrees?.length, {
       message: '--on cannot be combined with --worktree.'
+    })
+    .refine(({ on, providerAccount }) => on === undefined || !providerAccount, {
+      message: '--on cannot be combined with --account.'
     })
 )
 
@@ -207,6 +213,8 @@ export const BotUpdate = lazyZodSchema(() =>
         permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).nullable().optional(),
         /** null clears it; a new agent without one clears it too, since it belongs to the old agent. */
         launch: BotLaunchSchema.nullable().optional(),
+        /** null follows the host's active account; a new agent without one does too. */
+        providerAccount: BotProviderAccountPickSchema.nullable().optional(),
         notifications: BotNotificationsSchema.optional(),
         members: z.array(BotMemberSchema).max(BOT_MAX_MEMBERS).optional(),
         /** Takes one person off Who can ask, on the host, so a concurrent edit is kept. */

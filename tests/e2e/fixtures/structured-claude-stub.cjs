@@ -2,9 +2,11 @@
 const { execFileSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const fs = require('node:fs')
+const path = require('node:path')
 
 const [launchLog, ...args] = process.argv.slice(2)
-fs.appendFileSync(launchLog, `${JSON.stringify({ pid: process.pid, args })}\n`)
+const configDir = process.env.CLAUDE_CONFIG_DIR ?? null
+fs.appendFileSync(launchLog, `${JSON.stringify({ pid: process.pid, args, configDir })}\n`)
 
 if (args.includes('--version') || args.includes('-v')) {
   process.stdout.write('2.1.280 (Claude Code)\n')
@@ -29,6 +31,8 @@ const initializeResponse = {
   output_style: 'default',
   available_output_styles: ['default']
 }
+
+const controlResponses = { initialize: initializeResponse, get_settings: { effective: {} } }
 
 // A prompt containing "slow" runs until it is interrupted; one containing "plugin-ui" first gets the
 // frames a plugin's `$.ui.status` and `$.ui.toast` calls produce in stream-json mode; one containing
@@ -88,6 +92,44 @@ function runPromptCommands(text) {
       output = `failed: ${String(error.stderr || error.stdout || error.message)}`
     }
     fs.appendFileSync(launchLog, `${JSON.stringify({ ran: line.slice(5), output })}\n`)
+  }
+}
+
+// A line `commands: <count>` runs that many shell steps before the reply; every tenth fails.
+function writeCommandSteps(count) {
+  const frame = { session_id: sessionId, parent_tool_use_id: null }
+  for (let step = 1; step <= count; step += 1) {
+    const id = `toolu_${randomUUID()}`
+    const failed = step % 10 === 0
+    write({
+      ...frame,
+      type: 'assistant',
+      uuid: randomUUID(),
+      message: {
+        id: randomUUID(),
+        role: 'assistant',
+        model: 'claude-fake',
+        content: [
+          { type: 'tool_use', id, name: 'Bash', input: { command: `check-part ${String(step)}` } }
+        ]
+      }
+    })
+    write({
+      ...frame,
+      type: 'user',
+      uuid: randomUUID(),
+      message: {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: id,
+            content: failed ? `Exit code 1\npart ${String(step)} is broken` : 'ok',
+            is_error: failed
+          }
+        ]
+      }
+    })
   }
 }
 
@@ -223,6 +265,47 @@ function startStreamLoadTurn() {
   streamLoadTimer = interval
 }
 
+// An account whose folder holds `stub-usage-limit.json` ({ resetsAt } in seconds) refuses every turn.
+function readUsageLimit() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(configDir, 'stub-usage-limit.json'), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function refuseTurnAtLimit({ resetsAt }) {
+  const text = "You've hit your session limit"
+  const frame = { session_id: sessionId, parent_tool_use_id: null }
+  write({
+    ...frame,
+    type: 'rate_limit_event',
+    uuid: randomUUID(),
+    rate_limit_info: { status: 'rejected', rateLimitType: 'five_hour', resetsAt }
+  })
+  write({
+    ...frame,
+    type: 'assistant',
+    uuid: randomUUID(),
+    error: 'rate_limit',
+    message: {
+      id: randomUUID(),
+      role: 'assistant',
+      model: '<synthetic>',
+      content: [{ type: 'text', text }]
+    }
+  })
+  write({
+    ...frame,
+    type: 'result',
+    subtype: 'success',
+    uuid: randomUUID(),
+    is_error: true,
+    terminal_reason: 'api_error',
+    result: text
+  })
+}
+
 function startTurn(frame) {
   clearActiveTurnTimers()
   // What the agent was sent, beside the launch log, so a spec can read its exact input.
@@ -233,6 +316,12 @@ function startTurn(frame) {
   // The CLI's --replay-user-messages echo, which opens the turn.
   write({ ...frame, isReplay: true })
   runPromptCommands(promptText(frame.message))
+  const limit = readUsageLimit()
+  if (limit) {
+    refuseTurnAtLimit(limit)
+    return
+  }
+  writeCommandSteps(Number(promptText(frame.message).match(/^commands: (\d+)$/m)?.[1] ?? 0))
   const prompt = JSON.stringify(frame.message ?? '')
   if (prompt.includes('stream-load')) {
     startStreamLoadTurn()
@@ -354,7 +443,7 @@ process.stdin.on('data', (chunk) => {
       response: {
         subtype: 'success',
         request_id: frame.request_id,
-        response: subtype === 'initialize' ? initializeResponse : {}
+        response: controlResponses[subtype] ?? {}
       }
     })
     if (subtype === 'initialize' && !initSent) {

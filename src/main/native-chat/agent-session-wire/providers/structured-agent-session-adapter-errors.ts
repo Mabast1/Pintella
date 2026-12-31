@@ -44,6 +44,7 @@ export type AgentSessionPreSpawnReason = Extract<
   | 'launchFolderMissing'
   | 'historyInOtherAccount'
   | 'claudeAccountFolderMissing'
+  | 'colleagueAccountUnavailable'
   | 'claudeAccountSetupFailed'
   | 'codexSystemHomeMissing'
   | 'agentCommandNotRunnable'

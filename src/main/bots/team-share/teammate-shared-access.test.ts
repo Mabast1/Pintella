@@ -78,6 +78,28 @@ describe('teammate offer answer', () => {
       .optional()
   })
 
+  it('keeps the account the owner chose from a teammate, who neither sees nor drops it', async () => {
+    const r = await rig()
+    const account = { provider: 'claude', accountId: 'work', email: 'owner@acme.example' } as const
+    const saved = () => r.profile.getBots().find((entry) => entry.id === TEAMMATE.botId)
+    r.profile.saveBot({ ...saved()!, agent: 'claude', providerAccount: account })
+    const update = (updates: Record<string, unknown>) =>
+      r.send('mate-desk', 'bots.update', { botId: TEAMMATE.botId, updates })
+
+    for (const updates of [{ providerAccount: null }, { agent: 'codex' }]) {
+      expect(await update(updates)).toMatchObject({
+        ok: false,
+        error: { message: expect.stringMatching(/only the owner can change/i) }
+      })
+    }
+    expect(await update({ name: 'Renamed' })).toMatchObject({ ok: true })
+    expect(saved()).toMatchObject({ name: 'Renamed', agent: 'claude', providerAccount: account })
+    for (const list of ['bots.list', 'bots.roster']) {
+      const shown = await r.call('mate-desk', list, list === 'bots.list' ? undefined : {})
+      expect(JSON.stringify(shown)).not.toContain(account.email)
+    }
+  })
+
   it('records a teammate’s decline and refuses accept/create offer calls at the server', async () => {
     const r = await rig()
 

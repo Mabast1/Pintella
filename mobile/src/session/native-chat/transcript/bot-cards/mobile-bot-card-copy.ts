@@ -69,6 +69,7 @@ const OFFER_PIECES: Pieces<keyof typeof OFFER> = {
   runsOn: (t, values) => t('chat.botCards.offer.runsOn', OFFER.runsOn, values),
   runsOnLike: (t, values) => t('chat.botCards.offer.runsOnLike', OFFER.runsOnLike, values),
   asksFor: (t, values) => t('chat.botCards.offer.asksFor', OFFER.asksFor, values),
+  ownAccount: (t) => t('chat.botCards.offer.ownAccount', OFFER.ownAccount),
   agentUnavailable: (t, values) =>
     t('chat.botCards.offer.agentUnavailable', OFFER.agentUnavailable, values)
 }

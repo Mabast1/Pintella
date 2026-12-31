@@ -11,7 +11,7 @@ import type { StructuredChatHost, StructuredChatHostDeps } from './structured-ch
 /** What the host asks of the part that starts it. */
 type ChatHostOwner = Pick<
   StructuredChatHost,
-  'cliWriterGuard' | 'structuredAccountHomes' | 'structuredAgentLaunchEnv'
+  'accountSeats' | 'cliWriterGuard' | 'structuredAccountHomes' | 'structuredAgentLaunchEnv'
 > & {
   readonly chatWorkerEvents: ChatWorkerRuntimeEvents
   readonly selectedCodexHomeForChat: SelectedCodexHomeForChat
@@ -61,6 +61,7 @@ function storageDeps({ host, orchestration, chats, commands, agents }: Structure
 }
 
 function accountDeps({
+  accountSeats,
   cliWriterGuard,
   structuredAccountHomes,
   selectedCodexHomeForChat
@@ -77,6 +78,7 @@ function accountDeps({
         ...(permissionMode ? { permissionMode } : {})
       }),
     prepareLaunchAccountHome: (...args) => structuredAccountHomes.prepareForRecord(...args),
+    accountSeat: accountSeats.seatOf,
     prepareSelectedCodexHomeForChat: () => selectedCodexHomeForChat.prepare(),
     codexSystemDefaultHomeSelected: () => structuredAccountHomes.codexSystemDefaultSelected(),
     assertStructuredChatAcquireAdmissible: (record) =>

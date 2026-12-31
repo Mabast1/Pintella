@@ -110,7 +110,15 @@ export function NewBotDialogBody({
     agentAskedBy || (offerAcceptance && initialSetup)
       ? botAgentChoices(menu.model, undefined, true)
       : undefined
-  const agentSetup = useBotAgentSetup(menu, hostId, initialSetup, fromShare && 'ask', runnable)
+  // A card's account is one saved on its own computer, and only that computer takes one from it.
+  const accountsHere = !offerAcceptance || offer.here
+  const agentSetup = useBotAgentSetup(
+    menu,
+    hostId,
+    initialSetup && !accountsHere ? { ...initialSetup, providerAccount: undefined } : initialSetup,
+    fromShare && 'ask',
+    runnable
+  )
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
   const [submitted, setSubmitted] = useState(false)
@@ -226,6 +234,7 @@ export function NewBotDialogBody({
               : { name: trimmedName }),
             ...agentSetup.setup,
             launch: agentSetup.setup.launch,
+            providerAccount: agentSetup.setup.providerAccount,
             avatar: picture.avatar,
             avatarColor: picture.avatarColor,
             avatarOutfit: picture.avatarOutfit,
@@ -332,6 +341,7 @@ export function NewBotDialogBody({
             model={menu.model}
             choices={menu.choices}
             onSetupChange={agentSetup.setSetup}
+            onAccountPick={accountsHere ? agentSetup.setAccount : undefined}
             keptPermission={agentSetup.intent}
             chatDefault={agentSetup.chatDefault}
             onAddHost={hosts || offerAcceptance ? undefined : setAddHostMode}
