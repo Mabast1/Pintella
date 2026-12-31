@@ -39,11 +39,21 @@ export function WorkRoleGate({ children }: { children: React.ReactNode }): React
     <WorkRolePicker
       onPick={async (role: WorkRoleId) => {
         const update = workRoleSelectionUpdate(role)
-        const entry = update ? { ...update, ...workModeEntryUpdate(update.workMode) } : null
+        const simple = update?.workMode === 'simple'
+        const entry = update
+          ? {
+              ...update,
+              ...workModeEntryUpdate(update.workMode),
+              // New profiles start on the Unified sidebar, whose start page can offer a terminal and
+              // lists threads, not projects. Simple mode opens on its own start screen instead.
+              ...(simple ? { experimentalUnifiedSidebar: false } : {})
+            }
+          : null
         if (!update || !entry || !(await saveWorkModeSettings(entry))) {
           return false
         }
-        if (update.workMode === 'simple') {
+        if (simple) {
+          appStoreActions.setGroupBy('repo')
           await leaveStarterHomeProjectForSimpleMode().catch(() => undefined)
         }
         return true
