@@ -1,5 +1,5 @@
-// Which provider account a colleague's chats run on when its owner chose one for it. Everything here
-// is read, never saved: at a limit the next account stands in, and the chosen one is back at its reset.
+// Which provider account a chat runs on when one was chosen for its colleague, or for the chat itself.
+// Nothing here is saved: at a limit the next account stands in, and the chosen one is back at its reset.
 
 import {
   accountsAfterInOrder,
@@ -10,18 +10,24 @@ import {
   normalizeProviderAccountOrder,
   type OrderedAccountProvider
 } from '#shared/agent-accounts/provider-account-order'
+import { isAgentChatAccounts } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { switchDestinationBlock } from '#shared/agent-accounts/switch-destination'
 import type { Bot } from '#shared/bot-types'
 import { createBotLookupIndex } from '#shared/bots/core/bot-lookup-index'
 import {
   botAccountRoster,
   isAccountProvider,
-  matchBotProviderAccount
+  matchBotProviderAccount,
+  type BotProviderAccount
 } from '#shared/bots/settings/bot-provider-account'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { isAutomaticSwitchingOn } from '#shared/settings/automatic-account-switching'
 import { readPausedAccountIds } from '#shared/settings/paused-accounts'
-import type { AccountSeatChat, AccountSeatReader } from '../../providers/accounts/account-seat'
+import type {
+  AccountSeat,
+  AccountSeatChat,
+  AccountSeatReader
+} from '../../providers/accounts/account-seat'
 import type { AccountSwitchSettings } from '../../providers/accounts/automatic-account-switch'
 import {
   latestAccountReading,
@@ -37,8 +43,20 @@ type AccountSeatStore = Omit<BotWorkspacePlaceStore, 'getBots'> & {
 
 const NO_BOTS: readonly Bot[] = []
 
+type SeatChoice = { owner: AccountSeat['owner']; choice: BotProviderAccount }
+
+/** The account chosen for this chat alone; undefined follows its colleague or its computer. */
+function chatAccountId(
+  { chatAccounts }: AccountSeatChat,
+  provider: OrderedAccountProvider
+): string | null | undefined {
+  return isAgentChatAccounts(chatAccounts) ? chatAccounts[provider] : undefined
+}
+
 export type BotAccountSeats = {
   seatOf: AccountSeatReader
+  /** The colleague a chat belongs to, whose choice its chats follow. */
+  botOf: (chat: AccountSeatChat) => Bot | undefined
   /** Changes when any bot's choice does, so what was read under the old one is read again. */
   choicesWitness: () => string
 }
@@ -71,7 +89,7 @@ export function createBotAccountSeats(deps: {
     return witness
   }
 
-  const botOf = ({ sessionId, location }: AccountSeatChat): Bot | null | undefined => {
+  const botOf = ({ sessionId, location }: AccountSeatChat): Bot | undefined => {
     const home = index.byHome(location.workspaceId)
     if (home) {
       return home
@@ -106,21 +124,39 @@ export function createBotAccountSeats(deps: {
     )?.id
   }
 
+  /** A colleague's chat follows its colleague only, so its account is set in one place. */
+  const choiceOf = (
+    chat: AccountSeatChat,
+    provider: OrderedAccountProvider
+  ): SeatChoice | undefined => {
+    const accountId = chat.sessionId ? chatAccountId(chat, provider) : undefined
+    if (accountId === undefined && !choicesWitness()) {
+      return undefined
+    }
+    const bot = botOf(chat)
+    if (bot) {
+      const choice = bot.providerAccount
+      return choice?.provider === provider ? { owner: `bot:${bot.id}`, choice } : undefined
+    }
+    return accountId === undefined
+      ? undefined
+      : { owner: `chat:${chat.sessionId}`, choice: { provider, accountId } }
+  }
+
   const seatOf: AccountSeatReader = (chat) => {
     const { provider, location } = chat
     if (
       !isAccountProvider(provider) ||
       location.wslDistro !== null ||
-      location.executionHostId !== LOCAL_EXECUTION_HOST_ID ||
-      !choicesWitness()
+      location.executionHostId !== LOCAL_EXECUTION_HOST_ID
     ) {
       return undefined
     }
-    const bot = botOf(chat)
-    const choice = bot?.providerAccount
-    if (!bot || choice?.provider !== provider) {
+    const chosen = choiceOf(chat, provider)
+    if (!chosen) {
       return undefined
     }
+    const { owner, choice } = chosen
     const settings = deps.settings()
     const account =
       choice.accountId === null
@@ -128,7 +164,7 @@ export function createBotAccountSeats(deps: {
         : matchBotProviderAccount(choice, botAccountRoster(settings, provider))
     if (account === undefined || account?.signedOutAt !== undefined) {
       const chosenId = account?.id ?? choice.accountId
-      return { botId: bot.id, provider, accountId: chosenId, chosenId, unavailable: true }
+      return { owner, provider, accountId: chosenId, chosenId, unavailable: true }
     }
     const chosenId = account?.id ?? null
     const now = Date.now()
@@ -138,8 +174,8 @@ export function createBotAccountSeats(deps: {
       holds[provider](chosenId, model, now) !== undefined
     // With every account at its limit, the chosen one waits for its own reset.
     const accountId = (spent ? standIn(provider, chosenId, model, now) : undefined) ?? chosenId
-    return { botId: bot.id, provider, accountId, chosenId }
+    return { owner, provider, accountId, chosenId }
   }
 
-  return { seatOf, choicesWitness }
+  return { seatOf, botOf, choicesWitness }
 }

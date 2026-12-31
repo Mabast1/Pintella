@@ -160,6 +160,7 @@ export function AutomationAgentLaunchPicker({
         onOpenChange={setMenuOpen}
         onCatalogOpen={setCatalogAgent}
         onPick={onPick}
+        newChatAccounts={modern}
       />
       {!modern ? (
         <AutomationSurfaceField

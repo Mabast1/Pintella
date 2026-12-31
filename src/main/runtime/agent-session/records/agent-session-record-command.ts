@@ -16,7 +16,9 @@ import {
 } from '#shared/agent-session/lifecycle/stopping/agent-session-usage-limit-continue'
 import type { AgentSessionRewindRecord } from '#shared/agent-session/lifecycle/rewind/agent-session-rewind'
 import {
+  deathEvidenceEndsRun,
   withEndedPooledRunPart,
+  withoutRelayedRunRuntime,
   withRelayedRunRootExited
 } from '#shared/agent-session/lifecycle/agent-session-run-placement'
 import type { AgentSessionLastTurn } from '#shared/agent-session/lifecycle/records/agent-session-last-turn'
@@ -43,8 +45,10 @@ import {
   type AgentSessionInstructionsReceipt,
   type AgentSessionLaunchedInstructions
 } from './agent-session-instructions-receipt'
+import type { AgentChatAccountPick } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { pinAgentSessionRecordLaunchDirectory } from './agent-session-record-launch-directory-pin'
 import {
+  pickAgentSessionAccount,
   pickAgentSessionOption,
   recordAgentSessionRanOptions,
   replaceAgentSessionRecordOptions,
@@ -90,6 +94,7 @@ export type AgentSessionRecordCommand =
   | { kind: 'launch-directory'; launchDirectory: string; now: number }
   | { kind: 'options'; args: AgentSessionOptionsReplacement }
   | { kind: 'pick-option'; args: AgentSessionOptionPick }
+  | { kind: 'pick-account'; pick: AgentChatAccountPick; now: number }
   | { kind: 'opencode-profile-removed'; id: string; integrations: string[] }
   | { kind: 'ran-options'; args: AgentSessionRanOptions }
   | { kind: 'process'; args: WithoutRecord<typeof commitAgentSessionProcessIdentity> }
@@ -129,6 +134,7 @@ export type AgentSessionRecordCommand =
     }
   | { kind: 'exit-observed'; fence: number; observedAt: number }
   | { kind: 'pooled-run-part-ended'; workload: string }
+  | { kind: 'gone-run-settled'; fence: number }
   | AccountMoveCommand
   | AgentSessionProviderSwitchCommand
 
@@ -189,6 +195,9 @@ export function applyAgentSessionRecordCommand(
       break
     case 'pick-option':
       next = pickAgentSessionOption(record, command.args)
+      break
+    case 'pick-account':
+      next = pickAgentSessionAccount(record, command.pick, command.now)
       break
     case 'opencode-profile-removed': {
       const home = record.accountHome
@@ -285,6 +294,14 @@ export function applyAgentSessionRecordCommand(
       break
     case 'pooled-run-part-ended':
       next = withEndedPooledRunPart(record, command.workload)
+      break
+    case 'gone-run-settled':
+      // The run's own death evidence already ends recovery; a live owner is a later run's.
+      next =
+        !deathEvidenceEndsRun(record.lease.deathEvidence, command.fence) &&
+        (record.lease.ownerProcess === null || record.lease.handoffStage === 'recovering')
+          ? withoutRelayedRunRuntime(record, command.fence)
+          : record
       break
     case 'commit-provider-switch':
       next = applyAgentSessionProviderSwitchCommand(record, command)

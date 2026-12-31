@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import { repoMatchesHostIdentity } from '@/store/repos/repo-host-identity'
 import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
+import { launchInputsOnAccount } from '#shared/agent-launch/picker/agent-launch-picker'
 import type { Repo } from '#shared/repository/repo-types'
 import { projectSelectedSourceControlActionLaunch } from '#shared/source-control/ai/recipes/source-control-action-launch-preferences'
 import {
@@ -64,13 +65,16 @@ export async function runSourceControlAgentActionStart(
     canLaunchSourceControlSectionAgentInPlace(store, worktreeId, placementWorkspaceId)
       ? placementWorkspaceId
       : undefined
-  const projection = projectSelectedSourceControlActionLaunch(
-    launchRecipe,
-    args.selectedAgent,
-    { renderedPrompt: args.trimmedCommandInput, settings },
-    placementWorkspaceId
-      ? { ...args.launchChoice, requestedSurface: 'terminal' }
-      : args.launchChoice
+  const projection = launchInputsOnAccount(
+    projectSelectedSourceControlActionLaunch(
+      launchRecipe,
+      args.selectedAgent,
+      { renderedPrompt: args.trimmedCommandInput, settings },
+      placementWorkspaceId
+        ? { ...args.launchChoice, requestedSurface: 'terminal' }
+        : args.launchChoice
+    ),
+    placementWorkspaceId ? undefined : args.launchAccount
   )
 
   if (saveTarget && args.onSaveAgentDefault) {

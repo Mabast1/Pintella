@@ -21,6 +21,7 @@ import { acpAgentName } from '../../../acp/session/acp-structured-agent-definiti
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { isAgentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { requireUnownedStructuredAgentSessionAdoption } from '../../../runtime/agent-session/ownership/structured-agent-session-create-adoption'
+import { agentChatAccountOption } from '#shared/agent-session/options/accounts/agent-chat-account'
 import type { AgentSessionAttachParams } from './structured-agent-session-attach'
 import type { JournalSqlForkCopy } from '../../agent-session-journal/forks/journal-sql-fork-copy'
 
@@ -29,6 +30,8 @@ export async function prepareStructuredAgentSessionFork(
 ): Promise<AgentSessionAttachParams> {
   const { host } = input
   const name = acpAgentName(input.agent)
+  // The chat being forked, not the original its history may be copied from.
+  const { chatAccounts } = host.deps.store.getRecord(input.sessionId) ?? {}
   const {
     record,
     proof,
@@ -54,7 +57,8 @@ export async function prepareStructuredAgentSessionFork(
       ...record.options,
       ...(record.permissionMode
         ? { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: record.permissionMode }
-        : {})
+        : {}),
+      ...agentChatAccountOption(chatAccounts, record.provider)
     },
     ...(record.launchArgs ? { launchArgs: record.launchArgs } : {})
   }

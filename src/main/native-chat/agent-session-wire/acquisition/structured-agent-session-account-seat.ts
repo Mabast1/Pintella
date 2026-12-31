@@ -11,7 +11,7 @@ import type { AttachFlowInput } from './structured-agent-session-attach-flow'
 const unavailable = (cause: unknown): AgentSessionPreSpawnError =>
   new AgentSessionPreSpawnError(cause, { reason: 'colleagueAccountUnavailable' })
 
-/** Names the account a colleague's start runs on; undefined leaves the start to the host's selection.
+/** Names the account a start runs on when one was chosen; undefined leaves the start to the host's selection.
  *  A kept agent reattaches on the account it already has, and its next message moves it. */
 export function accountSeatTarget(
   input: Pick<AttachFlowInput, 'accountSeat' | 'passiveRelayRebind'>,
@@ -22,7 +22,7 @@ export function accountSeatTarget(
     return undefined
   }
   if (seat.unavailable) {
-    throw unavailable(new Error('the account chosen for this colleague is removed or signed out'))
+    throw unavailable(new Error('the account chosen for this chat is removed or signed out'))
   }
   return {
     accountId: seat.accountId,
@@ -30,7 +30,7 @@ export function accountSeatTarget(
     // Its owner's choice, not which account stands in: that can change while this start runs.
     current: () => {
       const now = input.accountSeat?.(record)
-      return now?.botId === seat.botId && now.chosenId === seat.chosenId && !now.unavailable
+      return now?.owner === seat.owner && now.chosenId === seat.chosenId && !now.unavailable
     }
   }
 }

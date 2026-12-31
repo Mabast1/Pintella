@@ -24,6 +24,10 @@ import {
   findConflictingStructuredAdoption,
   structuredAdoptionConflictError
 } from '../../../native-chat/conversation-adoption/structured-agent-session-history-adoption'
+import {
+  agentChatAccountOption,
+  type AgentChatAccounts
+} from '#shared/agent-session/options/accounts/agent-chat-account'
 import { structuredAgentRuntimeMetadata } from '../installation/structured-agent-runtime-metadata'
 import { resolveAdoptedTranscriptFolder } from '../../../native-chat/agent-session-journal/history-import/adopted-transcript-source'
 import {
@@ -40,6 +44,8 @@ export type StructuredAgentSessionCreateIntentInput = {
   forkFrom?: { sessionId: string; throughItemId: string }
   resumeFrom?: StructuredAgentSessionResumeSource
   structuredAgentCliSourceEvidence?: StructuredAgentCliSourceEvidence
+  /** The account picked for the new chat alone, which names the home it starts in. */
+  chatAccounts?: AgentChatAccounts
 }
 
 export function resolveCommittedStructuredAgentSessionAdoptionIntent(input: {
@@ -86,7 +92,8 @@ export function resolveCommittedStructuredAgentSessionAdoptionIntent(input: {
             ...replay.record.options,
             ...(replay.record.permissionMode
               ? { permissionMode: replay.record.permissionMode }
-              : {})
+              : {}),
+            ...agentChatAccountOption(replay.record.chatAccounts, replay.record.provider)
           },
           ...(replay.record.launchArgs ? { launchArgs: replay.record.launchArgs } : {})
         }

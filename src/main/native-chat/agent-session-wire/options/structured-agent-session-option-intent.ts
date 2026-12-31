@@ -13,6 +13,10 @@ import {
   savableChatPermissionModes,
   structuredAgentPermissionModes
 } from '../../../../shared/agent-launch/permissions/agent-chat-permission-support'
+import {
+  AGENT_CHAT_ACCOUNT_OPTION_ID,
+  decodeAgentChatAccount
+} from '#shared/agent-session/options/accounts/agent-chat-account'
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
 import type { StructuredAgentRegistry } from '../providers/structured-agent-registry'
 import type {
@@ -54,7 +58,10 @@ export function structuredAgentSessionOptionOverridesRefusal(
   const definition = agents.definition(provider)
   const savablePermissions = savableChatPermissionModes(provider, definition?.permissionModes)
   const key = Object.keys(options).find(
-    (key) => !acceptsOptionPick(agents, provider, key, options[key] ?? '', savablePermissions)
+    (key) =>
+      !(key === AGENT_CHAT_ACCOUNT_OPTION_ID
+        ? decodeAgentChatAccount(options[key])?.provider === provider
+        : acceptsOptionPick(agents, provider, key, options[key] ?? '', savablePermissions))
   )
   return key === undefined
     ? null

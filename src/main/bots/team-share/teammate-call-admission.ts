@@ -35,6 +35,7 @@ import {
 } from '../../runtime/rpc/dispatch/bot-share-call-admission'
 import { SHARE_BY_BOT_FOLDER } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '#shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
+import { AGENT_CHAT_ACCOUNT_OPTION_ID } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { parseOrcaSessionAddress } from '#shared/agent-session/identity/orca-session-address'
 import { isAutomationWrite } from '#shared/bots/sharing/member-refused-commands'
 import { savesWhatMembersMayNot, type SavedAutomationFields } from './teammate-automations'
@@ -345,12 +346,28 @@ async function holdMemberCall(
   return named === 'none' && chats.length === 0 ? { refusal: 'member_refused' } : { params }
 }
 
+const PickedOptions = lazyZodSchema(() => {
+  const values = z.record(z.string(), z.unknown()).optional().catch(undefined)
+  return z.looseObject({ options: values, sessionOptions: values, chatOptions: values })
+})
+
+/** Which of the owner's accounts pays for a chat is the owner's to say. */
+function namesProviderAccount(params: unknown): boolean {
+  const picked = PickedOptions.safeParse(params ?? {}).data
+  return [picked?.options, picked?.sessionOptions, picked?.chatOptions].some(
+    (options) => options?.[AGENT_CHAT_ACCOUNT_OPTION_ID] !== undefined
+  )
+}
+
 /** A teammate's call, either tier. */
 export async function admitTeammateCall<A extends Admitted>(
   context: RpcContext,
   scope: BotShareCallerScope,
   call: A
 ): Promise<A | { refusal: BotShareRefusal }> {
+  if (namesProviderAccount(call.params)) {
+    return { refusal: 'method_not_found' }
+  }
   const held = scope.member ? await holdMemberCall(context, scope, call) : call
   if ('refusal' in held) {
     return held

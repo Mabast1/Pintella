@@ -1,6 +1,11 @@
 import { AGENT_SESSION_FOUNDING_FENCE } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import {
+  AGENT_CHAT_ACCOUNT_OPTION_ID,
+  decodeAgentChatAccount,
+  withAgentChatAccount
+} from '#shared/agent-session/options/accounts/agent-chat-account'
+import {
   AGENT_SESSION_RECORD_SCHEMA_VERSION,
   type AgentSessionRecord
 } from '../../../../shared/agent-session/lifecycle/agent-session-record'
@@ -14,21 +19,28 @@ export type AgentSessionRecordIdentity = Pick<
   | 'provider'
   | 'accountHome'
   | 'options'
+  | 'chatAccounts'
   | 'launchArgs'
   | 'launchDirectory'
   | 'forkedFrom'
   | 'movedFrom'
   | 'conversationName'
   | 'conversationNameSource'
->
+> & { localCopy?: true }
 
 export function agentSessionRecordIdentityFields(
   identity: AgentSessionRecordIdentity,
   now: number
 ) {
-  // Wire options carry permission mode; records store it separately.
-  const { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: permissionMode, ...options } =
-    identity.options ?? {}
+  // Wire options carry permission mode and account; records store them separately.
+  const {
+    [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: permissionMode,
+    [AGENT_CHAT_ACCOUNT_OPTION_ID]: account,
+    ...options
+  } = identity.options ?? {}
+  const accountPick = decodeAgentChatAccount(account)
+  const chatAccounts =
+    identity.chatAccounts ?? (accountPick && withAgentChatAccount(undefined, accountPick))
   const conversationName = normalizeAgentSessionConversationName(identity.conversationName)
   return {
     schemaVersion: AGENT_SESSION_RECORD_SCHEMA_VERSION,
@@ -37,9 +49,9 @@ export function agentSessionRecordIdentityFields(
     provider: identity.provider,
     accountHome: identity.accountHome,
     // Released versions hand over the history of a context named this way.
-    ...(identity.movedFrom
+    ...(identity.movedFrom ? { movedFrom: identity.movedFrom } : {}),
+    ...(identity.movedFrom || identity.localCopy
       ? {
-          movedFrom: identity.movedFrom,
           providerContextBoundary: {
             operationId: portableRewindContextId(`move-${identity.sessionId}`),
             afterFence: 0,
@@ -50,6 +62,7 @@ export function agentSessionRecordIdentityFields(
     ...(identity.forkedFrom ? { forkedFrom: identity.forkedFrom } : {}),
     ...(Object.keys(options).length > 0 ? { options } : {}),
     ...(permissionMode ? { permissionMode } : {}),
+    ...(chatAccounts ? { chatAccounts } : {}),
     ...(identity.launchArgs ? { launchArgs: [...identity.launchArgs] } : {}),
     // /clear retains its tab and launch directory.
     ...(identity.launchDirectory ? { launchDirectory: identity.launchDirectory } : {}),

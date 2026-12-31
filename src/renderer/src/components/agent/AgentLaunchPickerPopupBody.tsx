@@ -38,6 +38,7 @@ export type AgentLaunchPickerPopupBodyProps = {
   onClose: () => void
   choices: readonly AgentPickerChoice[] | undefined
   accounts?: DropdownProps['accounts']
+  newChatAccounts?: DropdownProps['newChatAccounts']
   blankTerminal: AgentPickerChoice | null
   onSelectBlankTerminal: MenuProps['onSelectBlankTerminal']
   runLaunch: MenuProps['runLaunch']
@@ -110,6 +111,7 @@ export default function AgentLaunchPickerPopupBody(
         onPick={props.onPick}
         onClose={onClose}
         accounts={props.accounts}
+        newChatAccounts={props.newChatAccounts}
         choices={choices?.map(closing)}
         blankTerminal={blankTerminal ? closing(blankTerminal) : undefined}
       />

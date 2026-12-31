@@ -2,6 +2,7 @@
 
 import type { AutomationCreateInput } from '../../shared/automations/automation-definition'
 import { hasExtraAgentArgs } from '../../shared/agent-launch/startup/automation-extra-agent-args'
+import type { AutomationAccountPatch } from './automation-account-flag'
 import { AUTOMATION_LAUNCH_SETUP_RUNTIME_CAPABILITY } from '../../shared/automations/automation-runtime-capabilities'
 import {
   AUTOMATION_OWNER_CONFLICT_CODES,
@@ -145,6 +146,7 @@ export async function createRepoAutomation(
   client: RuntimeClient,
   target: AutomationDestinationTarget,
   create: AutomationCreateParams,
+  readAccountPatch: AutomationAccountPatch,
   /** `--routine`: see the create command's notes. */
   routine = false
 ) {
@@ -159,9 +161,12 @@ export async function createRepoAutomation(
       AUTOMATION_LAUNCH_SETUP_RUNTIME_CAPABILITY
     )
   const { extraAgentArgs: _blank, ...rest } = params
+  const accountPatch = await readAccountPatch(writer, create)
   // The caller's chat lives on this client's host, so only a local write names it.
   return writer.call<RpcResultByMethod['automation.create']>('automation.create', {
-    ...(useTerminalPatch ? { ...rest, launchSetupPatch: { surface: 'terminal' } } : params),
+    ...(useTerminalPatch
+      ? { ...rest, launchSetupPatch: { surface: 'terminal', ...accountPatch } }
+      : params),
     ...(writer === client ? callerChat() : {}),
     ...(routine ? { routine: true } : {})
   })

@@ -64,6 +64,7 @@ export const AgentLaunchPicker = memo(
     triggerLabel,
     triggerDetail,
     triggerIcon,
+    triggerNamesAgent,
     effort,
     chatModel,
     stepEffortRef,
@@ -85,6 +86,7 @@ export const AgentLaunchPicker = memo(
     cli,
     choices,
     accounts,
+    newChatAccounts,
     onSelectBlankTerminal,
     onTriggerEnter,
     onOpenChange,
@@ -106,6 +108,8 @@ export const AgentLaunchPicker = memo(
     /** In place of the agent's icon, with triggerLabel, for a choice that names no agent: the
      *  label reads muted, as a placeholder. */
     triggerIcon?: ReactNode
+    /** The triggerIcon is the picked agent's own, so the label is no placeholder. */
+    triggerNamesAgent?: boolean
     /** Model already resolved by the owning settings page, for the trigger summary only. */
     defaultModelLabel?: string
     /** The start page's model pill, for a box that becomes a chat: opens the flat model-and-bot picker
@@ -135,6 +139,8 @@ export const AgentLaunchPicker = memo(
     choices?: readonly AgentPickerChoice[]
     /** The provider accounts one agent can run on, over its models. */
     accounts?: AgentPickerAccounts
+    /** For a form that launches: each agent's pane offers the account its chat opens on. */
+    newChatAccounts?: boolean
     onSelectBlankTerminal?: () => void
     onTriggerEnter?: () => void
     onOpenChange?: (open: boolean) => void
@@ -294,13 +300,16 @@ export const AgentLaunchPicker = memo(
           label: t('auto.components.agent.AgentCombobox.986f946354', 'Blank Terminal'),
           icon: <Terminal className="size-4" />,
           matches: agentPickerBlankTerminalMatches,
+          // A picked custom chat agent can be missing from the rows, which must not check this one.
+          checked: agent !== null && !tuiAgent ? false : undefined,
           isDefault: defaultAgent === 'blank',
           onSetDefault: onSetDefault ? () => onSetDefault('blank') : undefined,
           onSelect: onSelectBlankTerminal
         }
       : null
     const defaultChoice =
-      triggerLabel !== undefined && (!chip || Boolean(triggerIcon))
+      (agent !== null && !tuiAgent) ||
+      (triggerLabel !== undefined && (!chip || Boolean(triggerIcon)))
         ? null
         : (tuiAgent ?? (onSelectBlankTerminal ? 'blank' : null))
     return (
@@ -320,7 +329,7 @@ export const AgentLaunchPicker = memo(
             label={label}
             detail={detail}
             effortOf={{ agent, model: chatModel, effort }}
-            muted={Boolean(triggerIcon)}
+            muted={Boolean(triggerIcon) && !triggerNamesAgent}
             surface={surfaceAside}
             terminalBadge={terminalPill}
             isDefault={defaultChoice !== null && defaultAgent === defaultChoice}
@@ -431,6 +440,7 @@ export const AgentLaunchPicker = memo(
                   onClose={close}
                   choices={choices}
                   accounts={accounts}
+                  newChatAccounts={newChatAccounts}
                   blankTerminal={blankTerminal}
                   onSelectBlankTerminal={onSelectBlankTerminal}
                   runLaunch={runLaunch}

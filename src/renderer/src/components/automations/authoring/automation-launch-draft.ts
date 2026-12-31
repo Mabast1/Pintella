@@ -6,6 +6,11 @@ import {
   type AutomationLaunchEdit
 } from '#shared/automations/launch/automation-launch-source-edits'
 import { parseExtraAgentArgs } from '#shared/agent-launch/startup/automation-extra-agent-args'
+import {
+  AGENT_CHAT_ACCOUNT_OPTION_ID,
+  encodeAgentChatAccount
+} from '#shared/agent-session/options/accounts/agent-chat-account'
+import type { AgentChoicePatch } from '#shared/agent-launch/choices/agent-launch-choices'
 import type { AgentPickerDraft } from '#shared/agent-launch/picker/agent-launch-picker'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
@@ -23,6 +28,25 @@ export function editsSupplementalArguments(draft: AutomationDraft, modern: boole
   )
 }
 
+/** The pick's account as a choice of the setup, when it differs from what the automation keeps. */
+function withAutomationAccount(
+  current: AutomationDraft,
+  rebound: boolean,
+  accepted: AgentPickerDraft | undefined,
+  choices: AgentChoicePatch | undefined
+): AgentChoicePatch | undefined {
+  if (!accepted) {
+    return choices
+  }
+  const kept = rebound
+    ? undefined
+    : current.launchPreferences?.options?.[AGENT_CHAT_ACCOUNT_OPTION_ID]
+  const picked = accepted.account ? encodeAgentChatAccount(accepted.account) : null
+  return picked === (kept ?? null)
+    ? choices
+    : { ...choices, options: { ...choices?.options, [AGENT_CHAT_ACCOUNT_OPTION_ID]: picked } }
+}
+
 export function pickAutomationLaunch(
   current: AutomationDraft,
   agentId: TuiAgent,
@@ -33,7 +57,9 @@ export function pickAutomationLaunch(
 ): AutomationDraft {
   const rebound = current.agentId !== agentId
   const edits = modern ? accepted?.acceptedEdits : undefined
-  const choices = edits?.choices
+  const choices = modern
+    ? withAutomationAccount(current, rebound, accepted, edits?.choices)
+    : undefined
   const choicesChanged =
     choices &&
     (choices.model !== undefined ||

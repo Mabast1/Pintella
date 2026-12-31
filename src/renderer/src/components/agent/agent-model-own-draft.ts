@@ -107,8 +107,11 @@ export function ownDraft(
     ? switchSurface(entry, launchAgentPickerDraft(entry, before), draft.surface)
     : agentPickerDraft(entry, draft.surface)
   const { permissionMode } = draft.choices
+  // The account is the agent's, whichever of its models is picked.
+  const { account: _kept, ...setup } = start
   const picked = {
-    ...start,
+    ...setup,
+    ...(draft.account ? { account: draft.account } : {}),
     // Arguments saved since may name another model, which must not replace this pick.
     ...(start.literalKeys
       ? { literalKeys: start.literalKeys.filter((key) => key !== 'model') }

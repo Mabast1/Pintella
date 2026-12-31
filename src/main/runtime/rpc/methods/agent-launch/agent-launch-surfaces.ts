@@ -29,6 +29,7 @@ import { supportedStructuredSeedOptions } from '../../../agent-session/installat
 import { deliverTerminalAgentLaunchPrompt } from './agent-launch-terminal-prompt'
 import { AgentLaunchSessionAlreadyExistsError } from '../../../../../shared/agent-launch/contracts/agent-launch-session-already-exists'
 import { AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY } from '../../../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
+import { AGENT_CHAT_ACCOUNT_OPTION_ID } from '#shared/agent-session/options/accounts/agent-chat-account'
 import { createOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import {
   toAgentLaunchPreferences,
@@ -92,6 +93,11 @@ export function agentLaunchSurfaceFactory(
           : Object.keys(supported).length > 0
             ? supported
             : undefined)
+      const account = options?.[AGENT_CHAT_ACCOUNT_OPTION_ID]
+      const picked =
+        typeof account === 'string'
+          ? { ...seeded, [AGENT_CHAT_ACCOUNT_OPTION_ID]: account }
+          : seeded
       // A client that creates chats without starting them starts this one on its first message.
       const atRest =
         firstMessage !== undefined ||
@@ -100,6 +106,8 @@ export function agentLaunchSurfaceFactory(
             true)
       const created = await createStructuredAgentSessionForWorktree({
         runtime: context.runtime,
+        // A person's chat without a picked model starts on the last one, as in agentSession.create.
+        seedSource: isPersonRpcCaller(context) && !seeded?.model ? 'chat' : 'configured',
         ensureHost: async () => {
           await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
           const host = requireInstalledHost()
@@ -126,7 +134,7 @@ export function agentLaunchSurfaceFactory(
         stampsActsFor: true,
         author: chatAuthorOf(context.callerScope),
         ...(seeded?.model ? { optionsMode: 'replace-model-selection' as const } : {}),
-        ...(seeded ? { options: seeded } : {}),
+        ...(picked ? { options: picked } : {}),
         ...(tabId ? { tabId } : {}),
         ...(atRest ? { atRest: true as const } : {}),
         ...(firstMessage ? { firstMessage } : {}),

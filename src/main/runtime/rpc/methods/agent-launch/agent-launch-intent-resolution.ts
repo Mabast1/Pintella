@@ -12,6 +12,8 @@ import type { WorkspaceLookupsPart } from '../../../workspaces/catalog/workspace
 import type { PaneAgentsPart } from '../../../agent-session/status/pane-agents-part'
 import type { TerminalQueriesPart } from '../../../terminal/query/terminal-queries-part'
 import { assertTerminalLaunchAdmissible } from '../../../../agent-launch/agent-launch-surface-factories'
+import { namesChatAccount } from '#shared/agent-session/options/accounts/agent-chat-account'
+import { InvalidArgumentError } from '../../rpc-argument-errors'
 import type { AgentLaunchParams } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-params'
 import { resolveAgentLaunchModeOnHost } from '../../../../agent-launch/agent-launch-mode'
 import { assertTuiAgentLaunchEnabled } from '../../../../agent-launch/disabled-agent-launch-refusal'
@@ -40,6 +42,24 @@ async function agentLaunchTarget(
   }
 }
 
+/** Only a chat keeps an account of its own, so naming one asks for a chat: a terminal would run on
+ *  the computer's active account without a word. */
+function launchSurface({
+  surface,
+  sessionOptions,
+  chatOptions
+}: AgentLaunchParams): AgentLaunchParams['surface'] {
+  if (!namesChatAccount({ sessionOptions, chatOptions })) {
+    return surface
+  }
+  if (surface === 'terminal') {
+    throw new InvalidArgumentError(
+      'A terminal runs on the active account of its computer. Choose an account for a chat only.'
+    )
+  }
+  return 'chat'
+}
+
 async function agentLaunchIntent(
   params: AgentLaunchParams,
   runtime: OrcaRuntimeService,
@@ -47,6 +67,7 @@ async function agentLaunchIntent(
   publishedPaneKey: string | undefined
 ): Promise<ResolvedAgentLaunchIntent> {
   const paneKey = publishedPaneKey ?? params.paneKey
+  const surface = launchSurface(params)
   return {
     agent: params.agent,
     target: await agentLaunchTarget(params, runtime.parts.catalog),
@@ -64,7 +85,7 @@ async function agentLaunchIntent(
     ...(params.nativeChatDefault !== undefined
       ? { nativeChatDefault: params.nativeChatDefault }
       : {}),
-    ...(params.surface ? { surface: params.surface } : {})
+    ...(surface ? { surface } : {})
   }
 }
 

@@ -33,6 +33,8 @@ On a plain folder project, each `new_per_run` entry shares the project folder or
 
 Use `--extra-agent-args="--model opus --effort high --add-dir docs"` to add arguments after the host's default agent Arguments on every fresh run (always pass it with `=`, since the value starts with `--`). Only model and effort options, plus Claude's `--add-dir`, are accepted, for `antigravity`, `claude`, `codex`, `codebuddy`, `cursor`, `grok`, `omp`, and `pi` (`--model`, `--thinking`). Model or effort in the extras replaces the default's; a default Pi `--provider` stays and scopes the model. Extras can't be combined with `--reuse-session`. `--extra-agent-args=` on edit clears them.
 
+Use `--account <id|email|label|system>` with `--provider claude` or `codex` to run it on a saved account from `ORCA account list` instead of the active one, only when the user names the account. Its runs are then chats, each a fresh session, without `--extra-agent-args`. On edit, `--account default` follows the active account again.
+
 ## Bot automations and events
 
 A bot's automation names the bot instead of a provider and place, and can start on an event as well as (or instead of) a schedule, or once at a time (a reminder):

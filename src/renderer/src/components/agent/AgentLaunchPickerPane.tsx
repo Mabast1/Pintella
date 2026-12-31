@@ -8,6 +8,7 @@ import type {
   CustomChatTab,
   AgentLaunchSetupSearch
 } from './agent-picker-search-rows'
+import { useNewChatAccounts } from './use-new-chat-accounts'
 import { useAgentPickerSetup } from './agent-launch-picker-drafts'
 import {
   acceptAgentPickerArguments,
@@ -107,6 +108,7 @@ export function AgentLaunchPickerPane(
   }
   const panel = {
     ...props,
+    unpicked: props.blankTerminal?.checked === false && !('customChat' in entry && entry.checked),
     autoFocus: Boolean(props.focusSearch),
     searchPlaceholder,
     density: props.variant === 'switcher' ? ('switcher' as const) : ('model' as const),
@@ -176,6 +178,8 @@ function BuiltInPickerPane(
     density: 'switcher' | 'model'
     autoFocus: boolean
     searchPlaceholder?: string
+    /** The form holds a custom agent, so nothing in this pane may look picked. */
+    unpicked: boolean
   }
 ) {
   const { entry, value, agent, draftForEntry, onPick, onClose } = props
@@ -236,13 +240,24 @@ function BuiltInPickerPane(
     setup.change(draft)
     commit(close, close ? openSurface : undefined, true)
   }
+  const newChatAccounts = useNewChatAccounts(
+    entry,
+    settled ?? setup.draft,
+    props.newChatAccounts && openSurface === 'chat'
+      ? (draft) => {
+          setup.change(draft)
+          commit(false)
+        }
+      : undefined
+  )
   if (!setup.ready) {
     return props.frame(null)
   }
   return (
     <AgentLaunchSetupPanel
       {...props}
-      browsing={browsing}
+      accounts={props.accounts ?? newChatAccounts}
+      browsing={browsing || props.unpicked}
       draft={settled ?? setup.draft}
       getDraft={getEditDraft}
       search={{
@@ -281,7 +296,7 @@ function BuiltInPickerPane(
       {props.selectAgentOnTab || entry.textGeneration ? null : (
         <AgentLaunchOpenIn
           entry={entry}
-          surface={openSurface}
+          surface={props.unpicked ? undefined : openSurface}
           disabled={props.disabled}
           onChoose={(surface) => commit(true, surface)}
         />

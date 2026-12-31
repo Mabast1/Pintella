@@ -1,4 +1,5 @@
 import type { AgentLaunchPreferences } from '@/runtime/agent-launch-settings/host-agent-launch-preferences-resource'
+import type { AgentPickerDraft } from '#shared/agent-launch/picker/agent-launch-picker'
 import type { AgentLaunchChoice } from '@/lib/agent-session/launch/routing/agent-menu-selection'
 import type { DirectWorkItemLaunchResult } from '@/lib/workspace/creation/work-item/direct-work-item-setup'
 import type { RuntimeGitContext } from '@/runtime/source-control/git/runtime-git-client-context'
@@ -17,6 +18,8 @@ export type RunSourceControlAgentActionStartArgs = {
   trimmedCommandInput: string
   /** Deliberate surface operations remain distinct from saved route preferences. */
   launchChoice?: AgentLaunchChoice
+  /** The account this one chat opens on, kept out of the saved recipe. */
+  launchAccount?: AgentPickerDraft['account']
   recipe: SelectedSourceControlActionRecipe
   saveTargetValue: string
   actionId: SourceControlLaunchActionId

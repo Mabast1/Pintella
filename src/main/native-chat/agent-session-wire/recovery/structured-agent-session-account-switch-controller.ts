@@ -31,6 +31,15 @@ import {
   takeDeferredSwitchCuts
 } from './structured-agent-session-switch-eligibility'
 
+/** Whose account a cut is on and which one was chosen; null follows the host. */
+function seatKey(
+  accountSeat: AccountSeatReader | undefined,
+  record: AutomaticAccountSwitchCut['record'] | null
+): string | null {
+  const seat = record && accountSeat?.(record)
+  return seat ? `${seat.owner}:${seat.chosenId}` : null
+}
+
 /** One batch per adapter: agents that share an account pool (OpenCode and OpenCode 2) map to one
  *  adapter, so their cuts are decided together and one limit can't rotate past another's choice. */
 function switchBatches(
@@ -42,19 +51,17 @@ function switchBatches(
   for (const [key, adapter] of adapters) {
     batches.set(adapter, [...(batches.get(adapter) ?? []), ...(cuts.get(key) ?? [])])
   }
-  // A colleague with its own account moves alone: its limit says nothing of the host's account.
+  // A colleague or chat with its own account moves alone: its limit says nothing of the host's.
+  // Another choice is another batch, so a skip under the last one never holds it.
   return [...batches].flatMap(([adapter, list]) => {
     const { provider } = adapter
-    const groups = Map.groupBy(
-      list,
-      ({ record }) => (record && accountSeat?.(record)?.botId) ?? null
-    )
-    return [null, ...[...groups.keys()].filter((botId) => botId !== null)].map((botId) => ({
+    const groups = Map.groupBy(list, ({ record }) => seatKey(accountSeat, record))
+    return [null, ...[...groups.keys()].filter((seat) => seat !== null)].map((seat) => ({
       provider,
       adapter,
-      seated: botId !== null,
-      key: botId === null ? provider : `${provider}:${botId}`,
-      cuts: groups.get(botId) ?? []
+      seated: seat !== null,
+      key: seat === null ? provider : `${provider}:${seat}`,
+      cuts: groups.get(seat) ?? []
     }))
   })
 }
@@ -106,6 +113,8 @@ export function createAccountSwitchController(
     let acquireCommit:
       | { id: string; provider: AutomaticSwitchProvider; signal?: AbortSignal }
       | undefined
+    // An account picked while the sweep runs must not move the host in the chat's place.
+    const collectedSeats = new Map<string, string | null>()
     const check = ({ id, record, cut }: AutomaticAccountSwitchCut) => {
       const live = record ? store.getRecord(id) : null
       const current =
@@ -130,6 +139,7 @@ export function createAccountSwitchController(
             ))) &&
         sameAccountHome(live.accountHome, record.accountHome) &&
         live.launchDirectory === record.launchDirectory &&
+        seatKey(accountSeat, live) === collectedSeats.get(id) &&
         live.options?.model === record.options?.model &&
         isUsageLimitChatOpen(store, id) &&
         !cancelsCut(live.usageLimitContinueCancel, cut) &&
@@ -162,6 +172,9 @@ export function createAccountSwitchController(
           after,
           (reason) => limits.attempt(id, cut, context.now(), reason)
         )
+        if (entry?.record) {
+          collectedSeats.set(id, seatKey(accountSeat, entry.record))
+        }
         if (entry?.record && check(entry) !== false) {
           const list = cuts.get(entry.record.provider) ?? []
           // The old agent may be gone by the time the continuation starts.

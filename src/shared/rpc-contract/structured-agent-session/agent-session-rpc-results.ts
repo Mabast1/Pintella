@@ -17,6 +17,7 @@ import type {
 } from '../../agent-session/agent-session-attachments'
 import type { AgentSessionWorkflowAgentTranscript } from '../../agent-session/background-tasks/agent-session-workflow-agent-transcript'
 import type { OrcaChatDeleteResult } from '../../agent-session/chat-deletion/orca-chat-delete'
+import type { AgentChatAccountState } from '../../agent-session/options/accounts/agent-chat-account'
 import type { AgentSessionConversationCommandResult } from '../../agent-session/conversation-context/agent-session-conversation-command'
 import type { AgentSessionAccountUsage } from '../../agent-session/lifecycle/accounts/agent-session-account-usage'
 import type { AgentSessionSignInEnv } from '../../agent-session/lifecycle/launch/agent-session-setup-commands'
@@ -131,6 +132,8 @@ export type AgentSessionRpcResults = {
   'agentSession.readVisualImage': AgentSessionReadVisualImageResult
   'agentSession.regenerateName': { accepted: boolean }
   'agentSession.release': { released: true }
+  'agentSession.account': AgentChatAccountState
+  'agentSession.setAccount': AgentChatAccountState
   'agentSession.rename': { name: string | null; applied: boolean }
   'agentSession.respondToApproval': AgentSessionMutationResult<AgentSessionPromptResult>
   'agentSession.respondToQuestion': AgentSessionMutationResult<AgentSessionPromptResult>

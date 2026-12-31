@@ -326,6 +326,7 @@ export function AgentSessionContinuationDialog({
             agent={selectedAgent}
             cli={selection.cli}
             value={currentPick?.draft}
+            newChatAccounts
             defaultAgent={agentPreferences.defaultTuiAgent ?? null}
             onSetDefault={agentPreferences.onSetDefaultAgent}
             onPick={(agent, picked, entry) => {

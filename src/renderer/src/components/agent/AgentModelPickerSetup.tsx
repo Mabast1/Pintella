@@ -5,6 +5,8 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { chatUnavailableLabel, entrySetupLabel } from './launch-menu/agent-menu-row-presentation'
 import { agentPickBlocked } from './AgentLaunchOpenIn'
+import { AgentPickerAccountMenu } from './AgentPickerAccountMenu'
+import { useNewChatAccounts } from './use-new-chat-accounts'
 import { AgentPickerCatalogStatus } from './AgentPickerCatalogStatus'
 import { terminalIgnoresModel } from './agent-model-start-detail'
 import { agentSurfaceName } from './AgentLaunchPickerTriggerLabel'
@@ -291,6 +293,7 @@ export function AgentModelPickerSetup({
   disabled,
   onEdit,
   onSurface,
+  onDraft,
   onDone
 }: {
   draftScope: AgentPickerDraftOwner
@@ -300,6 +303,7 @@ export function AgentModelPickerSetup({
   disabled?: boolean
   onEdit: (edit: AgentPickerEdit) => void
   onSurface: (surface: AgentPickerSurface) => void
+  onDraft: (draft: AgentPickerDraft) => void
   onDone: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -331,6 +335,7 @@ export function AgentModelPickerSetup({
     }
   }
   const note = chatNote(entry, t)
+  const accounts = useNewChatAccounts(entry, draft, draft.surface === 'chat' ? onDraft : undefined)
   const catalogMessage =
     !note && (unavailable || (!state.hasModels && entry.catalogRead === 'failed'))
       ? state.catalogMessage
@@ -341,6 +346,7 @@ export function AgentModelPickerSetup({
       className="flex shrink-0 flex-col px-3 py-2.5 empty:hidden"
       onKeyDownCapture={(event) => handleModelPickerSetupEnter(event, onDone)}
     >
+      {accounts ? <AgentPickerAccountMenu accounts={accounts} disabled={disabled} /> : null}
       {effort ? (
         <Reasoning
           draftScope={draftScope}

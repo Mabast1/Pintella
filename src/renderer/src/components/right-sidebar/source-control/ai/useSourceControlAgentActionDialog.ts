@@ -21,6 +21,7 @@ import { resolveSourceControlLaunchAgentScope } from '#shared/source-control/ai/
 import { selectRepoByIdForActiveWorkspace } from '@/store/repos/active-workspace-repository'
 import { renderSourceControlActionCommandTemplate } from '#shared/source-control/ai/recipes/source-control-ai-actions'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
+import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import type { AgentLaunchSurface } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 import { savedSurfaceForPick } from '@/lib/source-control/ai/source-control-agent-picker'
 import type { SourceControlAgentActionDialogProps } from './SourceControlAgentActionDialog'
@@ -79,13 +80,15 @@ export function useSourceControlAgentActionDialog({
   )
   const [argumentsEdited, setArgumentsEdited] = useState(false)
   const [livePick, setLivePick] = useState<AgentLaunchSurface | undefined>(undefined)
+  const [launchAccount, setLaunchAccount] = useState<AgentPickerDraft['account']>()
   const commandTemplate = recipe.commandInputTemplate ?? '{basePrompt}'
   const agentArgs = recipe.agentArgs ?? ''
   const initialCommandTemplate =
     initialActionSelection.current.commandInputTemplate ?? '{basePrompt}'
   const hasUnsavedDraft =
     !sameSourceControlSetupSelection(initialActionSelection, currentSelection) ||
-    commandTemplate.trim() !== initialCommandTemplate.trim()
+    commandTemplate.trim() !== initialCommandTemplate.trim() ||
+    launchAccount !== undefined
   const saveTargets = useMemo(() => buildSourceControlAgentSaveTargets(repoId), [repoId])
   const [saveLaunchRecipe, setSaveLaunchRecipe] = useState(true)
   const [explicitSaveTarget, setSaveTargetValue] = useState<string>()
@@ -160,6 +163,8 @@ export function useSourceControlAgentActionDialog({
     connectionUnavailable,
     detectedAgents,
     launchChoice: selection.choice,
+    // A terminal would refuse it.
+    launchAccount: choice.liveSurface === 'terminal' ? undefined : launchAccount,
     onStart,
     onSaveAgentDefault,
     onLaunchAccepted,
@@ -209,6 +214,10 @@ export function useSourceControlAgentActionDialog({
       (surface === undefined || surface === currentSelection.current.surface)
         ? currentSelection.current.surface
         : savedSurfaceForPick(choice.observation.model, agent, surface, entry)
+    // A bare agent row carries no draft: the agent in use keeps its account, another starts without.
+    if (draft || selectedAgent !== agent) {
+      setLaunchAccount(draft?.account)
+    }
     setLivePick((current) => (selectedAgent === agent && surface === undefined ? current : surface))
     setCurrentSelection((previous) => {
       const picked = pickSourceControlActionAgent(
@@ -263,12 +272,14 @@ export function useSourceControlAgentActionDialog({
     detecting,
     surfaceRows: {
       launchSelection: currentSelection,
+      launchAccount,
+      terminalOnly: Boolean(placementWorkspaceId),
       worktreeId: worktreeId ?? undefined,
       model: choice.observation.model,
       selection: choice.pickerSelection,
       contextKey: choice.observation.contextKey,
       surface: choice.liveSurface,
-      onPick: onAgentPick
+      onPick: (agent, surface) => isTuiAgent(agent) && onAgentPick(agent, surface)
     },
     statusCopy,
     agentArgs,

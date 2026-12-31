@@ -22,7 +22,7 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import type { RpcSendParams } from '#shared/rpc-contract/rpc-send-params'
-import { readAccountPick } from './bot-account-flag'
+import { readAccountPick } from '../accounts/provider-account-flag'
 import { callBots } from './bot-client'
 import { handedWorkspacesOf } from './bot-create-workspaces'
 
@@ -133,7 +133,7 @@ async function offer(ctx: HandlerContext): Promise<void> {
   if (flags.has('account') && on !== undefined) {
     throw new RuntimeClientError('invalid_argument', '--on cannot be combined with --account.')
   }
-  const providerAccount = agent ? await readAccountPick(ctx, agent) : undefined
+  const providerAccount = agent ? await readAccountPick(ctx, agent, 'bots') : undefined
   const templateId = getOptionalStringFlag(flags, 'template')
   const template = templateId === undefined ? null : botTemplate(templateId)
   if (templateId !== undefined && !template) {

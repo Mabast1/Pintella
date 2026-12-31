@@ -16,5 +16,23 @@ export const CHAT_COMMAND_SPECS: CommandSpec[] = [
       'orca chat rename --name "Migrate auth to OAuth"',
       'orca chat rename --session <sessionId> --name "Release notes" --json'
     ]
+  },
+  {
+    path: ['chat', 'account'],
+    summary: 'Show or change the provider account a chat runs on',
+    rootHelp: { section: 'Chats' },
+    usage:
+      'orca chat account [--session <id>] [--account <id|email|label|system|default>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'session', 'account'],
+    notes: [
+      'Without --account it shows the account. Claude and Codex chats that run directly on their computer can have their own; other chats follow the active account there.',
+      "--account takes a saved account from `orca account list`; system is the agent CLI's own login, and default follows the active account again. Only this chat changes, from its next message.",
+      "A bot's chat runs on the bot's account: change it with `orca bot set --account`.",
+      '--session takes the same IDs as `orca chat rename`, and defaults to the chat this runs in.'
+    ],
+    examples: [
+      'orca chat account --session <sessionId> --json',
+      'orca chat account --session <sessionId> --account work@example.com'
+    ]
   }
 ]

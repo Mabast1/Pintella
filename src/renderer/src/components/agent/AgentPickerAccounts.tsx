@@ -19,6 +19,8 @@ export type AgentPickerAccounts = {
   /** The one chosen now, as the closed row shows it. */
   label: string
   rows: readonly AgentPickerAccount[]
+  /** What the choice reaches, under the list. */
+  note?: string
   onPick: (id: string) => void
 }
 
@@ -72,7 +74,7 @@ export function AgentPickerAccountRow({
 }
 
 export function AgentPickerAccountList({
-  accounts: { title, rows, onPick },
+  accounts: { title, rows, note, onPick },
   disabled,
   onPicked
 }: {
@@ -112,6 +114,7 @@ export function AgentPickerAccountList({
           </span>
         </CommandItem>
       ))}
+      {note ? <p className="px-2 pt-1 pb-1.5 text-xs text-muted-foreground">{note}</p> : null}
     </CommandGroup>
   )
 }

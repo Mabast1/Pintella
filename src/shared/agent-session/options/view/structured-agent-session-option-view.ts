@@ -20,6 +20,7 @@ import {
   structuredAgentSessionOwnValue
 } from '../reconciliation/structured-agent-session-option-state'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../agent-launch/permissions/agent-chat-permission-mode-option-id'
+import { withoutAgentChatAccount } from '../accounts/agent-chat-account'
 import { antigravityCarriedLevel } from '../catalog-providers/agent-session-option-catalog-antigravity'
 import { catalogEffortLevels } from '../reconciliation/structured-agent-session-effective-effort'
 
@@ -35,7 +36,12 @@ export function structuredAgentSessionOptionView(
     seed = undefined
     explicit = undefined
   }
-  const requested = structuredLaunchRequestedOptions({ explicit, seed, held })
+  held = withoutAgentChatAccount(held)
+  const requested = structuredLaunchRequestedOptions({
+    explicit: explicit && withoutAgentChatAccount(explicit),
+    seed,
+    held
+  })
   // Only a requested model replaces the shown selection; other requested choices overlay it.
   if (requested?.model !== undefined) {
     return withCarriedEffort(

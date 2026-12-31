@@ -38,6 +38,7 @@ import type { NativeChatHarnessSwitchControl } from '../structured/use-native-ch
 import { HarnessPendingSwitchNotice } from './HarnessPendingSwitchNotice'
 import { NativeChatModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt'
 import { resolveModelCliUpdatePrompt } from '#shared/native-chat/input/session-options/native-chat-model-cli-update'
+import { useNativeChatAccounts } from '../accounts/use-native-chat-accounts'
 import { useHarnessSwitcherEntries, type HarnessChatRow } from './use-harness-switcher-entries'
 import { customChatChoice } from '@/components/agent/custom-chat-picker'
 import {
@@ -244,6 +245,7 @@ function HarnessSwitcherBody({
     isTuiAgent(activeAgent) ? activeAgent : undefined
   )
   const displayedAgent = paneAgent ?? openingAgent ?? activeAgent
+  const accounts = useNativeChatAccounts(harnessSwitch, displayedAgent)
   useEffect(() => {
     if (target && isAgentCliUpdateAgent(displayedAgent)) {
       void useAppStore
@@ -459,6 +461,7 @@ function HarnessSwitcherBody({
           <ClaudeUpdateSettingsButton target={target} onClose={onClose} />
         ) : null
       }
+      accounts={accounts}
       onPick={pick}
       onClose={close}
       footer={
