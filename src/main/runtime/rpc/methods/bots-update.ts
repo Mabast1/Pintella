@@ -118,6 +118,12 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const updatePromise = context.runtime.parts.bots.records.update(params.botId, (current) => {
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
     const setupFields = preparedSetup ? preparedSetup.resolve(current) : undefined
+    // Another agent drops the account its owner chose, which a teammate can't pick back.
+    if (isTeammate && current.providerAccount && setupFields?.agent) {
+      throw new InvalidArgumentError(
+        'The owner chose which account this bot runs on, so only the owner can change its agent.'
+      )
+    }
     if (
       (preparedSetup && setupFields === null && !hasNonSetupFields) ||
       (!preparedSetup && !hasNonSetupFields)
