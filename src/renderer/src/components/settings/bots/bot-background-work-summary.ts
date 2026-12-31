@@ -1,12 +1,12 @@
 // One plain description each for the work a bot does on its own: what it does, how often it runs,
 // and whose plan it uses. The Schedule rows and the pages they open say the same thing.
+import { everyLabel } from '@/components/bots/automations/bot-upcoming-copy'
 import { botAgentLabel } from '@/components/bots/core/bot-presentation'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import type { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '#shared/bot-types'
 import { ALWAYS_ON_LIMITS } from '#shared/bots/bot-always-on'
 import { botLookAround } from '#shared/bots/look-around/bot-look-around'
-import { lookAroundEveryLabel } from '#shared/bots/look-around/bot-look-around-every-label'
 import { botTidyUp, formatTidyUpTime } from '#shared/bots/soul-memory/bot-tidy-up'
 
 type Translate = ReturnType<typeof useTranslate>
@@ -21,7 +21,7 @@ export function alwaysOnSummary(bot: Bot, t: Translate): string {
 
 export function lookAroundSummary(bot: Bot, t: Translate): string {
   const setting = botLookAround(bot)
-  const values = { every: lookAroundEveryLabel(setting.every, t), agent: botAgentLabel(bot.agent) }
+  const values = { every: everyLabel(setting.every), agent: botAgentLabel(bot.agent) }
   return setting.weekdaysOnly
     ? t(
         'settings.bots.lookAround.summaryWeekdays',

@@ -14,7 +14,6 @@ import { withoutResetWindows } from '#shared/agent-usage/rate-limits/without-res
 import { STALE_THRESHOLD_MS } from '../../../rate-limits/service/service-types'
 import type { NativeChatUsageLimitCut } from '../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import type { StructuredAgentSessionHostDeps } from '../host/structured-agent-session-host-types'
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
 import type { UsageLimitContinueDeps } from './structured-agent-session-usage-limit-continue-deps'
 import {
@@ -59,8 +58,8 @@ import type {
   UsageLimitAccountVerdict
 } from './structured-agent-session-usage-limit-account-types'
 type AttributionHost = Pick<
-  StructuredAgentSessionHostDeps,
-  'launchAccountHome' | 'accountSeat' | 'usageLimitAutoContinue'
+  UsageLimitContinueDeps['host'],
+  'launchAccountHome' | 'accountSeat' | 'usageLimitAutoContinue' | 'adapter'
 > & { store: Pick<AgentSessionRecordStore, 'getRecord'> }
 
 /** A seat waits on its own account's limit, not on the one the host has selected. */
@@ -74,7 +73,10 @@ function seatTargetHold(
 export class UsageLimitAccountHolds {
   private readonly holds = new Map<string, UsageLimitAccountHold>()
   private readonly scopes = new Map<string, UsageLimitAccountScope | undefined>()
-  private readonly bindings = new Map<string, UsageLimitAttributionBinding>()
+  private readonly bindings = new Map<
+    string,
+    UsageLimitAttributionBinding & { scheduleHeld: boolean }
+  >()
   private readonly providers = new Map<string, AgentSessionRecord['provider']>()
   private readonly demands = new Map<string, AccountQuotaDemand>()
   private readonly movedSince = new Map<string, UsageLimitAccountMove>()
@@ -190,7 +192,10 @@ export class UsageLimitAccountHolds {
       return
     }
     this.scopes.set(id, scope)
-    this.bindings.set(id, binding)
+    this.bindings.set(id, {
+      ...binding,
+      scheduleHeld: childWorkActive && host.adapter?.usageLimitWork?.(id)?.schedule === true
+    })
     const demand = record ? recordQuotaDemand(record, group) : undefined
     if (record) {
       this.providers.set(id, record.provider)
@@ -358,6 +363,10 @@ export class UsageLimitAccountHolds {
     now: number,
     sweep?: { retryAt: number }
   ) {
+    // A deferred account move still replaces the agent if the reset sends first.
+    if (this.bindings.get(id)?.scheduleHeld) {
+      return 'queue_or_busy'
+    }
     return accountHoldReadiness({
       hold: this.verdict(id, cut, now),
       record: this.holds.get(id),

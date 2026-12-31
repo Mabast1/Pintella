@@ -7,7 +7,7 @@ import { isQuittingForUpdate } from '../updater-service-slot'
 import { PRODUCT_DISPLAY_NAME } from '../../../shared/branding/product-brand'
 
 // OctoTEK: branded like the NSIS installer title.
-export const FINISHING_UPDATE_WINDOW_TITLE = `${PRODUCT_DISPLAY_NAME} Setup`
+const FINISHING_UPDATE_WINDOW_TITLE = `${PRODUCT_DISPLAY_NAME} Setup`
 
 const WINDOW_WIDTH = 383
 const WINDOW_HEIGHT = 154
@@ -70,7 +70,7 @@ async function readInstallerIconDataUri(): Promise<string | null> {
   }
 }
 
-export function buildFinishingUpdateHtml(iconDataUri: string | null): string {
+function buildFinishingUpdateHtml(iconDataUri: string | null): string {
   const iconMarkup = iconDataUri
     ? `<img class="icon" src="${iconDataUri}" width="32" height="32" alt="">`
     : ''

@@ -123,6 +123,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     marginTop: spacing.sm
   },
   brandSub: {
+    textAlign: 'center',
     fontSize: 13,
     color: colors.textMuted,
     marginTop: spacing.xs
