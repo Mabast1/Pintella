@@ -5,7 +5,7 @@ import {
   LOOK_AROUND_FOCUS_MAX_LENGTH,
   SUGGESTION_LIMITS
 } from '../bots/look-around/bot-look-around'
-import { ALWAYS_ON_LIMITS } from '../bots/bot-always-on'
+import { ALWAYS_ON_DAYS, ALWAYS_ON_LIMITS } from '../bots/bot-always-on'
 import { INSIGHT_CONFIDENCE, INSIGHT_DISMISS_REASONS, INSIGHT_KINDS } from '../bots/bot-insight'
 import { OFFER_SOURCES } from '../bots/connectors/bot-connector-offer'
 import { OptionalString, requiredString } from './rpc-param-primitives'
@@ -118,6 +118,21 @@ export const BotLookAroundSet = lazyZodSchema(() =>
 )
 
 export type BotLookAroundSetParams = z.infer<typeof BotLookAroundSet>
+
+/** `orca bot always-on set`: turns a bot's Insights on or off, or changes when it may review. */
+export const BotAlwaysOnSet = lazyZodSchema(() =>
+  z.object({
+    /** Absent: the bot whose chat ran the command. */
+    botId: OptionalString,
+    callerSessionId: OptionalString,
+    on: z.boolean().optional(),
+    days: z.enum(ALWAYS_ON_DAYS).optional(),
+    fromHour: z.number().int().min(0).max(23).optional(),
+    toHour: z.number().int().min(1).max(24).optional()
+  })
+)
+
+export type BotAlwaysOnSetParams = z.infer<typeof BotAlwaysOnSet>
 
 /** `orca bot connectors --offer`: the bot asks Orca to show its owner a Connect card in this chat. */
 export const BotConnectorOffer = lazyZodSchema(() =>

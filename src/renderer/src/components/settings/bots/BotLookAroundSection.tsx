@@ -1,4 +1,4 @@
-import { botCodedText } from '../../../../../shared/bots/core/bot-failure-copy'
+import { botCodedText } from '#shared/bots/core/bot-failure-copy'
 import { useRef, useState } from 'react'
 import { useBotActivity } from '@/components/bots/work/use-bot-activity'
 import { lookNow } from '@/components/bots/automations/bot-up-next-actions'
@@ -16,8 +16,8 @@ import {
 } from '@/components/ui/select'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { reviewsProject } from '../../../../../shared/bots/bot-always-on'
-import type { Bot } from '../../../../../shared/bot-types'
+import { reviewsProject } from '#shared/bots/bot-always-on'
+import type { Bot } from '#shared/bot-types'
 import {
   botLookAround,
   LOOK_AROUND_EVERY_CHOICES,
@@ -26,9 +26,9 @@ import {
   type BotLookAround,
   type LookAroundEvery,
   type UpNextState
-} from '../../../../../shared/bots/look-around/bot-look-around'
-import { lookAroundEveryLabel } from '../../../../../shared/bots/look-around/bot-look-around-every-label'
-import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
+} from '#shared/bots/look-around/bot-look-around'
+import { lookAroundEveryLabel } from '#shared/bots/look-around/bot-look-around-every-label'
+import type { BotUpdateParams } from '#shared/rpc-contract/bots-params'
 import { Switch } from '@/components/ui/switch'
 import { lookAroundLine } from '@/components/bots/settings-view/bot-settings-row-states'
 import {
@@ -36,6 +36,7 @@ import {
   SettingsSubsectionHeader,
   SettingsSwitchRow
 } from '../form-controls/SettingsFormControls'
+import { lookAroundSummary } from './bot-background-work-summary'
 import { useSaveBeforeWindowClose } from '@/app-shell/shutdown/use-save-before-window-close'
 import { useSaveOnClose } from '@/app-shell/shutdown/use-save-on-close'
 
@@ -137,13 +138,10 @@ export function BotLookAroundSection({
           )}
         </p>
       ) : null}
-      {shown || paused ? null : (
+      {paused ? null : (
         <p className="text-xs text-muted-foreground">
-          {t(
-            'settings.bots.lookAround.onDescription',
-            'Read connected apps and projects to suggest next steps. No posts or file changes.',
-            { name: bot.name }
-          )}
+          {lookAroundSummary(bot, t)}{' '}
+          {t('settings.bots.lookAround.readOnly', 'It only reads: no posts or file changes.')}
         </p>
       )}
       {shown ? (

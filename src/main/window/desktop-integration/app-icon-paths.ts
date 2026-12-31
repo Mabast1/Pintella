@@ -27,8 +27,10 @@ const isMac = process.platform === 'darwin'
 // The -mac variants sit in Apple's 824/1024 icon tile; Windows and Linux keep their larger tiles (#5357).
 // Windows: the tile fills the frame like other taskbar icons, without the macOS-style margin.
 const isWindows = process.platform === 'win32'
+// Without Electron (unit tests, a plain Node backend) there is no `app`; the source icons are right there.
+const isPackaged = (app as typeof app | undefined)?.isPackaged === true
 export const APP_ICON_PATHS = {
-  classic: app.isPackaged
+  classic: isPackaged
     ? isWindows
       ? classicWinIcon
       : classicIcon

@@ -22,7 +22,7 @@ export class BotWorkStores {
     changed: (scope: BotChangeScope) => void,
     waitingActions: () => BotWaitingActions
   ) {
-    // The runtime's one bots DB worker: every bot store's SQL runs in it, off this thread.
+    // The runtime's one bots DB worker: the SQL for items and the work record runs in it, off this thread.
     const db = new BotsDbWorkerClient()
     const workRuntime = botWorkRuntime(deps)
     this.botWork = runtimeBotWork(workRuntime, db)

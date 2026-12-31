@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
-import { AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION } from '../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION } from '#shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
 import { NativeChatNoticeRow } from '../../native-chat/messages/notices/NativeChatNoticeRow'
 import { NativeChatUserBubble } from '../../native-chat/messages/rows/NativeChatUserBubble'
@@ -9,7 +9,7 @@ import { useConfirmBotHomeAgentSwitch } from '../home-chat/bot-home-agent-switch
 import { BotChatSwitchScopeContext } from './bot-chat-switch'
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
-const SCOPE = { botName: 'Bot Builder', defaultAgent: 'antigravity' }
+const SCOPE = { botName: 'Pip', defaultAgent: 'antigravity' }
 
 function Transcript({ divider }: { divider?: boolean }): React.JSX.Element {
   return (
@@ -46,7 +46,7 @@ function Transcript({ divider }: { divider?: boolean }): React.JSX.Element {
 function HomeChatAsks(): React.JSX.Element {
   const confirm = useConfirmBotHomeAgentSwitch()
   useEffect(() => {
-    void confirm('Bot Builder', 'codex')
+    void confirm('Pip', 'codex')
   }, [confirm])
   return <Transcript />
 }

@@ -149,9 +149,8 @@ describe('Account delivery queue', () => {
     await account.mention(mention('555', 'ranger'), ['555'])
     const helloRev = 1
     const poll = await account.poll('mid-a', { v: 1, helloRev }, 0, true)
-    const delivery = (
-      poll?.body as { deliveries: { deliveryId: string; conversation: unknown }[] }
-    ).deliveries[0]!
+    const delivery = (poll?.body as { deliveries: { deliveryId: string; conversation: unknown }[] })
+      .deliveries[0]!
     const reply = {
       kind: 'reply',
       conversation: delivery.conversation,

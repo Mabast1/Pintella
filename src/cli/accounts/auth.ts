@@ -1,3 +1,4 @@
+import { brandAgentProse } from '#shared/branding/product-brand'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -81,7 +82,7 @@ function findOrg(status: OrcaAccountServerStatus, wanted: string): string {
   return match.orgId
 }
 
-export async function runAuthLogin(
+async function runAuthLogin(
   ctx: HandlerContext,
   interrupts: AuthInterruptSource = processInterrupts
 ): Promise<void> {
@@ -110,7 +111,7 @@ export async function runAuthLogin(
       const warning = describeStorageWarning(before)
       process.stderr.write(
         [
-          `Sign in Orca on ${prompt.machineLabel}:`,
+          `Sign in ${brandAgentProse('Orca')} on ${prompt.machineLabel}:`,
           '',
           `  ${prompt.verificationUrl}`,
           '',

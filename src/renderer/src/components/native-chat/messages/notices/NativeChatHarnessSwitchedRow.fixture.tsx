@@ -3,7 +3,7 @@ import {
   AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION,
   AGENT_SESSION_MODEL_SWITCHED_PRESENTATION,
   type AgentSessionHarnessSwitchRow
-} from '../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
+} from '#shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { BotChatSwitchScopeContext } from '../../../bots/chats/bot-chat-switch'
 import { NativeChatUserBubble } from '../rows/NativeChatUserBubble'
 import { NativeChatNoticeRow } from './NativeChatNoticeRow'
@@ -20,7 +20,7 @@ function at(daysAgo: number, hours: number, minutes: number): number {
 const OPUS = { agent: 'claude', model: 'claude-opus-5-5', label: 'Opus 5.5' } as const
 const SONNET = { agent: 'claude', model: 'claude-sonnet-5-5', label: 'Sonnet 5.5' } as const
 const ASTRA = { agent: 'codex', model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' } as const
-const SCOPE = { botName: 'Bot Builder', defaultAgent: 'claude' }
+const SCOPE = { botName: 'Pip', defaultAgent: 'claude' }
 type Endpoint = typeof OPUS | typeof SONNET | typeof ASTRA
 
 function switchRow(

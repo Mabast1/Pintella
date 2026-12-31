@@ -6,17 +6,17 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { stampBotHost } from '@/lib/bot-catalog-snapshot'
 import { withBotConnectorRuntime } from '@/lib/bot-connector-host-calls.test-fixture'
-import { botPackageName } from '../../../../../shared/bots/sharing/bot-share-status'
+import { botPackageName } from '#shared/bots/sharing/bot-share-status'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { stubBots } from '../../../component-fixtures/fixture-bots'
 import { subscribeThroughCall } from '../../../component-fixtures/fixture-runtime-subscribe'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { Project } from '../../../../../shared/project/project-types'
-import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Bot } from '#shared/bot-types'
+import type { Project } from '#shared/project/project-types'
+import type { PublicKnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import type { Repo } from '#shared/repository/repo-types'
 import {
   type BotSettingsHost,
   type BotSettingsPage,
@@ -29,7 +29,7 @@ const HOUR = 60 * 60 * 1000
 
 const builder: Bot = {
   id: 'bot-builder',
-  name: 'Bot builder',
+  name: 'Pip',
   hostId: 'local',
   folder: 'bot-builder',
   folderWorkspaceId: 'fw-builder',
@@ -56,7 +56,7 @@ const repo = (id: string): Repo => ({
   addedAt: 1
 })
 
-const SOUL = '# Bot builder\n\nBuilds and maintains Orca bots for the team.\n\n- Short answers.\n'
+const SOUL = '# Pip\n\nBuilds and maintains colleagues for the team.\n\n- Short answers.\n'
 const MEMORY =
   '# Memory\n\n- 2026-11-06 Releases go out on Tuesdays\n- 2026-11-01 Times in Eastern\n'
 const TOPICS = ['archive', 'bots', 'cloud', 'deploys', 'people', 'releases', 'slack'].map(
@@ -192,7 +192,7 @@ const store = {
   folderWorkspaces: [
     makeFolderWorkspace({
       id: 'fw-builder',
-      name: 'Bot builder',
+      name: 'Pip',
       folderPath: '/Users/owner/.orca/bots/bot-builder'
     })
   ]
@@ -350,6 +350,17 @@ export const boundProject353 = at('panel', null, 353 + 32, { ...builder, project
 const reviewing = { on: true, days: 'weekdays', fromHour: 8, toHour: 20 } as const
 const bound = { ...builder, projectId: payments.id }
 export const alwaysOn = at('panel', 'look-around', 380, { ...bound, alwaysOn: reviewing })
+
+/** Without a project: hovering Always on's switch says why it can't turn on. */
+async function hoverAlwaysOn(frame: HTMLElement): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  frame
+    .querySelector('[role="switch"][aria-label="Always on"]')
+    ?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+  await new Promise((resolve) => setTimeout(resolve, 900))
+}
+export const alwaysOnNeedsProject = { ...root, interact: hoverAlwaysOn }
+export const alwaysOnNeedsProjectPage = { ...lookAround, interact: hoverAlwaysOn }
 
 const studio: PublicKnownRuntimeEnvironment = {
   id: 'studio',

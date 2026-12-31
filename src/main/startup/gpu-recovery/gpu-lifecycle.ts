@@ -1,7 +1,7 @@
 import { app, type BrowserWindow } from 'electron'
 import { PRODUCT_DISPLAY_NAME } from '../../../shared/branding/product-brand'
 import { flushStartedBrowserSessionCookiesBeforeExit } from '../../browser/loaded-browser-singletons'
-import type { CrashReportBreadcrumbData } from '../../../shared/crash-reporting/crash-reporting'
+import type { CrashReportBreadcrumbData } from '#shared/crash-reporting/crash-reporting'
 import { relaunchAppIfPossible } from '../quit/app-relaunch'
 import { destroySystemTray } from '../../tray/system-tray'
 import { applyGpuFallbackCommandLineSwitches } from './gpu-fallback-switches'

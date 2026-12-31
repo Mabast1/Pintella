@@ -1,7 +1,7 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { fixtureCos } from '../../../../component-fixtures/fixture-bot-panel'
-import { makeTestBotItem } from '../../../../../../shared/bots/items/bot-item.test-fixture'
-import type { BotItemEvent } from '../../../../../../shared/bots/items/bot-items'
+import { makeTestBotItem } from '#shared/bots/items/bot-item.test-fixture'
+import type { BotItemEvent } from '#shared/bots/items/bot-items'
 import { BotItemBody } from '../BotItemView'
 
 const comment = (id: string, text: string, at: number): BotItemEvent => ({
@@ -108,7 +108,7 @@ export const shortSenderNarrow = defineFixture({
   width: 300,
   render: () => (
     <Spanning
-      name="Bot builder"
+      name="Pip"
       events={spanningEvents.map((event) =>
         event.id === 'q1' ? { ...event, at: day(0, 9, 0) } : event
       )}

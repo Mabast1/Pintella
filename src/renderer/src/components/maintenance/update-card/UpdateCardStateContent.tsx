@@ -5,12 +5,9 @@ import type {
   DelayedUpdate,
   LinuxPackageInstallRecovery,
   UpdateStatus
-} from '../../../../../shared/updater/update-status-types'
-import { isDelayedUpdatePending } from '../../../../../shared/updater/update-delay'
-import {
-  getManualDownloadUrl,
-  getReleaseNotesUrlForVersion
-} from '../../../../../shared/updater/release-channel'
+} from '#shared/updater/update-status-types'
+import { isDelayedUpdatePending } from '#shared/updater/update-delay'
+import { getManualDownloadUrl, getReleaseNotesUrlForVersion } from '#shared/updater/release-channel'
 import { UpdateErrorCardContent, type UpdateErrorCardModel } from './UpdateErrorCardContent'
 import { LinuxPackageInstallRecoveryCard } from './LinuxPackageInstallRecoveryCard'
 import { formatUpdateDelayDate } from '../../settings/updates/update-delay-copy'

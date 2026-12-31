@@ -93,7 +93,12 @@ describe('Slack routing', () => {
     expect(await account.slackMessage(message({}))).toEqual({ status: 'routed' })
     expect(
       await account.slackMessage(
-        message({ userId: 'UMEMBER', mentioned: false, ts: '1800000001.000200', threadTs: '1800000000.000100' })
+        message({
+          userId: 'UMEMBER',
+          mentioned: false,
+          ts: '1800000001.000200',
+          threadTs: '1800000000.000100'
+        })
       )
     ).toEqual({ status: 'routed' })
 

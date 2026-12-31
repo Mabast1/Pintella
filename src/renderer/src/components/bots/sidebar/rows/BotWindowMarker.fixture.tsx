@@ -5,11 +5,11 @@ import { publishBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { setWindowOwnershipSnapshot } from '@/lib/workspace/ownership/window-ownership-client'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { useAppStore } from '@/store'
-import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
-import type { Bot } from '../../../../../../shared/bot-types'
-import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
-import { workspaceIdentityOf } from '../../../../../../shared/window-ownership/window-claims'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
+import type { Bot } from '#shared/bot-types'
+import { chatPaneKey } from '#shared/agent-session/view/structured-agent-session-projection'
+import { workspaceIdentityOf } from '#shared/window-ownership/window-claims'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { ConfirmationDialogProvider } from '../../../dismiss/confirmation/confirmation-dialog'
 import WorktreeJumpPalette from '../../../worktree-jump/WorktreeJumpPalette'
 import { BotRow } from './BotRow'
@@ -40,7 +40,7 @@ function makeBot(id: string, name: string, fields: Partial<Bot> = {}): Bot {
 }
 
 const layoutOwner = makeBot('layout-owner', 'Layout owner', { updatedAt: now - 5_000 })
-const botBuilder = makeBot('bot-builder', 'Bot builder', { updatedAt: now - 3 * MIN })
+const botBuilder = makeBot('bot-builder', 'Pip', { updatedAt: now - 3 * MIN })
 const releaseBot = makeBot('release-manager', 'Release manager', { updatedAt: now - 45 * MIN })
 
 function makeHome(bot: Bot, unread = false) {

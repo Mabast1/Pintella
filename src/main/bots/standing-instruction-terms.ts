@@ -17,7 +17,7 @@ import {
   StandingTermsSchema
 } from '../../shared/bots/standing-instruction-proposal'
 import { wordsOf } from '../../shared/bots/standing-instruction-alone'
-import { containsSecretLike } from '../../shared/crash-reporting/crash-report-redaction'
+import { containsSecretLike } from '#shared/crash-reporting/contains-secret-like'
 import { composioTool } from './standing-targets/composio-target'
 import { connectorStandingShape } from './standing-targets/connector-target'
 import { googleStandingShape } from './standing-targets/google-target'

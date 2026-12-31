@@ -107,7 +107,15 @@ async function act(
     }
     return adapter.act(
       { verb, ref, args },
-      { bot, runtime: deps.runtime, wakingTarget: null, signal }
+      {
+        bot,
+        runtime: deps.runtime,
+        wakingTarget: null,
+        // The owner turned this instruction on, so its reads and posts are the owner's own.
+        readIsFor: async () => ({ kind: 'owner' }),
+        verified: true,
+        signal
+      }
     )
   }
   const cloud = deps.cloud()

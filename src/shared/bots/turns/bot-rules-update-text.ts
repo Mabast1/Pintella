@@ -6,7 +6,7 @@ export function botNameLine(name: string): string {
   return `Your name is ${name}. If SOUL.md names you differently, use ${name}.`
 }
 
-export const BOT_RULES_UPDATE_COPY = brandAgentProse(
+const BOT_RULES_UPDATE_COPY = brandAgentProse(
   '[Orca rules update: your name and the Orca instructions below replace all earlier Orca instructions (its Tools and Rules sections, or everything before SOUL.md); SOUL.md, MEMORY.md and the request are unchanged.]'
 )
 

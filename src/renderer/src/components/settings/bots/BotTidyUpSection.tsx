@@ -26,6 +26,7 @@ import {
   type TidyUpEvery
 } from '../../../../../shared/bots/soul-memory/bot-tidy-up'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
+import { tidyUpSummary } from './bot-background-work-summary'
 import { Switch } from '@/components/ui/switch'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 
@@ -80,20 +81,18 @@ export function BotTidyUpSection({
           />
         }
       />
-      {view?.turnedOff || !setting.on ? (
-        <p className="text-xs text-muted-foreground">
-          {view?.turnedOff
-            ? t(
-                'settings.bots.tidyUp.turnedOff',
-                'Turned off after 10 tidy-ups in a row failed. Last: {{error}}',
-                { error: botCodedText(view.turnedOff, view.turnedOffFailure, t) }
-              )
-            : t(
-                'settings.bots.tidyUp.onDescription',
-                'Merge duplicates, flag changes, organize topics and move old notes to memory/archive.md. Only memory files change.'
-              )}
-        </p>
-      ) : null}
+      <p className="text-xs text-muted-foreground">
+        {view?.turnedOff
+          ? t(
+              'settings.bots.tidyUp.turnedOff',
+              'Turned off after 10 tidy-ups in a row failed. Last: {{error}}',
+              { error: botCodedText(view.turnedOff, view.turnedOffFailure, t) }
+            )
+          : `${tidyUpSummary(bot, t)} ${t(
+              'settings.bots.tidyUp.onDescription',
+              'Merge duplicates, flag changes, organize topics and move old notes to memory/archive.md. Only memory files change.'
+            )}`}
+      </p>
       {setting.on ? (
         <>
           <SettingsRow

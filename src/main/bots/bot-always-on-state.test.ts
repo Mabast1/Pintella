@@ -15,6 +15,7 @@ import {
   withIntent,
   type ProjectIntentIo
 } from './bot-project-intent'
+import { suggestFromLook } from './look-around/bot-look-around-suggest'
 import {
   beginRun,
   EMPTY_BOT_LOOK,
@@ -39,6 +40,29 @@ describe('insight rules', () => {
     const plain = { ...base, title: 'Review PR 12' }
     expect(insightRefusal(EMPTY_BOT_LOOK, plain, NOW)).toBeNull()
     expect(insightRefusal(EMPTY_BOT_LOOK, plain, NOW, true)).toBe(INSIGHT_REFUSALS.kind)
+  })
+
+  it('lists an insight only from a review; a plain look’s step stays a suggestion', () => {
+    const finding = { ...base, title: 'A bug', kind: 'finding' as const, proof: 'a.ts:1' }
+    const kindFrom = (state: BotLookState) => {
+      let current = beginRun(state, 'run', NOW)
+      const outcome = suggestFromLook(
+        {
+          botOfLook: () => 'bot',
+          update: (_id, change) => {
+            const next = change(current)
+            current = next.state
+            return next.result
+          }
+        },
+        'run',
+        finding
+      )
+      expect(outcome.ok).toBe(true)
+      return current.suggestions[0]?.kind
+    }
+    expect(kindFrom(EMPTY_BOT_LOOK)).toBeUndefined()
+    expect(kindFrom(withAlwaysOn(EMPTY_BOT_LOOK, { reviewSession: 'run' }))).toBe('finding')
   })
 
   it('keeps an insight open when a later review does not list it again', () => {

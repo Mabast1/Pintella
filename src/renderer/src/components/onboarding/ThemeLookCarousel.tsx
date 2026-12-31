@@ -9,7 +9,7 @@ import type { ThemeLook } from './onboarding-theme-looks'
 import { ThemeLookCardPreview } from './ThemeLookPreview'
 import { showsExternalLink } from '../../../../shared/branding/upstream-links'
 
-export const THEME_PLUGINS_URL = 'https://orca.dev/plugins?kind=themes'
+const THEME_PLUGINS_URL = 'https://orca.dev/plugins?kind=themes'
 
 /** False in OctoTEK: the theme directory lives on Orca's website. */
 export const SHOWS_THEME_PLUGIN_DIRECTORY = showsExternalLink(THEME_PLUGINS_URL)

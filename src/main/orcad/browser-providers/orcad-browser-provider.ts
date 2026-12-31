@@ -2,7 +2,7 @@ import { access, mkdir, open, realpath } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { homedir } from 'node:os'
 import { posix, win32 } from 'node:path'
-import type { RuntimeMobileSessionBrowserTab } from '../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
+import type { RuntimeMobileSessionBrowserTab } from '#shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import {
   setRuntimeBrowserUnavailableCause,
   type RuntimeBrowserCommandsFactory,
@@ -19,14 +19,14 @@ import {
   openWindowsBrowserInstallPark,
   watchOrcadBrowserInstallPark
 } from './orcad-browser-install-park'
-import { openServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
+import { openServeBundlePark } from '#shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import {
   isProcessAlive,
   ORCAD_BROWSER_PARK_LABEL
-} from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
-import { errorMessage } from '../../../shared/errors/error-message'
-import { ORCA_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
-import { PREVIOUS_PRODUCT_NAMES, PRODUCT_NAME } from '../../../shared/branding/product-brand'
+} from '#shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { errorMessage } from '#shared/errors/error-message'
+import { ORCA_SERVE_APPIMAGE_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { PREVIOUS_PRODUCT_NAMES, PRODUCT_NAME } from '#shared/branding/product-brand'
 
 export type OrcadBrowserProvider = {
   kind: 'electron' | 'chromium'

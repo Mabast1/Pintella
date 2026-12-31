@@ -5,7 +5,7 @@ export function makeTestBotItem(number: number, fields: Partial<BotItem> = {}): 
   return {
     uid: `uid-${number}`,
     number,
-    owner: { botId: 'bot-a', name: 'Bot builder' },
+    owner: { botId: 'bot-a', name: 'Pip' },
     title: `Item ${number}`,
     description: null,
     doneMeans: null,

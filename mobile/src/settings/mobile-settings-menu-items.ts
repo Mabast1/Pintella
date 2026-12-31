@@ -70,7 +70,7 @@ function upstreamMenuGroups({
     [
       {
         id: 'hosts',
-        label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts'),
+        label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Computers'),
         icon: MonitorSmartphone,
         onPress: () => push('/host-settings')
       }

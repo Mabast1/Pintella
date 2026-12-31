@@ -7,10 +7,28 @@ import {
   effectiveLookAround,
   patchAlwaysOn
 } from './bot-always-on'
-import { LOOK_AROUND_DEFAULTS, lookAroundSchedule } from './look-around/bot-look-around'
+import {
+  botLookAround,
+  LOOK_AROUND_DEFAULTS,
+  lookAroundSchedule,
+  patchLookAround
+} from './look-around/bot-look-around'
 import { BotSchema } from './core/bot-record-schemas'
 
 const on = { ...ALWAYS_ON_DEFAULTS, on: true, since: 1000 }
+
+describe('Look around setting', () => {
+  it('is off until someone turns it on, and a saved choice stays', () => {
+    expect(botLookAround({}).on).toBe(false)
+    const { on: _on, ...rest } = LOOK_AROUND_DEFAULTS
+    expect(botLookAround({ lookAround: { ...rest, on: true } }).on).toBe(true)
+    // Turned on now: a slot from before is never caught up.
+    expect(patchLookAround(botLookAround({}), { on: true }, 7)).toMatchObject({
+      on: true,
+      since: 7
+    })
+  })
+})
 
 describe('Always on setting', () => {
   it('leaves a bot without it exactly on its own Look around', () => {

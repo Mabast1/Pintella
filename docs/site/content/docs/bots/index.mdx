@@ -20,7 +20,7 @@ Each bot has a name, a purpose, a memory and automations, and lives in a folder 
 
 ## Create a bot
 
-1. In the sidebar's **Bots** section, select **+** (**New bot, group chat or folder**), then **New bot** → **Start from scratch**. To start from one of the 24 templates instead, pick **Browse templates**.
+1. In the sidebar's **Bots** section, select **+** (**New bot, group chat or folder**), then **New bot**. To start from one of the 24 templates instead, pick **Browse templates**.
 2. Give it a name and a picture.
 3. In the box that says _Who it is and what it does_, describe its job in a sentence. This is optional; you can also tell it in its first chat.
 4. Check the line that says where it runs: which computer, agent, model, and reasoning option. Select **Change** to pick another. A bot stays on the computer you pick.
@@ -111,9 +111,9 @@ Schedules can be hourly, daily, weekdays, weekly, cron or RRULE. The events a bo
 <Callout title="The computer has to be on">
   A bot works while the computer it lives on is awake and online. The **Keep computer awake**
   setting in Orca prevents idle sleep while agents work; on a Mac, closing the lid still sleeps it.
-  Requests from Slack, GitHub and Linear wait up to a day for the computer to come back. To keep a
-  bot reachable, run it on a [server you've paired with Orca](/docs/remote-servers) and keep that
-  server awake.
+  How long a request waits [depends on the
+  connector](/docs/bots/connectors#how-a-request-reaches-your-computer). To keep a bot reachable,
+  run it on a [server you've paired with Orca](/docs/remote-servers) and keep that server awake.
 </Callout>
 
 ## Step in
@@ -138,6 +138,8 @@ Add a connector from the bot's **Connectors** tab. Then people ask it where they
 - **GitHub:** a mention on an issue or pull request, as the bot's **How to ask** line shows.
 - **Linear:** `@Orca scout` on an issue (Linear mentions go through the Orca app), or the label `bot:scout`.
 
+In a direct message with a bot, send `!new` to start over. It does what `/clear` does in Orca: the bot forgets the conversation so far and keeps its memory. Send `!compact` to keep the chat but have the bot sum it up when it gets long. Where the app has threads, a thread is a chat of its own too.
+
 Slack needs a one-time App Configuration Token per workspace. Your workspace may also need an admin to approve the bot's app. [Connectors](/docs/bots/connectors#slack) walks through it.
 
 ## Decide who can ask
@@ -148,9 +150,10 @@ Before you add anyone, read [Security](/docs/bots/security). Consider switching 
 
 ## What runs without you asking
 
-Besides your asks and automations, a bot does two small jobs on its own. Both use your agent's plan:
+Besides your asks and automations, a bot can do these jobs on its own. They all use your agent's plan:
 
-- **Look around:** a few times a day, a bot on Claude Code or Codex reads what's waiting for you in Slack, Linear, GitHub and your projects, and lists next steps under **Suggestions**. It is read-only: it can't post or change files. By default it is scheduled every 4 hours from 8 AM to 8 PM on weekdays, and runs while Orca is running on the bot's computer. Change how often, or turn it off, under **Look around** in the bot's settings.
+- **Look around:** off until you turn it on. A few times a day, a bot on Claude Code or Codex reads what's waiting for you in Slack, Linear, GitHub and your projects, and lists next steps under **Suggestions**. It is read-only: it can't post or change files. Once on, it runs every 4 hours from 8 AM to 8 PM on weekdays unless you change that, while Orca is running on the bot's computer. Turn it on or off, or change how often, under **Look around** in the bot's settings.
+- **Always on insights:** off until you turn it on, and only for a bot on Claude Code or Codex that has a project. It reviews the project when it changes and lists what it finds under **Insights**, apart from Look around's **Suggestions**. It is read-only and starts up to 12 reviews a day by itself; **Review now** can go past that limit. While it is on, it reviews in Look around's place. If the project has no folder on the bot's computer, there is nothing to review, and Look around keeps running if it is on.
 - **Memory upkeep:** by default, after a day with new chats, a bot on Claude Code or Codex tidies its memory that night after 3 AM, when it isn't paused or busy. A run missed while the computer was asleep can catch up once it wakes. You can review the changes, and restore `MEMORY.md` with **Undo** when it's available. Switch it to once a week, or turn it off, under **Memory upkeep** in the bot's settings.
 
 ## Bring over a bot you already have

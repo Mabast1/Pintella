@@ -1,13 +1,12 @@
-import { PRODUCT_DISPLAY_NAME } from '../../shared/branding/product-brand'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
-import { BotSchema } from '../../shared/bot-types'
+import { BotSchema } from '#shared/bot-types'
 import { ConnectorAsker } from '#shared/connector-asker-contract'
 import { connectorAskerPrompt } from '#shared/connector-asker-prompt'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
-import type { ConnectorPrompt } from '../../shared/connectors/connector-cloud-contract'
+import type { ConnectorPrompt } from '#shared/connectors/connector-cloud-contract'
 import type {
   ConversationEvent,
   ConversationSnapshot
@@ -329,7 +328,7 @@ it('never rewrites a settled Telegram card on double tap, two people, or after O
   expect(h.edits('Pick a color?')).toEqual(['Pick a color?\n\n✓ Selected: Red by Maya'])
   expect(h.answer).toHaveBeenCalledTimes(2)
 
-  // 3) Card answered in the app keeps its Orca label when tapped afterwards in Telegram.
+  // 3) Card answered in Orca keeps its Orca label when tapped afterwards in Telegram.
   h.emit(DM, { kind: 'prompt', prompt: approval('p-orca', 'Edit') })
   await vi.waitFor(() => expect(h.sent('Edit summary')).toHaveLength(1))
   h.emit(DM, {
@@ -340,9 +339,7 @@ it('never rewrites a settled Telegram card on double tap, two people, or after O
   })
   await vi.waitFor(() => expect(h.edits('Edit summary')).toHaveLength(1))
   await h.tap('Edit summary')
-  expect(h.edits('Edit summary')).toEqual([
-    `Edit\n\nEdit summary\n\n✓ Allow in ${PRODUCT_DISPLAY_NAME}`
-  ])
+  expect(h.edits('Edit summary')).toEqual(['Edit\n\nEdit summary\n\n✓ Allow · Answered in Orca'])
 })
 
 const TOO_OLD = {
@@ -471,9 +468,7 @@ it('takes a typed answer only from someone who may answer the question the chat 
 
   // Its words are hidden here, so nothing typed answers it.
   ask('Which gate code?', 'orca')
-  await vi.waitFor(() =>
-    expect(h.sent(`Needs attention in ${PRODUCT_DISPLAY_NAME}.`)).toHaveLength(1)
-  )
+  await vi.waitFor(() => expect(h.sent('Needs attention in Orca.')).toHaveLength(1))
   await h.type(500001, 'Maya', '@scout_a8f29c10fe_bot good morning', 2_000)
   expect(h.answer).not.toHaveBeenCalled()
   expect(h.delivered).toEqual(['good morning'])

@@ -1,9 +1,9 @@
 // Look around: a bot reads what it can a few times a day and lists next steps under Up next.
-// The setting lives on the bot; absent means on with the defaults, so existing bots get it too.
+// The setting lives on the bot; absent means its owner never chose, which is off.
 import type { BotFailure } from '../core/bot-failure-copy'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { containsSecretLike } from '../../crash-reporting/crash-report-redaction'
+import { containsSecretLike } from '../../crash-reporting/contains-secret-like'
 import type { BotAgent } from '../../bot-types'
 import type { InsightFields } from '../bot-insight'
 import { startOfLocalDay } from '../../automations/scheduling/automation-cron-occurrence'
@@ -56,8 +56,9 @@ export const BotLookAroundSchema = lazyZodSchema(() =>
 
 export type BotLookAround = z.infer<typeof BotLookAroundSchema>
 
+/** Off until someone turns it on: every look uses the owner's plan. */
 export const LOOK_AROUND_DEFAULTS: BotLookAround = {
-  on: true,
+  on: false,
   every: 'every-4h',
   weekdaysOnly: true,
   focus: ''

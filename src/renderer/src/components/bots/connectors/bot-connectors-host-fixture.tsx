@@ -10,14 +10,11 @@ import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import { resetComposioClientForTest } from '../composio/composio-client'
 import { resetBotToolSignInsForTest } from '../tools/bot-tools-client'
 import { retryBotToolCheck } from '@/lib/bots/settings/bot-tools-revision'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { BotOwnTool, BotToolProblem } from '../../../../../shared/bot-tools'
-import type {
-  WebhookCallRow,
-  WebhookSummary
-} from '../../../../../shared/rpc-contract/webhooks-params'
-import { mascotAvatar } from '../../../../../shared/bot-avatar'
-import { errorMessage } from '../../../../../shared/errors/error-message'
+import type { Bot } from '#shared/bot-types'
+import type { BotOwnTool, BotToolProblem } from '#shared/bot-tools'
+import type { WebhookCallRow, WebhookSummary } from '#shared/rpc-contract/webhooks-params'
+import { mascotAvatar } from '#shared/bot-avatar'
+import { errorMessage } from '#shared/errors/error-message'
 import { BotConnectorsSection } from '../../settings/bots/BotConnectorsSection'
 
 export const base: Bot = {
@@ -55,7 +52,7 @@ export const empty: Bot = {
 export const slackOnly: Bot = {
   ...base,
   id: 'bot-builder',
-  name: 'Bot builder',
+  name: 'Pip',
   linearWorkspaces: [],
   github: null,
   google: false

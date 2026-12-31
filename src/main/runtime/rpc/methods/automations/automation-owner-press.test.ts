@@ -19,6 +19,11 @@ import { noClientBrowserPages } from '../../testing/no-client-browser-pages.test
 import { AUTOMATION_METHODS } from './automations'
 
 vi.mock('../../../automation-saved-card', () => ({ recordAutomationSavedCard: () => {} }))
+// Who asks in the turn has its own tests; here the colleague works for its owner.
+vi.mock('../../../../bots/turns/bot-read-for', async (original) => ({
+  ...(await original<object>()),
+  whomCallerWorksFor: async () => ({ kind: 'owner' })
+}))
 
 const CHAT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const PROJECT_CHAT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
