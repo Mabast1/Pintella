@@ -1,10 +1,9 @@
-import { PRODUCT_DISPLAY_NAME } from '../../../../shared/branding/product-brand'
-import { join } from 'node:path'
-import { readGitAdminFile } from '../../../../shared/git/metadata/git-common-directory'
-import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-types'
-import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
-import { sanitizeBranchSlug } from '../../../../shared/source-control/ai/naming/branch-name-from-work'
-import { CHECKPOINT_REFS_PREFIX } from '../../../native-chat/checkpoints/git-checkpoint-env'
+import { PRODUCT_DISPLAY_NAME } from '#shared/branding/product-brand'
+import { readGitOperationMarker } from '#shared/git/worktrees/git-worktree-ref-reader'
+import type { RemoveWorktreeResult } from '#shared/worktree/create-types'
+import { getRuntimePathBasename } from '#shared/file-access/cross-platform-path'
+import { sanitizeBranchSlug } from '#shared/source-control/ai/naming/branch-name-from-work'
+import { CHECKPOINT_REFS_PREFIX } from '../../../native-chat/checkpoints/git/git-checkpoint-env'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { resolveGitDir } from '../../source-control/resolve-git-dir'
 import { resolveUniqueBranchName } from '../checkout/branch-rename'
@@ -52,7 +51,7 @@ async function skipRebaseCopies(
 ): Promise<string> {
   const gitDir = await resolveGitDir(worktreePath, options)
   // Only the merge backend: the apply backend also logs hand-resolved commits as picks.
-  const rebasing = await readGitAdminFile(join(gitDir, 'rebase-merge', 'head-name'), options.signal)
+  const rebasing = await readGitOperationMarker(gitDir, 'rebase-merge/head-name', options.signal)
   if (!rebasing?.startsWith('refs/heads/')) {
     return head
   }

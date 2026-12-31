@@ -1,6 +1,6 @@
-import { PRODUCT_DISPLAY_NAME } from '../../../../shared/branding/product-brand'
-import { toLinuxPath } from '../../../../shared/file-access/wsl-paths'
-import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
+import { PRODUCT_DISPLAY_NAME } from '#shared/branding/product-brand'
+import { toLinuxPath } from '#shared/file-access/wsl-paths'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 
 const DRIVE_PATH = /^([A-Za-z]):[/\\]/
 

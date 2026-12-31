@@ -33,7 +33,7 @@ import {
   INSIGHT_REFUSALS,
   withAlwaysOn
 } from '../../../../../bots/bot-always-on-state'
-import { containsSecretLike } from '../../../../../../shared/crash-reporting/crash-report-redaction'
+import { containsSecretLike } from '#shared/crash-reporting/contains-secret-like'
 import { botById } from '../access/caller-bot'
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */
@@ -56,7 +56,7 @@ function reviewRunning(context: RpcContext, botId: string, caller: string): bool
 }
 
 /** What changed, in the words the chat line shows. */
-export function lookAroundChangeText(before: BotLookAround, after: BotLookAround): string {
+function lookAroundChangeText(before: BotLookAround, after: BotLookAround): string {
   if (before.on !== after.on) {
     return after.on ? 'Look around turned on' : 'Look around turned off'
   }

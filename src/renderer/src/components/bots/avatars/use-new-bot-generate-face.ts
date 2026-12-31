@@ -7,8 +7,8 @@ import { setWaitingPicture } from './avatar-generation-requests'
 import { noteBotPictureChoice } from './bot-picture-ops'
 import { useBotAvatarIntakeState, type BotAvatarIntake } from './use-bot-avatar-intake'
 import type { NewBotPicture } from './use-new-bot-picture'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { AvatarCharacter } from '../../../../../shared/avatar-generation/avatar-generation-contract'
+import type { Bot } from '#shared/bot-types'
+import type { AvatarCharacter } from '#shared/avatar-generation/avatar-generation-contract'
 
 function useNewBotGenerateFace(
   picture: NewBotPicture,

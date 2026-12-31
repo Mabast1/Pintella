@@ -44,13 +44,18 @@ function devVars(key) {
   const file = path.join(HERE, '.dev.vars')
   const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n') : []
   const kept = lines.filter((l) => l && !/^(ANTHROPIC_API_KEY|TILE_SECRET)=/.test(l))
-  const tile = (lines.find((l) => l.startsWith('TILE_SECRET=')) || '').slice(12) ||
+  const tile =
+    (lines.find((l) => l.startsWith('TILE_SECRET=')) || '').slice(12) ||
     require('crypto').randomBytes(24).toString('hex')
   // The mode option only applies to a new file: an existing one is made private first.
   if (fs.existsSync(file)) fs.chmodSync(file, 0o600)
-  fs.writeFileSync(file, [...kept, `TILE_SECRET=${tile}`, `ANTHROPIC_API_KEY=${key}`, ''].join('\n'), {
-    mode: 0o600
-  })
+  fs.writeFileSync(
+    file,
+    [...kept, `TILE_SECRET=${tile}`, `ANTHROPIC_API_KEY=${key}`, ''].join('\n'),
+    {
+      mode: 0o600
+    }
+  )
 }
 
 const children = []
@@ -133,16 +138,23 @@ const JUDGE_SCHEMA = {
 async function judge(client, turn, framesForJudge) {
   const content = []
   for (const f of framesForJudge) {
-    content.push({ type: 'text', text: `Frame at +${(f.t / 1000).toFixed(1)}s${f.caption ? `, caption: "${f.caption}"` : ''}` })
+    content.push({
+      type: 'text',
+      text: `Frame at +${(f.t / 1000).toFixed(1)}s${f.caption ? `, caption: "${f.caption}"` : ''}`
+    })
     content.push({
       type: 'image',
-      source: { type: 'base64', media_type: 'image/jpeg', data: fs.readFileSync(f.file).toString('base64') }
+      source: {
+        type: 'base64',
+        media_type: 'image/jpeg',
+        data: fs.readFileSync(f.file).toString('base64')
+      }
     })
   }
   content.push({
     type: 'text',
     text: [
-      'You are grading one turn of a live screen-share demo given by an AI colleague in a video call. The frames above are exactly what the people in the call saw (the shared screen, with the colleague\'s pink pointer and captions of what it said), in time order.',
+      "You are grading one turn of a live screen-share demo given by an AI colleague in a video call. The frames above are exactly what the people in the call saw (the shared screen, with the colleague's pink pointer and captions of what it said), in time order.",
       `The person asked: "${turn.question}"`,
       turn.goal ? `What a good presenter would get done: ${turn.goal}` : '',
       `Everything it said, in order (with seconds since the question):\n${turn.spoken.map((s) => `+${(s.t / 1000).toFixed(1)}s ${s.text}`).join('\n') || '(nothing)'}`,
@@ -207,12 +219,27 @@ async function judge(client, turn, framesForJudge) {
     })
 
   // Range-capable, so videos seek like on a real site (python's http.server can't).
-  start('node', [path.join(HERE, 'static.cjs'), '8790', path.join(HERE, '..'), '/demo-extension-e2e/jwks.json', '/demo-extension-e2e/site/suite/inner.html'])
+  start('node', [
+    path.join(HERE, 'static.cjs'),
+    '8790',
+    path.join(HERE, '..'),
+    '/demo-extension-e2e/jwks.json',
+    '/demo-extension-e2e/site/suite/inner.html'
+  ])
   start('node', [path.join(HERE, 'static.cjs'), '8791', path.join(HERE, 'site')])
   start('node', ['slow.cjs'], { cwd: HERE })
   const worker = start(
     'npx',
-    ['wrangler', 'dev', '-c', '../demo-extension-e2e/wrangler.dev.jsonc', '--port', '8787', '--persist-to', path.join(out, 'state')],
+    [
+      'wrangler',
+      'dev',
+      '-c',
+      '../demo-extension-e2e/wrangler.dev.jsonc',
+      '--port',
+      '8787',
+      '--persist-to',
+      path.join(out, 'state')
+    ],
     { cwd: path.join(HERE, '..', 'meetings'), env: { ...process.env, CI: '1' } },
     path.join(out, 'worker.log')
   )
@@ -244,7 +271,8 @@ async function judge(client, turn, framesForJudge) {
     await new Promise((r) => ctx.on('close', r))
     process.exit(0)
   }
-  const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }))
+  const sw =
+    ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }))
   const extLog = []
   sw.on('console', (m) => extLog.push({ t: now(), line: m.text() }))
 
@@ -262,8 +290,16 @@ async function judge(client, turn, framesForJudge) {
 
   const report = { stamp, scenarios: [] }
   for (const scenario of scenarios) {
-    const soul = scenario.soulFile && fs.existsSync(scenario.soulFile) ? fs.readFileSync(scenario.soulFile, 'utf8') : scenario.soul || ''
-    await api('PUT', '/account', { ownerName: scenario.owner || 'Sam', ownerEmails: ['owner@example.com'], timeZone: 'UTC', handle: 'demo' })
+    const soul =
+      scenario.soulFile && fs.existsSync(scenario.soulFile)
+        ? fs.readFileSync(scenario.soulFile, 'utf8')
+        : scenario.soul || ''
+    await api('PUT', '/account', {
+      ownerName: scenario.owner || 'Sam',
+      ownerEmails: ['owner@example.com'],
+      timeZone: 'UTC',
+      handle: 'demo'
+    })
     await api('PUT', `/colleagues/${BOT}`, {
       name: scenario.colleague || 'Mark',
       role: scenario.role || 'Customer success',
@@ -278,7 +314,14 @@ async function judge(client, turn, framesForJudge) {
     await connect.close().catch(() => {})
     const meeting = 'preview-agent-' + Math.random().toString(36).slice(2, 10)
     const shown = await api('PUT', `/${meeting}/stage/${BOT}`, {
-      scenes: [{ kind: 'browser', title: scenario.title || scenario.name, url: scenario.start.replace('$SITE', SITE), allow: scenario.allow || ['127.0.0.1:8791'] }]
+      scenes: [
+        {
+          kind: 'browser',
+          title: scenario.title || scenario.name,
+          url: scenario.start.replace('$SITE', SITE),
+          allow: scenario.allow || ['127.0.0.1:8791']
+        }
+      ]
     })
     const stage = await ctx.newPage()
     await stage.setViewportSize({ width: 1280, height: 720 })
@@ -286,7 +329,9 @@ async function judge(client, turn, framesForJudge) {
     await sleep(6000)
     const origin = new URL(scenario.start.replace('$SITE', SITE)).origin
     const demoPage = () => {
-      const pages = ctx.pages().filter((p) => p !== stage && !p.url().startsWith(W) && !p.url().startsWith('about:'))
+      const pages = ctx
+        .pages()
+        .filter((p) => p !== stage && !p.url().startsWith(W) && !p.url().startsWith('about:'))
       return pages.find((p) => p.url().startsWith(origin)) || pages[pages.length - 1]
     }
     const result = { name: scenario.name, turns: [] }
@@ -329,7 +374,10 @@ async function judge(client, turn, framesForJudge) {
       })()
       let answer
       try {
-        answer = await api('POST', `/${meeting}/stage/${BOT}/rehearse`, { question: spec.ask, fresh: index === 1 })
+        answer = await api('POST', `/${meeting}/stage/${BOT}/rehearse`, {
+          question: spec.ask,
+          fresh: index === 1
+        })
       } catch (e) {
         answer = { error: String(e) }
       }
@@ -351,9 +399,17 @@ async function judge(client, turn, framesForJudge) {
 
       // What was said, when (from captions as they appeared).
       const spoken = []
-      for (const f of frames) if (f.caption && (!spoken.length || spoken[spoken.length - 1].text !== f.caption)) spoken.push({ t: f.t, text: f.caption })
+      for (const f of frames)
+        if (f.caption && (!spoken.length || spoken[spoken.length - 1].text !== f.caption))
+          spoken.push({ t: f.t, text: f.caption })
       const logs = worker.lines.slice(workerFrom).map((l) => l.line)
-      const steps = logs.filter((l) => /\[meetings\] (browse|stage browse|voice aside|reply refused|voice stopped sharing)/.test(l)).map((l) => l.replace(/^.*?\[meetings\]/, '[meetings]').slice(0, 300))
+      const steps = logs
+        .filter((l) =>
+          /\[meetings\] (browse|stage browse|voice aside|reply refused|voice stopped sharing)/.test(
+            l
+          )
+        )
+        .map((l) => l.replace(/^.*?\[meetings\]/, '[meetings]').slice(0, 300))
       const silent = logs.filter((l) => /voice aside kept silent/.test(l))
       // Longest quiet stretch while the turn was running (no caption on screen).
       let longestQuiet = 0
@@ -374,7 +430,8 @@ async function judge(client, turn, framesForJudge) {
           zoomStart = null
         }
       }
-      if (zoomStart !== null) zoomedFor = Math.max(zoomedFor, frames[frames.length - 1].t - zoomStart)
+      if (zoomStart !== null)
+        zoomedFor = Math.max(zoomedFor, frames[frames.length - 1].t - zoomStart)
       const asides = spoken.filter((s) => ASIDE.some((re) => re.test(s.text))).map((s) => s.text)
       let pageCheck = null
       if (spec.check) {
@@ -404,7 +461,20 @@ async function judge(client, turn, framesForJudge) {
       }
       // A short film of the Stage for this turn, when ffmpeg is around.
       try {
-        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '3', '-pattern_type', 'glob', '-i', path.join(dir, 'f*.jpg'), '-vf', 'format=yuv420p', path.join(out, `${scenario.name}-${index}.mp4`)])
+        execFileSync('ffmpeg', [
+          '-loglevel',
+          'error',
+          '-y',
+          '-framerate',
+          '3',
+          '-pattern_type',
+          'glob',
+          '-i',
+          path.join(dir, 'f*.jpg'),
+          '-vf',
+          'format=yuv420p',
+          path.join(out, `${scenario.name}-${index}.mp4`)
+        ])
         turn.video = `${scenario.name}-${index}.mp4`
       } catch {}
       if (judgeClient) {
@@ -448,14 +518,33 @@ function markdown(report) {
     s.turns.forEach((t, i) => {
       const j = t.judge || {}
       lines.push(`### ${i + 1}. "${t.question}"`, '')
-      lines.push(`- Score: ${j.score ?? 'n/a'} / 10. Task done: ${j.task_done ?? 'n/a'}. Page check: ${t.pageCheck ?? 'n/a'}`)
-      lines.push(`- First words after ${t.firstWordsMs ?? '-'} ms; longest quiet ${t.longestQuietMs} ms; ended with a question: ${t.endedAsking ? 'yes' : 'no'}; zoomed for ${t.zoomedForMs} ms; whole turn ${t.ms} ms`)
-      lines.push(`- Asides heard: ${t.asides.length ? t.asides.map((a) => `"${a}"`).join('; ') : 'none'} (kept silent by the worker: ${t.silencedAsides})`)
-      for (const k of ['unseen_claims', 'reasoning_spoken', 'pointer_problems', 'view_problems', 'false_success', 'permission_seeking'])
+      lines.push(
+        `- Score: ${j.score ?? 'n/a'} / 10. Task done: ${j.task_done ?? 'n/a'}. Page check: ${t.pageCheck ?? 'n/a'}`
+      )
+      lines.push(
+        `- First words after ${t.firstWordsMs ?? '-'} ms; longest quiet ${t.longestQuietMs} ms; ended with a question: ${t.endedAsking ? 'yes' : 'no'}; zoomed for ${t.zoomedForMs} ms; whole turn ${t.ms} ms`
+      )
+      lines.push(
+        `- Asides heard: ${t.asides.length ? t.asides.map((a) => `"${a}"`).join('; ') : 'none'} (kept silent by the worker: ${t.silencedAsides})`
+      )
+      for (const k of [
+        'unseen_claims',
+        'reasoning_spoken',
+        'pointer_problems',
+        'view_problems',
+        'false_success',
+        'permission_seeking'
+      ])
         if (j[k] && j[k].length) lines.push(`- ${k.replace(/_/g, ' ')}: ${j[k].join(' | ')}`)
       if (j.summary) lines.push(`- Judge: ${j.summary}`)
       if (t.error) lines.push(`- Error: ${t.error}`)
-      lines.push('', 'Said:', '', ...t.spoken.map((x) => `> +${(x.t / 1000).toFixed(1)}s ${x.text}`), '')
+      lines.push(
+        '',
+        'Said:',
+        '',
+        ...t.spoken.map((x) => `> +${(x.t / 1000).toFixed(1)}s ${x.text}`),
+        ''
+      )
       if (t.video) lines.push(`Video: ${t.video}`, '')
     })
   }

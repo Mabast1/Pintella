@@ -132,6 +132,6 @@ function formatCommandFlagHelp(flag: string, commandPath: string[]): string {
   )
 }
 
-export function formatFlagHelp(flag: string): string {
+function formatFlagHelp(flag: string): string {
   return FLAG_HELP_TEXT[flag] ?? `--${flag}`
 }

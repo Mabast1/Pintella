@@ -61,7 +61,12 @@ const NAMES_ANY_CALLER: ReadonlySet<string> = new Set([
   'settings.update'
 ])
 
-const BOT_ITEM_READS: ReadonlySet<string> = new Set(BOT_ITEM_READ_METHOD_NAMES)
+const NAMES_CHAT_OR_TERMINAL: ReadonlySet<string> = new Set([
+  'automation.create',
+  'automation.delete',
+  'automation.update',
+  ...BOT_ITEM_READ_METHOD_NAMES
+])
 
 function namesChatCaller(method: string): boolean {
   return SESSION_EVIDENCE_METHODS.has(method) || method.startsWith('browser.')
@@ -119,9 +124,10 @@ export class OrchestrationRequestEvidence {
         orchestrationCompatibilityEvidence: this.orchestration.orchestrationCompatibilityEvidence
       }
     }
-    // An item read names its chat, or its worker's terminal, so it reaches only what that caller may.
+    // An item read names its chat, or its worker's terminal, so it reaches only what that caller may;
+    // a saved automation, so it is kept for whom that caller works.
     // A knowledge or meetings call does too: the host checks that caller works for the owner.
-    if ((BOT_ITEM_READS.has(method) || isOwnerOnlyRpcMethod(method)) && !request.remote) {
+    if ((NAMES_CHAT_OR_TERMINAL.has(method) || isOwnerOnlyRpcMethod(method)) && !request.remote) {
       const evidence = { ...this.remoteRead.orchestrationCompatibilityEvidence, ...this.chatCaller }
       return Object.keys(evidence).length > 0
         ? { orchestrationCompatibilityEvidence: evidence }

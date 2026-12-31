@@ -1,7 +1,7 @@
 import { Download, ExternalLink } from 'lucide-react'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { showsExternalLink } from '../../../../../shared/branding/upstream-links'
-import type { PluginLanguagePackRegistration } from '../../../../../shared/plugins/artifacts/plugin-language-pack-artifact'
+import { showsExternalLink } from '#shared/branding/upstream-links'
+import type { PluginLanguagePackRegistration } from '#shared/plugins/artifacts/plugin-language-pack-artifact'
 import {
   availableCatalogPacks,
   languageNames,

@@ -6,28 +6,28 @@ import {
   type NativeChatBlock,
   type NativeChatMessage,
   type NativeChatToolCallBlock
-} from '../../../../../../src/shared/native-chat/native-chat-types'
+} from '#shared/native-chat/native-chat-types'
 import {
   nativeChatToolRunClauses,
   type NativeChatToolRunClause
-} from '../../../../../../src/shared/native-chat/tools/native-chat-tool-run-sentence'
+} from '#shared/native-chat/tools/native-chat-tool-run-sentence'
 import {
   companionDiffCallId,
   withoutCompanionDiffs
-} from '../../../../../../src/shared/native-chat/tools/native-chat-companion-diff'
-import { buildEditSummaries } from '../../../../../../src/shared/native-chat/tools/native-chat-edit-cards'
-import { pairToolBlocks } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-pairs'
-import { nativeChatToolRunOutcome } from '../../../../../../src/shared/native-chat/tools/native-chat-tool-run-outcome'
-import { agentJournalToolCallLifecycle } from '../../../../../../src/shared/agent-session/journal/agent-journal-tool-call-lifecycle'
-import { normalizeBackgroundTaskState } from '../../../../../../src/shared/native-chat/input/task-lists/native-chat-background-task-row'
-import { normalizeSubagentState } from '../../../../../../src/shared/native-chat/transcript/subagents/native-chat-subagent-summary'
-import { nativeChatBotCardOf } from '../../../../../../src/shared/native-chat/bot-cards/native-chat-bot-card-kind'
-import { isNativeChatOrcaCard } from '../../../../../../src/shared/native-chat/native-chat-orca-card'
-import { isStoppedBeforeStartBlock } from '../../../../../../src/shared/native-chat/transcript/pending-sends/native-chat-stopped-before-start'
+} from '#shared/native-chat/tools/native-chat-companion-diff'
+import { buildEditSummaries } from '#shared/native-chat/tools/native-chat-edit-cards'
+import { pairToolBlocks } from '#shared/native-chat/tools/native-chat-tool-pairs'
+import { nativeChatToolRunOutcome } from '#shared/native-chat/tools/native-chat-tool-run-outcome'
+import { agentJournalToolCallLifecycle } from '#shared/agent-session/journal/agent-journal-tool-call-lifecycle'
+import { normalizeBackgroundTaskState } from '#shared/native-chat/input/task-lists/native-chat-background-task-row'
+import { normalizeSubagentState } from '#shared/native-chat/transcript/subagents/native-chat-subagent-summary'
+import { nativeChatBotCardOf } from '#shared/native-chat/bot-cards/native-chat-bot-card-kind'
+import { isNativeChatOrcaCard } from '#shared/native-chat/native-chat-orca-card'
+import { isStoppedBeforeStartBlock } from '#shared/native-chat/transcript/pending-sends/native-chat-stopped-before-start'
 import {
   nativeChatToolCategory,
   type NativeChatToolCategory
-} from '../../../../../../src/shared/native-chat/tools/native-chat-tool-icon'
+} from '#shared/native-chat/tools/native-chat-tool-icon'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 
 export type MobileNativeChatTurnSummary = {
@@ -63,19 +63,12 @@ export function mobileNativeChatOutlivesTurn(message: NativeChatMessage, shared:
   if (isNativeChatOrcaCard(message)) {
     return shared
   }
-  // An MCP app, a send stopped before it started or a reply's sources outlive for their own reason.
-  const otherReason = message.blocks.some(
+  // A send stopped before it started or a reply's sources outlive for their own reason.
+  return message.blocks.some(
     (block) =>
       isStoppedBeforeStartBlock(block) ||
-      (isToolCallBlock(block) && block.mcpApp !== undefined) ||
-      (block.type === 'text' && nativeChatBotCardOf(block)?.kind === 'knowledgeSources')
-  )
-  return (
-    otherReason ||
-    message.blocks.some(
-      (block) =>
-        (isBackgroundTaskBlock(block) || isSubagentGroupBlock(block)) && !finishedFine(block)
-    )
+      (block.type === 'text' && nativeChatBotCardOf(block)?.kind === 'knowledgeSources') ||
+      ((isBackgroundTaskBlock(block) || isSubagentGroupBlock(block)) && !finishedFine(block))
   )
 }
 

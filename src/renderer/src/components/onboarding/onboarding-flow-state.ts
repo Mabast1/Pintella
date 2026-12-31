@@ -5,11 +5,11 @@ import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import {
   ONBOARDING_FINAL_STEP,
   ONBOARDING_FLOW_VERSION
-} from '../../../../shared/onboarding/onboarding-defaults'
-import type { EventProps } from '../../../../shared/telemetry/telemetry-event-classification'
-import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
+} from '#shared/onboarding/onboarding-defaults'
+import type { EventProps } from '#shared/telemetry/telemetry-event-classification'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import type { OnboardingState } from '#shared/onboarding/onboarding-state-types'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { STEPS, type AgentSurface } from './use-onboarding-flow-types'
 import type { ThemeLookSettings } from './onboarding-theme-look-settings'
 
@@ -144,6 +144,7 @@ type SkippedOnboardingPreferenceOptions = {
   selectedAgent: TuiAgent | null
   agentSurface: AgentSurface
   settings: Pick<GlobalSettings, 'agentDefaultSurface'> | null
+  permissionUpdate: Partial<GlobalSettings>
   setTheme: (theme: GlobalSettings['theme']) => void
   applyTheme: (theme: GlobalSettings['theme']) => void
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void> | void
@@ -157,6 +158,7 @@ export async function prepareSkippedOnboardingPreferences({
   selectedAgent,
   agentSurface,
   settings,
+  permissionUpdate,
   setTheme,
   applyTheme,
   updateSettings,
@@ -176,7 +178,9 @@ export async function prepareSkippedOnboardingPreferences({
     if (currentStepId === 'agent_surface' || currentStepId === 'agent') {
       const updates: Partial<GlobalSettings> = {
         ...agentSurfaceSettingsUpdate(settings, agentSurface),
-        ...(currentStepId === 'agent' ? { defaultTuiAgent: selectedAgent ?? 'blank' } : {})
+        ...(currentStepId === 'agent'
+          ? { defaultTuiAgent: selectedAgent ?? 'blank', ...permissionUpdate }
+          : {})
       }
       if (Object.keys(updates).length > 0) {
         await updateSettings(updates)

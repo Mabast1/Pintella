@@ -2,7 +2,7 @@ import type { PreloadApi } from '../../../../../preload/api-types'
 import {
   DEFAULT_LOCAL_ORCA_PROFILE_ID,
   createDefaultLocalOrcaProfile
-} from '../../../../../shared/orca-profiles/orca-profiles'
+} from '#shared/orca-profiles/orca-profiles'
 import { noopUnsubscribe } from '../web-storage'
 import type { OctotekSyncStatus } from '../../../../../shared/octotek/octotek-sync-status'
 import type { OctotekWorkspacesStatus } from '../../../../../shared/octotek/workspaces'

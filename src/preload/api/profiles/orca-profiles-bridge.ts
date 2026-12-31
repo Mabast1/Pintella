@@ -4,23 +4,20 @@ import type { PreloadApi } from '../../api-types'
 import {
   ORCA_PROFILE_AUTH_STATUS_CHANGED_CHANNEL,
   ORCA_PROFILE_SIGN_IN_PROGRESS_CHANGED_CHANNEL
-} from '../../../shared/orca-profiles/orca-profile-channels'
+} from '#shared/orca-profiles/orca-profile-channels'
 import type {
   OrcaCloudSignInProgress,
   OrcaProfileListResult,
   SwitchOrcaProfileResult,
   TransferOrcaProfileProjectResult
-} from '../../../shared/orca-profiles/orca-profiles'
+} from '#shared/orca-profiles/orca-profiles'
 import {
   OCTOTEK_SYNC_STATUS_CHANGED_CHANNEL,
   type OctotekSyncStatus
-} from '../../../shared/octotek/octotek-sync-status'
+} from '#shared/octotek/octotek-sync-status'
 import { octotekWorkspacesBridge } from './octotek-workspaces-bridge'
 import { octotekKnowledgeBridge } from './octotek-knowledge-bridge'
-import {
-  OCTOTEK_MEETINGS_EVENT_CHANNEL,
-  type MeetingLiveEvent
-} from '../../../shared/octotek/meetings'
+import { OCTOTEK_MEETINGS_EVENT_CHANNEL, type MeetingLiveEvent } from '#shared/octotek/meetings'
 import { prepareAndInvokeAppRestart } from '../../renderer/restart/renderer-restart-wiring'
 import { awaitBeforeUnloadCheckpoint } from '../../renderer/renderer-runtime'
 
