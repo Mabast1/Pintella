@@ -1,14 +1,11 @@
 name: OctoTEK release
 
-# Nightly: merge upstream Orca into this fork's changes, build the Apple silicon app (signed with the
-# fork's own key) and the Windows x64 installer (unsigned) into one release. Each platform publishes
-# the release as soon as its own build is uploaded, so a stuck or failed Mac or Windows build never
-# holds back the other. Upstream workflows stay off here.
+# On a push to main or by hand (no nightly, on purpose): merge upstream Orca into this fork's changes,
+# build the Apple silicon app (signed with the fork's own key) and the Windows x64 installer (unsigned)
+# into one release. Each platform publishes the release as soon as its own build is uploaded, so a stuck
+# or failed Mac or Windows build never holds back the other. Upstream workflows stay off here.
 
 on:
-  schedule:
-    # 3:17 AM in Houston (09:17 UTC during CST).
-    - cron: '17 9 * * *'
   push:
     branches: [main]
   workflow_dispatch:
