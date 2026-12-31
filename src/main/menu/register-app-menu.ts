@@ -30,10 +30,6 @@ export type AppearanceMenuState = {
 
 export type AppearanceMenuKey = Exclude<keyof AppearanceMenuState, 'simpleMode'>
 
-export function getNextDefaultOnAppearanceSettingValue(current: boolean | undefined): boolean {
-  return !(current !== false)
-}
-
 type RegisterAppMenuOptions = AppMenuQuitHandlers & {
   onOpenSettings: () => void
   onOpenWorktreePalette: (window?: Electron.BaseWindow | null) => void
