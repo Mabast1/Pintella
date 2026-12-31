@@ -10,7 +10,7 @@ import type { BotShareLink } from './use-bot-share-link'
 
 const builder: Bot = {
   id: 'bot-builder',
-  name: 'Bot builder',
+  name: 'Pip',
   hostId: 'local',
   folder: 'bot-builder',
   folderWorkspaceId: 'fw-builder',
@@ -47,8 +47,8 @@ function candidate(change: Partial<BotShareCandidateSummary> = {}): BotShareCand
     totalBytes: 1,
     bot: {
       schemaVersion: 1,
-      name: 'Bot builder',
-      purpose: 'Builds and maintains Orca bots for the team.',
+      name: 'Pip',
+      purpose: 'Builds and maintains colleagues for the team.',
       agentHint: 'claude',
       skills: [{ name: 'orca' }, { name: 'website' }],
       tools: [],

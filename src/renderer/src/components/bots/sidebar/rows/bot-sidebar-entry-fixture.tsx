@@ -26,7 +26,7 @@ export const HOUR = 3_600_000
 
 const BOT: Bot = {
   id: 'builder',
-  name: 'Bot builder',
+  name: 'Pip',
   hostId: 'local',
   folder: 'builder',
   folderWorkspaceId: 'fw-builder',

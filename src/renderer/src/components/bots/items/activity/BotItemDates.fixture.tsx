@@ -108,7 +108,7 @@ export const shortSenderNarrow = defineFixture({
   width: 300,
   render: () => (
     <Spanning
-      name="Bot builder"
+      name="Pip"
       events={spanningEvents.map((event) =>
         event.id === 'q1' ? { ...event, at: day(0, 9, 0) } : event
       )}

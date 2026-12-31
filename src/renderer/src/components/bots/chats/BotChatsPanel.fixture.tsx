@@ -13,7 +13,7 @@ import { stubUsageLimitFeed } from '../../../component-fixtures/fixture-usage-li
 
 const now = Date.now()
 const min = 60_000
-const bot = { ...fixtureCos, name: 'Bot builder' }
+const bot = { ...fixtureCos, name: 'Pip' }
 
 const run = (
   key: string,

@@ -55,7 +55,7 @@ export const empty: Bot = {
 export const slackOnly: Bot = {
   ...base,
   id: 'bot-builder',
-  name: 'Bot builder',
+  name: 'Pip',
   linearWorkspaces: [],
   github: null,
   google: false

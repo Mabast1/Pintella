@@ -7,7 +7,7 @@ import { BotShareFlow } from './BotShareFlow'
 
 const bot: Bot = {
   id: 'bot-builder',
-  name: 'Bot builder',
+  name: 'Pip',
   hostId: 'local',
   folder: 'bot-builder',
   folderWorkspaceId: 'fw-builder',
@@ -63,8 +63,8 @@ function candidate(secret: boolean, files = MEMORY): BotShareCandidateSummary {
     totalBytes: 1,
     bot: {
       schemaVersion: 1,
-      name: 'Bot builder',
-      purpose: 'Builds and maintains Orca bots for the team.',
+      name: 'Pip',
+      purpose: 'Builds and maintains colleagues for the team.',
       agentHint: 'claude',
       skills: [],
       tools: [],
