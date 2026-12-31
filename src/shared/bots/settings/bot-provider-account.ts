@@ -49,14 +49,19 @@ export function isAccountProvider(agent: unknown): agent is OrderedAccountProvid
   return ORDERED_ACCOUNT_PROVIDERS.some((provider) => provider === agent)
 }
 
-/** The saved accounts a bot can run on: this host's own, as a WSL account runs only in its distro. */
+/** This host's own: a WSL account runs only in its distro. */
+export const isHostSavedAccount = (
+  account: Parameters<typeof switchDestinationBlock>[0]
+): boolean => !switchDestinationBlock(account, NO_ACCOUNTS_PAUSED)
+
+/** The saved accounts a bot can run on. */
 export function botAccountRoster(
   settings: AccountRosters,
   provider: OrderedAccountProvider
 ): readonly SavedProviderAccount[] {
   const saved: readonly SavedProviderAccount[] =
     (provider === 'claude' ? settings.claudeManagedAccounts : settings.codexManagedAccounts) ?? []
-  return saved.filter((account) => !switchDestinationBlock(account, NO_ACCOUNTS_PAUSED))
+  return saved.filter(isHostSavedAccount)
 }
 
 /** What tells a saved account apart, in settings and in the lists a host sends. */

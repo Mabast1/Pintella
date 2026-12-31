@@ -22,6 +22,7 @@ import { BOTS_PROVIDER_ACCOUNT_RUNTIME_CAPABILITY } from '#shared/bot-runtime-ca
 import type { Bot } from '#shared/bot-types'
 import {
   isAccountProvider,
+  isHostSavedAccount,
   matchBotProviderAccount,
   type AccountIdentity
 } from '#shared/bots/settings/bot-provider-account'
@@ -56,11 +57,15 @@ export function useBotAccountChoices(bot: Bot): BotAccountChoices | null {
   const enabled = provider !== null && supported && !offline && !bot.shareViewer
   const target = botTarget(bot)
   const local = target.kind === 'local'
+  // Another computer's list is read again on coming back from Settings, where Sign in leads.
+  const remoteKey = useAppStoreKey('activeView', (view) =>
+    !local && view === 'settings' ? 'settings' : ''
+  )
   const claudeKey = useAppStoreKey('settings', (settings) =>
-    local ? getClaudeAccountRosterSyncKey(settings) : ''
+    local ? getClaudeAccountRosterSyncKey(settings) : remoteKey
   )
   const codexKey = useAppStoreKey('settings', (settings) =>
-    local ? getCodexAccountRosterSyncKey(settings) : ''
+    local ? getCodexAccountRosterSyncKey(settings) : remoteKey
   )
   // Only this computer's settings say an account was signed out by a failed turn.
   const signedOutIds = useAppStoreKey('settings', (settings) =>
@@ -117,17 +122,21 @@ export function useBotAccountChoices(bot: Bot): BotAccountChoices | null {
     const saved =
       own.accountId === null
         ? null
-        : matchBotProviderAccount<AccountIdentity>(
+        : matchBotProviderAccount<AccountIdentity & { needsSignIn?: true }>(
             own,
-            provider === 'claude' ? claude.accounts.accounts : codex.accounts.accounts
+            (provider === 'claude' ? claude.accounts.accounts : codex.accounts.accounts).filter(
+              isHostSavedAccount
+            )
           )
-    // Claude lists one row for several saved copies of one account.
+    const row = choices.find(({ id }) => id === (saved?.id ?? null))
+    const savedSignedOut = saved && (saved.needsSignIn || signedOut.has(saved.id))
+    // Claude lists one row for several saved copies of one account, signed in if any copy is.
     const chosen =
-      saved === undefined
+      saved === undefined || (!row && savedSignedOut)
         ? null
-        : (choices.find(({ id }) => id === (saved?.id ?? null)) ??
-          rows.flatMap((row, index) =>
-            'identityIds' in row && saved && row.identityIds?.includes(saved.id)
+        : (row ??
+          rows.flatMap((merged, index) =>
+            'identityIds' in merged && saved && merged.identityIds?.includes(saved.id)
               ? [choices[index]]
               : []
           )[0] ??

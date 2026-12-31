@@ -182,8 +182,11 @@ export class OctotekColleagueSync {
       remote?: ColleagueSnapshot
     ) => {
       const snapshot = await this.deps.host.read(botId)
-      // A copy from an older build lacks the badge shown here: an empty hash sends it back once.
-      const stale = remote !== undefined && snapshot?.roleShown !== remote.roleShown
+      // A copy from an older build lacks the badge or account kept here: an empty hash sends it back once.
+      const stale =
+        remote !== undefined &&
+        (snapshot?.roleShown !== remote.roleShown ||
+          (remote.providerAccount === undefined && !!snapshot?.providerAccount))
       this.rerun ||= stale
       links.set(syncId, {
         botId,

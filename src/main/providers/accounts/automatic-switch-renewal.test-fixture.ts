@@ -22,6 +22,8 @@ import {
 } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import { appendFailedTurn } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-usage-limited-turn.test-fixture'
 import { RateLimitService } from '../../rate-limits/service/rate-limit-service'
+import { createBotAccountSeats } from '../../bots/accounts/bot-account-seat'
+import { moveSeatAfterLimit } from './automatic-seat-switch'
 import { switchTargetHold } from '../../runtime/agent-session/installation/switch-target-hold'
 import { usageLimitAutoContinueSwitchDeps } from '../../runtime/agent-session/installation/usage-limit-account-usage'
 import { MANAGED_ACCOUNT_LANES, switchAccountAfterLimit } from './automatic-account-switch'
@@ -37,7 +39,9 @@ export async function createRenewalRig(
   provider: 'claude' | 'codex',
   ids: readonly string[],
   selectedId: string,
-  accountCooldowns: Record<string, number>
+  accountCooldowns: Record<string, number>,
+  /** The account a colleague's chat has of its own, apart from the selected one. */
+  chosenId?: string
 ) {
   const root = mkdtempSync(join(tmpdir(), 'orca-renewal-'))
   const accounts = makeCodexAccounts(root, ids).map((account) => ({
@@ -91,7 +95,8 @@ export async function createRenewalRig(
   const lane = MANAGED_ACCOUNT_LANES[provider]
   const active = () => lane.hostId(state)!
   let attachingOn: string | undefined = 'a'
-  const launchId = () => attachingOn ?? active()
+  const current = () => (chosenId ? (seat()?.accountId ?? active()) : active())
+  const launchId = () => attachingOn ?? current()
   const codexHome = () => accounts.find((a) => a.id === launchId())!.managedHomePath
   const launchHome = () =>
     provider === 'claude'
@@ -149,6 +154,20 @@ export async function createRenewalRig(
     moves.push(active())
     return result
   }
+  const bot = { id: 'colleague', providerAccount: { provider, accountId: chosenId } }
+  const { seatOf } = createBotAccountSeats({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a seat reads only a bot's id and account.
+    store: () => ({ getBots: () => (chosenId ? [bot] : []) }) as never,
+    settings: getSettings,
+    rateLimits: () => rateLimits,
+    memberBotId: () => bot.id
+  })
+  const seat = () =>
+    seatOf({
+      provider,
+      sessionId: SESSION,
+      location: hostTestAttachParams(null).location
+    })
   const targetHold = switchTargetHold(provider, getSettings, () => rateLimits, active)
   const adapter: AutomaticSwitchAdapter = {
     provider,
@@ -157,9 +176,27 @@ export async function createRenewalRig(
     stateKey: active,
     ...managedSwitchHistory(provider, getSettings, () => rateLimits),
     targetHold,
-    ...onwardAdapterMethods(provider, getSettings),
-    switch: (request) =>
-      switchAccountAfterLimit(
+    ...onwardAdapterMethods(provider, getSettings, undefined, seatOf),
+    switch: (request) => {
+      if (chosenId) {
+        return moveSeatAfterLimit(request, {
+          lane,
+          settings: getSettings,
+          saveState: updateSettings,
+          rateLimits,
+          now,
+          launchEnv: () => ({}),
+          accountSeat: seatOf,
+          targetHold,
+          markSignedOut: async (id, at) => {
+            const key = provider === 'claude' ? 'claudeManagedAccounts' : 'codexManagedAccounts'
+            updateSettings({
+              [key]: state[key]!.map((a) => (a.id === id ? { ...a, signedOutAt: at } : a))
+            })
+          }
+        })
+      }
+      return switchAccountAfterLimit(
         { ...request, provider },
         {
           lane,
@@ -175,6 +212,7 @@ export async function createRenewalRig(
           select
         }
       )
+    }
   }
   const rig = await createQueuedMessageTestRig({
     agent: provider === 'claude' ? 'claude' : undefined,
@@ -183,18 +221,19 @@ export async function createRenewalRig(
     acquiredAccountHome: launchHome,
     accountKey: launchId,
     now,
+    hostDeps: { accountSeat: seatOf },
     usageLimitAutoContinue: {
       ...usageLimitAutoContinueSwitchDeps(getSettings, () => rateLimits, updateSettings),
-      launchAccountId: active,
+      launchAccountId: current,
       accountUsage: async () => {
-        const id = active()
+        const id = current()
         const read = () => {
           const live = readings.current[provider]
           return live?.usageMetadata?.readingAccount?.accountId === id ? live : null
         }
         return { scope: id, account: { key: id, read, refresh: () => false } }
       },
-      accountWitness: active,
+      accountWitness: current,
       isAccountSwitchingEnabled: () => enabled,
       isWorkspaceAsleep: () => false,
       subscribe: () => () => {},
@@ -224,6 +263,7 @@ export async function createRenewalRig(
     select,
     transcriptPath,
     active,
+    current,
     launchHome,
     now,
     record,

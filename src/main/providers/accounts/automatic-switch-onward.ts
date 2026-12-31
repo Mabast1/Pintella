@@ -174,9 +174,12 @@ export function onwardAdapterMethods(
       return covered && codec.effectiveCutCooldownResetAt(stop, now) > now
     },
     onwardAccount: (cutId, record, failedId) => {
-      // The seat already passed over a signed-out account; there is no selection to hop from.
-      if (record && accountSeat?.(record)) {
-        return undefined
+      const seat = record && accountSeat?.(record)
+      if (seat) {
+        // Only a refused stand-in has a next one; the chosen account itself waits for its owner.
+        return failedId !== undefined && failedId === seat.accountId && failedId !== seat.chosenId
+          ? failedId
+          : undefined
       }
       const s = settings()
       const target =

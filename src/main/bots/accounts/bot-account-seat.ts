@@ -63,7 +63,7 @@ export function createBotAccountSeats(deps: {
     if (witness === undefined) {
       witness = current
         .flatMap(({ id, providerAccount: choice }) =>
-          choice ? [JSON.stringify([id, choice.provider, choice.accountId, choice.email])] : []
+          choice ? [JSON.stringify([id, choice])] : []
         )
         .join()
       witnesses.set(current, witness)

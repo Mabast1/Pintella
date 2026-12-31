@@ -117,14 +117,14 @@ test('@golden a colleague keeps its own account through a usage limit and a remo
   test.setTimeout(240_000)
   const stubRoot = mkdtempSync(path.join(os.tmpdir(), 'orca-colleague-account-e2e-'))
   const stub = installClaudeStubForGolden(stubRoot)
-  const session = createRestartSession(testInfo)
+  const session = createRestartSession(testInfo, {
+    PATH: `${stub.binDir}${path.delimiter}${process.env.PATH ?? ''}`
+  })
   const homeOf = seedAccounts(session.userDataDir, stub.wrapperPath)
   const accountsOf = (colleague: Colleague) => chatAccounts(stub.launchLogPath, colleague)
   let app: ElectronApplication | undefined
   try {
-    const launched = await session.launch({
-      extraEnv: { PATH: `${stub.binDir}${path.delimiter}${process.env.PATH ?? ''}` }
-    })
+    const launched = await session.launch()
     app = launched.app
     const { page } = launched
     const rex = await createColleague(page, 'Rex')

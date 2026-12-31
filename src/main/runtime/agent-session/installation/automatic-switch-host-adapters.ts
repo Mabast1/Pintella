@@ -178,6 +178,8 @@ export function createHostAutomaticSwitchAdapters(
             }),
             accountSeat: deps.accountSeat,
             targetHold,
+            markSignedOut: async (id, at) =>
+              deps.hostAccountSelection(provider)?.markAccountSignedOut(id, at),
             now: Date.now
           })
         }

@@ -4420,7 +4420,7 @@
       "chooseClaudeAccountThenSend": "請在 Claude 帳戶設定中選擇或新增一個，然後重新傳送你的訊息。",
       "unconfirmed": "無法確認此訊息是否已傳送，且尚未重新傳送。",
       "claudeAccountFolderMissing": "所選 Claude 帳戶的資料夾不存在。請重新登入該帳戶或選擇其他帳戶。",
-      "colleagueAccountUnavailable": "此同事無法使用為其選擇的帳戶啟動。請開啟該同事的設定，登入該帳戶或選擇其他帳戶。",
+      "colleagueAccountUnavailable": "此同事無法使用為其選擇的帳戶啟動。請在電腦上開啟該同事的設定，登入該帳戶或選擇其他帳戶。",
       "claudeAccountSetupFailed": "無法設定所選 Claude 帳戶。請重試或選擇其他帳戶。",
       "claudeEffortInvalid": "Claude 的推理強度無效；請選擇 low、medium、high、xhigh 或 max，然後重新傳送。",
       "claudeManagedNotSignedIn": "此 Claude 帳戶尚未登入。請在 Claude 帳戶設定中重新登入。",

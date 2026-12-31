@@ -4410,7 +4410,7 @@
       "chooseClaudeAccountThenRunCommand": "Claude Hesapları ayarlarında bir hesap seçin veya ekleyin, ardından /{{command}} komutunu yeniden çalıştırın.",
       "chooseClaudeAccountThenSend": "Claude Hesapları ayarlarında bir hesap seçin veya ekleyin, ardından mesajınızı yeniden gönderin.",
       "claudeAccountFolderMissing": "Seçilen Claude hesabının klasörü bulunamıyor. O hesapta yeniden oturum açın veya başka bir hesap seçin.",
-      "colleagueAccountUnavailable": "Bu iş arkadaşı, kendisi için seçilen hesapta başlatılamadı. O hesapta oturum açmak veya başka bir hesap seçmek için iş arkadaşının ayarlarını açın.",
+      "colleagueAccountUnavailable": "Bu iş arkadaşı, kendisi için seçilen hesapta başlatılamadı. O hesapta oturum açmak veya başka bir hesap seçmek için bilgisayarınızda iş arkadaşının ayarlarını açın.",
       "claudeAccountSetupFailed": "Seçilen Claude hesabı ayarlanamadı. Yeniden deneyin veya başka bir hesap seçin.",
       "claudeEffortInvalid": "Claude'un çaba düzeyi geçersiz; low, medium, high, xhigh veya max seçip yeniden gönderin.",
       "claudeManagedNotSignedIn": "Bu Claude hesabında oturum açık değil. Claude Hesapları ayarlarından yeniden oturum açın.",

@@ -229,7 +229,7 @@ export function startFailureCopy(t: Translate) {
     colleagueAccountUnavailable: (values) =>
       t(
         'session.failure.colleagueAccountUnavailable',
-        "This colleague couldn't start on the account chosen for it. Open the colleague's settings to sign in to that account or choose another.",
+        "This colleague couldn't start on the account chosen for it. On your computer, open the colleague's settings to sign in to that account or choose another.",
         values
       ),
     claudeAccountSetupFailed: (values) =>

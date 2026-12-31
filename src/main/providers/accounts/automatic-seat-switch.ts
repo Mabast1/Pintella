@@ -29,7 +29,11 @@ import {
   type AccountSwitchSettings,
   type ManagedAccountLane
 } from './automatic-switch-reason'
-import { recordManagedSourceCooldowns } from './automatic-switch-source-recording'
+import { automaticSwitchOutMarker, countAutomaticSwitchOutMarkers } from './automatic-switch-onward'
+import {
+  recordManagedSourceCooldowns,
+  recordNoSubscriptionCooldown
+} from './automatic-switch-source-recording'
 
 type SeatSwitchDeps = Omit<
   Parameters<typeof recordManagedSourceCooldowns<AccountSwitchSettings>>[6],
@@ -40,6 +44,7 @@ type SeatSwitchDeps = Omit<
   launchEnv: () => NodeJS.ProcessEnv
   accountSeat: AccountSeatReader
   targetHold: NonNullable<AutomaticSwitchAdapter['targetHold']>
+  markSignedOut: (accountId: string, signedOutAt: number) => Promise<void>
   now: () => number
 }
 
@@ -54,6 +59,7 @@ export async function moveSeatAfterLimit(
   if (after >= now || initialSwitchStop(provider, launchEnv, false) === 'external_login') {
     return stop?.(initialSwitchStop(provider, launchEnv, after >= now))
   }
+  await markRefusedStandIns(cuts.filter(isCurrent), deps)
   const settings = await recordManagedSourceCooldowns(
     provider,
     cuts,
@@ -69,7 +75,9 @@ export async function moveSeatAfterLimit(
   const handled = readAutomaticAccountSwitchHandledCuts(settings, provider)
   const cutIdOf = (cut: AutomaticAccountSwitchCut) => automaticSwitchCutIdentity(cut.id, cut.cut)
   const pending = cuts.filter(
-    (cut) => !readHandledSwitchRoot(handled, cutIdOf(cut)).present && isCurrent(cut)
+    (cut) =>
+      (cut.onward !== undefined || !readHandledSwitchRoot(handled, cutIdOf(cut)).present) &&
+      isCurrent(cut)
   )
   const seatAccount = ({ record }: AutomaticAccountSwitchCut) => {
     const seat = record && deps.accountSeat(record)
@@ -85,7 +93,7 @@ export async function moveSeatAfterLimit(
   const trigger = pending.find(isMoved)
   if (!trigger) {
     // Without a recorded limit the account was never proven spent, so no account is ruled out.
-    const spent = pending.filter((cut) => holds(hitAccount(cut), cut))
+    const spent = pending.filter((cut) => cut.onward || holds(hitAccount(cut), cut))
     return spent.length
       ? { reasons: spent.map((cut) => ({ cut, reason: skipReason(deps, hitAccount(cut)) })) }
       : stop?.('source_unknown')
@@ -97,14 +105,60 @@ export async function moveSeatAfterLimit(
     }
     const latest = deps.settings()
     const moved = pending.filter((cut) => seatAccount(cut) === account && isMoved(cut))
-    deps.saveState(recordHandledSwitchCuts(latest, provider, moved.map(cutIdOf)))
-    const saved = deps.lane.accounts(latest)?.find(({ id }) => id === account)
-    const label =
-      saved &&
-      (getManagedAccountDisplayName(latest.managedAccountDisplayNames, provider, saved.id) ??
-        saved.email)
-    return { ...trigger, ...(label ? { movedTo: label } : {}), handled: moved }
+    const { onward } = trigger
+    const hop = onward
+      ? countAutomaticSwitchOutMarkers(
+          readAutomaticAccountSwitchHandledCuts(latest, provider),
+          cutIdOf(trigger)
+        ) + 1
+      : undefined
+    deps.saveState(
+      recordHandledSwitchCuts(
+        latest,
+        provider,
+        moved.map((cut) =>
+          cut.onward ? automaticSwitchOutMarker(cutIdOf(cut), cut.onward.accountId) : cutIdOf(cut)
+        )
+      )
+    )
+    const labelOf = (id: string | null) => {
+      const saved = deps.lane.accounts(latest)?.find((entry) => entry.id === id)
+      return (
+        saved &&
+        (getManagedAccountDisplayName(latest.managedAccountDisplayNames, provider, saved.id) ??
+          saved.email)
+      )
+    }
+    const movedTo = labelOf(account)
+    const movedFrom = onward && !onward.noSubscription ? labelOf(onward.accountId) : undefined
+    return {
+      ...trigger,
+      ...(movedTo ? { movedTo } : {}),
+      ...(movedFrom ? { movedFrom } : {}),
+      ...(hop !== undefined ? { hop } : {}),
+      handled: moved
+    }
   })
+}
+
+/** Records why a stand-in was refused, unless it signed in again since, so the seat passes over it. */
+async function markRefusedStandIns(
+  cuts: readonly AutomaticAccountSwitchCut[],
+  deps: SeatSwitchDeps
+): Promise<void> {
+  for (const { onward } of cuts) {
+    const account =
+      onward && deps.lane.accounts(deps.settings())?.find(({ id }) => id === onward.accountId)
+    if (!account || account.lastAuthenticatedAt > onward.signedOutAt) {
+      continue
+    }
+    if (onward.noSubscription) {
+      const { provider } = deps.lane
+      recordNoSubscriptionCooldown(provider, account.id, onward.signedOutAt, deps.now(), deps)
+    } else {
+      await deps.markSignedOut(account.id, onward.signedOutAt)
+    }
+  }
 }
 
 function skipReason(
