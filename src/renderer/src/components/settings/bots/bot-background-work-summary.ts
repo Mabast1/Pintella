@@ -14,7 +14,7 @@ type Translate = ReturnType<typeof useTranslate>
 export function alwaysOnSummary(bot: Bot, t: Translate): string {
   return t(
     'settings.bots.alwaysOn.summary',
-    'Reviews its project when it changes and lists findings under Insights. Up to {{count}} reviews a day on your {{agent}} plan.',
+    'Reviews its project when it changes and lists findings under Insights. Up to {{count}} automatic reviews a day on your {{agent}} plan.',
     { count: ALWAYS_ON_LIMITS.reviewsPerDay, agent: botAgentLabel(bot.agent) }
   )
 }

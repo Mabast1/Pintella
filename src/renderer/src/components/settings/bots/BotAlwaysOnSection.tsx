@@ -118,7 +118,7 @@ export function BotAlwaysOnSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.bots.alwaysOn.cost',
-            'The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, up to {{count}} a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.',
+            'The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, with up to {{count}} automatic ones a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.',
             {
               agent: botAgentLabel(bot.agent),
               count: ALWAYS_ON_LIMITS.reviewsPerDay,
