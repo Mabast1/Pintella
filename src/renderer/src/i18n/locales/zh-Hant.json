@@ -2617,7 +2617,6 @@
         "took": "耗時 {{value}} 分鐘",
         "suggestions_other": "{{count}} 項建議",
         "title": "四處檢視",
-        "onDescription": "讀取已連接的應用程式與專案，以建議後續步驟。不會發布內容或變更檔案。",
         "every": "頻率",
         "everyDescription": "每次檢視都會像一次簡短聊天一樣使用你的 {{agent}} 方案。",
         "weekdaysOnly": "僅限平日",
@@ -35092,12 +35091,6 @@
       },
       "memoryFiles_one": "{{count}} 個檔案",
       "memoryFiles_other": "{{count}} 個檔案",
-      "lookAroundShort": {
-        "every4h": "4 小時",
-        "every2h": "2 小時",
-        "twiceDaily": "每天兩次",
-        "mornings": "每天早上"
-      },
       "youAndOthers_one": "你和另外 {{count}} 人",
       "youAndOthers_other": "你和另外 {{count}} 人",
       "shareAction": "分享",
@@ -35112,11 +35105,7 @@
       "backToSettings": "返回設定",
       "project": "專案",
       "standaloneBot": "無（獨立）",
-      "secretGrantDetail": "允許此 bot 在擁有者核准的執行期間使用此專案機密。",
-      "tidyUpShort": {
-        "day": "每天",
-        "sevenDays": "每 7 天"
-      }
+      "secretGrantDetail": "允許此 bot 在擁有者核准的執行期間使用此專案機密。"
     },
     "failures": {
       "agentDisabledWithAlternatives": "這台主機的代理程式設定已關閉 bot 代理程式「{{agent}}」。這台主機可用的代理程式：{{agents}}。",

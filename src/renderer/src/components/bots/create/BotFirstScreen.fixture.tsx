@@ -8,7 +8,7 @@ import { BotFirstScreen } from './BotFirstScreen'
 
 const builder: Bot = {
   id: 'bot-builder',
-  name: 'Bot builder',
+  name: 'Pip',
   hostId: 'local',
   folder: 'bot-builder',
   folderWorkspaceId: 'fw-builder',

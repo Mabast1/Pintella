@@ -28,11 +28,27 @@ const BOT_REVIEW_FULL_SPEC: CommandSpec = {
   notes: ['Run it from an Always on quick check; the full review follows by itself.']
 }
 
-/** The commands only an Always on review runs. */
+const BOT_ALWAYS_ON_SET_SPEC: CommandSpec = {
+  path: ['bot', 'always-on', 'set'],
+  hidden: true,
+  summary: 'Turn a bot’s Always on insights on or off, or change when it may review',
+  usage:
+    'orca bot always-on set [--bot <name>] [--on|--off] [--weekdays-only|--every-day] [--hours <from>-<to>] [--json]',
+  allowedFlags: [...GLOBAL_FLAGS, 'bot', 'on', 'off', 'weekdays-only', 'every-day', 'hours'],
+  booleanFlags: ['on', 'off', 'weekdays-only', 'every-day'],
+  notes: [
+    'Run from a bot’s chat it changes that bot; the chat shows what changed.',
+    'Insights are separate from Look around’s Suggestions. Turning it on needs a Claude Code or Codex bot with a project, starts a first review, and uses the agent’s plan.',
+    '--hours takes 24-hour clock hours on the bot’s computer, such as 8-20 or 22-6.'
+  ]
+}
+
+/** The commands an Always on review runs, and the ones that change background work. */
 export const BOT_ALWAYS_ON_SPECS: CommandSpec[] = [
   BOT_BRIEF_SPEC,
   BOT_INSIGHT_CLOSE_SPEC,
   BOT_REVIEW_FULL_SPEC,
+  BOT_ALWAYS_ON_SET_SPEC,
   {
     path: ['bot', 'look-around', 'set'],
     hidden: true,
@@ -54,6 +70,7 @@ export const BOT_ALWAYS_ON_SPECS: CommandSpec[] = [
     valueFlags: ['focus'],
     notes: [
       'Run from a bot’s chat it changes that bot; the chat shows what changed.',
+      'Look around is off until someone turns it on; each look uses the agent’s plan.',
       '--focus "" clears it, so the bot looks for anything waiting on its owner.'
     ]
   }

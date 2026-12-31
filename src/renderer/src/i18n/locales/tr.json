@@ -2841,7 +2841,6 @@
         "took": "{{value}} dk sürdü",
         "suggestions_one": "{{count}} öneri",
         "suggestions_other": "{{count}} öneri",
-        "onDescription": "Sonraki adımları önermek için bağlı uygulamaları ve projeleri okur. Gönderi yayımlanmaz, dosyalar değişmez.",
         "every": "Ne sıklıkla",
         "everyDescription": "Her inceleme, kısa bir sohbet gibi {{agent}} planınızı kullanır.",
         "weekdaysOnly": "Yalnızca hafta içi",
@@ -33714,12 +33713,6 @@
         "never": "Hiçbir zaman",
         "title": "Öğeleri şu süreden sonra eskimiş say"
       },
-      "lookAroundShort": {
-        "every2h": "2 sa",
-        "every4h": "4 sa",
-        "mornings": "Sabahları",
-        "twiceDaily": "Günde iki kez"
-      },
       "memoryFiles_one": "{{count}} dosya",
       "memoryFiles_other": "{{count}} dosya",
       "shareAction": "Paylaş",
@@ -33753,11 +33746,7 @@
       "openFileFailed": "{{name}} klasörü açılamadı.",
       "accountChecking": "Kontrol ediliyor…",
       "noHome": "{{name}} botunun kişilik ve bellek dosyaları buradan açılamıyor. Bu dosyalar {{path}} konumundaki klasöründe tutulur.",
-      "unreadOffline": "{{host}} yeniden bağlandığında {{file}} açılır.",
-      "tidyUpShort": {
-        "day": "Her gün",
-        "sevenDays": "Her 7 günde bir"
-      }
+      "unreadOffline": "{{host}} yeniden bağlandığında {{file}} açılır."
     },
     "share": {
       "cancelSignIn": "Oturum açmayı iptal et",

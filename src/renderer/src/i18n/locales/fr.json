@@ -2243,7 +2243,6 @@
         "suggestions_other": "{{count}} suggestions",
         "suggestions_many": "{{count}} suggestions",
         "title": "Tour d’horizon",
-        "onDescription": "Lit les applications et projets connectés pour suggérer les prochaines étapes. Aucune publication ni modification de fichier.",
         "every": "Fréquence",
         "everyDescription": "Chaque tour utilise votre forfait {{agent}}, comme un court chat.",
         "weekdaysOnly": "Jours ouvrés uniquement",
@@ -35273,21 +35272,11 @@
       "memoryFiles_one": "{{count}} fichier",
       "memoryFiles_other": "{{count}} fichiers",
       "memoryFiles_many": "{{count}} fichiers",
-      "lookAroundShort": {
-        "every4h": "4 h",
-        "every2h": "2 h",
-        "twiceDaily": "Deux fois par jour",
-        "mornings": "Le matin"
-      },
       "youAndOthers_one": "Vous et {{count}} autre personne",
       "youAndOthers_other": "Vous et {{count}} autres personnes",
       "youAndOthers_many": "Vous et {{count}} autres personnes",
       "shareAction": "Partager",
-      "sharingOn": "Activé",
-      "tidyUpShort": {
-        "day": "Tous les jours",
-        "sevenDays": "Tous les 7 jours"
-      }
+      "sharingOn": "Activé"
     },
     "failures": {
       "lookUnfinished": "Le dernier tour d’horizon ne s’est pas terminé.",

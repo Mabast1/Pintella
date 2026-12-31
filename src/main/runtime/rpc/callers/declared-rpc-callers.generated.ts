@@ -332,6 +332,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'bots.access.redeem': CALLERS_1,
   'bots.activity': CALLERS_9,
   'bots.agentChoices': CALLERS_5,
+  'bots.alwaysOn.set': CALLERS_0,
   'bots.alwaysOn.setBrief': CALLERS_0,
   'bots.asks': CALLERS_0,
   'bots.avatar.read': CALLERS_9,

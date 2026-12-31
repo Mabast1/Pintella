@@ -2,12 +2,11 @@
 import { translate } from '@/i18n/i18n'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import type { BotTools } from '#shared/bot-tools'
-import type { BotLookAround, LookAroundEvery } from '#shared/bots/look-around/bot-look-around'
+import type { BotLookAround } from '#shared/bots/look-around/bot-look-around'
 import {
   botLookAroundLine,
   type BotSettingsLineWords
 } from '#shared/bots/settings/bot-settings-row-lines'
-import type { BotTidyUp } from '#shared/bots/soul-memory/bot-tidy-up'
 import { botToolsLine } from '#shared/bots/tools/bot-tool-labels'
 
 const none = (): string => translate('bots.settingsPage.none', 'None')
@@ -36,28 +35,6 @@ export function memoryValue(topicFiles: number | null): string | null {
         count: topicFiles + 1,
         defaultValue_one: '{{count}} file'
       })
-}
-
-const LOOK_AROUND_SHORT: Record<LookAroundEvery, () => string> = {
-  'every-4h': () => translate('bots.settingsView.lookAroundShort.every4h', '4h'),
-  'every-2h': () => translate('bots.settingsView.lookAroundShort.every2h', '2h'),
-  'twice-daily': () => translate('bots.settingsView.lookAroundShort.twiceDaily', 'Twice a day'),
-  mornings: () => translate('bots.settingsView.lookAroundShort.mornings', 'Mornings')
-}
-
-/** "4h"; null while it is off, as its switch says. */
-export function lookAroundValue(setting: BotLookAround): string | null {
-  return setting.on ? LOOK_AROUND_SHORT[setting.every]() : null
-}
-
-/** "Every day" or "Every 7 days"; null while it is off, as its switch says. */
-export function tidyUpValue(setting: BotTidyUp): string | null {
-  if (!setting.on) {
-    return null
-  }
-  return setting.every === 'night'
-    ? translate('bots.settingsView.tidyUpShort.day', 'Every day')
-    : translate('bots.settingsView.tidyUpShort.sevenDays', 'Every 7 days')
 }
 
 /** A count, or "None". */

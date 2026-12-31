@@ -1663,7 +1663,6 @@
         "took": "用时 {{value}} 分钟",
         "suggestions_other": "{{count}} 条建议",
         "title": "巡视",
-        "onDescription": "读取已连接的应用和项目以建议下一步操作。不会发布内容或更改文件。",
         "every": "频率",
         "everyDescription": "每次巡视都会像一次简短聊天一样使用你的 {{agent}} 套餐",
         "weekdaysOnly": "仅限工作日",
@@ -34349,21 +34348,11 @@
         "title": "多久后将事项标记为长期无活动"
       },
       "memoryFiles_other": "{{count}} 个文件",
-      "lookAroundShort": {
-        "every4h": "4 小时",
-        "every2h": "2 小时",
-        "twiceDaily": "每天两次",
-        "mornings": "每天早上"
-      },
       "youAndOthers_other": "你和另外 {{count}} 人",
       "shareAction": "分享",
       "sharingOn": "已开启",
       "memoryFiles_one": "{{count}} 个文件",
-      "youAndOthers_one": "你和另外 {{count}} 人",
-      "tidyUpShort": {
-        "day": "每天",
-        "sevenDays": "每 7 天"
-      }
+      "youAndOthers_one": "你和另外 {{count}} 人"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Orca 期间，事件触发已暂停",

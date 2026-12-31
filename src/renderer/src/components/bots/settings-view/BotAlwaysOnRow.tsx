@@ -1,10 +1,9 @@
-// The Always on row in a bot's settings; without a project it says so and its switch stays off.
+// The Always on row in a bot's settings; without a project its switch stays off and says why.
 import { Sparkles } from 'lucide-react'
-import { setAlwaysOn } from '@/components/bots/bot-always-on-actions'
-import { Switch } from '@/components/ui/switch'
+import { BotAlwaysOnSwitch } from '@/components/settings/bots/BotAlwaysOnSwitch'
+import { alwaysOnSummary } from '@/components/settings/bots/bot-background-work-summary'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
-import { botAlwaysOn } from '../../../../../shared/bots/bot-always-on'
 import { lookAroundSupported } from '../../../../../shared/bots/look-around/bot-look-around'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import type { BotSettingsPage } from '../../../lib/bots/settings/bot-settings-place'
@@ -20,29 +19,22 @@ export function BotAlwaysOnRow({
   open: (page: BotSettingsPage) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const setting = botAlwaysOn(bot)
   if (!lookAroundSupported(bot.agent)) {
     return null
   }
-  const title = t('settings.bots.alwaysOn.title', 'Always on')
   return (
     <SettingsInsetRow
       icon={<Sparkles />}
-      title={title}
-      value={
-        setting.on
-          ? t('settings.bots.alwaysOn.rowOn', 'On')
-          : t('settings.bots.alwaysOn.rowOff', 'Off')
-      }
+      title={t('settings.bots.alwaysOn.title', 'Always on insights')}
+      detail={alwaysOnSummary(bot, t)}
+      wrapDetail
       onOpen={() => open('look-around')}
       end={
-        <Switch
-          checked={setting.on}
+        <BotAlwaysOnSwitch
+          bot={bot}
+          update={update}
           size="compact"
           className="after:absolute after:-inset-2"
-          aria-label={title}
-          disabled={!bot.projectId && !setting.on}
-          onCheckedChange={() => void setAlwaysOn(update, !setting.on)}
         />
       }
     />

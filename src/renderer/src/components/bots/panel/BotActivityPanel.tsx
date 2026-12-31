@@ -326,7 +326,7 @@ function BotActivityTab({
   const rowName = (row: BotAutomationCardRow): string =>
     row.kind === 'look-around'
       ? reviewsProject(bot)
-        ? t('settings.bots.alwaysOn.title', 'Always on')
+        ? t('settings.bots.alwaysOn.title', 'Always on insights')
         : t('settings.bots.lookAround.title', 'Look around')
       : row.kind === 'automation' || row.kind === 'wait'
         ? row.row.automation.name

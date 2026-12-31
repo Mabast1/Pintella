@@ -9,7 +9,7 @@ const min = 60_000
 
 const bot: Bot = {
   id: 'fixture-bot',
-  name: 'Bot builder',
+  name: 'Pip',
   hostId: 'local',
   folder: 'bot-builder',
   folderWorkspaceId: 'w1',

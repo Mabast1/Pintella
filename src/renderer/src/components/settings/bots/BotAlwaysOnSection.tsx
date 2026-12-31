@@ -1,6 +1,5 @@
 // Always on in a bot's settings: the switch, the days and hours reviews may run, and Review now.
 import { useBotActivity } from '@/components/bots/work/use-bot-activity'
-import { setAlwaysOn } from '@/components/bots/bot-always-on-actions'
 import { lookNow } from '@/components/bots/automations/bot-up-next-actions'
 import { formatAutomationDateTime } from '@/components/automations/automation-page-parts'
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -27,6 +25,7 @@ import { lookAroundSupported } from '../../../../../shared/bots/look-around/bot-
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { SettingsRow, SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 import { ExpertBriefEditor, ProjectIntentEditor } from './BotAlwaysOnBrief'
+import { BotAlwaysOnSwitch } from './BotAlwaysOnSwitch'
 import { BotStandingSettings } from './BotStandingSettings'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
@@ -79,7 +78,7 @@ export function BotAlwaysOnSection({
   const change = (next: Partial<BotAlwaysOn>): void => {
     void update({ alwaysOn: next })
   }
-  const title = t('settings.bots.alwaysOn.title', 'Always on')
+  const title = t('settings.bots.alwaysOn.title', 'Always on insights')
   const bound = Boolean(bot.projectId)
   const state = upNext?.state
   const dayLabels: Record<AlwaysOnDays, string> = {
@@ -100,14 +99,7 @@ export function BotAlwaysOnSection({
               })
             : t('settings.bots.alwaysOn.offLine', 'Off')
         }
-        action={
-          <Switch
-            checked={setting.on}
-            disabled={!bound && !setting.on}
-            onCheckedChange={() => void setAlwaysOn(update, !setting.on)}
-            aria-label={title}
-          />
-        }
+        action={<BotAlwaysOnSwitch bot={bot} update={update} />}
       />
       <p className="text-xs text-muted-foreground">
         {bound
@@ -126,7 +118,7 @@ export function BotAlwaysOnSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.bots.alwaysOn.cost',
-            'The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, up to {{count}} a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.',
+            'The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, with up to {{count}} automatic ones a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.',
             {
               agent: botAgentLabel(bot.agent),
               count: ALWAYS_ON_LIMITS.reviewsPerDay,

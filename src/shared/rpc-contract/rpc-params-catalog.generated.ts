@@ -303,6 +303,7 @@ import {
   WorktreeReleaseBotHome
 } from './bots-lifecycle-params'
 import {
+  BotAlwaysOnSet,
   BotBriefSet,
   BotConnectorOffer,
   BotConnectors,
@@ -1628,6 +1629,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.access.redeem': BotAccessRedeem,
   'bots.activity': BotActivityRead,
   'bots.agentChoices': BotAgentChoices,
+  'bots.alwaysOn.set': BotAlwaysOnSet,
   'bots.alwaysOn.setBrief': BotOwnerBriefSet,
   'bots.asks': BotAsks,
   'bots.avatar.read': BotAvatarRead,

@@ -2685,7 +2685,6 @@
         "suggestions_one": "{{count}} suggestion",
         "suggestions_other": "{{count}} suggestions",
         "title": "Look around",
-        "onDescription": "Read connected apps and projects to suggest next steps. No posts or file changes.",
         "every": "How often",
         "everyDescription": "Each look uses your {{agent}} plan, like a short chat.",
         "weekdaysOnly": "Weekdays only",
@@ -2695,7 +2694,10 @@
         "lastLooked": "Last looked",
         "whileRunning": "Orca must be running on this computer.",
         "looking": "Looking…",
-        "tookUnderMinute": "took under a minute"
+        "tookUnderMinute": "took under a minute",
+        "readOnly": "It only reads: no posts or file changes.",
+        "summaryWeekdays": "Checks your apps and projects and lists next steps under Suggestions. {{every}}, weekdays. Uses your {{agent}} plan.",
+        "summary": "Checks your apps and projects and lists next steps under Suggestions. {{every}}. Uses your {{agent}} plan."
       },
       "tools": {
         "add": "Add a tool",
@@ -2858,7 +2860,9 @@
         "repeat": "Repeat",
         "after": "after",
         "runAfter": "Run after",
-        "neverAnyTime": "Not yet. The first runs after new chats."
+        "neverAnyTime": "Not yet. The first runs after new chats.",
+        "summary": "Tidies its memory every day after {{time}}, when there are new chats. Uses your {{agent}} plan.",
+        "summaryWeekly": "Tidies its memory every 7 days after {{time}}, when there are new chats. Uses your {{agent}} plan."
       },
       "notifyCouldNotFinishOnHostDescription": "An automation run or worker fails. Only phones paired to {{host}} hear of it.",
       "group": {
@@ -2918,7 +2922,8 @@
       "onlyForBot": "Only for {{name}}",
       "permissionDefaultTooltipTeamDisabled": "{{configured}} is turned off by your team, so it starts in {{mode}}.",
       "alwaysOn": {
-        "title": "Always on",
+        "title": "Always on insights",
+        "summary": "Reviews its project when it changes and lists findings under Insights. Up to {{count}} automatic reviews a day on your {{agent}} plan.",
         "save": "Save",
         "saveFailed": "Could not save.",
         "intent": "Project intent",
@@ -2936,8 +2941,9 @@
         "onLine": "{{days}}, {{from}} to {{to}}",
         "offLine": "Off",
         "description": "{{name}} reviews its project when it changes and lists what it finds under Insights: problems it can prove, plus risks, questions and ideas. It only reads. It never changes files or sends anything.",
-        "cost": "The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, up to {{count}} a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.",
+        "cost": "The first review starts when you turn this on. Reviews count toward your {{agent}} plan limits, with up to {{count}} automatic ones a day. Small changes get a quick check on a lighter model, and a full review runs when a change is large or looks important. The project’s folder must be on {{name}}’s computer.",
         "needsProject": "With a project, {{name}} reviews it as it changes. Add {{name}} to a project to turn this on. Without one, use standing instructions below.",
+        "needsProjectHint": "Assign {{name}} to a project to turn this on. No project? Ask {{name}} in chat to watch your email or apps.",
         "days": "Days",
         "hours": "Hours",
         "hoursDescription": "Reviews start only between these hours, on the clock of {{name}}’s computer.",
@@ -2950,8 +2956,6 @@
         "notYet": "Not yet. The first review takes longer while {{name}} gets to know the project.",
         "reviewing": "Reviewing…",
         "reviewNow": "Review now",
-        "rowOn": "On",
-        "rowOff": "Off",
         "lookAroundPaused": "Paused while Always on is on. {{name}} reviews its project instead, and your Look around settings come back when you turn Always on off."
       },
       "standing": {
@@ -35443,16 +35447,6 @@
       },
       "memoryFiles_one": "{{count}} file",
       "memoryFiles_other": "{{count}} files",
-      "lookAroundShort": {
-        "every4h": "4h",
-        "every2h": "2h",
-        "twiceDaily": "Twice a day",
-        "mornings": "Mornings"
-      },
-      "tidyUpShort": {
-        "day": "Every day",
-        "sevenDays": "Every 7 days"
-      },
       "youAndOthers_one": "You and {{count}} other",
       "youAndOthers_other": "You and {{count}} others",
       "shareAction": "Share",
