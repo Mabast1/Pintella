@@ -4420,6 +4420,7 @@
       "chooseClaudeAccountThenSend": "请在 Claude 账户设置中选择或添加一个，然后重新发送你的消息",
       "unconfirmed": "无法确认是否已发送，也没有重新发送",
       "claudeAccountFolderMissing": "所选 Claude 账户的文件夹不存在。请重新登录该账户或选择其他账户",
+      "colleagueAccountUnavailable": "此同事无法使用为其选择的账户启动。请打开该同事的设置，登录该账户或选择其他账户。",
       "claudeAccountSetupFailed": "无法设置所选 Claude 账户。请重试或选择其他账户",
       "claudeEffortInvalid": "Claude 的推理强度无效；请选择 low、medium、high、xhigh 或 max，然后重新发送",
       "claudeManagedNotSignedIn": "此 Claude 账户尚未登录。请在 Claude 账户设置中重新登录",

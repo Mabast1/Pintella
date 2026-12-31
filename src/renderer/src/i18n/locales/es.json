@@ -22533,6 +22533,7 @@
         "launchFolderMissing": "La carpeta en la que se ejecutaba este chat ya no existe. Restáurala para continuar este chat.",
         "historyInOtherAccount": "El historial de este chat está en otra cuenta de Claude. Vuelve a esa cuenta para continuarlo.",
         "claudeAccountFolderMissing": "Falta la carpeta de la cuenta de Claude seleccionada. Vuelve a iniciar sesión en ella o elige otra cuenta.",
+        "colleagueAccountUnavailable": "Este colega no pudo iniciarse con la cuenta elegida para él. Abre los ajustes del colega para iniciar sesión en esa cuenta o elegir otra.",
         "claudeAccountSetupFailed": "No se pudo configurar la cuenta de Claude seleccionada. Vuelve a intentarlo o elige otra cuenta.",
         "agentCommandNotRunnable": "El Comando de {{agent}} en Ajustes → Agentes debe empezar con un programa que Orca pueda encontrar. No se admiten variables, tuberías ni otra sintaxis de shell; usa el ajuste Entorno para las variables. Cámbialo o restablécelo.",
         "agentCommandFailed": "El Comando de {{agent}} en Ajustes → Agentes no inició {{agent}}: {{detail}}. Cámbialo o restablécelo.",

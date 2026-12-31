@@ -77,7 +77,7 @@ export type StructuredAgentSessionOutgrownRetirement = (
 
 type AccountReadsDeps = Pick<
   StructuredAgentSessionHostDeps,
-  'store' | 'adapter' | 'launchAccountHome' | 'usageLimitAutoContinue' | 'now'
+  'store' | 'adapter' | 'launchAccountHome' | 'accountSeat' | 'usageLimitAutoContinue' | 'now'
 >
 
 export function liveAccountPolicy(
@@ -99,7 +99,8 @@ export function liveAccountPolicy(
     return
   }
   const { provider } = record
-  if (provider !== 'claude' && provider !== 'codex') {
+  // The host's own switches never keep or replace a chat that has its own account.
+  if ((provider !== 'claude' && provider !== 'codex') || deps.accountSeat?.(record)) {
     return
   }
   const account =

@@ -9,6 +9,7 @@ import {
   type AutomaticAccountSwitchProvider,
   type AutomaticAccountSwitchSettings
 } from '#shared/settings/host-owned-settings'
+import type { AccountSeatReader } from '../../bots/accounts/bot-account-seat'
 import { AGY_HOST_SELECTION } from '../../antigravity/accounts/agy-account-selection'
 import { isUnnamedAgyLogin } from '../../antigravity/login/agy-login-key'
 import {
@@ -143,8 +144,13 @@ export function isSignedOutContinueBlockedOnHost({
 export function onwardAdapterMethods(
   provider: OrderedAccountProvider | 'antigravity',
   settings: () => AccountSwitchSettings,
-  launchAccountId?: (record: AgentSessionRecord) => string | undefined
+  launchAccountId?: (record: AgentSessionRecord) => string | undefined,
+  accountSeat?: AccountSeatReader
 ): Partial<AutomaticSwitchAdapter> {
+  const accountsOf = (s: AccountSwitchSettings) =>
+    provider === 'claude' ? s.claudeManagedAccounts : s.codexManagedAccounts
+  const authAtOf = (s: AccountSwitchSettings, id: string | null) =>
+    accountsOf(s)?.find((a) => a.id === id)?.lastAuthenticatedAt ?? 0
   const readSelected = (s: AccountSwitchSettings, record?: AgentSessionRecord) => {
     if (provider === 'antigravity') {
       const selectedId = record ? launchAccountId?.(record) : undefined
@@ -155,12 +161,7 @@ export function onwardAdapterMethods(
       }
     }
     const id = hostSelectionId(provider, s)
-    const accounts = provider === 'claude' ? s.claudeManagedAccounts : s.codexManagedAccounts
-    return {
-      id,
-      authAt: accounts?.find((a) => a.id === id)?.lastAuthenticatedAt ?? 0,
-      count: accounts?.length ?? 0
-    }
+    return { id, authAt: authAtOf(s, id), count: accountsOf(s)?.length ?? 0 }
   }
   return {
     ...(provider === 'antigravity' ? { holdsAcquire: true } : {}),
@@ -173,6 +174,10 @@ export function onwardAdapterMethods(
       return covered && codec.effectiveCutCooldownResetAt(stop, now) > now
     },
     onwardAccount: (cutId, record, failedId) => {
+      // The seat already passed over a signed-out account; there is no selection to hop from.
+      if (record && accountSeat?.(record)) {
+        return undefined
+      }
       const s = settings()
       const target =
         provider === 'antigravity'
@@ -183,6 +188,14 @@ export function onwardAdapterMethods(
     },
     isSignedOutContinueBlocked: (record, signedOutAt, failedId, cutId, cause) => {
       const s = settings()
+      const seat = accountSeat?.(record)
+      if (seat) {
+        return (
+          seat.unavailable === true ||
+          failedId === undefined ||
+          (seat.accountId === failedId && authAtOf(s, seat.accountId) <= signedOutAt)
+        )
+      }
       const { id, authAt } = readSelected(s, record)
       const normalizedFailed =
         provider === 'antigravity' && failedId !== undefined

@@ -107,6 +107,7 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   onStructuredSessionTabHidden: NonNullable<StructuredHostDeps['onSessionTabHidden']>
   structuredChatMessageOwed: NonNullable<StructuredHostDeps['queuedAgentMessageOwed']>
   assertStructuredChatAcquireAdmissible: NonNullable<StructuredHostDeps['assertNoTerminalWriter']>
+  accountSeat: NonNullable<StructuredHostDeps['accountSeat']>
   botAttentionDeliveryDeps: () => ReturnType<RuntimeBots['botAttentionDeliveryDeps']>
   readOrchestrationForPaneKey: NonNullable<StructuredAttentionDeps['readOrchestration']>
   dispatchMobileNotification: StructuredAttentionDeps['dispatch']
@@ -252,6 +253,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       queuedAgentMessageOwed: (sessionId, from) =>
         context.structuredChatMessageOwed(sessionId, from),
       assertNoTerminalWriter: (record) => context.assertStructuredChatAcquireAdmissible(record),
+      accountSeat: context.accountSeat,
       attentionDelivery: createStructuredAttentionMobileDelivery({
         isFinishSnoozed: (paneKey, news) =>
           isPhoneFinishSnoozed(context.requireStore(), paneKey, news),

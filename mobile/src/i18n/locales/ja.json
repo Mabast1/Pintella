@@ -4489,6 +4489,7 @@
       "chooseClaudeAccountThenSend": "Claude アカウントの設定で選択または追加してから、メッセージをもう一度送信してください。",
       "unconfirmed": "送信されたかどうかを確認できませんでした。再送信はしていません。",
       "claudeAccountFolderMissing": "選択した Claude アカウントのフォルダーが見つかりません。もう一度サインインするか、別のアカウントを選択してください。",
+      "colleagueAccountUnavailable": "この同僚は、選択されたアカウントで開始できませんでした。同僚の設定を開いて、そのアカウントにサインインするか、別のアカウントを選択してください。",
       "claudeAccountSetupFailed": "選択した Claude アカウントを設定できませんでした。もう一度試すか、別のアカウントを選択してください。",
       "claudeEffortInvalid": "Claude の推論レベルが無効です。low、medium、high、xhigh、max のいずれかを選択して、もう一度送信してください。",
       "claudeManagedNotSignedIn": "この Claude アカウントにサインインしていません。設定の Claude アカウントで再度サインインしてください。",

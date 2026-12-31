@@ -35,6 +35,7 @@ import {
   isAgentSessionPreSpawnError
 } from '../providers/structured-agent-session-adapter-errors'
 import { rethrowAfterAgentSessionAcquisitionCleanup } from '../termination/structured-agent-session-provider-exit-proof'
+import { accountSeatStartError, accountSeatTarget } from './structured-agent-session-account-seat'
 import { journalIdentityFor } from './structured-agent-session-attach'
 import type { AttachFlowInput } from './structured-agent-session-attach-flow'
 import { mintStructuredAgentSessionStartupAttempt } from '../startup/structured-agent-session-startup-attempt-mint'
@@ -86,7 +87,8 @@ export async function acquireOwner(
     if (input.acquireSignal?.aborted) {
       throw new AgentSessionPreSpawnError(abortSignalReason(input.acquireSignal))
     }
-    const target = input.targetAccount
+    const seat = input.targetAccount ? undefined : accountSeatTarget(input, record)
+    const target = input.targetAccount ?? seat
     if (
       target &&
       ((record.provider !== 'claude' && record.provider !== 'codex') ||
@@ -130,6 +132,9 @@ export async function acquireOwner(
       })
       // The launch's front pin served its spawn, or the launch failed: none outlives it.
       .finally(() => takeProviderRelayFrontPin({ chatKey: record.sessionId, spawnToken }))
+      .catch((error: unknown) => {
+        throw seat ? accountSeatStartError(seat, error) : error
+      })
     if (record.lease.ownerProcess === null) {
       await input.store.commitProcessIdentity({
         sessionId: record.sessionId,
@@ -232,10 +237,10 @@ export async function acquireOwner(
     return {
       record: proved,
       acquisitionGeneration: acquired.acquisitionGeneration,
-      checkSuccessor: target
+      checkSuccessor: input.targetAccount
         ? () =>
             recordSuccessor(
-              target,
+              input.targetAccount!,
               proved,
               acquired.acquisitionGeneration,
               acquired.launchAccount,

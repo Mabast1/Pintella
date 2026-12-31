@@ -23607,6 +23607,7 @@
         "launchFolderMissing": "Bu sohbetin çalıştığı klasör artık yok. Sohbete devam etmek için klasörü geri yükleyin.",
         "historyInOtherAccount": "Bu sohbetin geçmişi başka bir Claude hesabında. Devam etmek için o hesaba geri dönün.",
         "claudeAccountFolderMissing": "Seçilen Claude hesabının klasörü bulunamıyor. O hesapta yeniden oturum açın veya başka bir hesap seçin.",
+        "colleagueAccountUnavailable": "Bu iş arkadaşı, kendisi için seçilen hesapta başlatılamadı. O hesapta oturum açmak veya başka bir hesap seçmek için iş arkadaşının ayarlarını açın.",
         "claudeAccountSetupFailed": "Seçilen Claude hesabı ayarlanamadı. Yeniden deneyin veya başka bir hesap seçin.",
         "agentCommandNotRunnable": "Ayarlar → Ajanlar bölümünde {{agent}} için girilen Komut, Orca'nın bulabileceği bir programla başlamalıdır. Değişkenler, boru işleçleri (|) ve diğer kabuk sözdizimi öğeleri desteklenmez; değişkenler için Ortam ayarını kullanın. Komutu değiştirin veya sıfırlayın.",
         "agentCommandFailed": "Ayarlar → Ajanlar bölümündeki {{agent}} Komut ayarı {{agent}} uygulamasını başlatmadı: {{detail}}. Değiştirin veya sıfırlayın.",

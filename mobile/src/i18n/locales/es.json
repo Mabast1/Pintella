@@ -4612,6 +4612,7 @@
       "chooseClaudeAccountThenRunCommand": "Elige o agrega una en la configuración de Cuentas de Claude y vuelve a ejecutar /{{command}}.",
       "chooseClaudeAccountThenSend": "Elige o agrega una en la configuración de Cuentas de Claude y vuelve a enviar tu mensaje.",
       "claudeAccountFolderMissing": "Falta la carpeta de la cuenta de Claude seleccionada. Vuelve a iniciar sesión en ella o elige otra cuenta.",
+      "colleagueAccountUnavailable": "Este colega no pudo iniciarse con la cuenta elegida para él. Abre los ajustes del colega para iniciar sesión en esa cuenta o elegir otra.",
       "claudeAccountSetupFailed": "No se pudo configurar la cuenta de Claude seleccionada. Vuelve a intentarlo o elige otra cuenta.",
       "claudeEffortInvalid": "El nivel de esfuerzo de Claude no es válido; elige low, medium, high, xhigh o max y vuelve a enviar el mensaje.",
       "claudeManagedNotSignedIn": "Esta cuenta de Claude no ha iniciado sesión. Vuelve a iniciar sesión en la configuración de Cuentas de Claude.",

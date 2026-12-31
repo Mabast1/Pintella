@@ -15,6 +15,8 @@ import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { RuntimeConstructionDependencies } from '../../construction/runtime-construction-dependencies'
 import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
 import type { StructuredAgentLaunchEnvSettings } from '../../agent-session/environment/structured-agent-launch-env'
+import { seatAccountHome } from '../../agent-session/environment/seat-account-home'
+import type { AccountSeatChat, AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
 import type { StructuredAgentAccountHomeRequest } from '../../agent-session/installation/structured-agent-runtime-registration-types'
 
 type AgentSessionAccountHome = accountHome.AgentSessionAccountHome
@@ -36,6 +38,7 @@ export type StructuredAgentAccountHomesHost = {
     settings: Partial<StructuredAgentLaunchEnvSettings>
   ): Record<string, string>
   resolveWorktreePath(selector: string): Promise<string>
+  accountSeat?: AccountSeatReader
 }
 
 /** Which account home a structured chat of this host launches, reads or lists models under. */
@@ -120,8 +123,31 @@ export class StructuredAgentAccountHomes {
     if (!beforeFirstTurn && !(await metadata.launchFollowsSelection?.(launchEnv))) {
       return null
     }
+    const seat = await this.seatHome(record, purpose === 'identity' ? 'identity' : 'checked')
+    if (seat) {
+      return seat
+    }
     const read = this.resolverFor(provider, '', beforeFirstTurn ? 'catalog' : purpose)
     return (await read?.({ launchEnv, location })) ?? null
+  }
+
+  /** The home of the account a colleague's owner chose for it; null for every other chat. */
+  async seatHome(
+    chat: AccountSeatChat,
+    availability: 'checked' | 'identity' = 'checked'
+  ): Promise<AgentSessionAccountHome | null> {
+    const seat = this.host.accountSeat?.(chat)
+    if (!seat) {
+      return null
+    }
+    const settings = this.host.requireStore().getSettings()
+    return seatAccountHome(
+      seat,
+      this.host.launchEnv(seat.provider, settings),
+      settings,
+      // An unavailable account still names its home, so a running chat leaves the one it is on.
+      seat.unavailable ? 'identity' : availability
+    )
   }
 
   /** This desktop selects the real System Default for Codex now: no managed account, and the

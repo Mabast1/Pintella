@@ -104,6 +104,10 @@ export function waitingForManualContinue(
   cut: HostUsageLimitCut & SwitchReset
 ) {
   const record = deps.host.store.getRecord(id)
+  // A pick moves the host's own chats; one with its own account has nothing to follow or wait for.
+  if (record && deps.host.accountSeat?.(record)) {
+    return false
+  }
   const floor = record && deps.host.usageLimitAutoContinue?.manualSwitchAt?.(record.provider)
   return (
     floor &&

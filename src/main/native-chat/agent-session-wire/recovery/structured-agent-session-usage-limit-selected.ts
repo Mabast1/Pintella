@@ -24,9 +24,11 @@ export class SelectedAccountChats {
   private readonly pending = new Map<string, Selection>()
   constructor(private readonly context: Context) {}
   private open(provider: string) {
-    const { store } = this.context.deps.host
-    const ids = cuts.openUsageLimitChats(store)
-    return ids.filter((id) => store.getRecord(id)?.provider === provider)
+    const { store, accountSeat } = this.context.deps.host
+    return cuts.openUsageLimitChats(store).filter((id) => {
+      const record = store.getRecord(id)
+      return record?.provider === provider && !accountSeat?.(record)
+    })
   }
 
   retain(shown: ReadonlySet<string>) {
@@ -129,10 +131,12 @@ export class SelectedAccountChats {
   /** A restart drops a pick's request, and a chat closed at the pick never had one. */
   followsPick(id: string, cut: chain.HostUsageLimitCut): boolean {
     const { deps, holds } = this.context
-    const { store, usageLimitAutoContinue: auto } = deps.host
-    const provider = store.getRecord(id)?.provider
+    const { store, accountSeat, usageLimitAutoContinue: auto } = deps.host
+    const record = store.getRecord(id)
+    const provider = record?.provider
     return (
       provider !== undefined &&
+      !accountSeat?.(record!) &&
       auto?.followsPickedAccount?.(provider) === true &&
       this.row(id, cut, provider, auto.manualSwitchAt?.(provider) ?? 0)?.eligible === true &&
       holds.readsRoom(id, deps.now())

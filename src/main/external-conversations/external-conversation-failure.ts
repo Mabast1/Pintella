@@ -31,6 +31,7 @@ const CATEGORY_OF: Partial<Record<AgentSessionFailureKind, ConnectorFailureCateg
   runtimeNotInstalled: 'not_set_up',
   agentCommandNotRunnable: 'not_set_up',
   claudeAccountFolderMissing: 'not_set_up',
+  colleagueAccountUnavailable: 'not_set_up',
   claudeAccountSetupFailed: 'not_set_up',
   launchFolderMissing: 'folder_missing'
 }

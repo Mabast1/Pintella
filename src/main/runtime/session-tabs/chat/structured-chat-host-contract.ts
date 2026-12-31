@@ -1,4 +1,5 @@
 import type { StructuredAgentId } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import type { BotAccountSeats } from '../../../bots/accounts/bot-account-seat'
 import type { AgentModelCatalogService } from '../../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
 import type { AgentUsageLimits } from '../../agent-session/agent-usage-limits-contract'
 import type { StructuredAgentLaunchEnvSettings } from '../../agent-session/environment/structured-agent-launch-env'
@@ -27,6 +28,8 @@ import type { StructuredSessionLocations } from './structured-session-locations'
 export type StructuredChatHost = {
   readonly structuredSessionLocations: StructuredSessionLocations
   readonly structuredAccountHomes: StructuredAgentAccountHomes
+  /** The account each colleague's chats run on, where its owner chose one. */
+  readonly accountSeats: BotAccountSeats
   readonly cliWriterGuard: StructuredSessionCliWriterGuard
 
   /** Apply the host-owning desktop's account overlay to configured agent environment. */

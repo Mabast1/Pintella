@@ -17,6 +17,7 @@ import type {
   AutomaticSwitchStop,
   AutomaticSwitchProvider
 } from '../../../providers/accounts/automatic-switch-adapter'
+import type { AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
 import { createAutomaticSwitchNoteWriter } from '../structured-agent-session-orca-note'
 import {
   createAccountSwitchVerdicts,
@@ -34,17 +35,28 @@ import {
  *  adapter, so their cuts are decided together and one limit can't rotate past another's choice. */
 function switchBatches(
   adapters: ReadonlyMap<AutomaticSwitchProvider, AutomaticSwitchAdapter>,
-  cuts: ReadonlyMap<AutomaticSwitchProvider, readonly AutomaticAccountSwitchCut[]>
+  cuts: ReadonlyMap<AutomaticSwitchProvider, readonly AutomaticAccountSwitchCut[]>,
+  accountSeat: AccountSeatReader | undefined
 ) {
   const batches = new Map<AutomaticSwitchAdapter, AutomaticAccountSwitchCut[]>()
   for (const [key, adapter] of adapters) {
     batches.set(adapter, [...(batches.get(adapter) ?? []), ...(cuts.get(key) ?? [])])
   }
-  return [...batches].map(([adapter, list]) => ({
-    provider: adapter.provider,
-    adapter,
-    cuts: list
-  }))
+  // A colleague with its own account moves alone: its limit says nothing of the host's account.
+  return [...batches].flatMap(([adapter, list]) => {
+    const { provider } = adapter
+    const groups = Map.groupBy(
+      list,
+      ({ record }) => (record && accountSeat?.(record)?.botId) ?? null
+    )
+    return [null, ...[...groups.keys()].filter((botId) => botId !== null)].map((botId) => ({
+      provider,
+      adapter,
+      seated: botId !== null,
+      key: botId === null ? provider : `${provider}:${botId}`,
+      cuts: groups.get(botId) ?? []
+    }))
+  })
 }
 
 export function createAccountSwitchController(
@@ -53,17 +65,14 @@ export function createAccountSwitchController(
   readLoadedCut: (id: string) => Promise<HostUsageLimitCut | null>,
   reobserveTurnEnd: (id: string) => void | Promise<void>
 ) {
-  const { store, usageLimitAutoContinue: auto, logger, journalDatabase } = context.deps
+  const { store, usageLimitAutoContinue: auto, logger, journalDatabase, accountSeat } = context.deps
   const warn = (error: unknown) =>
     logger.warn('automatic account switch failed', { scope: 'usage-limit-continue', error })
   // Skip re-probing unchanged cuts across 10s sweeps until state changes or backoff elapses.
   const UNCHANGED_SKIP_MS = 300_000
   const FAILURE_SKIP_MS = 60_000
   type Report = ReturnType<AutomaticSwitchLimitReachedDeduper['batch']>
-  const skipped = new Map<
-    AutomaticSwitchProvider,
-    { stamp: string; until: number; report: Report }
-  >()
+  const skipped = new Map<string, { stamp: string; until: number; report: Report }>()
   const limits = new AutomaticSwitchLimitReachedDeduper()
   const verdicts = createAccountSwitchVerdicts(context, reobserveTurnEnd, warn, readLoadedCut)
   const notes = createAutomaticSwitchNoteWriter(host, (id) => isUsageLimitChatOpen(store, id), warn)
@@ -173,7 +182,11 @@ export function createAccountSwitchController(
         const deferredKeys = new Set<string>()
         const processedKeys = new Set<string>()
         let movedAny = false
-        for (const { provider, adapter, cuts: batch } of switchBatches(adapters, cuts)) {
+        for (const { provider, adapter, key, seated, cuts: batch } of switchBatches(
+          adapters,
+          cuts,
+          accountSeat
+        )) {
           const currentAfter = adapter.after()
           const candidates = batch.filter((candidate) => {
             const current = candidate.cut.turnEndedAt > currentAfter && check(candidate)
@@ -185,15 +198,15 @@ export function createAccountSwitchController(
               spentHost?.(candidate.id, candidate.cut) &&
               attributionCurrent(candidate.id)
             ) {
-              const selected = adapter.terminal?.hostAccount()
+              const account = () => (seated ? undefined : adapter.terminal?.hostAccount())
+              const selected = account()
               candidate.spentHost = () =>
-                adapter.terminal?.hostAccount() === selected &&
-                spentHost(candidate.id, candidate.cut)
+                account() === selected && spentHost(candidate.id, candidate.cut)
             }
             return current === true
           })
           if (!candidates.length || !active()) {
-            skipped.delete(provider)
+            skipped.delete(key)
             continue
           }
           const candidateKeys = candidates.map((c) => switchVerdictCutKey(c.id, c.cut))
@@ -231,7 +244,7 @@ export function createAccountSwitchController(
             )
             movedAny ||= changed
           }
-          const prior = skipped.get(provider)
+          const prior = skipped.get(key)
           if (prior && prior.stamp === stamp && now < prior.until) {
             record(candidates, prior.report)
             continue
@@ -269,7 +282,7 @@ export function createAccountSwitchController(
               }
             })
           if (!adapter.idle()) {
-            candidateKeys.forEach((key) => deferredKeys.add(key))
+            candidateKeys.forEach((cutKey) => deferredKeys.add(cutKey))
             continue
           }
           let stopped: AutomaticSwitchStop | undefined
@@ -304,14 +317,14 @@ export function createAccountSwitchController(
               ? await notes.writeResult(result, adapter.label, canNote)
               : true
           if (moved) {
-            skipped.delete(provider)
+            skipped.delete(key)
             record(candidates, report, moved)
             if (active()) {
               await notes.writeResult(moved, adapter.label, canNote)
             }
           } else {
             if (wroteReasons && adapter.idle() && (failed || adapter.after() === currentAfter)) {
-              skipped.set(provider, {
+              skipped.set(key, {
                 report,
                 stamp,
                 until: now + (failed ? FAILURE_SKIP_MS : UNCHANGED_SKIP_MS)

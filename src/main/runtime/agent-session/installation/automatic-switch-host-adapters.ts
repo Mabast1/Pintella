@@ -18,10 +18,12 @@ import type {
   AccountSwitchSettings,
   AccountSwitchStatePatch
 } from '../../../providers/accounts/automatic-account-switch'
-import type {
-  AutomaticSwitchAdapter,
-  AutomaticSwitchProvider
+import {
+  MANAGED_ACCOUNT_LANES,
+  type AutomaticSwitchAdapter,
+  type AutomaticSwitchProvider
 } from '../../../providers/accounts/automatic-switch-adapter'
+import type { AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
 import { onwardAdapterMethods } from '../../../providers/accounts/automatic-switch-onward'
 import { createOtherSavedAccountCheck } from '../../../providers/accounts/other-saved-account'
 import type { AntigravityAccountSelectResult } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
@@ -53,6 +55,7 @@ export type HostAutomaticSwitchAdapterDeps = {
   isAgyHostReady?: () => Promise<boolean>
   stateKey: (provider: AutomaticAccountSwitchProvider, now: number, extra?: string) => string
   launchAccountId?: (record: AgentSessionRecord) => string | undefined
+  accountSeat?: AccountSeatReader
   hostAccountSelection: (
     provider: OrderedAccountProvider
   ) => ReturnType<RuntimeAccountController['hostAccountSelection']>
@@ -140,7 +143,7 @@ export function createHostAutomaticSwitchAdapters(
       idle: () => deps.hostAccountSelection(provider)?.accountMutationIdle() ?? true,
       stateKey: (now) => deps.stateKey(provider, now),
       hasOtherAccount: () => otherSavedAccount(deps.settings()),
-      ...onwardAdapterMethods(provider, deps.settings),
+      ...onwardAdapterMethods(provider, deps.settings, undefined, deps.accountSeat),
       ...(terminal ? { terminal } : {}),
       ...(provider === 'codex'
         ? {
@@ -159,6 +162,25 @@ export function createHostAutomaticSwitchAdapters(
           }
         : {}),
       switch: async (input) => {
+        const [first] = input.cuts
+        if (first?.record && deps.accountSeat?.(first.record)) {
+          const { moveSeatAfterLimit } =
+            await import('../../../providers/accounts/automatic-seat-switch')
+          return moveSeatAfterLimit(input, {
+            lane: MANAGED_ACCOUNT_LANES[provider],
+            settings,
+            saveState: (patch) => deps.requireStore().updateSettings?.(patch),
+            rateLimits: usageRateLimits(),
+            hasRecoveredAfter: deps.hasRecoveredAfter?.bind(null, provider),
+            launchEnv: () => ({
+              ...process.env,
+              ...deps.structuredAgentLaunchEnv(provider, settings())
+            }),
+            accountSeat: deps.accountSeat,
+            targetHold,
+            now: Date.now
+          })
+        }
         if (inFlightSwitch) {
           const wait = await withTimeoutResult(inFlightSwitch, 15_000)
           return input.stop?.(wait.ok ? 'waiting' : 'timeout')
@@ -175,7 +197,7 @@ export function createHostAutomaticSwitchAdapters(
         try {
           const store = deps.requireStore()
           const [
-            { MANAGED_ACCOUNT_LANES, switchAccountAfterLimit },
+            { switchAccountAfterLimit },
             { structuredSessionRecoveryOptions }
           ] = await Promise.all([
             import('../../../providers/accounts/automatic-account-switch'),

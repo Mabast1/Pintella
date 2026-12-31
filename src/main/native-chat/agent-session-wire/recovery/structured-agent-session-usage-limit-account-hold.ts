@@ -8,6 +8,8 @@ import {
   demandReadingSpentUntil,
   type AccountQuotaDemand
 } from '../../../../shared/agent-accounts/next-account-in-order'
+import type { AccountSeat } from '../../../bots/accounts/bot-account-seat'
+import type { AutomaticSwitchAdapter } from '../../../providers/accounts/automatic-switch-adapter'
 import { withoutResetWindows } from '#shared/agent-usage/rate-limits/without-reset-windows'
 import { STALE_THRESHOLD_MS } from '../../../rate-limits/service/service-types'
 import type { NativeChatUsageLimitCut } from '../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
@@ -58,8 +60,16 @@ import type {
 } from './structured-agent-session-usage-limit-account-types'
 type AttributionHost = Pick<
   StructuredAgentSessionHostDeps,
-  'launchAccountHome' | 'usageLimitAutoContinue'
+  'launchAccountHome' | 'accountSeat' | 'usageLimitAutoContinue'
 > & { store: Pick<AgentSessionRecordStore, 'getRecord'> }
+
+/** A seat waits on its own account's limit, not on the one the host has selected. */
+function seatTargetHold(
+  hold: AutomaticSwitchAdapter['targetHold'],
+  seat: AccountSeat | undefined
+): AutomaticSwitchAdapter['targetHold'] {
+  return hold && seat ? (_account, group, now) => hold(seat.accountId, group, now) : hold
+}
 
 export class UsageLimitAccountHolds {
   private readonly holds = new Map<string, UsageLimitAccountHold>()
@@ -104,6 +114,7 @@ export class UsageLimitAccountHolds {
     )
     const auto = host.usageLimitAutoContinue
     this.auto = auto
+    const seat = record ? host.accountSeat?.(record) : undefined
     const adapter = record && auto?.automaticSwitchAdapters?.get(record.provider)
     const binding = {
       witness: record ? auto?.accountWitness?.(record.provider) : undefined,
@@ -130,8 +141,8 @@ export class UsageLimitAccountHolds {
     try {
       // WSL readings never reach this host, so a WSL launch keeps the cut's own reset.
       if (record && record.location.wslDistro === null) {
-        // Off WSL a launch home follows only the provider's selection, never the chat.
-        const target = JSON.stringify([binding.witness, record.provider])
+        // Off WSL a launch home follows the provider's selection or the chat's seat, never the chat.
+        const target = JSON.stringify([binding.witness, record.provider, seat ?? null])
         const launch =
           this.launchHomes.get(target) ??
           Promise.resolve(host.launchAccountHome?.(record)).then((h) => h ?? null)
@@ -195,7 +206,7 @@ export class UsageLimitAccountHolds {
       savedMove,
       selected,
       group: demand ?? group,
-      targetHold: scope?.nonSubscription ? undefined : adapter?.targetHold,
+      targetHold: scope?.nonSubscription ? undefined : seatTargetHold(adapter?.targetHold, seat),
       label: (account) => (record ? auto?.accountLabel?.(record.provider, account) : undefined)
     })
     this.relaunched.note(id, cut, relaunchedOn, hit.launchFence, now, limited.turnEndedAt)

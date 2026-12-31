@@ -52,6 +52,7 @@ const TYPED_START_REFUSALS = [
   'launchFolderMissing',
   'historyInOtherAccount',
   'claudeAccountFolderMissing',
+  'colleagueAccountUnavailable',
   'claudeAccountSetupFailed',
   'codexSystemHomeMissing',
   'agentCommandNotRunnable',

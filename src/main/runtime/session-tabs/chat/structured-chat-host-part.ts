@@ -1,6 +1,8 @@
 import type { AccountMove } from '../../../native-chat/agent-session-wire/host/structured-agent-session-account-move-transition'
 import type { StructuredAgentId } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { createBotAccountSeats } from '../../../bots/accounts/bot-account-seat'
+import { loadedBotGroupMemberBotId } from '../../../bots/groups/bot-group-runtime-registry'
 import type { AgentModelCatalogService } from '../../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
 import type { StructuredAgentCliSourceRoute } from '../../../native-chat/conversation-adoption/structured-agent-cli-source'
 import {
@@ -23,6 +25,13 @@ import { StructuredSessionLocations } from './structured-session-locations'
 import { StructuredSessionResumeCheck } from './structured-session-resume-check'
 
 export class StructuredChatHostPart implements StructuredChatHost {
+  readonly accountSeats = createBotAccountSeats({
+    store: () => this.deps.host.store,
+    settings: () => this.deps.host.requireStore().getSettings(),
+    rateLimits: () => this.deps.host.accounts.usageRateLimits(),
+    memberBotId: (sessionId) => loadedBotGroupMemberBotId(this.deps.host.key, sessionId)
+  })
+
   readonly structuredSessionLocations = new StructuredSessionLocations({
     getStore: () => this.deps.host.store,
     requireStore: () => this.deps.host.requireStore(),
@@ -35,7 +44,8 @@ export class StructuredChatHostPart implements StructuredChatHost {
     getCodexLaunchHomeReader: () => this.deps.host.inputs.resolveCodexStructuredLaunchHome,
     requireStore: () => this.deps.host.requireStore(),
     launchEnv: (agent, settings) => this.structuredAgentLaunchEnv(agent, settings),
-    resolveWorktreePath: (selector) => this.worktreePathOf(selector)
+    resolveWorktreePath: (selector) => this.worktreePathOf(selector),
+    accountSeat: this.accountSeats.seatOf
   })
 
   readonly cliWriterGuard = new StructuredSessionCliWriterGuard({
@@ -188,6 +198,7 @@ export class StructuredChatHostPart implements StructuredChatHost {
 
   private hostOwner(): Parameters<typeof startStructuredChatHost>[1] {
     return {
+      accountSeats: this.accountSeats,
       cliWriterGuard: this.cliWriterGuard,
       structuredAccountHomes: this.structuredAccountHomes,
       selectedCodexHomeForChat: this.selectedCodexHomeForChat,

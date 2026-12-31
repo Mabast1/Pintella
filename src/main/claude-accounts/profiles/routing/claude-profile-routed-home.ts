@@ -1,4 +1,5 @@
 import { lstat } from 'node:fs/promises'
+import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
 import type { ClaudeProfileRouter } from './claude-profile-router'
 import {
   claudeStateFileAsync,
@@ -7,18 +8,23 @@ import {
 } from '../../sign-in/claude-account-folder'
 import { claudeProfileMissing } from './claude-profile-launch-errors'
 
+type AccountHomeRouter = Pick<ClaudeProfileRouter, 'savedAccount' | 'userConfigDir' | 'userHome'>
+
 /** `routedHome` without blocking main: chat reads run once per options read and send. */
 export async function claudeRoutedHomeAsync(
-  router: Pick<
-    ClaudeProfileRouter,
-    'selectedProfile' | 'savedAccount' | 'userConfigDir' | 'userHome'
-  >,
+  router: AccountHomeRouter & Pick<ClaudeProfileRouter, 'selectedProfile'>,
   availability: 'checked' | 'identity' = 'checked'
 ): Promise<string | null> {
   const profile = router.selectedProfile()
-  if (!profile) {
-    return null
-  }
+  return profile ? claudeAccountHomeAsync(router, profile, availability) : null
+}
+
+/** The folder one saved account launches in; null where System default already runs its login. */
+export async function claudeAccountHomeAsync(
+  router: AccountHomeRouter,
+  profile: Pick<ClaudeProfileDescriptor, 'accountId' | 'home'>,
+  availability: 'checked' | 'identity' = 'checked'
+): Promise<string | null> {
   const login = (configDir: string | undefined) =>
     claudeStateFileAsync(configDir, router.userHome).then(readClaudeFolderLoginAsync)
   if (!(await login(profile.home))) {
