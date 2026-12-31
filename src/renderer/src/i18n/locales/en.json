@@ -26257,6 +26257,9 @@
         "sheet": "sheet {{pages}}",
         "sheets": "sheets {{pages}}",
         "passageCount": "{{count}} passages used"
+      },
+      "setup": {
+        "chooseAccount": "Choose account"
       }
     },
     "tab": {
@@ -35455,7 +35458,13 @@
       "project": "Project",
       "standaloneBot": "None (standalone)",
       "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
-      "alwaysOnAndLookAround": "Always on and Look around"
+      "alwaysOnAndLookAround": "Always on and Look around",
+      "account": "Account",
+      "accountFollow": "Follow this computer",
+      "accountFollowHost": "Follow {{host}}",
+      "accountFollowDetail": "Uses the active account, now {{account}}",
+      "accountMissing": "Not signed in here. {{name}} waits until you sign in or choose another account.",
+      "accountFoot": "Applies from the next message in each chat. At a usage limit, {{name}} follows “Switch accounts automatically” and returns to this account after the reset."
     },
     "items": {
       "activity": {

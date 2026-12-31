@@ -119,13 +119,18 @@ export function liveAccountPolicy(
 }
 
 function childAccountReads(deps: AccountReadsDeps, sessionId: string) {
+  // A colleague's own account that is removed or signed out ends its agent, as a lost sign-in does.
+  const seatRetired = () => {
+    const record = deps.store.getRecord(sessionId)
+    return record !== null && deps.accountSeat?.(record)?.unavailable === true
+  }
   return {
     launchAccountHome: async () => {
       const record = deps.store.getRecord(sessionId)
       return record ? ((await deps.launchAccountHome?.(record, 'identity')) ?? null) : null
     },
     launchAccountKey: () => deps.adapter.launchAccountKey?.(sessionId) ?? null,
-    launchAuthRetired: () => deps.adapter.launchAuthRetired?.(sessionId) === true,
+    launchAuthRetired: () => deps.adapter.launchAuthRetired?.(sessionId) === true || seatRetired(),
     launchAuthSwitched: () => deps.adapter.launchAuthSwitched?.(sessionId) === true
   }
 }

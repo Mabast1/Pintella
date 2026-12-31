@@ -24664,6 +24664,9 @@
       "movedProjectChat": {
         "text": "此项目已移到 {{distro}} 主机，因此新聊天会在那里开始",
         "open": "在那里新建聊天"
+      },
+      "setup": {
+        "chooseAccount": "选择账户"
       }
     },
     "tab": {
@@ -34355,7 +34358,13 @@
       "shareAction": "分享",
       "sharingOn": "已开启",
       "memoryFiles_one": "{{count}} 个文件",
-      "youAndOthers_one": "你和另外 {{count}} 人"
+      "youAndOthers_one": "你和另外 {{count}} 人",
+      "account": "账户",
+      "accountFollow": "跟随此电脑",
+      "accountFollowHost": "跟随 {{host}}",
+      "accountFollowDetail": "使用当前活动账户，现为 {{account}}",
+      "accountMissing": "此处未登录。在你登录或选择其他账户之前，{{name}} 会等待。",
+      "accountFoot": "从每个聊天的下一条消息起生效。达到用量上限时，{{name}} 遵循“自动切换账户”，并在重置后回到此账户。"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Orca 期间，事件触发已暂停",

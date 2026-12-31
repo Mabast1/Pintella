@@ -37,6 +37,9 @@ import {
   readAgentSessionFailureFact,
   type AgentSessionFailureFact
 } from '../../../../../../shared/agent-session/failures/agent-session-failure'
+import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
+import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useTranslate } from '../../../../i18n/use-translate'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
 
@@ -141,7 +144,10 @@ export function useNativeChatStructuredPaneNotices({
     startFailures.some((fact) => fact.kind === 'notSignedIn') ||
     (latestSubmission?.dispatchState === 'rejected' &&
       readAgentSessionFailureFact(latestSubmission.rejection)?.kind === 'notSignedIn')
-  const setup = useNativeChatHostSetup({
+  const bots = useBots(useBotsEnabled())
+  const { id: colleagueId, hostId: colleagueHostId } =
+    findBotByWorkspace(bots, ownerWorktreeId, getRuntimeTargetHostId(props.target)) ?? {}
+  const hostSetup = useNativeChatHostSetup({
     ...props,
     worktreeId: ownerWorktreeId,
     account,
@@ -151,6 +157,13 @@ export function useNativeChatStructuredPaneNotices({
     journalItems: controller.journalItems,
     onRechecked
   })
+  const setup = useMemo(
+    () =>
+      colleagueId && colleagueHostId
+        ? { ...hostSetup, colleague: { id: colleagueId, hostId: colleagueHostId } }
+        : hostSetup,
+    [hostSetup, colleagueId, colleagueHostId]
+  )
   const availability = useNativeChatAvailabilityNotice({
     // While Install or the sign-in strip shows, it already says what is missing and offers the fix.
     unavailable: installing || install.signIn ? null : unavailable,

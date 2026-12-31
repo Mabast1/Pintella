@@ -11,7 +11,6 @@ import {
   type OrderedAccountProvider
 } from '#shared/agent-accounts/provider-account-order'
 import { switchDestinationBlock } from '#shared/agent-accounts/switch-destination'
-import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
 import type { Bot } from '#shared/bot-types'
 import { createBotLookupIndex } from '#shared/bots/core/bot-lookup-index'
 import {
@@ -22,6 +21,7 @@ import {
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { isAutomaticSwitchingOn } from '#shared/settings/automatic-account-switching'
 import { readPausedAccountIds } from '#shared/settings/paused-accounts'
+import type { AccountSeatChat, AccountSeatReader } from '../../providers/accounts/account-seat'
 import type { AccountSwitchSettings } from '../../providers/accounts/automatic-account-switch'
 import {
   latestAccountReading,
@@ -30,26 +30,6 @@ import {
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
 import { switchTargetHold } from '../../runtime/agent-session/installation/switch-target-hold'
 import { botOwnerOf, type BotWorkspacePlaceStore } from '../workspaces/bot-workspace-place'
-
-export type AccountSeatChat = Pick<AgentSessionRecord, 'provider' | 'location'> & {
-  sessionId?: string
-  options?: { model?: string }
-}
-
-export type AccountSeat = {
-  /** The colleague; its chats on one provider move together, and never with anyone else's. */
-  botId: string
-  provider: OrderedAccountProvider
-  /** The account a start uses now: the chosen one, or the one standing in at its limit. Null is
-   *  System default. */
-  accountId: string | null
-  /** The account its owner chose, here under this host's id for it. */
-  chosenId: string | null
-  /** The chosen account can't start a chat here; nothing stands in for it. */
-  unavailable?: true
-}
-
-export type AccountSeatReader = (chat: AccountSeatChat) => AccountSeat | undefined
 
 type AccountSeatStore = Omit<BotWorkspacePlaceStore, 'getBots'> & {
   getBots?: () => readonly Bot[]

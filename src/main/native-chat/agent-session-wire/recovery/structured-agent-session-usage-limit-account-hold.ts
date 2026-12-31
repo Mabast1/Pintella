@@ -8,7 +8,7 @@ import {
   demandReadingSpentUntil,
   type AccountQuotaDemand
 } from '../../../../shared/agent-accounts/next-account-in-order'
-import type { AccountSeat } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeat } from '../../../providers/accounts/account-seat'
 import type { AutomaticSwitchAdapter } from '../../../providers/accounts/automatic-switch-adapter'
 import { withoutResetWindows } from '#shared/agent-usage/rate-limits/without-reset-windows'
 import { STALE_THRESHOLD_MS } from '../../../rate-limits/service/service-types'

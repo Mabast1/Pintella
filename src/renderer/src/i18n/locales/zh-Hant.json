@@ -26102,6 +26102,9 @@
       },
       "groupMember": {
         "sendInRoom": "請在群組聊天中傳送訊息。"
+      },
+      "setup": {
+        "chooseAccount": "選擇帳戶"
       }
     },
     "tab": {
@@ -35108,7 +35111,13 @@
       "backToSettings": "返回設定",
       "project": "專案",
       "standaloneBot": "無（獨立）",
-      "secretGrantDetail": "允許此 bot 在擁有者核准的執行期間使用此專案機密。"
+      "secretGrantDetail": "允許此 bot 在擁有者核准的執行期間使用此專案機密。",
+      "account": "帳戶",
+      "accountFollow": "跟隨此電腦",
+      "accountFollowHost": "跟隨 {{host}}",
+      "accountFollowDetail": "使用目前啟用的帳戶，現為 {{account}}",
+      "accountMissing": "此處未登入。在你登入或選擇其他帳戶之前，{{name}} 會等待。",
+      "accountFoot": "從每個聊天的下一則訊息起生效。達到用量上限時，{{name}} 遵循「自動切換帳戶」，並在重設後回到此帳戶。"
     },
     "failures": {
       "agentDisabledWithAlternatives": "這台主機的代理程式設定已關閉 bot 代理程式「{{agent}}」。這台主機可用的代理程式：{{agents}}。",

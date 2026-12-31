@@ -26103,6 +26103,9 @@
       "movedProjectChat": {
         "text": "Dieses Projekt wurde auf den {{distro}}-Host verschoben, daher starten neue Chats dort.",
         "open": "Neuer Chat dort"
+      },
+      "setup": {
+        "chooseAccount": "Konto wählen"
       }
     },
     "tab": {
@@ -35102,7 +35105,13 @@
       "youAndOthers_one": "Du und {{count}} weitere Person",
       "youAndOthers_other": "Du und {{count}} weitere Personen",
       "shareAction": "Teilen",
-      "sharingOn": "Ein"
+      "sharingOn": "Ein",
+      "account": "Konto",
+      "accountFollow": "Diesem Computer folgen",
+      "accountFollowHost": "{{host}} folgen",
+      "accountFollowDetail": "Verwendet das aktive Konto, derzeit {{account}}",
+      "accountMissing": "Hier nicht angemeldet. {{name}} wartet, bis Sie sich anmelden oder ein anderes Konto wählen.",
+      "accountFoot": "Gilt ab der nächsten Nachricht in jedem Chat. Bei einem Nutzungslimit folgt {{name}} „Konten automatisch wechseln“ und kehrt nach dem Zurücksetzen zu diesem Konto zurück."
     },
     "failures": {
       "lookUnfinished": "Das letzte Umsehen wurde nicht beendet.",

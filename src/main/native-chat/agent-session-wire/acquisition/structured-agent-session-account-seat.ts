@@ -18,11 +18,7 @@ export function accountSeatTarget(
   record: AgentSessionRecord
 ): TargetAccount | undefined {
   const seat = input.accountSeat?.(record)
-  if (
-    !seat ||
-    input.passiveRelayRebind ||
-    keptRunningProviderRelayPid(record.sessionId) !== null
-  ) {
+  if (!seat || input.passiveRelayRebind || keptRunningProviderRelayPid(record.sessionId) !== null) {
     return undefined
   }
   if (seat.unavailable) {
@@ -30,6 +26,7 @@ export function accountSeatTarget(
   }
   return {
     accountId: seat.accountId,
+    chosen: true,
     // Its owner's choice, not which account stands in: that can change while this start runs.
     current: () => {
       const now = input.accountSeat?.(record)

@@ -253,6 +253,50 @@ export const root = at('panel', null)
 export const rootNarrow = at('panel', null, 260)
 export const rootPage = at('page', null, 900)
 export const agent = at('panel', 'agent')
+
+/** Two saved Claude accounts beside the CLI login; the second is active, the third signed out. */
+function savedAccounts(): void {
+  const account = (id: string, email: string, needsSignIn?: true) => ({
+    id,
+    email,
+    managedAuthRuntime: 'host',
+    wslDistro: null,
+    authMethod: 'subscription-oauth',
+    organizationUuid: `org-${id}`,
+    organizationName: id === 'work' ? 'Globex' : null,
+    createdAt: 1,
+    updatedAt: 1,
+    lastAuthenticatedAt: 1,
+    ...(needsSignIn ? { needsSignIn } : {})
+  })
+  Reflect.set(window.api, 'claudeAccounts', {
+    list: async () => ({
+      accounts: [
+        account('work', 'dana@globex.example'),
+        account('own', 'dana@home.example'),
+        account('old', 'dana.long-address@contractor.example', true)
+      ],
+      activeAccountId: 'own',
+      systemDefaultEmail: 'dana@home.example'
+    })
+  })
+  Reflect.set(window.api, 'codexAccounts', {
+    list: async () => ({ accounts: [], activeAccountId: null })
+  })
+}
+const onWork: Bot = {
+  ...builder,
+  providerAccount: { provider: 'claude', accountId: 'work', email: 'dana@globex.example' }
+}
+const onMissing: Bot = {
+  ...builder,
+  providerAccount: { provider: 'claude', accountId: 'gone', email: 'sam@globex.example' }
+}
+export const rootOwnAccount = at('panel', null, 380, onWork, savedAccounts)
+export const account = at('panel', 'account', 380, builder, savedAccounts)
+export const accountChosen = at('panel', 'account', 380, onWork, savedAccounts)
+export const accountMissing = at('panel', 'account', 260, onMissing, savedAccounts)
+export const accountPage = at('page', 'account', 900, onWork, savedAccounts)
 export const permissions = at('panel', 'permissions')
 export const computer = at('panel', 'computer')
 export const lookAround = at('panel', 'look-around')

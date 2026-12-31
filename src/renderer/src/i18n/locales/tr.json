@@ -26103,6 +26103,9 @@
       "movedProjectChat": {
         "text": "Bu proje {{distro}} ana makinesine taşındı, bu nedenle yeni sohbetler orada başlar.",
         "open": "Orada yeni sohbet"
+      },
+      "setup": {
+        "chooseAccount": "Hesap seç"
       }
     },
     "tab": {
@@ -33749,7 +33752,13 @@
       "openFileFailed": "{{name}} klasörü açılamadı.",
       "accountChecking": "Kontrol ediliyor…",
       "noHome": "{{name}} botunun kişilik ve bellek dosyaları buradan açılamıyor. Bu dosyalar {{path}} konumundaki klasöründe tutulur.",
-      "unreadOffline": "{{host}} yeniden bağlandığında {{file}} açılır."
+      "unreadOffline": "{{host}} yeniden bağlandığında {{file}} açılır.",
+      "account": "Hesap",
+      "accountFollow": "Bu bilgisayarı izle",
+      "accountFollowHost": "{{host}} cihazını izle",
+      "accountFollowDetail": "Etkin hesabı kullanır, şu an {{account}}",
+      "accountMissing": "Burada oturum açılmamış. Siz oturum açana veya başka bir hesap seçene kadar {{name}} bekler.",
+      "accountFoot": "Her sohbette bir sonraki mesajdan itibaren geçerlidir. Kullanım sınırında {{name}}, “Hesapları otomatik değiştir” ayarını izler ve sıfırlamadan sonra bu hesaba döner."
     },
     "share": {
       "cancelSignIn": "Oturum açmayı iptal et",

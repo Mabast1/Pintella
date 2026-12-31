@@ -17,7 +17,7 @@ import type {
   AutomaticSwitchStop,
   AutomaticSwitchProvider
 } from '../../../providers/accounts/automatic-switch-adapter'
-import type { AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeatReader } from '../../../providers/accounts/account-seat'
 import { createAutomaticSwitchNoteWriter } from '../structured-agent-session-orca-note'
 import {
   createAccountSwitchVerdicts,

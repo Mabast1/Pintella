@@ -14,6 +14,7 @@ import {
 import { botMembersFullError, planBotMemberAdds } from '../bots/access/bot-member-capacity'
 import { BotTakeOverSchema } from '../bots/work/bot-take-over'
 import { botLookAround, patchLookAround } from '../bots/look-around/bot-look-around'
+import type { BotProviderAccount } from '../bots/settings/bot-provider-account'
 import { botAlwaysOn, patchAlwaysOn } from '../bots/bot-always-on'
 import { withBotOfferAnswer } from '../bots/requests/bot-offer-answers'
 import {
@@ -183,7 +184,7 @@ export type BotCreateParams = z.infer<typeof BotCreate>
 export type BotUpdateParams = z.infer<typeof BotUpdate>
 /** What the host itself may change: an update, the Google toggle, which only google.bot.set sets,
  *  or the host MCP list, which only bots.tools.setHostMcpServers sets. */
-export type BotHostUpdates = Omit<BotUpdateParams['updates'], 'setupEdit'> &
+export type BotHostUpdates = Omit<BotUpdateParams['updates'], 'setupEdit' | 'providerAccount'> &
   Pick<Bot, 'google' | 'googleAccounts' | 'hostMcpServers'> &
   Pick<
     Bot,
@@ -197,6 +198,7 @@ export type BotHostUpdates = Omit<BotUpdateParams['updates'], 'setupEdit'> &
     | 'teamsCompanies'
     | 'pluginAccounts'
   > & {
+    providerAccount?: BotProviderAccount | null
     /** Host-only: a wait of this bot's was cancelled. */
     cancelledWait?: BotCancelledWait
   }
@@ -252,6 +254,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
   const {
     permissionMode,
     launch,
+    providerAccount,
     projectId,
     role,
     roleColor,
@@ -382,6 +385,11 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     next.launch = launch
   } else if (launch === null || (rest.agent !== undefined && rest.agent !== bot.agent)) {
     delete next.launch
+  }
+  if (providerAccount) {
+    next.providerAccount = providerAccount
+  } else if (providerAccount === null || next.agent !== bot.agent) {
+    delete next.providerAccount
   }
   return rest.agent !== undefined && rest.agent !== bot.agent
     ? withUnrecordedBotHomeAgents(next, bot.agent)

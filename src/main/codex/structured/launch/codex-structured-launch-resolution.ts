@@ -1,7 +1,10 @@
 import { allowedAgentPermission } from '../../../../shared/agent-launch/permissions/agent-full-access-policy'
 import { withoutBlockedFullAccessWords } from '../../../../shared/agent-launch/permissions/agent-full-access-args'
 import { checkNamedEnvironment } from '../../../codex-accounts/runtime-home/routing/named-codex-launch-home'
-import type { TargetAccount } from '../../../runtime/agent-session/launch/structured-agent-account-route'
+import {
+  isChosenSystemDefault,
+  type TargetAccount
+} from '../../../runtime/agent-session/launch/structured-agent-account-route'
 
 import { sharedCodexServerPool } from '../../app-server/shared-servers/codex-shared-server-pool'
 import { waitForConfirmedCodexThreadUnload } from '../../app-server/codex-thread-closings'
@@ -178,7 +181,7 @@ export function codexStructuredLaunchPart(
       resolveEnvironment: basis.environment
     })
     const environment = await basis.environment()
-    if (basis.targetAccount) {
+    if (basis.targetAccount && !isChosenSystemDefault(basis.targetAccount)) {
       await checkNamedEnvironment(basis, environment)
     }
     const args = launchArgs.codexStructuredLaunchArgs(await deps.resolveLaunchArgs())

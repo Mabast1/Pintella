@@ -16,7 +16,7 @@ import type { RuntimeConstructionDependencies } from '../../construction/runtime
 import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
 import type { StructuredAgentLaunchEnvSettings } from '../../agent-session/environment/structured-agent-launch-env'
 import { seatAccountHome } from '../../agent-session/environment/seat-account-home'
-import type { AccountSeatChat, AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeatChat, AccountSeatReader } from '../../../providers/accounts/account-seat'
 import type { StructuredAgentAccountHomeRequest } from '../../agent-session/installation/structured-agent-runtime-registration-types'
 
 type AgentSessionAccountHome = accountHome.AgentSessionAccountHome

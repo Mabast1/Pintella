@@ -97,6 +97,15 @@ async function readSkillFiles(skillsRoot: string): Promise<SkillFile[]> {
   return files
 }
 
+/** A choice as it syncs: whose account, without this computer's id for it. */
+function syncedAccount(bot: Bot): ColleagueSnapshot['providerAccount'] {
+  if (!bot.providerAccount) {
+    return null
+  }
+  const { accountId: _here, ...account } = bot.providerAccount
+  return account
+}
+
 function lookUpdates(bot: Bot, snapshot: ColleagueSnapshot): BotHostUpdates {
   const updates: BotHostUpdates = {}
   if (bot.name !== snapshot.name) {
@@ -107,6 +116,11 @@ function lookUpdates(bot: Bot, snapshot: ColleagueSnapshot): BotHostUpdates {
   }
   if (JSON.stringify(bot.launch ?? null) !== JSON.stringify(snapshot.launch ?? null)) {
     updates.launch = snapshot.launch ?? null
+  }
+  const account = snapshot.providerAccount
+  if (account !== undefined && JSON.stringify(syncedAccount(bot)) !== JSON.stringify(account)) {
+    // Any id that isn't this computer's: the account is then found by whose it is, also once it is added.
+    updates.providerAccount = account && { ...account, accountId: account.email ?? null }
   }
   if ((bot.permissionMode ?? null) !== (snapshot.permissionMode ?? null)) {
     updates.permissionMode = snapshot.permissionMode ?? null
@@ -174,6 +188,7 @@ export function colleagueHost(deps: ColleagueHostDeps): ColleagueHost {
         name: bot.name,
         agent: bot.agent,
         ...(bot.launch ? { launch: bot.launch } : {}),
+        providerAccount: syncedAccount(bot),
         ...(bot.permissionMode ? { permissionMode: bot.permissionMode } : {}),
         avatar: isUploadAvatar(bot.avatar) ? null : bot.avatar,
         ...(bot.avatarColor ? { avatarColor: bot.avatarColor } : {}),

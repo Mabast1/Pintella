@@ -9,7 +9,7 @@ import {
   type AutomaticAccountSwitchProvider,
   type AutomaticAccountSwitchSettings
 } from '#shared/settings/host-owned-settings'
-import type { AccountSeatReader } from '../../bots/accounts/bot-account-seat'
+import type { AccountSeatReader } from './account-seat'
 import { AGY_HOST_SELECTION } from '../../antigravity/accounts/agy-account-selection'
 import { isUnnamedAgyLogin } from '../../antigravity/login/agy-login-key'
 import {

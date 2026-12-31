@@ -27432,6 +27432,9 @@
       "movedProjectChat": {
         "text": "Este projeto foi movido para o host {{distro}}, então novos chats começam lá.",
         "open": "Novo chat lá"
+      },
+      "setup": {
+        "chooseAccount": "Escolher conta"
       }
     },
     "tab": {
@@ -35077,7 +35080,13 @@
       "openFileFailed": "Não foi possível abrir a pasta de {{name}}.",
       "accountChecking": "Verificando…",
       "noHome": "Não é possível abrir a alma e a memória de {{name}} aqui. Elas ficam na pasta dele, em {{path}}.",
-      "unreadOffline": "{{file}} abre quando {{host}} voltar."
+      "unreadOffline": "{{file}} abre quando {{host}} voltar.",
+      "account": "Conta",
+      "accountFollow": "Seguir este computador",
+      "accountFollowHost": "Seguir {{host}}",
+      "accountFollowDetail": "Usa a conta ativa, agora {{account}}",
+      "accountMissing": "Sem sessão iniciada aqui. {{name}} aguarda até você entrar ou escolher outra conta.",
+      "accountFoot": "Vale a partir da próxima mensagem em cada chat. Ao atingir um limite de uso, {{name}} segue “Trocar de conta automaticamente” e volta a esta conta após a redefinição."
     },
     "share": {
       "cancelSignIn": "Cancelar login",

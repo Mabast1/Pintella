@@ -3,7 +3,7 @@ import {
   agentSessionAccountHome,
   type AgentSessionAccountHome
 } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import type { AccountSeat } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeat } from '../../../providers/accounts/account-seat'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { claudeAccountHomeAsync } from '../../../claude-accounts/profiles/routing/claude-profile-routed-home'
 import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
@@ -22,7 +22,8 @@ export async function seatAccountHome(
     const path =
       accountId === null
         ? getSystemCodexHomePath()
-        : settings.codexManagedAccounts?.find((account) => account.id === accountId)?.managedHomePath
+        : settings.codexManagedAccounts?.find((account) => account.id === accountId)
+            ?.managedHomePath
     return path ? agentSessionAccountHome(CODEX_STRUCTURED_AGENT, path) : null
   }
   const router = getClaudeProfileRouter()

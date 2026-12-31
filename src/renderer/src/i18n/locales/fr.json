@@ -25846,6 +25846,9 @@
       "movedProjectChat": {
         "text": "Ce projet a été déplacé vers l’hôte {{distro}}, les nouveaux chats y démarrent donc.",
         "open": "Nouveau chat là-bas"
+      },
+      "setup": {
+        "chooseAccount": "Choisir un compte"
       }
     },
     "tab": {
@@ -35279,7 +35282,13 @@
       "youAndOthers_other": "Vous et {{count}} autres personnes",
       "youAndOthers_many": "Vous et {{count}} autres personnes",
       "shareAction": "Partager",
-      "sharingOn": "Activé"
+      "sharingOn": "Activé",
+      "account": "Compte",
+      "accountFollow": "Suivre cet ordinateur",
+      "accountFollowHost": "Suivre {{host}}",
+      "accountFollowDetail": "Utilise le compte actif, actuellement {{account}}",
+      "accountMissing": "Non connecté ici. {{name}} attend que vous vous connectiez ou choisissiez un autre compte.",
+      "accountFoot": "S’applique dès le prochain message de chaque chat. À une limite d’utilisation, {{name}} suit « Changer de compte automatiquement » et revient à ce compte après la réinitialisation."
     },
     "failures": {
       "lookUnfinished": "Le dernier tour d’horizon ne s’est pas terminé.",

@@ -1,4 +1,5 @@
 import { withoutBlockedFullAccessWords } from '#shared/agent-launch/permissions/agent-full-access-args'
+import { isChosenSystemDefault } from '../../../runtime/agent-session/launch/structured-agent-account-route'
 import type { ClaudeLateDispatchOutcome } from '../claude-structured-dispatch-state'
 import type { AgentSessionAcquisition } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import {
@@ -271,7 +272,7 @@ export async function acquireClaudeSession(
     ).catch((error: unknown) => {
       throw childEnded ?? error
     })
-    if (input.targetAccount) {
+    if (input.targetAccount && !isChosenSystemDefault(input.targetAccount)) {
       await verifyClaudeTargetAuth(connection, initProof, deps.requestTimeoutMs)
     }
     acquisitions.assertCurrent(sessionId, attempt)

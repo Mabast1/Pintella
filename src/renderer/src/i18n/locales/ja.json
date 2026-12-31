@@ -24781,6 +24781,9 @@
       "movedProjectChat": {
         "text": "このプロジェクトは {{distro}} ホストに移動したため、新規チャットはそこで開始されます。",
         "open": "そこで新規チャット"
+      },
+      "setup": {
+        "chooseAccount": "アカウントを選択"
       }
     },
     "tab": {
@@ -35287,7 +35290,13 @@
       "youAndOthers_one": "あなたと他 {{count}} 人",
       "youAndOthers_other": "あなたと他 {{count}} 人",
       "shareAction": "共有",
-      "sharingOn": "オン"
+      "sharingOn": "オン",
+      "account": "アカウント",
+      "accountFollow": "このコンピューターに合わせる",
+      "accountFollowHost": "{{host}} に合わせる",
+      "accountFollowDetail": "有効なアカウントを使用（現在は {{account}}）",
+      "accountMissing": "ここではサインインしていません。サインインするか別のアカウントを選ぶまで、{{name}} は待機します。",
+      "accountFoot": "各チャットの次のメッセージから適用されます。使用量上限に達すると、{{name}} は「アカウントを自動で切り替え」に従い、リセット後にこのアカウントへ戻ります。"
     },
     "failures": {
       "lookUnfinished": "前回の見回りは完了しませんでした。",

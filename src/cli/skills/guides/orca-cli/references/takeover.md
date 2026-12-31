@@ -64,6 +64,10 @@ Write it to a new file outside the repository and send the whole file back with 
   ORCA orchestration send --to bot:<name> --type handoff|question --subject '<topic>' --body-file <file>
   ```
   When your owner's message `@`-mentions another bot, choose `question` or `handoff` from their words.
+- **Which account a bot runs on**: a Claude or Codex bot follows its computer's active account unless your owner gives it its own: `ORCA bot set --bot <name> --account <id|email|label|system|default>`.
+  - Take the account from `ORCA account list`; `system` is the agent's own CLI login, and `default` follows the computer again. It applies from the next message in each chat, and changing the bot's agent clears it. `ORCA bot list --json` shows a bot's choice as `providerAccount`.
+  - Change it only when your owner asks. `ORCA account select` moves the computer's account and never a bot that has its own.
+  - At a usage limit only that bot moves, or waits for the reset when your owner turned off automatic switching. A removed or signed-out account stops the bot with a message; tell your owner rather than picking another account.
 - **Answer waiting mail**: reply to its message (`ORCA orchestration reply --id <msg> --body-file <file>`); you can reply to the same message id again with a later result. Answer only what it asks; never send acknowledgements or thanks; write plain sentences with normal spacing.
 - **Mail about an item**: pass `--item <n>` only for the recipient's item it is about; it lands in the chat that owns item `n` (your own included), or the Home Chat once that chat is gone.
 - **Status never wakes**:

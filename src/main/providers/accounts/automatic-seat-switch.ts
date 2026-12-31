@@ -11,7 +11,7 @@ import {
   readHandledSwitchRoot
 } from '#shared/settings/host-owned-settings'
 import { readPausedAccountIds } from '#shared/settings/paused-accounts'
-import type { AccountSeatReader } from '../../bots/accounts/bot-account-seat'
+import type { AccountSeatReader } from './account-seat'
 import { hasClaudeNonSubscriptionSettingsEnv, initialSwitchStop } from './account-recovery-history'
 import {
   automaticSwitchCutIdentity,

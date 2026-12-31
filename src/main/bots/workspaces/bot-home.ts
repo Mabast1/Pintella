@@ -201,6 +201,7 @@ export async function readBotRoster(
   return Promise.all(
     bots.map(async (bot) => ({
       ...botRosterFields(bot),
+      ...(bot.providerAccount ? { providerAccount: bot.providerAccount } : {}),
       specialty: await rosterSpecialty(bot)
     }))
   )

@@ -24783,6 +24783,9 @@
           "budgetLimited": "예산에 도달함",
           "complete": "달성됨"
         }
+      },
+      "setup": {
+        "chooseAccount": "계정 선택"
       }
     },
     "tab": {
@@ -35246,7 +35249,13 @@
       "sharingOn": "켜짐",
       "project": "프로젝트",
       "standaloneBot": "연결 안 함",
-      "secretGrantDetail": "봇 소유자가 승인한 실행에서 이 봇이 이 프로젝트 시크릿을 사용할 수 있게 합니다."
+      "secretGrantDetail": "봇 소유자가 승인한 실행에서 이 봇이 이 프로젝트 시크릿을 사용할 수 있게 합니다.",
+      "account": "계정",
+      "accountFollow": "이 컴퓨터 따르기",
+      "accountFollowHost": "{{host}} 따르기",
+      "accountFollowDetail": "활성 계정 사용, 현재 {{account}}",
+      "accountMissing": "여기에 로그인되어 있지 않습니다. 로그인하거나 다른 계정을 선택할 때까지 {{name}}이(가) 기다립니다.",
+      "accountFoot": "각 채팅의 다음 메시지부터 적용됩니다. 사용 한도에 도달하면 {{name}}은(는) “계정 자동 전환” 설정을 따르고, 초기화 후 이 계정으로 돌아옵니다."
     },
     "failures": {
       "lookUnfinished": "마지막 둘러보기가 끝나지 않았습니다.",

@@ -23,7 +23,20 @@ export const BotProviderAccountSchema = lazyZodSchema(() =>
 )
 export type BotProviderAccount = z.infer<typeof BotProviderAccountSchema>
 
-export type SavedProviderAccount = ClaudeManagedAccount | CodexManagedAccount
+/** What a client picks; the bot's host fills in who that account is. */
+export const BotProviderAccountPickSchema = lazyZodSchema(() =>
+  BotProviderAccountSchema.pick({ provider: true, accountId: true })
+)
+export type BotProviderAccountPick = z.infer<typeof BotProviderAccountPickSchema>
+
+/** The account in words, as commands print it. */
+export const botProviderAccountName = ({
+  provider,
+  accountId,
+  email
+}: BotProviderAccount): string => email ?? accountId ?? `the ${provider} CLI's own login`
+
+type SavedProviderAccount = ClaudeManagedAccount | CodexManagedAccount
 
 type AccountRosters = {
   claudeManagedAccounts?: readonly ClaudeManagedAccount[]
@@ -46,13 +59,20 @@ export function botAccountRoster(
   return saved.filter((account) => !switchDestinationBlock(account, NO_ACCOUNTS_PAUSED))
 }
 
-const organizationOf = (account: SavedProviderAccount): string | undefined =>
-  ('managedAuthPath' in account ? account.organizationUuid : account.workspaceAccountId) ||
-  undefined
+/** What tells a saved account apart, in settings and in the lists a host sends. */
+export type AccountIdentity = {
+  id: string
+  email: string
+  organizationUuid?: string | null
+  workspaceAccountId?: string | null
+}
+
+const organizationOf = (account: AccountIdentity): string | undefined =>
+  account.organizationUuid || account.workspaceAccountId || undefined
 
 export function botProviderAccountFor(
   provider: OrderedAccountProvider,
-  account: SavedProviderAccount | null
+  account: AccountIdentity | null
 ): BotProviderAccount {
   const organization = account ? organizationOf(account) : undefined
   return {
@@ -64,10 +84,10 @@ export function botProviderAccountFor(
 }
 
 /** The saved account a choice names here: by id, else the only one with the same sign-in. */
-export function matchBotProviderAccount(
+export function matchBotProviderAccount<Account extends AccountIdentity>(
   choice: BotProviderAccount,
-  roster: readonly SavedProviderAccount[]
-): SavedProviderAccount | undefined {
+  roster: readonly Account[]
+): Account | undefined {
   const byId = roster.find((account) => account.id === choice.accountId)
   if (byId || !choice.email) {
     return byId

@@ -1,4 +1,4 @@
-import type { AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeatReader } from '../../../providers/accounts/account-seat'
 import type { ReplayProgress } from '../startup/structured-agent-session-replay-progress'
 import type { ConfiguredPermissionModeReader } from '../operations/structured-agent-session-provider-handoff'
 import type { SupersededRunCheck } from '../recovery/superseded-scheduled-automation-sessions'

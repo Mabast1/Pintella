@@ -1,4 +1,4 @@
-import type { AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeatReader } from '../../../providers/accounts/account-seat'
 import { launchAccountFencedError } from '../providers/structured-agent-session-adapter-errors'
 import { readForkMarker, withForkMarker } from '../publication/history/agent-session-fork-marker'
 import {

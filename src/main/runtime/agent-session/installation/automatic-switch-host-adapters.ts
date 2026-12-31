@@ -23,7 +23,7 @@ import {
   type AutomaticSwitchAdapter,
   type AutomaticSwitchProvider
 } from '../../../providers/accounts/automatic-switch-adapter'
-import type { AccountSeatReader } from '../../../bots/accounts/bot-account-seat'
+import type { AccountSeatReader } from '../../../providers/accounts/account-seat'
 import { onwardAdapterMethods } from '../../../providers/accounts/automatic-switch-onward'
 import { createOtherSavedAccountCheck } from '../../../providers/accounts/other-saved-account'
 import type { AntigravityAccountSelectResult } from '../../../../shared/agent-accounts/antigravity/antigravity-account-types'
@@ -196,13 +196,11 @@ export function createHostAutomaticSwitchAdapters(
         inFlightSwitch = flight
         try {
           const store = deps.requireStore()
-          const [
-            { switchAccountAfterLimit },
-            { structuredSessionRecoveryOptions }
-          ] = await Promise.all([
-            import('../../../providers/accounts/automatic-account-switch'),
-            import('../lifecycle/structured-session-recovery-options')
-          ])
+          const [{ switchAccountAfterLimit }, { structuredSessionRecoveryOptions }] =
+            await Promise.all([
+              import('../../../providers/accounts/automatic-account-switch'),
+              import('../lifecycle/structured-session-recovery-options')
+            ])
           return await switchAccountAfterLimit(
             { ...input, provider },
             {

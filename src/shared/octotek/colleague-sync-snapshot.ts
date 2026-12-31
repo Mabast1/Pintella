@@ -6,6 +6,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
 import { BOT_AGENTS, BotNameSchema } from '../bots/core/bot-record-schemas'
 import { BotLaunchSchema } from '../bots/chats/bot-launch'
+import { BotProviderAccountSchema } from '../bots/settings/bot-provider-account'
 import { BotAvatarColorSchema } from '../bots/avatars/bot-avatar-color'
 import { BotStoredOutfitSchema } from '../bots/avatars/bot-avatar-outfit'
 import { BOT_ROLE_COLORS, BOT_ROLE_MAX_LENGTH } from '../branding/octotek-bot-role'
@@ -37,6 +38,12 @@ export const ColleagueSnapshotSchema = lazyZodSchema(() =>
     name: BotNameSchema,
     agent: z.enum(BOT_AGENTS),
     launch: BotLaunchSchema.optional(),
+    /** Whose account it runs on, never the sign-in; no email is System default. Null follows each
+     *  computer's own; absent is an older app's copy, which says nothing. */
+    providerAccount: BotProviderAccountSchema.omit({ accountId: true })
+      .nullable()
+      .optional()
+      .catch(undefined),
     permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
     /** A mascot or emoji; null with `imagePng` for an uploaded picture. */
     avatar: z.string().max(200).nullable().refine(isSettableBotAvatar),
@@ -96,6 +103,8 @@ export function canonicalColleagueSnapshot(snapshot: ColleagueSnapshot): string 
     name: snapshot.name,
     agent: snapshot.agent,
     launch: snapshot.launch ?? null,
+    // Only when set, so a colleague without one keeps the hash it has.
+    ...(snapshot.providerAccount ? { providerAccount: snapshot.providerAccount } : {}),
     permissionMode: snapshot.permissionMode ?? null,
     avatar: snapshot.avatar,
     avatarColor: snapshot.avatarColor ?? null,

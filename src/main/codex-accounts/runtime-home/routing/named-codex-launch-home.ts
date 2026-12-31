@@ -27,7 +27,10 @@ import type { CodexManagedAccount } from '#shared/agent-accounts/managed-account
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { parseWslUncPath } from '#shared/file-access/wsl-paths'
 import { launchAccountFencedError } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
-import type { TargetAccount } from '../../../runtime/agent-session/launch/structured-agent-account-route'
+import {
+  isChosenSystemDefault,
+  type TargetAccount
+} from '../../../runtime/agent-session/launch/structured-agent-account-route'
 import { validAccountId } from '../../../runtime/agent-session/records/agent-session-account-move'
 import { getSystemCodexHomePath } from '../../../codex/configuration/homes/codex-home-paths'
 import {
@@ -177,7 +180,9 @@ export async function prepareNamedCodexLaunchHome(
   const recheck = async (path: string | null = result) => {
     requireLaunch(path === result)
     check()
-    requireLaunch(await codexUsesHostCredentials(home, launchEnv ?? {}))
+    requireLaunch(
+      isChosenSystemDefault(target) || (await codexUsesHostCredentials(home, launchEnv ?? {}))
+    )
     await verifyOwnership()
     if (account) {
       const contents = await readLogin()
