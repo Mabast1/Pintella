@@ -58,6 +58,12 @@ export function alwaysOnChangeText(before: BotAlwaysOn, after: BotAlwaysOn): str
     : `Always on insights updated: ${after.days === 'weekdays' ? 'weekdays' : 'every day'}, ${after.fromHour}:00 to ${after.toHour}:00`
 }
 
+/** Why the first review did not start with the switch, for the caller to pass on. */
+const FIRST_REVIEW_WAITS: Partial<Record<string, string>> = {
+  running: 'A look is already running, so the first review did not start now.',
+  paused: 'The bot is paused, so it does not review until it is resumed.'
+}
+
 async function setAlwaysOn(params: BotAlwaysOnSetParams, context: RpcContext) {
   const { runtime } = context
   const { bot, caller } = namedOrCallerBot(params, context)
@@ -67,24 +73,24 @@ async function setAlwaysOn(params: BotAlwaysOnSetParams, context: RpcContext) {
   }
   const { on, days, fromHour, toHour } = params
   const patch = { on, days, fromHour, toHour }
-  const refusal = alwaysOnRefusal(bot, patch)
-  if (refusal) {
-    throw new InvalidArgumentError(refusal)
-  }
-  // Read as saved, inside the update queue, so an owner's edit in Settings is not undone.
+  // Judged and read as saved, inside the update queue, so an owner's edit in Settings (or a project
+  // just taken away) counts.
   let before = botAlwaysOn(bot)
   const saved = await runtime.parts.bots.records.update(bot.id, (current) => {
+    const refusal = alwaysOnRefusal(current, patch)
+    if (refusal) {
+      throw new InvalidArgumentError(refusal)
+    }
     before = botAlwaysOn(current)
     return { alwaysOn: patch }
   })
   const after = botAlwaysOn(saved)
-  if (after.on && !before.on) {
-    // As the switch does: the first review starts now. A paused bot's waits until it is on again.
-    runtimeLookAroundRunner(runtime).lookNow(bot.id)
-  }
   const change = alwaysOnChangeText(before, after)
   noteInChat(caller, change)
-  return { bot: saved, change }
+  // As the switch does: turning it on starts the first review now, unless something is in its way.
+  const first = after.on && !before.on ? runtimeLookAroundRunner(runtime).lookNow(bot.id) : null
+  const waits = first && 'refused' in first ? FIRST_REVIEW_WAITS[first.refused] : undefined
+  return { bot: saved, change: waits ? `${change}. ${waits}` : change }
 }
 
 export const BOT_ALWAYS_ON_OWNER_METHODS = [
